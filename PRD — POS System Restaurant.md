@@ -779,6 +779,12 @@ Halaman publik (tanpa login):
 - Produk punya `is_favorite`: di Kelola › Menu (centang di form, bintang di daftar, filter Favorit). Muncul di QR sebagai section **Favorit** di atas kategori plus badge di kartu kategori biasa; di kasir ada chip **Favorit** dan badge di tile.
 - Modifier punya `is_default` (centang **Bawaan** di grup modifier, dibatasi `max_select`). Di sheet kasir dan QR, opsi bawaan sudah tercentang; bila tidak ada bawaan tapi grup wajib (`min` > 0), opsi tersedia pertama dipilih otomatis.
 
+### Kasir HP lebih cepat (operasional harian)
+
+- Pencarian menu mencari di **semua kategori** (bukan hanya chip yang aktif), ada tombol hapus, Escape membersihkan, Enter menambah bila tinggal 1 hasil; di HP kolom cari difokus saat tab Menu dibuka.
+- Ketuk singkat menambah item dengan modifier bawaan (tanpa sheet) bila tidak ada varian/pilihan paket; **tahan lama** atau klik kanan membuka sheet untuk ubah pilihan (mis. Extra Shot).
+- Tombol total melayang di HP berdenyut singkat saat item baru masuk keranjang.
+
 ### Siapkan menu (wizard) dan belanja 2 langkah
 
 - Bila stok/HPP aktif dan user punya izin Kelola stok: tombol **Siapkan menu** membuka wizard 3 langkah (nama/kategori/foto → resep → harga disarankan). Endpoint tetap sama: `POST /admin/products` (harga 0, flash `product_id`) → `POST /admin/recipes/products/{id}` → `POST /admin/recipes/products/{id}/price`. **Produk lengkap** tetap ada untuk varian/paket/printer. Badge BELUM ADA HARGA punya **Lanjutkan**.

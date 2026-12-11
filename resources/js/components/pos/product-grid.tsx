@@ -1,5 +1,5 @@
-import { Search, Star } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Search, Star, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProductArt } from '@/components/pos/product-art';
 import { t } from '@/lang';
 import { rupiah } from '@/lib/format';
@@ -11,20 +11,32 @@ type CatFilter = number | 'all' | 'favorites';
 /**
  * Menu for the cashier and the waiter: photo (or tinted monogram) tiles, a badge with how many of the item are already
  * in the order, a category rail on wide screens and category chips on small ones.
+ * Short tap adds; long-press opens the customize sheet when the parent supports it.
  */
 export function ProductGrid({
     menu,
     soldOut,
     inCart,
     onPick,
+    focusSearch = false,
 }: {
     menu: Category[];
     soldOut: number[];
     inCart: Record<number, number>;
-    onPick: (p: Product) => void;
+    onPick: (p: Product, opts?: { customize?: boolean }) => void;
+    /** When true (e.g. Menu tab just opened on a phone), focus the search field. */
+    focusSearch?: boolean;
 }) {
     const [cat, setCat] = useState<CatFilter>('all');
     const [q, setQ] = useState('');
+    const searchRef = useRef<HTMLInputElement>(null);
+    const hold = useRef<{
+        id: number;
+        timer: number | null;
+        long: boolean;
+        x: number;
+        y: number;
+    } | null>(null);
     const tintOf = useMemo(
         () => new Map(menu.map((c, i) => [c.id, i] as const)),
         [menu],
@@ -32,18 +44,25 @@ export function ProductGrid({
     const hasFavorites = menu.some((c) =>
         c.products.some((p) => p.is_favorite),
     );
+    const searching = q.trim().length > 0;
 
     const products = useMemo(() => {
         const words = q.toLowerCase().split(/\s+/).filter(Boolean);
         const seen = new Set<number>();
 
         return menu
-            .filter((c) => cat === 'all' || cat === 'favorites' || c.id === cat)
+            .filter(
+                (c) =>
+                    searching ||
+                    cat === 'all' ||
+                    cat === 'favorites' ||
+                    c.id === cat,
+            )
             .flatMap((c) =>
                 c.products.map((p) => ({ p, tint: tintOf.get(c.id) ?? 0 })),
             )
             .filter(({ p }) => {
-                if (cat === 'favorites' && !p.is_favorite) {
+                if (!searching && cat === 'favorites' && !p.is_favorite) {
                     return false;
                 }
                 if (seen.has(p.id)) {
@@ -55,7 +74,7 @@ export function ProductGrid({
                     `${p.name} ${p.sku ?? ''}`.toLowerCase().includes(w),
                 );
             });
-    }, [menu, cat, q, tintOf]);
+    }, [menu, cat, q, tintOf, searching]);
 
     const cats: { id: CatFilter; name: string }[] = [
         { id: 'all', name: t('Semua') },
@@ -66,6 +85,43 @@ export function ProductGrid({
     ];
     // No photos at all: the monogram tiles only waste space, so show compact text tiles and fit more items per screen.
     const compact = !menu.some((c) => c.products.some((p) => p.image));
+
+    useEffect(() => {
+        if (focusSearch) {
+            searchRef.current?.focus();
+        }
+    }, [focusSearch]);
+
+    const stopTimer = () => {
+        if (hold.current?.timer) {
+            window.clearTimeout(hold.current.timer);
+            hold.current.timer = null;
+        }
+    };
+
+    const startHold = (p: Product, x: number, y: number) => {
+        stopTimer();
+        hold.current = {
+            id: p.id,
+            long: false,
+            x,
+            y,
+            timer: window.setTimeout(() => {
+                if (hold.current?.id === p.id) {
+                    hold.current.long = true;
+                    hold.current.timer = null;
+                    onPick(p, { customize: true });
+                }
+            }, 420),
+        };
+    };
+
+    const pick = (p: Product) => {
+        onPick(p);
+        if (searching) {
+            setQ('');
+        }
+    };
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-3 xl:flex-row xl:gap-4">
@@ -78,13 +134,15 @@ export function ProductGrid({
                     <button
                         key={c.id}
                         role="tab"
-                        aria-selected={cat === c.id}
+                        aria-selected={!searching && cat === c.id}
+                        disabled={searching}
                         onClick={() => setCat(c.id)}
                         className={cn(
                             'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors xl:h-11 xl:rounded-lg xl:border-transparent xl:text-left',
-                            cat === c.id
+                            !searching && cat === c.id
                                 ? 'border-primary bg-primary text-primary-foreground'
                                 : 'bg-card hover:bg-muted xl:bg-transparent',
+                            searching && 'opacity-50',
                         )}
                     >
                         {c.name}
@@ -93,19 +151,64 @@ export function ProductGrid({
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col gap-3">
-                <div className="relative">
-                    <Search
-                        className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                        aria-hidden
-                    />
-                    <input
-                        type="search"
-                        className="h-11 w-full rounded-lg border border-input bg-card pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
-                        placeholder={t('Cari nama / kode produk')}
-                        aria-label={t('Cari produk')}
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                    />
+                <div className="sticky top-0 z-10 -mx-0 bg-background/95 pb-1 backdrop-blur-sm">
+                    <div className="relative">
+                        <Search
+                            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden
+                        />
+                        <input
+                            ref={searchRef}
+                            type="search"
+                            enterKeyHint="search"
+                            autoCapitalize="off"
+                            autoCorrect="off"
+                            className="h-11 w-full rounded-lg border border-input bg-card pr-10 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                            placeholder={t('Cari nama / kode produk')}
+                            aria-label={t('Cari produk')}
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                    setQ('');
+                                    e.currentTarget.blur();
+                                }
+                                if (
+                                    e.key === 'Enter' &&
+                                    products.length === 1 &&
+                                    !soldOut.includes(products[0].p.id) &&
+                                    products[0].p.is_available
+                                ) {
+                                    e.preventDefault();
+                                    pick(products[0].p);
+                                }
+                            }}
+                        />
+                        {searching && (
+                            <button
+                                type="button"
+                                className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                aria-label={t('Hapus pencarian')}
+                                onClick={() => {
+                                    setQ('');
+                                    searchRef.current?.focus();
+                                }}
+                            >
+                                <X className="size-4" />
+                            </button>
+                        )}
+                    </div>
+                    {searching && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {products.length === 0
+                                ? t('Produk tidak ditemukan.')
+                                : products.length === 1
+                                  ? t('1 hasil · Enter untuk tambah')
+                                  : t('{n} hasil · semua kategori', {
+                                        n: products.length,
+                                    })}
+                        </p>
+                    )}
                 </div>
 
                 <div
@@ -118,8 +221,53 @@ export function ProductGrid({
                         return (
                             <button
                                 key={p.id}
+                                type="button"
                                 disabled={out}
-                                onClick={() => onPick(p)}
+                                onClick={() => {
+                                    const h = hold.current;
+                                    hold.current = null;
+                                    // Long-press already opened the customize sheet.
+                                    if (h?.long) {
+                                        return;
+                                    }
+                                    pick(p);
+                                }}
+                                onPointerDown={(e) => {
+                                    if (out || e.button !== 0) {
+                                        return;
+                                    }
+                                    startHold(p, e.clientX, e.clientY);
+                                }}
+                                onPointerUp={stopTimer}
+                                onPointerCancel={() => {
+                                    stopTimer();
+                                    hold.current = null;
+                                }}
+                                onPointerMove={(e) => {
+                                    const h = hold.current;
+                                    if (
+                                        h &&
+                                        (Math.abs(e.clientX - h.x) > 12 ||
+                                            Math.abs(e.clientY - h.y) > 12)
+                                    ) {
+                                        stopTimer();
+                                        hold.current = null;
+                                    }
+                                }}
+                                onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    if (!out) {
+                                        stopTimer();
+                                        hold.current = {
+                                            id: p.id,
+                                            long: true,
+                                            timer: null,
+                                            x: 0,
+                                            y: 0,
+                                        };
+                                        onPick(p, { customize: true });
+                                    }
+                                }}
                                 className={cn(
                                     'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
                                     n > 0 &&
@@ -193,7 +341,7 @@ export function ProductGrid({
                             </button>
                         );
                     })}
-                    {products.length === 0 && (
+                    {products.length === 0 && !searching && (
                         <p className="col-span-full py-10 text-center text-sm text-muted-foreground">
                             {t('Produk tidak ditemukan.')}
                         </p>

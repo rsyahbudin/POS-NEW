@@ -19,7 +19,11 @@ import { SoldOutDialog } from '@/components/pos/sold-out-dialog';
 import { DiscountDialog } from '@/components/pos/discount-dialog';
 import { HistoryDialog } from '@/components/pos/history-dialog';
 import { ModifierSheet } from '@/components/pos/modifier-sheet';
-import { bundleNeedsChoice } from '@/lib/bundle';
+import {
+    canQuickAdd,
+    flatModifierIds,
+    modifierLabels,
+} from '@/lib/modifiers';
 import { OpenShiftDialog } from '@/components/pos/open-shift-dialog';
 import { Modal } from '@/components/pos/modal';
 import { MoveDialog } from '@/components/pos/move-dialog';
@@ -43,6 +47,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useRealtime } from '@/hooks/use-realtime';
 import { useServiceCalls } from '@/hooks/use-service-calls';
 import { useSound } from '@/hooks/use-sound';
@@ -165,6 +170,8 @@ export default function PosPage(props: Props) {
     const [dialog, setDialog] = useState<Dialog>(null);
     const [inbox, setInbox] = useState(false);
     const [sheet, setSheet] = useState(false);
+    const [cartBump, setCartBump] = useState(false);
+    const isMobile = useIsMobile();
     // A cashier who arrives without an open shift is asked once per session to open one, right here.
     const [openingShift, setOpeningShift] = useState(() => {
         try {
@@ -440,7 +447,7 @@ export default function PosPage(props: Props) {
         setView('menu');
     };
 
-    const pick = async (p: Product) => {
+    const pick = (p: Product, opts?: { customize?: boolean }) => {
         if (!ctx) {
             toast.info(t('Pilih meja atau tipe order dulu.'));
             setView('tables');
@@ -448,25 +455,26 @@ export default function PosPage(props: Props) {
             return;
         }
 
-        if (
-            p.variants.length > 0 ||
-            bundleNeedsChoice(p) ||
-            p.modifier_groups.some((g) => g.min > 0 || g.modifiers.length > 0)
-        ) {
+        // Long-press / right-click opens the sheet; otherwise one tap adds with defaults.
+        if (opts?.customize || !canQuickAdd(p)) {
             setPicking(p);
 
             return;
         }
 
+        const modifierIds = flatModifierIds(p.modifier_groups);
+        const names = modifierLabels(p.modifier_groups, modifierIds);
         addLine({
             key: crypto.randomUUID(),
             product: p,
             variantId: null,
-            modifierIds: [],
+            modifierIds,
             qty: 1,
             note: '',
             unitPrice: p.price,
-            label: p.name,
+            label: [p.name, names.length ? `· ${names.join(', ')}` : '']
+                .filter(Boolean)
+                .join(' '),
         });
     };
 
@@ -808,6 +816,17 @@ export default function PosPage(props: Props) {
 
     const cartCount = cart.reduce((s, l) => s + l.qty, 0);
     const cartTotal = cart.reduce((s, l) => s + l.unitPrice * l.qty, 0);
+    const prevCartCount = useRef(cartCount);
+    useEffect(() => {
+        if (cartCount > prevCartCount.current) {
+            setCartBump(true);
+            const t = window.setTimeout(() => setCartBump(false), 450);
+            prevCartCount.current = cartCount;
+
+            return () => window.clearTimeout(t);
+        }
+        prevCartCount.current = cartCount;
+    }, [cartCount]);
 
     // --- "Bayar per item": pick items + qty, see the server-priced total, pay only those.
     const [pickOn, setPickOn] = useState(false);
@@ -1272,6 +1291,7 @@ export default function PosPage(props: Props) {
                             <ProductGrid
                                 menu={menu}
                                 soldOut={soldOut}
+                                focusSearch={view === 'menu' && isMobile}
                                 inCart={cart.reduce<Record<number, number>>(
                                     (m, l) => {
                                         m[l.product.id] =
@@ -1294,7 +1314,10 @@ export default function PosPage(props: Props) {
                     <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 md:hidden">
                         <Button
                             type="button"
-                            className="h-14 w-full justify-between text-base shadow-lg"
+                            className={cn(
+                                'h-14 w-full justify-between text-base shadow-lg transition-transform',
+                                cartBump && 'scale-[1.02] ring-2 ring-primary/40',
+                            )}
                             onClick={() => setSheet(true)}
                         >
                             <span>

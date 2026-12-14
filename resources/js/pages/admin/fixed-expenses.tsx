@@ -9,6 +9,7 @@ import {
     Select,
     Stat,
 } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
@@ -69,41 +70,28 @@ const monthName = (m: string) =>
     });
 
 function Status({ bill, today }: { bill: Bill; today: string }) {
-    const base = 'rounded-full border px-2 py-0.5 text-xs font-medium';
     if (bill.status === 'paid') {
-        return (
-            <span className={`${base} border-success/40 text-success`}>
-                Lunas · {dateId(bill.paid_on)}
-            </span>
-        );
+        return <Badge variant="success">Lunas · {dateId(bill.paid_on)}</Badge>;
     }
     if (bill.status === 'skipped') {
-        return (
-            <span className={`${base} text-muted-foreground`}>Dilewati</span>
-        );
+        return <Badge variant="neutral">Dilewati</Badge>;
     }
     const days = Math.round(
         (new Date(bill.due_date).getTime() - new Date(today).getTime()) /
             86400000,
     );
     if (days < 0) {
-        return (
-            <span className={`${base} border-danger/40 text-danger`}>
-                Terlambat {-days} hari
-            </span>
-        );
+        return <Badge variant="danger">Terlambat {-days} hari</Badge>;
     }
     if (days <= 3) {
         return (
-            <span className={`${base} border-warning/40 text-warning`}>
+            <Badge variant="warning">
                 {days === 0 ? 'Jatuh tempo hari ini' : `${days} hari lagi`}
-            </span>
+            </Badge>
         );
     }
 
-    return (
-        <span className={`${base} text-muted-foreground`}>Belum dibayar</span>
-    );
+    return <Badge variant="neutral">Belum dibayar</Badge>;
 }
 
 export default function FixedExpenses({
@@ -195,15 +183,27 @@ export default function FixedExpenses({
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                    <Stat label="Total tagihan" value={rupiah(total)} />
-                    <Stat label="Sudah dibayar" value={rupiah(paid)} />
-                    <Stat label="Belum dibayar" value={rupiah(total - paid)} />
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+                    <Stat label="Beban tetap bulan ini" value={rupiah(total)} />
+                    <Stat
+                        label="Sudah dibayar"
+                        value={
+                            <span className="text-success">{rupiah(paid)}</span>
+                        }
+                    />
+                    <Stat
+                        label="Belum dibayar"
+                        value={
+                            <span className="text-warning">
+                                {rupiah(total - paid)}
+                            </span>
+                        }
+                    />
                 </div>
 
-                <section className="grid gap-2">
+                <section className="divide-y overflow-hidden rounded-[14px] border bg-card empty:hidden">
                     {bills.length === 0 && (
-                        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                        <p className="p-6 text-center text-sm text-muted-foreground">
                             {costs.length === 0
                                 ? 'Belum ada beban tetap. Klik "Beban tetap" untuk menambah gaji, sewa, listrik, atau internet.'
                                 : 'Tidak ada tagihan di bulan ini.'}
@@ -212,24 +212,20 @@ export default function FixedExpenses({
                     {bills.map((b) => (
                         <div
                             key={b.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
+                            className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3.5"
                         >
-                            <div className="grid gap-1">
-                                <p className="font-medium">
-                                    {b.name}{' '}
-                                    <span className="text-xs text-muted-foreground">
-                                        · {b.category}
-                                    </span>
+                            <div className="grid min-w-52 flex-1 gap-0.5">
+                                <p className="font-bold">{b.name}</p>
+                                <p className="text-[13px] text-muted-foreground">
+                                    {b.category} · jatuh tempo{' '}
+                                    {dateId(b.due_date)}
                                 </p>
-                                <p className="text-xs text-muted-foreground">
-                                    Jatuh tempo {dateId(b.due_date)}
-                                </p>
-                                <Status bill={b} today={today} />
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-lg font-semibold tabular-nums">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <span className="font-bold tabular-nums">
                                     {rupiah(b.amount)}
                                 </span>
+                                <Status bill={b} today={today} />
                                 {b.status === 'unpaid' && (
                                     <>
                                         <Button

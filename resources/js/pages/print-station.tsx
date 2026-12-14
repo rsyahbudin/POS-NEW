@@ -1,5 +1,7 @@
 import { InfoNote } from '@/components/pos/info-tip';
 import { Head } from '@inertiajs/react';
+import { Switch } from '@/components/pos/switch';
+import { Badge } from '@/components/ui/badge';
 import { Printer, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -231,12 +233,16 @@ export default function PrintStation({
                     subtitle="Biarkan halaman ini terbuka di perangkat yang tersambung ke printer. Pesanan, bill, dan struk yang masuk antrean dicetak otomatis."
                 />
                 <p
-                    className="rounded-lg bg-muted p-3 text-sm"
+                    className="flex items-center gap-2 rounded-[14px] border bg-card px-[18px] py-3.5 text-sm font-semibold"
                     role="status"
                     aria-live="polite"
                 >
+                    <span
+                        aria-hidden
+                        className={`size-2.5 rounded-full ${active === 0 ? 'bg-muted-foreground' : 'bg-success'}`}
+                    />
                     {active === 0
-                        ? 'Centang printer yang tersambung ke perangkat ini.'
+                        ? 'Aktifkan printer yang tersambung ke perangkat ini.'
                         : `Melayani ${active} printer · antrean ${pending}`}
                 </p>
 
@@ -282,19 +288,18 @@ export default function PrintStation({
                                         </p>
                                     </div>
                                 </div>
-                                <label className="flex items-center gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        className="size-5"
+                                <div className="flex items-center justify-between gap-3 text-sm">
+                                    <span>
+                                        Printer ini tersambung ke perangkat ini
+                                    </span>
+                                    <Switch
                                         checked={c.enabled}
-                                        onChange={(e) =>
-                                            patch(p.id, {
-                                                enabled: e.target.checked,
-                                            })
+                                        onChange={(v) =>
+                                            patch(p.id, { enabled: v })
                                         }
+                                        label="Tersambung ke perangkat ini"
                                     />
-                                    Printer ini tersambung ke perangkat ini
-                                </label>
+                                </div>
                                 {c.enabled && (
                                     <>
                                         <Field label="Cara cetak">
@@ -388,26 +393,37 @@ export default function PrintStation({
                             Riwayat terakhir
                             <RefreshCw className="size-4 text-muted-foreground" />
                         </h2>
-                        <ul className="grid gap-1 text-sm">
+                        <ul className="divide-y overflow-hidden rounded-[14px] border bg-card text-sm">
                             {recent.map((j) => (
                                 <li
                                     key={j.id}
-                                    className="flex items-center justify-between gap-2 rounded-lg border bg-card p-2"
+                                    className="flex flex-wrap items-center justify-between gap-2 px-[18px] py-3"
                                 >
-                                    <span>
-                                        {KIND[j.kind] ?? j.kind} · {j.reference}{' '}
-                                        ·{' '}
-                                        {printers.find(
-                                            (p) => p.id === j.printer_id,
-                                        )?.name ?? ''}
-                                    </span>
-                                    {j.status === 'printed' ? (
-                                        <span className="text-success">
-                                            Tercetak
+                                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                        <Badge
+                                            variant={
+                                                j.status === 'printed'
+                                                    ? 'success'
+                                                    : 'danger'
+                                            }
+                                        >
+                                            {j.status === 'printed'
+                                                ? 'Tercetak'
+                                                : 'Gagal'}
+                                        </Badge>
+                                        <b className="font-semibold">
+                                            {KIND[j.kind] ?? j.kind} ·{' '}
+                                            {j.reference}
+                                        </b>
+                                        <span className="text-muted-foreground">
+                                            {printers.find(
+                                                (p) => p.id === j.printer_id,
+                                            )?.name ?? ''}
                                         </span>
-                                    ) : (
-                                        <span className="flex items-center gap-2 text-destructive">
-                                            {j.error ?? 'Gagal'}
+                                    </span>
+                                    {j.status !== 'printed' && (
+                                        <span className="flex items-center gap-2 text-danger">
+                                            {j.error}
                                             <Button
                                                 size="sm"
                                                 variant="outline"

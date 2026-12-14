@@ -229,6 +229,25 @@ export default function Attendance({
                     </Button>
                 </form>
 
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <Stat label="Sedang bekerja" value={on_duty.length} />
+                    <Stat
+                        label="Belum absen"
+                        value={absent.length}
+                        hint="Terjadwal tapi belum masuk"
+                    />
+                    <Stat
+                        label="Terlambat"
+                        value={`${late} kali`}
+                        hint={late ? `Total ${lateMin} menit` : undefined}
+                    />
+                    <Stat
+                        label="Belum pulang"
+                        value={open}
+                        hint={`${Math.round(hours * 10) / 10} jam kerja tercatat`}
+                    />
+                </div>
+
                 <div className="grid gap-3 lg:grid-cols-2">
                     <section className="rounded-[14px] border bg-card p-4">
                         <h2 className="mb-2 font-semibold">
@@ -331,24 +350,6 @@ export default function Attendance({
                         ])}
                     />
                 </section>
-
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <Stat label="Catatan" value={records.length} />
-                    <Stat
-                        label="Total jam kerja"
-                        value={`${Math.round(hours * 10) / 10} jam`}
-                    />
-                    <Stat
-                        label="Terlambat"
-                        value={`${late} kali`}
-                        hint={late ? `Total ${lateMin} menit` : undefined}
-                    />
-                    <Stat
-                        label="Belum pulang"
-                        value={open}
-                        hint="Mungkin lupa absen pulang"
-                    />
-                </div>
 
                 <h2 className="font-semibold">
                     Rincian

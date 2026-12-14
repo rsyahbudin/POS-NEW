@@ -40,6 +40,8 @@ export function MenuSetupWizard({
     categories,
     ingredients,
     targetFoodCost,
+    costBufferPct = 0,
+    paymentFeePct = 0,
     canSetPrice,
     start,
 }: {
@@ -48,6 +50,8 @@ export function MenuSetupWizard({
     categories: Category[];
     ingredients: RecipeIngredient[];
     targetFoodCost: number;
+    costBufferPct?: number;
+    paymentFeePct?: number;
     canSetPrice: boolean;
     start?: WizardStart | null;
 }) {
@@ -319,6 +323,8 @@ export function MenuSetupWizard({
                         price={price}
                         cost={cost}
                         target={targetFoodCost}
+                        buffer={costBufferPct}
+                        fee={paymentFeePct}
                         onApply={
                             canSetPrice && cost > 0
                                 ? (rec) => applyPrice(rec)

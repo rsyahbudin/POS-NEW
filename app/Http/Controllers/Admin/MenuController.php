@@ -74,6 +74,8 @@ class MenuController extends Controller
             'canRecipe' => $canRecipe,
             'canSetPrice' => (bool) $user?->canAny(['manage-menu', 'manage-pricing']),
             'targetFoodCost' => max(10, min(90, (int) $this->settings->get('pricing.target_food_cost', 35))),
+            'costBufferPct' => max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10))),
+            'paymentFeePct' => max(0, min(10, (int) $this->settings->get('pricing.payment_fee_pct', 1))),
             'ingredients' => $inventoryEnabled && $canRecipe
                 ? Ingredient::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'unit', 'avg_cost'])->all()
                 : [],

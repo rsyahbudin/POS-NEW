@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { Modal } from '@/components/pos/modal';
 import { Advice, PriceCard } from '@/components/pos/price-card';
+import { bufferedCost } from '@/lib/pricing';
 import {
     RecipeLines,
     recipeCost,
@@ -40,6 +41,8 @@ const pct = (price: number, cost: number) =>
 export default function RecipesPage({
     enabled,
     targetFoodCost,
+    costBufferPct,
+    paymentFeePct,
     canSetPrice,
     ingredients,
     products,
@@ -47,6 +50,8 @@ export default function RecipesPage({
 }: {
     enabled: boolean;
     targetFoodCost: number;
+    costBufferPct: number;
+    paymentFeePct: number;
     canSetPrice: boolean;
     ingredients: Ingredient[];
     products: Product[];
@@ -208,12 +213,17 @@ export default function RecipesPage({
                                         Belum ada resep
                                     </span>
                                 ) : (
-                                    rupiah(p.cost)
+                                    rupiah(bufferedCost(p.cost, costBufferPct))
                                 ),
                                 p.lines.length === 0 ? (
                                     '-'
                                 ) : (
-                                    <b key="m">{pct(p.price, p.cost)}</b>
+                                    <b key="m">
+                                        {pct(
+                                            p.price,
+                                            bufferedCost(p.cost, costBufferPct),
+                                        )}
+                                    </b>
                                 ),
                                 p.lines.length === 0 ? (
                                     '-'
@@ -223,6 +233,8 @@ export default function RecipesPage({
                                         price={p.price}
                                         cost={p.cost}
                                         target={targetFoodCost}
+                                        buffer={costBufferPct}
+                                        fee={paymentFeePct}
                                     />
                                 ),
                                 <span key="a" className="flex justify-end">
@@ -357,6 +369,8 @@ export default function RecipesPage({
                                     price={r.price}
                                     cost={r.cost}
                                     target={targetFoodCost}
+                                    buffer={costBufferPct}
+                                    fee={paymentFeePct}
                                     onApply={
                                         canSetPrice
                                             ? (rec) =>

@@ -36,6 +36,8 @@ class RecipeController extends Controller
         return Inertia::render('admin/recipes', [
             'enabled' => $this->inventory->enabled(),
             'targetFoodCost' => max(10, min(90, (int) $this->settings->get('pricing.target_food_cost', 35))),
+            'costBufferPct' => max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10))),
+            'paymentFeePct' => max(0, min(10, (int) $this->settings->get('pricing.payment_fee_pct', 1))),
             'canSetPrice' => $this->canSetPrice(),
             'ingredients' => Ingredient::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'unit', 'avg_cost'])->all(),
             'products' => Product::query()->where('outlet_id', $id)->with('variants')->orderBy('category_id')->orderBy('sort')->get()->map(function (Product $p) use ($lines, $costs, $categories) {

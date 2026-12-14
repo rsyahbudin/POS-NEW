@@ -200,6 +200,15 @@ it('gives the recipe page the target food cost used to suggest selling prices, 3
     $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetFoodCost', 10));
 });
 
+it('gives the recipe page the waste cushion and payment fee for pricing, 10 and 1 percent unless set', function () {
+    $owner = userWithRole('owner');
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('costBufferPct', 10)->where('paymentFeePct', 1));
+
+    setting('pricing.cost_buffer_pct', 15);
+    setting('pricing.payment_fee_pct', 99);                                       // silly values stay inside 0 to 10
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('costBufferPct', 15)->where('paymentFeePct', 10));
+});
+
 it('saves a new menu item without a price as not sold yet, and starts selling it with the suggested price', function () {
     $owner = userWithRole('owner');
     $category = product('Americano')->category_id;

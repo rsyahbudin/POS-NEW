@@ -92,6 +92,8 @@ type Props = {
     canRecipe?: boolean;
     canSetPrice?: boolean;
     targetFoodCost?: number;
+    costBufferPct?: number;
+    paymentFeePct?: number;
     ingredients?: RecipeIngredient[];
 };
 
@@ -143,6 +145,8 @@ export default function MenuPage({
     canRecipe = false,
     canSetPrice = false,
     targetFoodCost = 35,
+    costBufferPct = 10,
+    paymentFeePct = 1,
     ingredients = [],
 }: Props) {
     const features = useFeatures();
@@ -1458,6 +1462,8 @@ export default function MenuPage({
                     categories={categories}
                     ingredients={ingredients}
                     targetFoodCost={targetFoodCost}
+                    costBufferPct={costBufferPct}
+                    paymentFeePct={paymentFeePct}
                     canSetPrice={canSetPrice}
                     start={wizard}
                 />

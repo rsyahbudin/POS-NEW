@@ -1,7 +1,12 @@
 import { InfoTip } from '@/components/pos/info-tip';
 import { Button } from '@/components/ui/button';
 import { rupiah } from '@/lib/format';
-import { foodCostPct, suggestedPrice, verdict } from '@/lib/pricing';
+import {
+    bufferedCost,
+    foodCostPct,
+    suggestedPrice,
+    verdict,
+} from '@/lib/pricing';
 import { cn } from '@/lib/utils';
 
 const money = (n: number) => rupiah(Math.round(n));
@@ -9,15 +14,20 @@ const money = (n: number) => rupiah(Math.round(n));
 /** Compact advice for a list cell: suggested price and whether the current price is enough. */
 export function Advice({
     price,
-    cost,
+    cost: rawCost,
     target,
+    buffer = 0,
+    fee = 0,
 }: {
     price: number;
     cost: number;
     target: number;
+    buffer?: number;
+    fee?: number;
 }) {
-    const rec = suggestedPrice(cost, target);
-    const v = verdict(price, cost, target);
+    const cost = bufferedCost(rawCost, buffer);
+    const rec = suggestedPrice(cost, target, fee);
+    const v = verdict(price, cost, target, fee);
 
     if (rec === null) {
         return <span className="text-muted-foreground">-</span>;
@@ -46,20 +56,25 @@ export function Advice({
 export function PriceCard({
     title,
     price,
-    cost,
+    cost: rawCost,
     target,
+    buffer = 0,
+    fee = 0,
     onApply,
 }: {
     title?: string | null;
     price: number;
     cost: number;
     target: number;
+    buffer?: number;
+    fee?: number;
     /** Takes the suggested price as the selling price. */
     onApply?: (price: number) => void;
 }) {
-    const rec = suggestedPrice(cost, target);
+    const cost = bufferedCost(rawCost, buffer);
+    const rec = suggestedPrice(cost, target, fee);
     const food = foodCostPct(price, cost);
-    const v = verdict(price, cost, target);
+    const v = verdict(price, cost, target, fee);
     const profit = price - cost;
 
     return (
@@ -71,15 +86,17 @@ export function PriceCard({
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     Target food cost {target}%
                     <InfoTip label="Info rumus harga">
-                        Harga disarankan = HPP ÷ target food cost, dibulatkan ke
-                        atas per Rp500. Contoh: HPP Rp16.250 ÷ 35% = Rp46.429,
-                        jadi Rp46.500. Target diubah di Pengaturan &gt; Stok
-                        &amp; HPP.
+                        HPP = harga bahan + {buffer}% cadangan bahan terbuang.
+                        Harga disarankan = HPP ÷ target food cost + {fee}% biaya
+                        QRIS, dibulatkan ke atas per Rp500. Angka-angka ini
+                        diubah di Pengaturan &gt; Stok &amp; HPP.
                     </InfoTip>
                 </span>
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
-                <dt className="text-muted-foreground">HPP bahan</dt>
+                <dt className="text-muted-foreground">
+                    HPP bahan{buffer > 0 ? ` (+${buffer}%)` : ''}
+                </dt>
                 <dd className="text-right font-medium">{money(cost)}</dd>
                 <dt className="text-muted-foreground">Harga jual sekarang</dt>
                 <dd className="text-right font-medium">{money(price)}</dd>

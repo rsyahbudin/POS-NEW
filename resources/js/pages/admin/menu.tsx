@@ -16,6 +16,7 @@ import {
 } from '@/components/pos/ui';
 import { FormSection } from '@/components/pos/form-section';
 import { useFeatures } from '@/hooks/use-features';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
@@ -168,9 +169,16 @@ export default function MenuPage({
         'all' | 'active' | 'inactive' | 'favorite'
     >('all');
     const [q, setQ] = useState('');
+    const [cat, setCat] = useState<number | 'noprice' | null>(null);
     const useWizard = inventoryEnabled && canRecipe;
     const shown = products.filter(
         (p) =>
+            (cat === null ||
+                (cat === 'noprice'
+                    ? !p.is_active &&
+                      p.base_price === 0 &&
+                      p.variants.every((v) => v.price === 0)
+                    : p.category_id === cat)) &&
             (show === 'all' ||
                 (show === 'favorite'
                     ? p.is_favorite
@@ -334,15 +342,45 @@ export default function MenuPage({
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Cari menu"
                             aria-label="Cari menu"
-                            className="h-11 min-w-48 flex-1 rounded-lg border bg-background px-3 text-sm"
+                            className="h-11 max-w-sm min-w-48 flex-1 rounded-[10px] border bg-card px-3 text-sm"
                         />
+                        {[
+                            { id: null, label: 'Semua' },
+                            ...categories.map((c) => ({
+                                id: c.id,
+                                label: c.name,
+                            })),
+                        ].map((c) => (
+                            <button
+                                key={String(c.id)}
+                                type="button"
+                                aria-pressed={cat === c.id}
+                                onClick={() => setCat(c.id)}
+                                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${cat === c.id ? 'border-foreground bg-foreground text-background' : 'bg-card text-foreground/80'}`}
+                            >
+                                {c.label}
+                            </button>
+                        ))}
+                        {products.some(waitingPrice) && (
+                            <button
+                                type="button"
+                                aria-pressed={cat === 'noprice'}
+                                onClick={() =>
+                                    setCat(cat === 'noprice' ? null : 'noprice')
+                                }
+                                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${cat === 'noprice' ? 'border-warning bg-warning-soft text-warning' : 'border-warning/40 text-warning'}`}
+                            >
+                                Belum ada harga ·{' '}
+                                {products.filter(waitingPrice).length}
+                            </button>
+                        )}
                         <select
                             value={show}
                             onChange={(e) =>
                                 setShow(e.target.value as typeof show)
                             }
                             aria-label="Tampilkan"
-                            className="h-11 rounded-lg border bg-background px-3 text-sm"
+                            className="h-11 rounded-[10px] border bg-card px-3 text-sm"
                         >
                             <option value="all">Semua</option>
                             <option value="active">Aktif</option>
@@ -355,14 +393,13 @@ export default function MenuPage({
                     <ResponsiveTable
                         headers={[
                             'Menu',
-                            'Kategori',
                             'SKU',
                             'Harga',
                             'Stok porsi',
                             'Status',
                             'Aksi',
                         ]}
-                        numeric={[3, 4]}
+                        numeric={[2, 3]}
                         empty="Belum ada menu."
                         rows={shown.map((p) => {
                             const on = local[p.id] ?? p.is_available;
@@ -389,11 +426,13 @@ export default function MenuPage({
                                             )}
                                             {p.name}
                                         </span>
-                                        {p.variants.length > 0 && (
-                                            <span className="block text-xs text-muted-foreground">
-                                                {p.variants.length} varian
-                                            </span>
-                                        )}
+                                        <span className="block text-xs text-muted-foreground">
+                                            {categories.find(
+                                                (c) => c.id === p.category_id,
+                                            )?.name ?? '-'}
+                                            {p.variants.length > 0 &&
+                                                ` · ${p.variants.length} varian`}
+                                        </span>
                                         {p.is_bundle && (
                                             <span className="block text-xs text-muted-foreground">
                                                 Paket · {p.components.length}{' '}
@@ -402,31 +441,30 @@ export default function MenuPage({
                                         )}
                                     </span>
                                 </span>,
-                                categories.find((c) => c.id === p.category_id)
-                                    ?.name ?? '-',
                                 p.sku ?? '-',
                                 rupiah(p.base_price),
                                 p.stock_qty ?? '∞',
                                 !p.is_active ? (
-                                    <span
+                                    <Badge
                                         key="n"
-                                        className="font-semibold text-muted-foreground"
+                                        variant={
+                                            waitingPrice(p)
+                                                ? 'warning'
+                                                : 'neutral'
+                                        }
                                     >
                                         {waitingPrice(p)
-                                            ? 'BELUM ADA HARGA'
-                                            : 'NONAKTIF'}
-                                    </span>
+                                            ? 'Belum ada harga'
+                                            : 'Nonaktif'}
+                                    </Badge>
                                 ) : on ? (
-                                    <span key="s" className="text-success">
+                                    <Badge key="s" variant="success">
                                         Tersedia
-                                    </span>
+                                    </Badge>
                                 ) : (
-                                    <span
-                                        key="h"
-                                        className="font-semibold text-destructive"
-                                    >
-                                        HABIS
-                                    </span>
+                                    <Badge key="h" variant="danger">
+                                        Habis
+                                    </Badge>
                                 ),
                                 <span
                                     key="a"

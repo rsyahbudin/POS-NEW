@@ -14,6 +14,7 @@ import { ImagePicker } from '@/components/pos/image-picker';
 import { InfoTip } from '@/components/pos/info-tip';
 import { AccountMenu } from '@/components/pos/account-menu';
 import { Modal } from '@/components/pos/modal';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { t } from '@/lang';
@@ -100,12 +101,12 @@ export default function ShiftPage({
     return (
         <>
             <Head title="Shift" />
-            <div className="mx-auto grid max-w-3xl gap-4 p-4">
+            <div className="mx-auto grid max-w-5xl gap-5 p-4 md:p-6">
                 <PageHeader
-                    title="Shift toko"
+                    title="Shift & Kas"
                     subtitle={
                         shift
-                            ? `${t('Dibuka oleh')} ${shift.opened_by ?? '-'} · ${dateId(shift.opened_at)} ${timeId(shift.opened_at)}`
+                            ? `${shift.opened_by ?? '-'} · ${t('dibuka')} ${dateId(shift.opened_at)} ${timeId(shift.opened_at)} · ${openFor(shift.opened_at)}`
                             : t('Belum ada shift terbuka')
                     }
                     actions={
@@ -189,47 +190,49 @@ export default function ShiftPage({
                         <h2 className="mb-2 font-semibold">
                             {t('Shift sebelumnya')}
                         </h2>
-                        <div className="grid gap-2">
+                        <ul className="divide-y overflow-hidden rounded-[14px] border bg-card">
                             {recent.map((s) => (
-                                <div
+                                <li
                                     key={s.id}
-                                    className="rounded-lg border bg-card p-3 text-sm"
+                                    className="flex flex-wrap items-center justify-between gap-2 px-[18px] py-3 text-sm"
                                 >
-                                    <div className="flex justify-between">
-                                        <span>
-                                            {dateId(s.opened_at)}{' '}
+                                    <span>
+                                        <b className="font-semibold">
+                                            {dateId(s.opened_at)} ·{' '}
+                                            {s.opened_by ?? '-'}
+                                        </b>{' '}
+                                        <span className="text-muted-foreground">
                                             {timeId(s.opened_at)}–
-                                            {timeId(s.closed_at)}
+                                            {timeId(s.closed_at)} · {s.orders}{' '}
+                                            order
                                         </span>
-                                        <span
-                                            className={
-                                                s.difference
-                                                    ? 'font-semibold text-danger'
-                                                    : 'text-success'
-                                            }
-                                        >
-                                            {t('Selisih')}{' '}
-                                            {rupiah(s.difference ?? 0)}
-                                        </span>
-                                    </div>
-                                    <p className="text-muted-foreground">
-                                        {t('Dibuka oleh')} {s.opened_by ?? '-'}{' '}
-                                        · {t('ditutup oleh')}{' '}
-                                        {s.closed_by ?? '-'}
-                                    </p>
-                                    <p className="text-muted-foreground">
-                                        {s.orders} order · {t('kas seharusnya')}{' '}
-                                        {rupiah(s.summary.expected)} ·{' '}
-                                        {t('fisik')} {rupiah(s.counted_cash)}
-                                    </p>
-                                </div>
+                                    </span>
+                                    <Badge
+                                        variant={
+                                            s.difference ? 'danger' : 'success'
+                                        }
+                                    >
+                                        {s.difference
+                                            ? rupiah(s.difference)
+                                            : `${t('Selisih')} Rp0`}
+                                    </Badge>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                     </section>
                 )}
             </div>
         </>
     );
+}
+
+function openFor(at: string) {
+    const mins = Math.max(
+        0,
+        Math.floor((Date.now() - new Date(at).getTime()) / 60000),
+    );
+
+    return `${Math.floor(mins / 60)} jam ${mins % 60} mnt`;
 }
 
 /** Undo a close pressed by mistake: the last closed shift opens again, its cash variance and deposit entries are reversed. */
@@ -319,7 +322,20 @@ function OpenForm({ suggested }: { suggested: number }) {
             >
                 <MoneyInput value={cash} onChange={setCash} autoFocus />
             </Field>
+            <div className="flex flex-wrap gap-2">
+                {[200000, 300000, 500000].map((v) => (
+                    <button
+                        key={v}
+                        type="button"
+                        onClick={() => setCash(v)}
+                        className={`h-11 rounded-xl border px-4 text-[15px] font-semibold ${cash === v ? 'border-primary bg-accent text-accent-foreground' : 'bg-card'}`}
+                    >
+                        {rupiah(v)}
+                    </button>
+                ))}
+            </div>
             <Button
+                size="lg"
                 className="h-12"
                 disabled={busy || cash === ''}
                 onClick={() => {
@@ -335,6 +351,7 @@ function OpenForm({ suggested }: { suggested: number }) {
                 }}
             >
                 {t('Buka shift')}
+                {cash !== '' && ` · ${rupiah(cash)}`}
             </Button>
         </section>
     );
@@ -444,14 +461,14 @@ function Open({
             />
             {tab === 'summary' && (
                 <>
-                    <section className="grid gap-1 rounded-[14px] border bg-card p-5">
-                        <p className="text-sm text-muted-foreground">
+                    <section className="grid gap-1 rounded-[14px] border border-foreground bg-foreground p-5 text-background">
+                        <p className="text-sm opacity-75">
                             {t('Kas seharusnya di laci')}
                         </p>
                         <p className="font-display text-4xl font-semibold tabular-nums">
                             {rupiah(s.expected)}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs opacity-75">
                             {t('Modal awal')} {rupiah(s.opening)} ＋{' '}
                             {t('tunai')} {rupiah(s.cash_sales)} ＋{' '}
                             {t('kas masuk')} {rupiah(s.cash_in)} －{' '}
@@ -461,16 +478,23 @@ function Open({
                                 : ''}
                         </p>
                     </section>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-3">
                         <Stat
-                            label={t('Kas masuk')}
-                            value={rupiah(s.cash_in)}
+                            label={t('Tunai masuk')}
+                            value={`+${rupiah(s.cash_sales + s.cash_in)}`}
+                            hint={`${shift.by_method.find((m) => m.type === 'cash')?.count ?? 0} ${t('transaksi tunai')}`}
                         />
                         <Stat
-                            label={t('Kas keluar')}
-                            value={rupiah(s.cash_out)}
+                            label={t('Keluar dari laci')}
+                            value={`−${rupiah(s.cash_out + s.cash_refunds)}`}
+                            hint={`${shift.movements.filter((m) => m.direction === 'out').length} ${t('pengeluaran')}`}
                         />
                     </div>
+                    {unsettled.length > 0 && (
+                        <p className="flex items-center gap-2 rounded-xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">
+                            {unsettled.length} {t('order belum dibayar')}
+                        </p>
+                    )}
                     <SalesBreakdown shift={shift} />
                 </>
             )}
@@ -815,7 +839,16 @@ function CloseForm({
     const [reason, setReason] = useState('');
     const [busy, setBusy] = useState(false);
     const [confirming, setConfirming] = useState(false);
+    const [byNote, setByNote] = useState(false);
+    const [notes, setNotes] = useState<Record<number, number>>({});
     const key = useRef(uuid());
+    const setNote = (d: number, n: number) => {
+        const next = { ...notes, [d]: Math.max(0, n) };
+        setNotes(next);
+        setCounted(
+            Object.entries(next).reduce((a, [k, v]) => a + Number(k) * v, 0),
+        );
+    };
 
     const c = typeof counted === 'number' ? counted : 0;
     const diff = c - expected;
@@ -924,6 +957,55 @@ function CloseForm({
             >
                 <MoneyInput value={counted} onChange={setCounted} autoFocus />
             </Field>
+            <button
+                type="button"
+                className="justify-self-start text-sm font-semibold text-primary"
+                onClick={() => setByNote((v) => !v)}
+            >
+                {byNote ? t('Tutup hitung pecahan') : t('Hitung per pecahan')}
+            </button>
+            {byNote && (
+                <ul className="divide-y overflow-hidden rounded-[14px] border bg-card">
+                    {[100000, 50000, 20000, 10000, 5000, 2000, 1000, 500].map(
+                        (d) => (
+                            <li
+                                key={d}
+                                className="flex items-center gap-3 px-4 py-2 text-sm"
+                            >
+                                <span className="w-24 font-semibold tabular-nums">
+                                    {rupiah(d)}
+                                </span>
+                                <button
+                                    type="button"
+                                    aria-label={`Kurangi ${rupiah(d)}`}
+                                    className="size-10 rounded-lg border text-lg"
+                                    onClick={() =>
+                                        setNote(d, (notes[d] ?? 0) - 1)
+                                    }
+                                >
+                                    −
+                                </button>
+                                <span className="w-8 text-center font-semibold tabular-nums">
+                                    {notes[d] ?? 0}
+                                </span>
+                                <button
+                                    type="button"
+                                    aria-label={`Tambah ${rupiah(d)}`}
+                                    className="size-10 rounded-lg border text-lg"
+                                    onClick={() =>
+                                        setNote(d, (notes[d] ?? 0) + 1)
+                                    }
+                                >
+                                    +
+                                </button>
+                                <span className="ml-auto text-muted-foreground tabular-nums">
+                                    {rupiah(d * (notes[d] ?? 0))}
+                                </span>
+                            </li>
+                        ),
+                    )}
+                </ul>
+            )}
             <div
                 className={`flex justify-between rounded-lg p-3 text-sm font-semibold ${counted === '' ? 'bg-muted' : diff === 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}
                 aria-live="polite"

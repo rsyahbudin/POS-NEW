@@ -53,6 +53,7 @@ class RecipeController extends Controller
                     'lines' => $own->map(fn ($l) => ['variant_id' => $l->variant_id, 'ingredient_id' => $l->ingredient_id, 'qty' => $l->qty])->values()->all(),
                     'cost' => $cost(null),
                     'margin_own' => $p->target_margin,
+                    'margin_default' => $margins->for(null, $categoryMargins[$p->category_id] ?? null),
                     'margin' => $margins->for($p->target_margin, $categoryMargins[$p->category_id] ?? null),
                 ];
             })->all(),

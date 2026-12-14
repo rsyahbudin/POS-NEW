@@ -12,7 +12,7 @@ import {
     type RecipeLine,
     type RecipeVariant,
 } from '@/components/pos/recipe-lines';
-import { PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
+import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -27,6 +27,7 @@ type Product = {
     cost: number;
     margin: number;
     margin_own: number | null;
+    margin_default: number;
     variants: RecipeVariant[];
     lines: { variant_id: number | null; ingredient_id: number; qty: number }[];
 };
@@ -70,6 +71,9 @@ export default function RecipesPage({
         variants: RecipeVariant[];
         lines: RecipeLine[];
         price: number;
+        /** The menu item's own target margin ('' = follow category / shop-wide) and the one it falls back to. */
+        margin?: number | '';
+        inherited?: number;
     } | null>(null);
     const shown = products.filter((p) =>
         p.name.toLowerCase().includes(q.toLowerCase()),
@@ -199,11 +203,10 @@ export default function RecipesPage({
                                 'Harga',
                                 'HPP',
                                 'Margin',
-                                'Target margin',
                                 'Harga disarankan',
                                 'Aksi',
                             ]}
-                            numeric={[2, 3, 4, 5, 6]}
+                            numeric={[2, 3, 4, 5]}
                             empty="Tidak ada menu."
                             rows={shown.map((p) => [
                                 <span key={p.id} className="font-medium">
@@ -227,43 +230,6 @@ export default function RecipesPage({
                                             bufferedCost(p.cost, costBufferPct),
                                         )}
                                     </b>
-                                ),
-                                canSetPrice ? (
-                                    <span
-                                        key="tm"
-                                        className="inline-flex items-center justify-end gap-1"
-                                    >
-                                        <Input
-                                            className="h-10 w-20 text-right"
-                                            type="number"
-                                            min={10}
-                                            max={90}
-                                            inputMode="numeric"
-                                            aria-label={`Target margin ${p.name}`}
-                                            placeholder={`${p.margin}`}
-                                            defaultValue={p.margin_own ?? ''}
-                                            onBlur={(e) => {
-                                                const v =
-                                                    e.target.value === ''
-                                                        ? null
-                                                        : Number(
-                                                              e.target.value,
-                                                          );
-                                                if (v !== p.margin_own) {
-                                                    router.post(
-                                                        `/admin/recipes/products/${p.id}/margin`,
-                                                        { target_margin: v },
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    );
-                                                }
-                                            }}
-                                        />
-                                        %
-                                    </span>
-                                ) : (
-                                    `${p.margin}%`
                                 ),
                                 p.lines.length === 0 ? (
                                     '-'
@@ -292,6 +258,8 @@ export default function RecipesPage({
                                                     ...l,
                                                 })),
                                                 price: p.price,
+                                                margin: p.margin_own ?? '',
+                                                inherited: p.margin_default,
                                             })
                                         }
                                     >
@@ -373,6 +341,51 @@ export default function RecipesPage({
                         variants={edit.variants}
                         showVariants={edit.kind === 'product'}
                     />
+                    {edit.kind === 'product' && canSetPrice && (
+                        <Field
+                            label="Target margin (%)"
+                            hint={`Kosongkan untuk memakai margin kategori atau margin umum (${edit.inherited ?? targetMargin}%). Harga disarankan di bawah ikut berubah.`}
+                        >
+                            <Input
+                                className="h-12 max-w-40"
+                                type="number"
+                                min={10}
+                                max={90}
+                                inputMode="numeric"
+                                placeholder={`${edit.inherited ?? targetMargin}`}
+                                value={edit.margin ?? ''}
+                                onChange={(e) =>
+                                    setEdit({
+                                        ...edit,
+                                        margin:
+                                            e.target.value === ''
+                                                ? ''
+                                                : Number(e.target.value),
+                                    })
+                                }
+                                onBlur={() => {
+                                    const v =
+                                        edit.margin === '' ||
+                                        edit.margin === undefined
+                                            ? null
+                                            : edit.margin;
+                                    const own =
+                                        products.find((x) => x.id === edit.id)
+                                            ?.margin_own ?? null;
+                                    if (
+                                        v !== own &&
+                                        (v === null || (v >= 10 && v <= 90))
+                                    ) {
+                                        router.post(
+                                            `/admin/recipes/products/${edit.id}/margin`,
+                                            { target_margin: v },
+                                            { preserveScroll: true },
+                                        );
+                                    }
+                                }}
+                            />
+                        </Field>
+                    )}
                     {edit.kind === 'product' && (
                         <div className="grid gap-2">
                             {(edit.variants.length === 0
@@ -409,8 +422,10 @@ export default function RecipesPage({
                                     price={r.price}
                                     cost={r.cost}
                                     margin={
-                                        products.find((x) => x.id === edit.id)
-                                            ?.margin ?? targetMargin
+                                        edit.margin === '' ||
+                                        edit.margin === undefined
+                                            ? (edit.inherited ?? targetMargin)
+                                            : edit.margin
                                     }
                                     buffer={costBufferPct}
                                     fee={paymentFeePct}

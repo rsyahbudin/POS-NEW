@@ -239,32 +239,40 @@ export default function KdsPage({
         <>
             <Head title={`KDS · ${station.name}`} />
             <div
-                className="flex min-h-dvh flex-col bg-background text-foreground"
+                className="dark flex min-h-dvh flex-col bg-background text-foreground"
                 onPointerDown={sound.unlock}
             >
-                <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-                    <Link href="/" className="font-semibold">
-                        KDS
+                <header className="flex min-h-16 flex-wrap items-center gap-3 border-b px-3 py-2 md:px-5">
+                    <Link
+                        href="/"
+                        className="font-display text-xl font-semibold"
+                    >
+                        {station.name}
                     </Link>
-                    <nav className="flex gap-1" aria-label={t('Stasiun')}>
+                    <nav
+                        className="flex gap-1 rounded-xl bg-card p-1"
+                        aria-label={t('Stasiun')}
+                    >
                         {stations.map((s) => (
-                            <Button
+                            <Link
                                 key={s.id}
-                                asChild
-                                size="sm"
-                                variant={
-                                    s.id === station.id ? 'default' : 'outline'
-                                }
-                                className="h-11"
+                                href={`/kds/${s.id}`}
+                                aria-current={s.id === station.id}
+                                className={cn(
+                                    'flex h-10 items-center rounded-[9px] px-[18px] text-sm font-semibold',
+                                    s.id === station.id
+                                        ? 'bg-secondary text-foreground'
+                                        : 'text-muted-foreground hover:text-foreground',
+                                )}
                             >
-                                <Link href={`/kds/${s.id}`}>{s.name}</Link>
-                            </Button>
+                                {s.name}
+                            </Link>
                         ))}
                     </nav>
                     {!online && (
                         <span
                             role="status"
-                            className="flex items-center gap-1 rounded bg-red-900 px-2 py-0.5 text-xs text-red-50"
+                            className="flex h-7 items-center gap-1 rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger"
                         >
                             <WifiOff className="size-3" /> Offline
                         </span>
@@ -324,7 +332,7 @@ export default function KdsPage({
                 {sound.hintVisible && (
                     <div
                         role="status"
-                        className="fixed inset-x-3 bottom-3 z-50 flex items-center justify-between gap-2 rounded-xl bg-sky-900 px-3 py-2 text-sm text-sky-50 shadow-lg"
+                        className="fixed inset-x-3 bottom-3 z-50 flex items-center justify-between gap-2 rounded-xl bg-info-soft px-3 py-2 text-sm text-info shadow-lg"
                     >
                         <span>
                             {t(
@@ -354,7 +362,7 @@ export default function KdsPage({
                     </div>
                 )}
 
-                <main className="grid flex-1 content-start gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <main className="grid flex-1 content-start gap-3 p-3 sm:grid-cols-2 md:p-5 lg:grid-cols-3 xl:grid-cols-4">
                     {tickets.length === 0 && (
                         <p className="col-span-full py-16 text-center text-lg text-muted-foreground">
                             {t('Tidak ada pesanan.')}
@@ -362,38 +370,45 @@ export default function KdsPage({
                     )}
                     {tickets.map((tk) => {
                         const age = ageMinutes(tk.since, now);
-                        const tone = tk.done
-                            ? 'border-emerald-600/60 opacity-70'
+                        const level = tk.done
+                            ? 'ok'
                             : age >= thresholds.danger
-                              ? 'border-red-500 bg-red-950/60'
+                              ? 'late'
                               : age >= thresholds.warn
-                                ? 'border-amber-400 bg-amber-950/50'
-                                : 'border-border';
+                                ? 'warn'
+                                : 'ok';
 
                         return (
                             <article
                                 key={tk.round_id}
                                 className={cn(
-                                    'rounded-xl border-2 bg-card p-3',
-                                    tone,
+                                    'flex flex-col overflow-hidden rounded-[14px] border bg-card',
+                                    tk.done && 'opacity-70',
                                 )}
                                 aria-label={`${tk.label} ${tk.order_number}`}
                             >
-                                <header className="mb-2 flex items-start justify-between gap-2">
-                                    <div>
-                                        <h2 className="text-xl font-bold">
+                                <header
+                                    className={cn(
+                                        'flex items-start justify-between gap-2 border-b px-4 py-3.5',
+                                        level === 'late' && 'bg-danger-soft',
+                                        level === 'warn' && 'bg-warning-soft',
+                                        level === 'ok' && 'bg-secondary',
+                                    )}
+                                >
+                                    <div className="grid gap-0.5">
+                                        <h2 className="font-display text-[22px] leading-tight font-semibold">
                                             {tk.label}
                                         </h2>
                                         {tk.customer && (
-                                            <p className="text-base font-semibold text-sky-300">
+                                            <p className="text-base font-semibold text-info">
                                                 {tk.customer}
                                             </p>
                                         )}
-                                        <p className="text-xs text-muted-foreground">
+                                        <p className="text-[13px] text-muted-foreground">
                                             {tk.order_number} ·{' '}
                                             {timeId(tk.since)}{' '}
                                             {tk.source === 'qr' && (
-                                                <span className="rounded bg-violet-600 px-1 text-white">
+                                                <span className="rounded bg-info-soft px-1 font-semibold text-info">
                                                     QR
                                                 </span>
                                             )}
@@ -401,19 +416,16 @@ export default function KdsPage({
                                     </div>
                                     <span
                                         className={cn(
-                                            'rounded-lg px-2 py-1 text-lg font-bold tabular-nums',
-                                            age >= thresholds.danger
-                                                ? 'bg-red-600 text-white'
-                                                : age >= thresholds.warn
-                                                  ? 'bg-amber-400 text-black'
-                                                  : 'bg-muted',
+                                            'text-[15px] font-bold tabular-nums',
+                                            level === 'late' && 'text-danger',
+                                            level === 'warn' && 'text-warning',
                                         )}
                                         aria-label={`${age} ${t('menit')}`}
                                     >
                                         {ageText(age)}
                                     </span>
                                 </header>
-                                <ul className="grid gap-2">
+                                <ul className="grid flex-1 content-start">
                                     {tk.items.map((it) => (
                                         <li key={it.id}>
                                             <button
@@ -425,32 +437,32 @@ export default function KdsPage({
                                                 onClick={() => advance(it)}
                                                 aria-label={`${it.qty} ${it.name}: ${t(NEXT[it.status] ?? '')}`}
                                                 className={cn(
-                                                    'min-h-14 w-full rounded-lg border p-2 text-left',
-                                                    it.status === 'preparing' &&
-                                                        'border-amber-400 bg-amber-950/40',
+                                                    'min-h-14 w-full border-b px-4 py-3 text-left',
                                                     it.status === 'ready' &&
-                                                        'border-emerald-500 bg-emerald-950/40',
+                                                        'text-muted-foreground',
                                                     it.status === 'voided' &&
-                                                        'border-red-500 bg-red-950/40',
+                                                        'bg-danger-soft',
                                                 )}
                                             >
                                                 <span
                                                     className={cn(
-                                                        'text-lg font-semibold',
-                                                        it.status ===
-                                                            'voided' &&
+                                                        'font-display text-lg leading-snug font-semibold',
+                                                        (it.status ===
+                                                            'voided' ||
+                                                            it.status ===
+                                                                'ready') &&
                                                             'line-through',
                                                     )}
                                                 >
                                                     {it.qty}× {it.name}
                                                 </span>
                                                 {it.status === 'voided' && (
-                                                    <span className="ml-2 rounded bg-red-600 px-1.5 text-xs font-bold text-white">
+                                                    <span className="ml-2 rounded bg-danger-soft px-1.5 text-xs font-bold text-danger">
                                                         DIBATALKAN
                                                     </span>
                                                 )}
                                                 {it.modifiers.length > 0 && (
-                                                    <span className="block text-sm text-sky-300">
+                                                    <span className="block text-[13px] text-muted-foreground">
                                                         +{' '}
                                                         {it.modifiers.join(
                                                             ', ',
@@ -458,7 +470,7 @@ export default function KdsPage({
                                                     </span>
                                                 )}
                                                 {it.note && (
-                                                    <span className="block text-sm text-amber-300 italic">
+                                                    <span className="block text-[13px] font-semibold text-warning">
                                                         “{it.note}”
                                                     </span>
                                                 )}
@@ -466,16 +478,16 @@ export default function KdsPage({
                                                     <span className="mt-1.5 flex items-center gap-2 text-xs">
                                                         <span
                                                             className={cn(
-                                                                'rounded-full px-2 py-0.5 font-semibold',
+                                                                'rounded-md px-2 py-1 font-bold',
                                                                 it.status ===
                                                                     'new' &&
-                                                                    'bg-muted text-foreground',
+                                                                    'bg-secondary text-secondary-foreground',
                                                                 it.status ===
                                                                     'preparing' &&
-                                                                    'bg-amber-400 text-black',
+                                                                    'bg-warning-soft text-warning',
                                                                 it.status ===
                                                                     'ready' &&
-                                                                    'bg-emerald-500 text-white',
+                                                                    'bg-success-soft text-success',
                                                             )}
                                                         >
                                                             {it.status === 'new'
@@ -506,7 +518,7 @@ export default function KdsPage({
                                 {!tk.done && (
                                     <Button
                                         type="button"
-                                        className="mt-3 h-12 w-full text-base"
+                                        className="m-3 h-14 rounded-xl bg-foreground text-base font-bold text-background hover:bg-foreground/90"
                                         onClick={() => void readyAll(tk)}
                                     >
                                         <CheckCheck /> {t('Semua siap')}
@@ -516,7 +528,7 @@ export default function KdsPage({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="mt-2 h-10"
+                                    className="mx-3 mb-3 h-10"
                                     onClick={async () => {
                                         const ok = await printKitchenTicket({
                                             label: tk.label,

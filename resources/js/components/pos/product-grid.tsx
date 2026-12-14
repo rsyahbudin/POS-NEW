@@ -124,37 +124,12 @@ export function ProductGrid({
     };
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 xl:flex-row xl:gap-4">
-            <div
-                role="tablist"
-                aria-label={t('Kategori')}
-                className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto pb-1 xl:w-40 xl:flex-col xl:gap-1 xl:overflow-x-visible xl:overflow-y-auto xl:pb-0"
-            >
-                {cats.map((c) => (
-                    <button
-                        key={c.id}
-                        role="tab"
-                        aria-selected={!searching && cat === c.id}
-                        disabled={searching}
-                        onClick={() => setCat(c.id)}
-                        className={cn(
-                            'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors xl:h-11 xl:rounded-lg xl:border-transparent xl:text-left',
-                            !searching && cat === c.id
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'bg-card hover:bg-muted xl:bg-transparent',
-                            searching && 'opacity-50',
-                        )}
-                    >
-                        {c.name}
-                    </button>
-                ))}
-            </div>
-
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="flex min-h-0 flex-1 flex-col gap-3">
                 <div className="sticky top-0 z-10 -mx-0 bg-background/95 pb-1 backdrop-blur-sm">
                     <div className="relative">
                         <Search
-                            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
                             aria-hidden
                         />
                         <input
@@ -163,7 +138,7 @@ export function ProductGrid({
                             enterKeyHint="search"
                             autoCapitalize="off"
                             autoCorrect="off"
-                            className="h-11 w-full rounded-lg border border-input bg-card pr-10 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                            className="h-[52px] w-full rounded-xl border border-border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
                             placeholder={t('Cari nama / kode produk')}
                             aria-label={t('Cari produk')}
                             value={q}
@@ -209,6 +184,31 @@ export function ProductGrid({
                                     })}
                         </p>
                     )}
+                </div>
+
+                <div
+                    role="tablist"
+                    aria-label={t('Kategori')}
+                    className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto pb-1"
+                >
+                    {cats.map((c) => (
+                        <button
+                            key={c.id}
+                            role="tab"
+                            aria-selected={!searching && cat === c.id}
+                            disabled={searching}
+                            onClick={() => setCat(c.id)}
+                            className={cn(
+                                'h-11 shrink-0 rounded-full border px-[18px] text-sm font-medium whitespace-nowrap transition-colors',
+                                !searching && cat === c.id
+                                    ? 'border-foreground bg-foreground text-background'
+                                    : 'bg-card text-secondary-foreground hover:bg-muted',
+                                searching && 'opacity-50',
+                            )}
+                        >
+                            {c.name}
+                        </button>
+                    ))}
                 </div>
 
                 <div
@@ -269,9 +269,11 @@ export function ProductGrid({
                                     }
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
+                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
                                     n > 0 &&
-                                        'border-primary/60 ring-1 ring-primary/30',
+                                        'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
+                                    out &&
+                                        'cursor-not-allowed bg-muted text-secondary-foreground',
                                 )}
                             >
                                 {!compact && (
@@ -290,16 +292,16 @@ export function ProductGrid({
                                 )}
                                 <div
                                     className={cn(
-                                        'grid gap-1 p-2.5',
+                                        'grid gap-1 p-3',
                                         compact &&
-                                            'min-h-24 content-between p-3',
+                                            'min-h-24 content-between p-3.5',
                                         compact && out && 'opacity-40',
                                     )}
                                 >
                                     <span
                                         className={cn(
-                                            'line-clamp-2 min-h-9 text-sm leading-[1.15rem] font-medium',
-                                            compact && 'text-base',
+                                            'line-clamp-2 min-h-9 text-sm leading-[1.15rem] font-semibold',
+                                            compact && 'text-[15px]',
                                         )}
                                     >
                                         {p.is_favorite && (
@@ -324,18 +326,13 @@ export function ProductGrid({
                                     </span>
                                 </div>
                                 {n > 0 && (
-                                    <span className="absolute top-2 right-2 grid h-7 min-w-7 place-items-center rounded-full bg-primary px-1.5 text-sm font-semibold text-primary-foreground shadow">
+                                    <span className="absolute right-3 bottom-3 grid h-7 min-w-7 place-items-center rounded-full bg-primary px-2 text-[13px] font-bold text-primary-foreground tabular-nums">
                                         {n}
                                     </span>
                                 )}
                                 {out && (
-                                    <span className="absolute top-2 left-2 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    <span className="absolute right-3 bottom-3 rounded-md bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">
                                         {t('HABIS')}
-                                    </span>
-                                )}
-                                {!out && p.is_favorite && n === 0 && (
-                                    <span className="absolute top-2 left-2 rounded-md bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                        {t('Favorit')}
                                     </span>
                                 )}
                             </button>

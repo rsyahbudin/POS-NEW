@@ -15,6 +15,16 @@ import { logout } from '@/routes';
 import { canSee, sections, top } from '@/components/nav-items';
 
 /** Who is signed in, plus the way out. The POS, kitchen and shift screens have no sidebar, so this is their account menu. */
+const ROLE_LABEL: Record<string, string> = {
+    owner: 'Owner',
+    manager: 'Manager',
+    cashier: 'Kasir',
+    waiter: 'Waiter',
+    kitchen: 'Dapur',
+    mod: 'MOD',
+    cs: 'CS',
+};
+
 export function AccountMenu({
     onHistory,
     onPrinter,
@@ -30,6 +40,8 @@ export function AccountMenu({
         permissions?: string[];
         roles?: string[];
     } | null;
+    const role =
+        ROLE_LABEL[(who?.roles ?? [])[0] ?? ''] ?? (who?.roles ?? [])[0];
     const canToday = (who?.permissions ?? []).includes('view-today-summary');
     const features = page.props.features as
         | {
@@ -60,11 +72,16 @@ export function AccountMenu({
                 <Button
                     type="button"
                     variant="outline"
-                    size="icon"
-                    className="size-11 shrink-0 rounded-full text-sm font-semibold"
+                    className="h-11 shrink-0 gap-2 rounded-full pr-3 pl-1 text-sm font-semibold max-sm:size-11 max-sm:p-0"
                     aria-label={`${t('Akun')} ${user.name}`}
                 >
-                    {initials(user.name)}
+                    <span className="grid size-[34px] place-items-center rounded-full bg-foreground text-xs font-bold text-background">
+                        {initials(user.name)}
+                    </span>
+                    <span className="hidden max-w-32 truncate sm:inline">
+                        {user.name.split(' ')[0]}
+                        {role && ` · ${role}`}
+                    </span>
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

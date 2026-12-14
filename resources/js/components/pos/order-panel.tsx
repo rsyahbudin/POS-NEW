@@ -19,19 +19,19 @@ const ITEM_STATUS: Record<string, { label: string; cls: string }> = {
     },
     new: {
         label: 'Baru',
-        cls: 'bg-sky-100 dark:bg-sky-950/50 dark:text-sky-200 text-sky-900',
+        cls: 'bg-info-soft text-info',
     },
     preparing: {
         label: 'Dibuat',
-        cls: 'bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200 text-amber-900',
+        cls: 'bg-warning-soft text-warning',
     },
     ready: {
         label: 'Siap',
-        cls: 'bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 text-emerald-900',
+        cls: 'bg-success-soft text-success',
     },
     voided: {
         label: 'DIBATALKAN',
-        cls: 'bg-red-100 dark:bg-red-950/50 dark:text-red-200 text-red-800',
+        cls: 'bg-danger-soft text-danger',
     },
     rejected: { label: 'Dihapus', cls: 'bg-muted text-muted-foreground' },
 };
@@ -123,11 +123,11 @@ export function OrderPanel({
     return (
         <section
             aria-label={t('Pesanan')}
-            className="flex h-full min-h-0 flex-col rounded-xl border bg-card"
+            className="flex h-full min-h-0 flex-col rounded-[14px] border bg-card"
         >
             <header className="flex items-start justify-between gap-2 border-b px-4 py-3">
                 <div>
-                    <h2 className="text-lg leading-tight font-semibold">
+                    <h2 className="font-display text-[22px] leading-tight font-semibold">
                         {title}
                     </h2>
                     {subtitle && (
@@ -145,7 +145,7 @@ export function OrderPanel({
                     )}
                 </div>
                 {order && (
-                    <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-medium">
+                    <span className="shrink-0 rounded-md bg-info-soft px-2 py-1 text-xs font-semibold text-info">
                         {order.status_label}
                     </span>
                 )}
@@ -167,7 +167,7 @@ export function OrderPanel({
                                 </span>
                             )}
                             {round.source === 'qr' && (
-                                <span className="rounded bg-violet-100 px-1.5 text-[10px] font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">
+                                <span className="rounded bg-info-soft px-1.5 text-[10px] font-semibold text-info">
                                     QR{' '}
                                     {round.customer_name
                                         ? `· ${round.customer_name}`
@@ -235,7 +235,7 @@ export function OrderPanel({
                                                     </p>
                                                 )}
                                                 {i.void_reason && (
-                                                    <p className="text-xs text-red-700 dark:text-red-400">
+                                                    <p className="text-xs text-danger">
                                                         {i.void_reason}
                                                     </p>
                                                 )}
@@ -346,7 +346,7 @@ export function OrderPanel({
 
                 {cart.length > 0 && (
                     <div>
-                        <p className="mb-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        <p className="mb-1 text-xs font-semibold text-success">
                             {t('Item baru (belum dikirim)')}
                         </p>
                         <ul className="grid gap-1">
@@ -422,7 +422,7 @@ export function OrderPanel({
                                             )}
                                         {b.status === 'unpaid' &&
                                             b.is_unallocated && (
-                                                <span className="text-xs text-amber-700 dark:text-amber-400">
+                                                <span className="text-xs text-warning">
                                                     {t('Alokasikan dulu')}
                                                 </span>
                                             )}
@@ -431,7 +431,7 @@ export function OrderPanel({
                             ))}
                         </ul>
                         {unallocated && (
-                            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                            <p className="mt-1 text-xs text-warning">
                                 {t(
                                     'Ada item baru setelah split. Pecah ulang atau alokasikan sebelum membayar.',
                                 )}
@@ -497,7 +497,7 @@ export function OrderPanel({
                         {order.discounts.map((d) => (
                             <div
                                 key={d.id}
-                                className="flex items-center justify-between text-emerald-700 dark:text-emerald-400"
+                                className="flex items-center justify-between text-success"
                             >
                                 <dt>
                                     {t('Diskon')}: {d.reason}
@@ -537,7 +537,7 @@ export function OrderPanel({
                                 value={rupiah(order.rounding)}
                             />
                         )}
-                        <div className="mt-1 flex items-center justify-between border-t pt-1.5 text-lg font-semibold tracking-tight md:pt-2 md:text-xl">
+                        <div className="mt-1 flex items-baseline justify-between border-t pt-2 font-display text-xl font-semibold tracking-tight md:text-[28px]">
                             <dt>{t('Total')}</dt>
                             <dd className="tabular-nums">
                                 {rupiah(order.grand_total)}
@@ -560,7 +560,7 @@ export function OrderPanel({
                         </p>
                         <Button
                             type="button"
-                            className="h-12 text-base md:h-14"
+                            className="h-14 rounded-xl text-base font-bold"
                             disabled={actions.sending}
                             onClick={actions.send}
                         >
@@ -574,7 +574,7 @@ export function OrderPanel({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="h-12 border-primary text-primary"
+                                className="h-12 rounded-xl border-primary text-primary"
                                 disabled={actions.sending}
                                 onClick={actions.sendAndPay}
                             >
@@ -608,7 +608,7 @@ export function OrderPanel({
                                         <Button
                                             key={b.id}
                                             type="button"
-                                            className="h-12 text-base md:h-14"
+                                            className="h-14 rounded-xl text-base font-bold"
                                             disabled={!!unallocated}
                                             onClick={() => actions.pay(b)}
                                         >
@@ -860,7 +860,7 @@ function PickRow({ item, pick }: { item: OrderItem; pick: PickState }) {
 
     if (avail <= 0) {
         return (
-            <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <p className="mt-1 text-xs font-medium text-success">
                 {t('Sudah dibayar')}
             </p>
         );
@@ -936,7 +936,7 @@ function PickSummary({ pick }: { pick: PickState }) {
                         </dd>
                     </div>
                     {p && p.discount_total > 0 && (
-                        <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+                        <div className="flex justify-between text-success">
                             <dt>{t('Diskon')}</dt>
                             <dd className="tabular-nums">
                                 -{rupiah(p.discount_total)}
@@ -977,7 +977,7 @@ function PickSummary({ pick }: { pick: PickState }) {
             )}
             <Button
                 type="button"
-                className="h-12 text-base md:h-14"
+                className="h-14 rounded-xl text-base font-bold"
                 disabled={count === 0 || pick.busy || !p}
                 onClick={pick.submit}
             >

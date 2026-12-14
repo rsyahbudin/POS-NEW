@@ -19,11 +19,7 @@ import { SoldOutDialog } from '@/components/pos/sold-out-dialog';
 import { DiscountDialog } from '@/components/pos/discount-dialog';
 import { HistoryDialog } from '@/components/pos/history-dialog';
 import { ModifierSheet } from '@/components/pos/modifier-sheet';
-import {
-    canQuickAdd,
-    flatModifierIds,
-    modifierLabels,
-} from '@/lib/modifiers';
+import { canQuickAdd, flatModifierIds, modifierLabels } from '@/lib/modifiers';
 import { OpenShiftDialog } from '@/components/pos/open-shift-dialog';
 import { Modal } from '@/components/pos/modal';
 import { MoveDialog } from '@/components/pos/move-dialog';
@@ -195,6 +191,7 @@ export default function PosPage(props: Props) {
     };
     const [sending, setSending] = useState(false);
     const pin = usePinGate();
+    const brand = usePage().props.brand;
     const routing = usePage().props.print_routing as {
         receipt: boolean;
         bill: boolean;
@@ -972,19 +969,34 @@ export default function PosPage(props: Props) {
         <>
             <Head title="Kasir" />
             <div className="flex h-dvh flex-col bg-background">
-                <header className="flex items-center gap-2 border-b bg-card px-3 py-2">
-                    <Link href="/" className="shrink-0 text-base font-semibold">
-                        POS
+                <header className="flex min-h-16 items-center gap-2 border-b bg-card px-3 py-2 md:px-5">
+                    <Link
+                        href="/"
+                        className="flex shrink-0 flex-col leading-tight"
+                    >
+                        <span className="font-display text-lg font-semibold">
+                            Kasir
+                        </span>
+                        <span className="hidden max-w-40 truncate text-xs text-muted-foreground sm:block">
+                            {brand.name}
+                        </span>
                     </Link>
                     {(props.shift || can.pay) && (
                         <span
                             className={cn(
-                                'min-w-0 truncate rounded-md px-2 py-0.5 text-xs',
+                                'flex h-7 min-w-0 items-center gap-1.5 truncate rounded-full px-2.5 text-xs font-semibold sm:ml-3',
                                 props.shift
-                                    ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
-                                    : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200',
+                                    ? 'bg-success-soft text-success'
+                                    : 'bg-warning-soft text-warning',
                             )}
                         >
+                            <span
+                                aria-hidden
+                                className={cn(
+                                    'size-1.5 shrink-0 rounded-full',
+                                    props.shift ? 'bg-success' : 'bg-warning',
+                                )}
+                            />
                             <span className="hidden sm:inline">
                                 {props.shift
                                     ? props.shift.mine || !props.shift.owner
@@ -1003,7 +1015,7 @@ export default function PosPage(props: Props) {
                         <span
                             role="status"
                             aria-label="Offline"
-                            className="flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs text-red-900 dark:bg-red-950/50 dark:text-red-200"
+                            className="flex h-7 items-center gap-1 rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger"
                         >
                             <WifiOff className="size-3" />{' '}
                             <span className="hidden min-[400px]:inline">
@@ -1108,7 +1120,7 @@ export default function PosPage(props: Props) {
                 {sound.hintVisible && (
                     <div
                         role="status"
-                        className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-2 rounded-xl bg-sky-100 px-3 py-2 text-sm text-sky-950 shadow-lg md:bottom-3 dark:bg-sky-950/50 dark:text-sky-200"
+                        className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-2 rounded-xl bg-info-soft px-3 py-2 text-sm text-info shadow-lg md:bottom-3"
                     >
                         <span>
                             {t(
@@ -1141,7 +1153,7 @@ export default function PosPage(props: Props) {
                 {!props.shift && can.pay && (
                     <div
                         role="alert"
-                        className="flex items-center justify-between gap-2 bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950/50 dark:text-amber-200"
+                        className="flex items-center justify-between gap-2 bg-warning-soft px-3 py-2 text-sm font-medium text-warning"
                     >
                         <span>
                             {t('Buka shift untuk menerima pembayaran.')}
@@ -1165,14 +1177,14 @@ export default function PosPage(props: Props) {
 
                 {state.ready_items.length > 0 && (
                     <div
-                        className="flex gap-2 overflow-x-auto bg-emerald-50 px-3 py-1.5 text-xs text-emerald-950 dark:bg-emerald-950/50 dark:text-emerald-200"
+                        className="flex gap-2 overflow-x-auto bg-success-soft px-3 py-1.5 text-xs text-success"
                         role="status"
                         aria-label={t('Item siap diantar')}
                     >
                         {state.ready_items.map((i) => (
                             <span
                                 key={i.id}
-                                className="shrink-0 rounded-full bg-emerald-200 px-2 py-1 dark:bg-emerald-900/60"
+                                className="shrink-0 rounded-full bg-card px-2.5 py-1 font-medium"
                             >
                                 {i.table}: {i.qty}× {i.name}
                             </span>
@@ -1180,11 +1192,11 @@ export default function PosPage(props: Props) {
                     </div>
                 )}
 
-                <main className="grid min-h-0 flex-1 gap-3 p-3 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_380px]">
+                <main className="grid min-h-0 flex-1 gap-4 p-3 md:grid-cols-[minmax(0,1fr)_360px] md:p-5 lg:grid-cols-[minmax(0,1fr)_392px]">
                     <div className="flex min-h-0 flex-col gap-3">
                         <div
                             role="tablist"
-                            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
+                            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 md:max-w-md"
                         >
                             {(
                                 [
@@ -1198,7 +1210,7 @@ export default function PosPage(props: Props) {
                                     aria-selected={view === id}
                                     type="button"
                                     onClick={() => setView(id)}
-                                    className={`h-11 rounded-lg text-sm font-medium transition-colors ${view === id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground active:bg-card/60'}`}
+                                    className={`h-11 rounded-[9px] text-sm font-semibold transition-colors ${view === id ? 'bg-card text-foreground shadow-sm' : 'text-secondary-foreground active:bg-card/60'}`}
                                 >
                                     {label}
                                 </button>
@@ -1229,12 +1241,14 @@ export default function PosPage(props: Props) {
                                                     }),
                                             ],
                                         ] as const
-                                    ).map(([label, Icon, run]) => (
+                                    ).map(([label, Icon, run], i) => (
                                         <Button
                                             key={label}
                                             type="button"
-                                            variant="outline"
-                                            className="h-auto min-h-14 flex-col gap-1 px-1 py-2 text-center text-xs whitespace-normal sm:flex-row sm:text-sm"
+                                            variant={
+                                                i === 0 ? 'default' : 'outline'
+                                            }
+                                            className="h-auto min-h-14 flex-col gap-1 rounded-xl px-1 py-2 text-center text-xs whitespace-normal sm:flex-row sm:text-[15px]"
                                             onClick={run}
                                         >
                                             <Icon /> {label}
@@ -1316,7 +1330,8 @@ export default function PosPage(props: Props) {
                             type="button"
                             className={cn(
                                 'h-14 w-full justify-between text-base shadow-lg transition-transform',
-                                cartBump && 'scale-[1.02] ring-2 ring-primary/40',
+                                cartBump &&
+                                    'scale-[1.02] ring-2 ring-primary/40',
                             )}
                             onClick={() => setSheet(true)}
                         >

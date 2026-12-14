@@ -415,9 +415,9 @@ export function Stat({
     hint?: ReactNode;
 }) {
     return (
-        <div className="min-w-0 rounded-xl border bg-card p-3.5 sm:p-4">
+        <div className="min-w-0 rounded-[14px] border bg-card p-3.5 sm:p-4">
             <p className="text-[13px] text-muted-foreground">{label}</p>
-            <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+            <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
                 {value}
             </p>
             {hint && (

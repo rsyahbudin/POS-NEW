@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { t } from '@/lang';
 import { api, ApiError } from '@/lib/api';
 import { rupiah, uuid } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type { Bill, Order, PaymentMethod } from '@/types/pos';
 
 type PayResult = {
@@ -97,13 +98,13 @@ export function PaymentDialog({
             title={t('Pembayaran')}
             description={bill.label ?? order.number}
         >
-            <div className="rounded-xl border bg-muted/40 px-3 py-4 text-center">
+            <div className="flex items-end justify-between gap-3 rounded-xl bg-muted px-4 py-3">
                 <p className="text-sm text-muted-foreground">
                     {bill.label
                         ? `${t('Tagihan')} ${bill.label}`
-                        : t('Sisa tagihan')}
+                        : t('Total tagihan')}
                 </p>
-                <p className="mt-0.5 text-4xl font-semibold tracking-tight tabular-nums">
+                <p className="font-display text-4xl leading-none font-semibold tracking-tight tabular-nums">
                     {rupiah(remaining)}
                 </p>
             </div>
@@ -111,23 +112,27 @@ export function PaymentDialog({
             <div
                 role="radiogroup"
                 aria-label={t('Metode pembayaran')}
-                className="grid grid-cols-3 gap-2"
+                className="flex gap-1 overflow-x-auto rounded-xl bg-muted p-1"
             >
                 {methods.map((m) => (
-                    <Button
+                    <button
                         key={m.id}
                         type="button"
                         role="radio"
                         aria-checked={methodId === m.id}
-                        variant={methodId === m.id ? 'default' : 'outline'}
-                        className="h-12"
+                        className={cn(
+                            'h-11 min-w-0 flex-1 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap transition-colors',
+                            methodId === m.id
+                                ? 'bg-card text-foreground shadow-sm'
+                                : 'text-secondary-foreground hover:text-foreground',
+                        )}
                         onClick={() => {
                             setMethodId(m.id);
                             setAmount(remaining);
                         }}
                     >
                         {m.name}
-                    </Button>
+                    </button>
                 ))}
             </div>
 
@@ -141,25 +146,24 @@ export function PaymentDialog({
             </Field>
 
             {isCash && (
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11"
-                        onClick={() => setAmount(remaining)}
-                    >
-                        {t('Uang pas')}
-                    </Button>
-                    {quickCash.map((q) => (
-                        <Button
-                            key={q}
+                <div className="grid grid-cols-2 gap-2">
+                    {[
+                        { v: remaining, label: t('Uang pas') },
+                        ...quickCash.map((q) => ({ v: q, label: rupiah(q) })),
+                    ].map((q) => (
+                        <button
+                            key={q.label}
                             type="button"
-                            variant="outline"
-                            className="h-11"
-                            onClick={() => setAmount(q)}
+                            className={cn(
+                                'h-[52px] rounded-xl border text-base font-semibold tabular-nums transition-colors',
+                                amount === q.v
+                                    ? 'border-primary bg-accent text-accent-foreground'
+                                    : 'bg-card hover:bg-muted',
+                            )}
+                            onClick={() => setAmount(q.v)}
                         >
-                            {(q / 1000).toLocaleString('id-ID')}rb
-                        </Button>
+                            {q.label}
+                        </button>
                     ))}
                 </div>
             )}
@@ -182,11 +186,11 @@ export function PaymentDialog({
 
             {isCash && (
                 <p
-                    className="flex items-center justify-between rounded-lg bg-muted/60 px-4 py-3 text-base"
+                    className="flex h-14 items-center justify-between rounded-xl bg-success-soft px-4 text-[15px] font-semibold text-success"
                     aria-live="polite"
                 >
-                    <span>{t('Kembalian')}:</span>
-                    <strong className="text-xl font-semibold tabular-nums">
+                    <span>{t('Kembalian')}</span>
+                    <strong className="font-display text-2xl font-semibold tabular-nums">
                         {rupiah(change)}
                     </strong>
                 </p>
@@ -194,7 +198,7 @@ export function PaymentDialog({
 
             <Button
                 type="button"
-                className="h-14 text-base"
+                className="h-14 rounded-xl text-base font-bold"
                 disabled={!valid || busy}
                 onClick={submit}
             >

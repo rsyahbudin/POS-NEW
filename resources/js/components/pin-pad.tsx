@@ -85,7 +85,7 @@ export function PinPad({ error }: { error?: string }) {
     }, [press, erase]);
 
     const key =
-        'grid size-[4.25rem] place-items-center justify-self-center rounded-full bg-muted text-2xl font-semibold transition-transform select-none active:scale-90 active:bg-accent disabled:opacity-50';
+        'grid h-[4.5rem] place-items-center rounded-[14px] border bg-card font-display text-[28px] font-semibold transition-colors select-none hover:bg-background active:border-primary active:bg-accent disabled:opacity-50 sm:h-[4.75rem]';
 
     return (
         <div className="grid justify-items-center gap-6">
@@ -101,12 +101,12 @@ export function PinPad({ error }: { error?: string }) {
                     <span
                         key={i}
                         className={cn(
-                            'size-3.5 rounded-full border-2 transition-colors',
+                            'size-4 rounded-full border-2 transition-colors',
                             i < pin.length
                                 ? failed
                                     ? 'border-destructive bg-destructive'
-                                    : 'border-primary bg-primary'
-                                : 'border-muted-foreground/40',
+                                    : 'border-foreground bg-foreground'
+                                : 'border-input',
                         )}
                     />
                 ))}
@@ -117,7 +117,7 @@ export function PinPad({ error }: { error?: string }) {
             >
                 {failed}
             </p>
-            <div className="grid w-full max-w-[17.5rem] grid-cols-3 gap-y-3.5">
+            <div className="grid w-full grid-cols-3 gap-3">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
                     <button
                         key={d}
@@ -142,7 +142,7 @@ export function PinPad({ error }: { error?: string }) {
                 </button>
                 <button
                     type="button"
-                    className={cn(key, 'bg-transparent')}
+                    className={cn(key, 'border-transparent bg-transparent')}
                     aria-label="Hapus digit terakhir"
                     disabled={busy || pin.length === 0}
                     onClick={erase}

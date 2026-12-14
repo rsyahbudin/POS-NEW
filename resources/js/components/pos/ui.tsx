@@ -759,9 +759,9 @@ export function ResponsiveTable({
                 </p>
             ) : (
                 <>
-                    <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
+                    <div className="hidden overflow-x-auto rounded-[14px] border bg-card md:block">
                         <table className="w-full text-sm">
-                            <thead className="border-b bg-muted/40">
+                            <thead className="border-b bg-secondary/60">
                                 <tr>
                                     {headers.map((h, i) => {
                                         const right =
@@ -780,7 +780,7 @@ export function ResponsiveTable({
                                                           : undefined
                                                 }
                                                 className={cn(
-                                                    'px-4 py-2.5 text-left text-xs font-medium text-muted-foreground',
+                                                    'px-5 py-3 text-left text-xs font-semibold tracking-wider text-muted-foreground uppercase',
                                                     right && 'text-right',
                                                 )}
                                             >
@@ -824,7 +824,9 @@ export function ResponsiveTable({
                                             <td
                                                 key={i}
                                                 className={cn(
-                                                    'px-4 py-3',
+                                                    'px-5 py-3.5',
+                                                    headers[i] === 'Aksi' &&
+                                                        'whitespace-nowrap [&>*]:flex-nowrap',
                                                     headers[i] === 'Aksi' &&
                                                         "[&_button[class*='border-input']]:border-transparent [&_button[class*='border-input']]:bg-transparent [&_button[class*='border-input']:hover]:bg-accent",
                                                     numeric.includes(i) &&
@@ -931,9 +933,9 @@ export function Tabs<T extends string>({
                     aria-selected={value === tb.id}
                     onClick={() => onChange(tb.id)}
                     className={cn(
-                        '-mb-px h-11 shrink-0 border-b-2 px-3.5 text-sm font-medium transition-colors',
+                        '-mb-px h-12 shrink-0 border-b-2 px-3.5 text-[15px] font-semibold transition-colors',
                         value === tb.id
-                            ? 'border-primary text-foreground'
+                            ? 'border-foreground text-foreground'
                             : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                 >

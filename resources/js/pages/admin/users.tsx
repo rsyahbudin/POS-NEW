@@ -11,6 +11,7 @@ import {
 } from '@/components/pos/ui';
 import { StationChips } from '@/components/pos/station-chips';
 import { useFeatures } from '@/hooks/use-features';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -146,13 +147,13 @@ export default function UsersPage({
                             : []),
                         u.has_2fa ? 'Aktif' : '-',
                         u.is_active ? (
-                            <span key="s" className="text-success">
+                            <Badge key="s" variant="success">
                                 Aktif
-                            </span>
+                            </Badge>
                         ) : (
-                            <span key="n" className="text-muted-foreground">
+                            <Badge key="n" variant="neutral">
                                 Nonaktif
-                            </span>
+                            </Badge>
                         ),
                         <span
                             key="a"

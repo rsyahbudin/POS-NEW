@@ -11,11 +11,7 @@ import {
     type RecipeLine,
     type RecipeVariant,
 } from '@/components/pos/recipe-lines';
-import {
-    PageHeader,
-    ResponsiveTable,
-    Tabs,
-} from '@/components/pos/ui';
+import { PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -113,10 +109,7 @@ export default function RecipesPage({
         router.post(
             url,
             {
-                lines: recipePayload(
-                    edit.lines,
-                    edit.kind === 'product',
-                ),
+                lines: recipePayload(edit.lines, edit.kind === 'product'),
             },
             {
                 preserveScroll: true,
@@ -211,10 +204,7 @@ export default function RecipesPage({
                                 p.category,
                                 rupiah(p.price),
                                 p.lines.length === 0 ? (
-                                    <span
-                                        key="n"
-                                        className="text-amber-700 dark:text-amber-400"
-                                    >
+                                    <span key="n" className="text-warning">
                                         Belum ada resep
                                     </span>
                                 ) : (

@@ -183,7 +183,7 @@ export default function Longshift({
                         {reviews.map((v) => (
                             <div
                                 key={v.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-600/40 bg-card p-3"
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-card p-3"
                             >
                                 <div className="min-w-0">
                                     <p className="font-medium">
@@ -250,7 +250,7 @@ export default function Longshift({
                     {pending.map((r) => (
                         <div
                             key={r.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-600/40 bg-card p-3"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-card p-3"
                         >
                             <div>
                                 <p className="font-medium">

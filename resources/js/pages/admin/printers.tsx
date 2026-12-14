@@ -193,10 +193,7 @@ export default function PrintersPage({
                         `${p.paper_width} mm`,
                         `${p.copies}×`,
                         p.is_active ? (
-                            <span
-                                key="a"
-                                className="text-emerald-700 dark:text-emerald-400"
-                            >
+                            <span key="a" className="text-success">
                                 Aktif
                             </span>
                         ) : (
@@ -232,7 +229,7 @@ export default function PrintersPage({
                             </InfoNote>
                         </div>
                         <span
-                            className={`rounded-full border px-3 py-1 text-sm font-medium ${bridge.online ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`}
+                            className={`rounded-full border px-3 py-1 text-sm font-medium ${bridge.online ? 'border-success/40 text-success' : 'text-muted-foreground'}`}
                         >
                             {bridge.online
                                 ? 'Terhubung'

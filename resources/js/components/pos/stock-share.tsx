@@ -25,7 +25,7 @@ export function StockShare() {
     ) : (
         <p
             role="status"
-            className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+            className="rounded-lg bg-warning-soft p-3 text-sm text-warning"
         >
             Akunmu belum punya station, jadi belum ada bahan yang bisa diisi.
             Minta manager mengaturnya di Manajemen user.

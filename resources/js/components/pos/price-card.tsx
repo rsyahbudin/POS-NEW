@@ -29,9 +29,7 @@ export function Advice({
             <span
                 className={cn(
                     'text-xs font-medium',
-                    v === 'good'
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-amber-700 dark:text-amber-400',
+                    v === 'good' ? 'text-success' : 'text-warning',
                 )}
             >
                 {price <= 0
@@ -99,7 +97,7 @@ export function PriceCard({
                 <dd
                     className={cn(
                         'text-right font-medium',
-                        v === 'low' && 'text-amber-700 dark:text-amber-400',
+                        v === 'low' && 'text-warning',
                     )}
                 >
                     {food === null || cost <= 0 ? '-' : `${Math.round(food)}%`}
@@ -115,8 +113,8 @@ export function PriceCard({
                     className={cn(
                         'rounded-lg p-2.5 font-medium',
                         v === 'good'
-                            ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
-                            : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200',
+                            ? 'bg-success-soft text-success'
+                            : 'bg-warning-soft text-warning',
                     )}
                 >
                     Harga disarankan {rupiah(rec)}

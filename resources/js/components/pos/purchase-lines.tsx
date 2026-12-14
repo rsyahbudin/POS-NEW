@@ -110,7 +110,7 @@ function PriceHint({
         <p
             className={
                 up
-                    ? 'mt-1 text-xs font-medium text-amber-800 dark:text-amber-300'
+                    ? 'mt-1 text-xs font-medium text-warning'
                     : 'mt-1 text-xs text-muted-foreground'
             }
         >

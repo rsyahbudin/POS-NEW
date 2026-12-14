@@ -164,9 +164,9 @@ export default function MenuPage({
     const [group, setGroup] = useState<Group | null>(null);
     const errors = usePage().props.errors as Record<string, string>;
     const [local, setLocal] = useState<Record<number, boolean>>({});
-    const [show, setShow] = useState<'all' | 'active' | 'inactive' | 'favorite'>(
-        'all',
-    );
+    const [show, setShow] = useState<
+        'all' | 'active' | 'inactive' | 'favorite'
+    >('all');
     const [q, setQ] = useState('');
     const useWizard = inventoryEnabled && canRecipe;
     const shown = products.filter(
@@ -383,7 +383,7 @@ export default function MenuPage({
                                         <span className="flex items-center gap-1.5 font-medium">
                                             {p.is_favorite && (
                                                 <Star
-                                                    className="size-3.5 shrink-0 fill-amber-400 text-amber-500"
+                                                    className="size-3.5 shrink-0 fill-amber-400 text-warning"
                                                     aria-label="Favorit"
                                                 />
                                             )}
@@ -417,10 +417,7 @@ export default function MenuPage({
                                             : 'NONAKTIF'}
                                     </span>
                                 ) : on ? (
-                                    <span
-                                        key="s"
-                                        className="text-emerald-700 dark:text-emerald-400"
-                                    >
+                                    <span key="s" className="text-success">
                                         Tersedia
                                     </span>
                                 ) : (
@@ -479,7 +476,7 @@ export default function MenuPage({
                                         <Star
                                             className={
                                                 p.is_favorite
-                                                    ? 'fill-amber-400 text-amber-500'
+                                                    ? 'fill-amber-400 text-warning'
                                                     : ''
                                             }
                                         />
@@ -1188,7 +1185,7 @@ export default function MenuPage({
                                     })
                                 }
                             />
-                            <Star className="size-4 fill-amber-400 text-amber-500" />
+                            <Star className="size-4 fill-amber-400 text-warning" />
                             Favorit (tampil di QR)
                         </label>
                     </div>

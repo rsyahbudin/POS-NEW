@@ -72,9 +72,7 @@ function Status({ bill, today }: { bill: Bill; today: string }) {
     const base = 'rounded-full border px-2 py-0.5 text-xs font-medium';
     if (bill.status === 'paid') {
         return (
-            <span
-                className={`${base} border-emerald-600/40 text-emerald-700 dark:text-emerald-400`}
-            >
+            <span className={`${base} border-success/40 text-success`}>
                 Lunas · {dateId(bill.paid_on)}
             </span>
         );
@@ -90,18 +88,14 @@ function Status({ bill, today }: { bill: Bill; today: string }) {
     );
     if (days < 0) {
         return (
-            <span
-                className={`${base} border-red-600/40 text-red-700 dark:text-red-400`}
-            >
+            <span className={`${base} border-danger/40 text-danger`}>
                 Terlambat {-days} hari
             </span>
         );
     }
     if (days <= 3) {
         return (
-            <span
-                className={`${base} border-amber-600/40 text-amber-700 dark:text-amber-400`}
-            >
+            <span className={`${base} border-warning/40 text-warning`}>
                 {days === 0 ? 'Jatuh tempo hari ini' : `${days} hari lagi`}
             </span>
         );

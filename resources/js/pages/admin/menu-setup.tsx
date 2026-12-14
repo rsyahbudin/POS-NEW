@@ -397,7 +397,7 @@ export function ModifiersTab({
                                         className={cn(
                                             'rounded-full px-2 py-0.5 font-medium',
                                             g.is_required
-                                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
+                                                ? 'bg-warning-soft text-warning'
                                                 : 'bg-muted text-muted-foreground',
                                         )}
                                     >

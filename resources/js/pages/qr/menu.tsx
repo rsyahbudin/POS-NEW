@@ -252,9 +252,7 @@ export default function QrMenu({
         const words = q.toLowerCase().split(/\s+/).filter(Boolean);
         const match = (p: Product) =>
             words.every((w) =>
-                `${p.name} ${p.description ?? ''}`
-                    .toLowerCase()
-                    .includes(w),
+                `${p.name} ${p.description ?? ''}`.toLowerCase().includes(w),
             );
         const cats = menu
             .map((c) => ({
@@ -764,7 +762,7 @@ export default function QrMenu({
                                                     {p.is_favorite &&
                                                         c.id !==
                                                             FAV_SECTION && (
-                                                            <span className="mr-1.5 inline-block rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+                                                            <span className="mr-1.5 inline-block rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning">
                                                                 Favorit
                                                             </span>
                                                         )}
@@ -881,7 +879,7 @@ export default function QrMenu({
                                 {error && (
                                     <p
                                         role="alert"
-                                        className="mb-2 text-sm text-red-700 dark:text-red-400"
+                                        className="mb-2 text-sm text-danger"
                                     >
                                         {error}
                                     </p>
@@ -995,9 +993,7 @@ export default function QrMenu({
                         <label className="mt-4 grid gap-1.5 text-sm font-semibold">
                             <span>
                                 Nama panggilan{' '}
-                                <span className="text-red-600 dark:text-red-400">
-                                    *
-                                </span>
+                                <span className="text-danger">*</span>
                             </span>
                             <input
                                 value={name}
@@ -1226,7 +1222,7 @@ export default function QrMenu({
                         {done && (
                             <p
                                 role="status"
-                                className="mb-3 flex gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
+                                className="mb-3 flex gap-2 rounded-xl bg-success-soft p-3 text-sm font-medium text-success"
                             >
                                 <Ico name="check" className="mt-0.5 size-4" />
                                 {autoConfirm
@@ -1242,7 +1238,7 @@ export default function QrMenu({
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <p
-                                            className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${r.status === 'Ditolak' ? 'bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-200' : r.status === 'Siap' ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200' : r.status === 'Menunggu Konfirmasi' ? 'bg-muted text-foreground' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'}`}
+                                            className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${r.status === 'Ditolak' ? 'bg-danger-soft text-danger' : r.status === 'Siap' ? 'bg-success-soft text-success' : r.status === 'Menunggu Konfirmasi' ? 'bg-muted text-foreground' : 'bg-warning-soft text-warning'}`}
                                         >
                                             {r.status}
                                         </p>
@@ -1259,7 +1255,7 @@ export default function QrMenu({
                                         <Progress label={r.status} kds={kds} />
                                     )}
                                     {r.reject_reason && (
-                                        <p className="mt-2 text-sm text-red-800 dark:text-red-200">
+                                        <p className="mt-2 text-sm text-danger">
                                             Alasan: {r.reject_reason}
                                         </p>
                                     )}
@@ -1586,7 +1582,7 @@ function PayBox({ token }: { token: string }) {
         return (
             <p
                 role="status"
-                className="mt-4 rounded-2xl bg-emerald-50 p-4 text-center font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
+                className="mt-4 rounded-2xl bg-success-soft p-4 text-center font-semibold text-success"
             >
                 Pembayaran {rp(pay.amount)} berhasil. Terima kasih!
             </p>
@@ -1622,7 +1618,7 @@ function PayBox({ token }: { token: string }) {
                     lunas.
                 </p>
                 {pay.simulated && (
-                    <p className="text-xs text-amber-800 dark:text-amber-200">
+                    <p className="text-xs text-warning">
                         Mode simulasi: tidak ada uang yang bergerak.
                     </p>
                 )}
@@ -1631,7 +1627,7 @@ function PayBox({ token }: { token: string }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void simulate(pay.public_id)}
-                        className="h-11 rounded-xl border border-amber-500 px-4 text-sm font-semibold text-amber-900 dark:text-amber-100"
+                        className="h-11 rounded-xl border border-warning/40 px-4 text-sm font-semibold text-warning"
                     >
                         Simulasikan bayar
                     </button>
@@ -1643,18 +1639,12 @@ function PayBox({ token }: { token: string }) {
     return (
         <div className="mt-4 grid gap-2">
             {pay && pay.status !== 'pending' && (
-                <p
-                    role="alert"
-                    className="text-center text-sm text-red-800 dark:text-red-200"
-                >
+                <p role="alert" className="text-center text-sm text-danger">
                     Kode QR sudah tidak berlaku. Buat yang baru.
                 </p>
             )}
             {error && (
-                <p
-                    role="alert"
-                    className="text-center text-sm text-red-800 dark:text-red-200"
-                >
+                <p role="alert" className="text-center text-sm text-danger">
                     {error}
                 </p>
             )}
@@ -1745,7 +1735,7 @@ function CallWaiter({
         <>
             <button
                 onClick={() => setOpen(true)}
-                className={`flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm active:scale-95 ${waiting ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800' : handled ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-800' : 'bg-muted text-foreground'}`}
+                className={`flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm active:scale-95 ${waiting ? 'bg-warning-soft text-warning ring-1 ring-amber-300' : handled ? 'bg-success-soft text-success ring-1 ring-emerald-200' : 'bg-muted text-foreground'}`}
             >
                 <Ico
                     name={handled ? 'check' : 'bell'}
@@ -1764,7 +1754,7 @@ function CallWaiter({
                         onClose={() => setOpen(false)}
                     >
                         {waiting && (
-                            <p className="mb-3 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                            <p className="mb-3 rounded-xl bg-warning-soft p-3 text-sm text-warning">
                                 Waiter sudah dipanggil ({state?.reason}). Tekan
                                 lagi kalau belum datang.
                             </p>
@@ -1787,7 +1777,7 @@ function CallWaiter({
                         {error && (
                             <p
                                 role="alert"
-                                className="mt-3 text-sm text-red-700 dark:text-red-400"
+                                className="mt-3 text-sm text-danger"
                             >
                                 {error}
                             </p>
@@ -1932,7 +1922,7 @@ function Picker({
             footer={
                 <>
                     {(missing || bundleMissing) && (
-                        <p className="mb-2 text-xs font-medium text-red-700 dark:text-red-400">
+                        <p className="mb-2 text-xs font-medium text-danger">
                             {missing
                                 ? `Pilih minimal ${missing.min} untuk ${missing.name}`
                                 : bundleMissing}

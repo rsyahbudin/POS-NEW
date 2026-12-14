@@ -445,9 +445,7 @@ function SaveBar({
             <span
                 className={cn(
                     'text-sm',
-                    dirty
-                        ? 'text-amber-700 dark:text-amber-400'
-                        : 'text-muted-foreground',
+                    dirty ? 'text-warning' : 'text-muted-foreground',
                 )}
             >
                 {dirty ? 'Ada perubahan belum disimpan' : 'Tidak ada perubahan'}

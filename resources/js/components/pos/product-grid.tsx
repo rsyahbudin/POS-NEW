@@ -306,7 +306,7 @@ export function ProductGrid({
                                     >
                                         {p.is_favorite && (
                                             <Star
-                                                className="mr-1 inline size-3.5 -translate-y-px fill-amber-400 text-amber-500"
+                                                className="mr-1 inline size-3.5 -translate-y-px fill-amber-400 text-warning"
                                                 aria-hidden
                                             />
                                         )}

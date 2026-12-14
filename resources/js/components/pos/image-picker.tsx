@@ -134,7 +134,7 @@ export function ImagePicker({
             {(small || heavy) && (
                 <p
                     role="alert"
-                    className="flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-400"
+                    className="flex items-start gap-1.5 text-sm text-warning"
                 >
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" />
                     {heavy

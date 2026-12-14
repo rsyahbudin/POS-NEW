@@ -67,7 +67,7 @@ function Growth({
 
     return (
         <span
-            className={`inline-flex items-center gap-1 font-medium ${value >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+            className={`inline-flex items-center gap-1 font-medium ${value >= 0 ? 'text-success' : 'text-danger'}`}
         >
             {value >= 0 ? (
                 <TrendingUp className="size-3.5" />

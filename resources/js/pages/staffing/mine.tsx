@@ -178,7 +178,7 @@ export default function Mine({
                         </Button>
                     )}
                     {clock.allowed && !clock.enrolled && (
-                        <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
+                        <p className="mt-2 text-sm text-warning">
                             Wajah Anda belum terdaftar. Minta manager
                             mendaftarkannya, lalu tombol absen muncul di sini.
                         </p>
@@ -195,7 +195,7 @@ export default function Mine({
                 {forgot.length > 0 && (
                     <section
                         role="alert"
-                        className="grid gap-2 rounded-xl border border-amber-600/40 bg-card p-4"
+                        className="grid gap-2 rounded-xl border border-warning/40 bg-card p-4"
                     >
                         <p className="font-medium">
                             Belum absen pulang:{' '}
@@ -261,7 +261,7 @@ export default function Mine({
                                                 : `pulang ${q.clock_out}`}
                                         </span>
                                         <span
-                                            className={`rounded-full border px-2 py-0.5 text-xs ${q.status === 'approved' ? 'border-emerald-600/40 text-emerald-700 dark:text-emerald-400' : q.status === 'rejected' ? 'border-red-600/40 text-red-700 dark:text-red-400' : 'border-amber-600/40 text-amber-700 dark:text-amber-400'}`}
+                                            className={`rounded-full border px-2 py-0.5 text-xs ${q.status === 'approved' ? 'border-success/40 text-success' : q.status === 'rejected' ? 'border-danger/40 text-danger' : 'border-warning/40 text-warning'}`}
                                         >
                                             {q.status === 'approved'
                                                 ? 'Disetujui'
@@ -363,7 +363,7 @@ export default function Mine({
                                 {recs.map((r) => (
                                     <span
                                         key={r.id}
-                                        className={`rounded px-1 text-[10px] leading-tight font-medium sm:text-xs ${r.clock_out_at ? 'bg-emerald-600/15 text-emerald-800 dark:text-emerald-300' : 'bg-amber-600/15 text-amber-800 dark:text-amber-300'}`}
+                                        className={`rounded px-1 text-[10px] leading-tight font-medium sm:text-xs ${r.clock_out_at ? 'bg-emerald-600/15 text-success' : 'bg-amber-600/15 text-warning'}`}
                                     >
                                         {timeId(r.clock_in_at)}–
                                         {r.clock_out_at
@@ -372,17 +372,17 @@ export default function Mine({
                                     </span>
                                 ))}
                                 {recs.some((r) => (r.late ?? 0) > 0) && (
-                                    <span className="text-[10px] leading-tight text-amber-700 dark:text-amber-400">
+                                    <span className="text-[10px] leading-tight text-warning">
                                         Telat
                                     </span>
                                 )}
                                 {recs.some((r) => r.longshift) && (
-                                    <span className="text-[10px] leading-tight font-medium text-violet-700 dark:text-violet-300">
+                                    <span className="text-[10px] leading-tight font-medium text-info">
                                         Longshift
                                     </span>
                                 )}
                                 {missed && (
-                                    <span className="text-[10px] leading-tight text-red-700 dark:text-red-400">
+                                    <span className="text-[10px] leading-tight text-danger">
                                         Tidak hadir
                                     </span>
                                 )}
@@ -444,13 +444,13 @@ export default function Mine({
                                         </p>
                                     )}
                                     {r.review_status === 'pending' && (
-                                        <p className="text-amber-700 dark:text-amber-400">
+                                        <p className="text-warning">
                                             Menunggu ditinjau MOD (tidak ada
                                             jadwal)
                                         </p>
                                     )}
                                     {lsLabel(r) && (
-                                        <p className="text-violet-700 dark:text-violet-300">
+                                        <p className="text-info">
                                             {lsLabel(r)}
                                         </p>
                                     )}

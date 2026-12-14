@@ -204,8 +204,8 @@ export default function ShiftPage({
                                         <span
                                             className={
                                                 s.difference
-                                                    ? 'font-semibold text-red-700 dark:text-red-400'
-                                                    : 'text-emerald-700 dark:text-emerald-400'
+                                                    ? 'font-semibold text-danger'
+                                                    : 'text-success'
                                             }
                                         >
                                             {t('Selisih')}{' '}
@@ -239,7 +239,7 @@ function ReopenCard({ id }: { id: number }) {
     const [busy, setBusy] = useState(false);
 
     return (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm text-warning">
             <p className="min-w-0 flex-1">
                 <strong>{t('Salah tutup shift?')}</strong>{' '}
                 {t(
@@ -783,7 +783,7 @@ function Movement({
                                     </span>
                                 </span>
                                 <span
-                                    className={`shrink-0 font-medium tabular-nums ${m.direction === 'in' ? 'text-emerald-700 dark:text-emerald-400' : ''}`}
+                                    className={`shrink-0 font-medium tabular-nums ${m.direction === 'in' ? 'text-success' : ''}`}
                                 >
                                     {m.direction === 'in' ? '＋' : '－'}
                                     {rupiah(m.amount)}
@@ -830,7 +830,7 @@ function CloseForm({
             {blocked && (
                 <div
                     role="alert"
-                    className="grid gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+                    className="grid gap-2 rounded-xl border border-warning/40 bg-warning-soft p-3 text-sm text-warning"
                 >
                     <p className="font-semibold">
                         {t('Belum bisa menutup shift')}: {unsettled.length}{' '}
@@ -925,7 +925,7 @@ function CloseForm({
                 <MoneyInput value={counted} onChange={setCounted} autoFocus />
             </Field>
             <div
-                className={`flex justify-between rounded-lg p-3 text-sm font-semibold ${counted === '' ? 'bg-muted' : diff === 0 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200' : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200'}`}
+                className={`flex justify-between rounded-lg p-3 text-sm font-semibold ${counted === '' ? 'bg-muted' : diff === 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}
                 aria-live="polite"
             >
                 <span>{t('Selisih')}</span>
@@ -996,7 +996,7 @@ function CloseForm({
                         <dd className="tabular-nums">{rupiah(c)}</dd>
                     </div>
                     <div
-                        className={`flex justify-between font-semibold ${diff === 0 ? 'text-emerald-800 dark:text-emerald-200' : 'text-red-700 dark:text-red-400'}`}
+                        className={`flex justify-between font-semibold ${diff === 0 ? 'text-success' : 'text-danger'}`}
                     >
                         <dt>{t('Selisih')}</dt>
                         <dd className="tabular-nums">

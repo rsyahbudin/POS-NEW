@@ -270,7 +270,7 @@ export default function Attendance({
                                         className="flex justify-between gap-3"
                                     >
                                         <span>{a.name}</span>
-                                        <span className="text-red-700 dark:text-red-400">
+                                        <span className="text-danger">
                                             {a.shift} {a.starts_at} · telat{' '}
                                             {a.late} menit
                                         </span>
@@ -404,7 +404,7 @@ export default function Attendance({
                               : 'Manual',
                         <span key={`n${r.id}`} className="grid gap-0.5 text-xs">
                             {r.review_status === 'pending' && (
-                                <b className="text-amber-700 dark:text-amber-400">
+                                <b className="text-warning">
                                     Perlu ditinjau MOD
                                 </b>
                             )}

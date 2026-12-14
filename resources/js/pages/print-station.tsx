@@ -402,7 +402,7 @@ export default function PrintStation({
                                         )?.name ?? ''}
                                     </span>
                                     {j.status === 'printed' ? (
-                                        <span className="text-emerald-700 dark:text-emerald-400">
+                                        <span className="text-success">
                                             Tercetak
                                         </span>
                                     ) : (

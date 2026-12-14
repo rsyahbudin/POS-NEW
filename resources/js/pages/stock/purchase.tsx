@@ -52,15 +52,15 @@ type Draft = {
 const STATUS: Record<string, { label: string; cls: string }> = {
     pending: {
         label: 'Menunggu persetujuan',
-        cls: 'bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200 text-amber-900',
+        cls: 'bg-warning-soft text-warning',
     },
     approved: {
         label: 'Masuk stok',
-        cls: 'bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 text-emerald-900',
+        cls: 'bg-success-soft text-success',
     },
     rejected: {
         label: 'Ditolak',
-        cls: 'bg-red-100 dark:bg-red-950/50 dark:text-red-200 text-red-900',
+        cls: 'bg-danger-soft text-danger',
     },
 };
 
@@ -166,8 +166,11 @@ export default function PurchasePage({
         try {
             const raw = localStorage.getItem(draftKey);
             const d = raw ? (JSON.parse(raw) as Draft) : null;
-            const hasDraft = !!(d && d.lines.some((l) => l.ingredient_id !== ''));
-            const low = lowIds.length > 0 ? linesFromLow(lowIds, ingredients) : [];
+            const hasDraft = !!(
+                d && d.lines.some((l) => l.ingredient_id !== '')
+            );
+            const low =
+                lowIds.length > 0 ? linesFromLow(lowIds, ingredients) : [];
 
             if (hasDraft && low.length > 0) {
                 setDraftClash({ draft: d!, low });
@@ -325,7 +328,7 @@ export default function PurchasePage({
                 {needsApproval && (
                     <p
                         role="status"
-                        className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/50 dark:text-amber-200"
+                        className="rounded-lg bg-warning-soft p-3 text-sm text-warning"
                     >
                         Stok baru bertambah setelah manager menyetujui catatan
                         belanja ini.
@@ -392,7 +395,10 @@ export default function PurchasePage({
                         { id: 1 as const, label: 'Pilih bahan' },
                         { id: 2 as const, label: 'Isi harga' },
                     ].map((s) => (
-                        <li key={s.id} className="flex flex-1 items-center gap-2">
+                        <li
+                            key={s.id}
+                            className="flex flex-1 items-center gap-2"
+                        >
                             <span
                                 className={cn(
                                     'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
@@ -458,9 +464,7 @@ export default function PurchasePage({
 
                         {lowList.length > 0 && (
                             <section className="grid gap-2">
-                                <h2 className="font-semibold">
-                                    Stok menipis
-                                </h2>
+                                <h2 className="font-semibold">Stok menipis</h2>
                                 <ul className="grid gap-2 sm:grid-cols-2">
                                     {lowList.map((ing) => {
                                         const on = selected.has(ing.id);
@@ -497,7 +501,13 @@ export default function PurchasePage({
                                                             {ing.name}
                                                         </span>
                                                         <span className="mt-0.5 block text-xs text-muted-foreground">
-                                                            Stok {num(Number(ing.stock ?? 0))}{' '}
+                                                            Stok{' '}
+                                                            {num(
+                                                                Number(
+                                                                    ing.stock ??
+                                                                        0,
+                                                                ),
+                                                            )}{' '}
                                                             {ing.unit}
                                                             {buy
                                                                 ? ` · saran beli ${num(buy.qty)} ${buy.unit}`

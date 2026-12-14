@@ -35,15 +35,15 @@ type Props = {
 const STATUS: Record<string, { label: string; cls: string }> = {
     submitted: {
         label: 'Menunggu persetujuan',
-        cls: 'bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200 text-amber-900',
+        cls: 'bg-warning-soft text-warning',
     },
     approved: {
         label: 'Disetujui',
-        cls: 'bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 text-emerald-900',
+        cls: 'bg-success-soft text-success',
     },
     rejected: {
         label: 'Ditolak',
-        cls: 'bg-red-100 dark:bg-red-950/50 dark:text-red-200 text-red-900',
+        cls: 'bg-danger-soft text-danger',
     },
 };
 const num = (n: number) =>
@@ -447,7 +447,7 @@ export default function StockCount({
                                                 'tabular-nums',
                                                 (d.diff ?? 0) < 0
                                                     ? 'text-destructive'
-                                                    : 'text-emerald-700 dark:text-emerald-400',
+                                                    : 'text-success',
                                             )}
                                         >
                                             {(d.diff ?? 0) > 0 ? '+' : ''}

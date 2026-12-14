@@ -98,7 +98,7 @@ function ReasonForm({
     return (
         <div className="grid gap-3 text-left">
             <p className="text-center text-xl font-semibold">{result.name}</p>
-            <p className="rounded-xl border border-amber-600/40 p-3 text-sm">
+            <p className="rounded-xl border border-warning/40 p-3 text-sm">
                 {result.text}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -343,7 +343,7 @@ export function FaceClock({
             ) : result ? (
                 <div
                     role="status"
-                    className={`grid gap-2 rounded-2xl border bg-card p-5 text-center ${result.status === 'in' || result.status === 'out' ? 'border-emerald-600/40' : 'border-amber-600/40'}`}
+                    className={`grid gap-2 rounded-2xl border bg-card p-5 text-center ${result.status === 'in' || result.status === 'out' ? 'border-success/40' : 'border-warning/40'}`}
                 >
                     <p className="text-2xl font-semibold">
                         {result.name ?? 'Absensi'}
@@ -360,7 +360,7 @@ export function FaceClock({
                                 {timeId(result.at)}
                             </p>
                             {result.status === 'in' && !!result.late && (
-                                <p className="text-amber-700 dark:text-amber-400">
+                                <p className="text-warning">
                                     Terlambat {result.late} menit
                                 </p>
                             )}

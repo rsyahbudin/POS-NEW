@@ -34,11 +34,11 @@ const STATUS: Record<string, string> = {
 const BADGE: Record<string, { label: string; cls: string }> = {
     approved: {
         label: 'Masuk stok',
-        cls: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200',
+        cls: 'bg-success-soft text-success',
     },
     pending: {
         label: 'Menunggu',
-        cls: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200',
+        cls: 'bg-warning-soft text-warning',
     },
     rejected: { label: 'Ditolak', cls: 'bg-muted text-muted-foreground' },
 };

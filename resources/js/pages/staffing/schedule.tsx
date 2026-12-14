@@ -39,11 +39,11 @@ type Props = {
 };
 
 const TONES = [
-    'border-sky-600/50 text-sky-700 dark:text-sky-300',
-    'border-amber-600/50 text-amber-700 dark:text-amber-300',
-    'border-violet-600/50 text-violet-700 dark:text-violet-300',
-    'border-emerald-600/50 text-emerald-700 dark:text-emerald-300',
-    'border-rose-600/50 text-rose-700 dark:text-rose-300',
+    'border-info/40 text-info',
+    'border-warning/40 text-warning',
+    'border-info/40 text-info',
+    'border-success/40 text-success',
+    'border-danger/40 text-danger',
 ];
 const tone = (id: number) => TONES[id % TONES.length];
 const shiftWeek = (w: string, by: number) => {
@@ -470,7 +470,7 @@ export default function Schedule({
                                             return (
                                                 <td
                                                     key={d}
-                                                    className={`px-3 py-2 text-xs ${coverage[d] && g.key !== 'none' && n === 0 ? 'font-medium text-red-700 dark:text-red-400' : 'text-muted-foreground'}`}
+                                                    className={`px-3 py-2 text-xs ${coverage[d] && g.key !== 'none' && n === 0 ? 'font-medium text-danger' : 'text-muted-foreground'}`}
                                                 >
                                                     {coverage[d] &&
                                                     g.key !== 'none'

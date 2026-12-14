@@ -24,7 +24,7 @@ export function IncomingBar({
         <section
             role="alert"
             aria-label={t('Masuk dari meja')}
-            className="flex flex-wrap items-center gap-2 border-b border-emerald-300 bg-emerald-100 px-3 py-2 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-50"
+            className="flex flex-wrap items-center gap-2 border-b border-success/40 bg-success-soft px-3 py-2 text-success"
         >
             <span className="text-sm font-semibold">
                 {t('Masuk dari meja')}
@@ -32,7 +32,7 @@ export function IncomingBar({
             {items.map((i) => (
                 <span
                     key={i.id}
-                    className="flex items-center gap-2 rounded-full border border-emerald-400 bg-white py-1 pr-1 pl-3 text-sm dark:bg-emerald-900"
+                    className="flex items-center gap-2 rounded-full border border-success/40 bg-white py-1 pr-1 pl-3 text-sm"
                 >
                     {i.kind === 'payment' ? (
                         <CircleDollarSign className="size-4" aria-hidden />

@@ -122,10 +122,7 @@ export default function UsersPage({
                         u.has_pin ? (
                             'Sudah'
                         ) : u.pin_login ? (
-                            <span
-                                key="p"
-                                className="text-amber-700 dark:text-amber-400"
-                            >
+                            <span key="p" className="text-warning">
                                 Belum (belum bisa login)
                             </span>
                         ) : (
@@ -134,10 +131,7 @@ export default function UsersPage({
                         ...(face
                             ? [
                                   u.face_samples > 0 ? (
-                                      <span
-                                          key="f"
-                                          className="text-emerald-700 dark:text-emerald-400"
-                                      >
+                                      <span key="f" className="text-success">
                                           Terdaftar
                                       </span>
                                   ) : (
@@ -152,10 +146,7 @@ export default function UsersPage({
                             : []),
                         u.has_2fa ? 'Aktif' : '-',
                         u.is_active ? (
-                            <span
-                                key="s"
-                                className="text-emerald-700 dark:text-emerald-400"
-                            >
+                            <span key="s" className="text-success">
                                 Aktif
                             </span>
                         ) : (

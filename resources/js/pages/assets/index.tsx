@@ -11,6 +11,7 @@ import {
     Select,
     Stat,
 } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -65,13 +66,6 @@ type Form = {
     notes: string;
 };
 
-const BADGE: Record<string, string> = {
-    good: 'bg-success-soft text-success',
-    needs_service: 'bg-warning-soft text-warning',
-    broken: 'bg-danger-soft text-danger',
-    retired:
-        'bg-slate-200 dark:bg-slate-900/60 dark:text-slate-200 text-slate-800',
-};
 const blank: Form = {
     code: '',
     name: '',
@@ -184,35 +178,51 @@ export default function AssetsPage({
                     />
                 </div>
 
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="flex flex-wrap items-center gap-2">
                     <Input
-                        className="h-11"
+                        className="h-11 max-w-sm min-w-48 flex-1"
                         placeholder="Cari nama, kode, lokasi…"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                     />
-                    <Select
-                        aria-label="Kategori"
-                        value={cat}
-                        onChange={(e) => setCat(e.target.value)}
+                    {['', ...categories].map((c) => (
+                        <button
+                            key={c || 'all'}
+                            type="button"
+                            aria-pressed={cat === c}
+                            onClick={() => setCat(c)}
+                            className={cn(
+                                'h-10 shrink-0 rounded-full border px-4 text-sm font-medium',
+                                cat === c
+                                    ? 'border-foreground bg-foreground text-background'
+                                    : 'bg-card text-foreground/80',
+                            )}
+                        >
+                            {c || 'Semua'}
+                        </button>
+                    ))}
+                    <button
+                        type="button"
+                        aria-pressed={cond === 'needs_service'}
+                        onClick={() =>
+                            setCond(
+                                cond === 'needs_service' ? '' : 'needs_service',
+                            )
+                        }
+                        className={cn(
+                            'h-10 shrink-0 rounded-full border px-4 text-sm font-medium',
+                            cond === 'needs_service'
+                                ? 'border-warning bg-warning-soft text-warning'
+                                : 'border-warning/40 text-warning',
+                        )}
                     >
-                        <option value="">Semua kategori</option>
-                        {categories.map((c) => (
-                            <option key={c}>{c}</option>
-                        ))}
-                    </Select>
-                    <Select
-                        aria-label="Kondisi"
-                        value={cond}
-                        onChange={(e) => setCond(e.target.value)}
-                    >
-                        <option value="">Semua kondisi</option>
-                        {conditions.map((c) => (
-                            <option key={c.key} value={c.key}>
-                                {c.label}
-                            </option>
-                        ))}
-                    </Select>
+                        Perlu servis ·{' '}
+                        {
+                            assets.filter(
+                                (a) => a.condition === 'needs_service',
+                            ).length
+                        }
+                    </button>
                 </div>
 
                 <ResponsiveTable
@@ -245,15 +255,20 @@ export default function AssetsPage({
                         a.location ?? '-',
                         a.quantity,
                         a.purchase_price > 0 ? rupiah(a.purchase_price) : '-',
-                        <span
+                        <Badge
                             key="c"
-                            className={cn(
-                                'rounded px-2 py-0.5 text-xs font-medium',
-                                BADGE[a.condition],
-                            )}
+                            variant={
+                                a.condition === 'good'
+                                    ? 'success'
+                                    : a.condition === 'needs_service'
+                                      ? 'warning'
+                                      : a.condition === 'broken'
+                                        ? 'danger'
+                                        : 'neutral'
+                            }
                         >
                             {label(conditions, a.condition)}
-                        </span>,
+                        </Badge>,
                         <span key="d" className="flex justify-end">
                             <Button
                                 size="sm"

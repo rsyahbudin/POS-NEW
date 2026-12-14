@@ -130,6 +130,7 @@ export default function DailyReport({
 
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <Stat
+                        emphasis
                         label="Net Sales"
                         value={rupiah(preview.net_sales ?? preview.net)}
                         hint={`${preview.orders} order · total diterima ${rupiah(preview.net)}`}
@@ -144,10 +145,15 @@ export default function DailyReport({
                         value={rupiah(preview.cash_difference)}
                     />
                 </div>
-                <section className="rounded-[14px] border bg-card p-3 text-sm">
-                    <h2 className="mb-1 font-semibold">Per metode bayar</h2>
+                <section className="rounded-[14px] border bg-card p-[18px] text-sm">
+                    <h2 className="mb-2 font-display text-base font-semibold">
+                        Per metode bayar
+                    </h2>
                     {Object.entries(preview.by_method).map(([m, v]) => (
-                        <p key={m} className="flex justify-between">
+                        <p
+                            key={m}
+                            className="flex justify-between border-b py-2 last:border-0"
+                        >
                             <span>{m}</span>
                             <span className="tabular-nums">{rupiah(v)}</span>
                         </p>

@@ -133,9 +133,9 @@ export default function Longshift({
                                     </p>
                                 </div>
                                 {can.decide_attendance && (
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 sm:min-w-64">
                                         <Button
-                                            className="h-11"
+                                            className="h-12 flex-1 bg-foreground font-bold text-background hover:bg-foreground/90"
                                             onClick={() =>
                                                 setJudge({
                                                     url: `/attendance/requests/${q.id}/decide`,
@@ -149,8 +149,8 @@ export default function Longshift({
                                             Setujui
                                         </Button>
                                         <Button
-                                            className="h-11"
                                             variant="outline"
+                                            className="h-12 flex-1 border-danger/30 font-bold text-danger"
                                             onClick={() =>
                                                 setJudge({
                                                     url: `/attendance/requests/${q.id}/decide`,
@@ -203,7 +203,8 @@ export default function Longshift({
                                 {can.decide_attendance && (
                                     <div className="flex gap-2">
                                         <Button
-                                            className="h-11"
+                                            variant="outline"
+                                            className="h-12 flex-1 border-danger/30 font-bold text-danger"
                                             onClick={() =>
                                                 setJudge({
                                                     url: `/attendance/records/${v.id}/review`,
@@ -281,7 +282,7 @@ export default function Longshift({
                             {can.decide && (
                                 <div className="flex gap-2">
                                     <Button
-                                        className="h-11"
+                                        className="h-12 flex-1 bg-foreground font-bold text-background hover:bg-foreground/90"
                                         onClick={() =>
                                             setAsk({
                                                 row: r,
@@ -294,8 +295,8 @@ export default function Longshift({
                                         Setujui
                                     </Button>
                                     <Button
-                                        className="h-11"
                                         variant="outline"
+                                        className="h-12 flex-1 border-danger/30 font-bold text-danger"
                                         onClick={() =>
                                             setAsk({
                                                 row: r,

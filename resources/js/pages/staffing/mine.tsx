@@ -159,8 +159,8 @@ export default function Mine({
                             <p className="text-sm text-muted-foreground">
                                 Masuk pukul {timeId(open_since)}
                             </p>
-                            <p className="text-xl font-semibold">
-                                Sedang bekerja {since(open_since, now)}
+                            <p className="font-display text-3xl font-semibold tabular-nums">
+                                {since(open_since, now)}
                             </p>
                         </>
                     ) : (
@@ -169,7 +169,6 @@ export default function Mine({
                     {clock.allowed && clock.enrolled && (
                         <Button
                             className="mx-auto mt-3 h-14 w-full max-w-xs text-lg"
-                            variant={open_since ? 'outline' : 'default'}
                             onClick={() =>
                                 setClocking(open_since ? 'out' : 'in')
                             }

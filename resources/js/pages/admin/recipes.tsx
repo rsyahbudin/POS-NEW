@@ -38,6 +38,15 @@ type Modifier = {
     lines: { ingredient_id: number; qty: number }[];
 };
 
+/** What the list shows for a menu item: its own price and cost, or for one with variants the cheapest variant ("dari"). */
+const headline = (p: Product) => {
+    const v = [...p.variants].sort((a, b) => a.price - b.price)[0];
+
+    return v
+        ? { price: v.price, cost: v.cost ?? p.cost, from: true }
+        : { price: p.price, cost: p.cost, from: false };
+};
+
 const pct = (price: number, cost: number) =>
     price > 0 ? `${(((price - cost) / price) * 100).toFixed(0)}%` : '-';
 
@@ -208,65 +217,76 @@ export default function RecipesPage({
                             ]}
                             numeric={[2, 3, 4, 5]}
                             empty="Tidak ada menu."
-                            rows={shown.map((p) => [
-                                <span key={p.id} className="font-medium">
-                                    {p.name}
-                                </span>,
-                                p.category,
-                                rupiah(p.price),
-                                p.lines.length === 0 ? (
-                                    <span key="n" className="text-warning">
-                                        Belum ada resep
-                                    </span>
-                                ) : (
-                                    rupiah(bufferedCost(p.cost, costBufferPct))
-                                ),
-                                p.lines.length === 0 ? (
-                                    '-'
-                                ) : (
-                                    <b key="m">
-                                        {pct(
-                                            p.price,
-                                            bufferedCost(p.cost, costBufferPct),
-                                        )}
-                                    </b>
-                                ),
-                                p.lines.length === 0 ? (
-                                    '-'
-                                ) : (
-                                    <Advice
-                                        key="s"
-                                        price={p.price}
-                                        cost={p.cost}
-                                        margin={p.margin}
-                                        buffer={costBufferPct}
-                                        fee={paymentFeePct}
-                                    />
-                                ),
-                                <span key="a" className="flex justify-end">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-9"
-                                        onClick={() =>
-                                            setEdit({
-                                                kind: 'product',
-                                                id: p.id,
-                                                title: p.name,
-                                                variants: p.variants,
-                                                lines: p.lines.map((l) => ({
-                                                    ...l,
-                                                })),
-                                                price: p.price,
-                                                margin: p.margin_own ?? '',
-                                                inherited: p.margin_default,
-                                            })
-                                        }
-                                    >
-                                        Atur resep
-                                    </Button>
-                                </span>,
-                            ])}
+                            rows={shown.map((p) => {
+                                const h = headline(p);
+
+                                return [
+                                    <span key={p.id} className="font-medium">
+                                        {p.name}
+                                    </span>,
+                                    p.category,
+                                    h.from
+                                        ? `dari ${rupiah(h.price)}`
+                                        : rupiah(h.price),
+                                    p.lines.length === 0 ? (
+                                        <span key="n" className="text-warning">
+                                            Belum ada resep
+                                        </span>
+                                    ) : (
+                                        rupiah(
+                                            bufferedCost(h.cost, costBufferPct),
+                                        )
+                                    ),
+                                    p.lines.length === 0 ? (
+                                        '-'
+                                    ) : (
+                                        <b key="m">
+                                            {pct(
+                                                h.price,
+                                                bufferedCost(
+                                                    h.cost,
+                                                    costBufferPct,
+                                                ),
+                                            )}
+                                        </b>
+                                    ),
+                                    p.lines.length === 0 ? (
+                                        '-'
+                                    ) : (
+                                        <Advice
+                                            key="s"
+                                            price={h.price}
+                                            cost={h.cost}
+                                            margin={p.margin}
+                                            buffer={costBufferPct}
+                                            fee={paymentFeePct}
+                                        />
+                                    ),
+                                    <span key="a" className="flex justify-end">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-9"
+                                            onClick={() =>
+                                                setEdit({
+                                                    kind: 'product',
+                                                    id: p.id,
+                                                    title: p.name,
+                                                    variants: p.variants,
+                                                    lines: p.lines.map((l) => ({
+                                                        ...l,
+                                                    })),
+                                                    price: p.price,
+                                                    margin: p.margin_own ?? '',
+                                                    inherited: p.margin_default,
+                                                })
+                                            }
+                                        >
+                                            Atur resep
+                                        </Button>
+                                    </span>,
+                                ];
+                            })}
                         />
                     </>
                 )}

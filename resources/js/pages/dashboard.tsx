@@ -137,8 +137,8 @@ export default function Dashboard({
                         {PERIODS.map(([k, label]) => (
                             <Button
                                 key={k}
-                                variant={period === k ? 'default' : 'outline'}
-                                className="h-11 shrink-0 rounded-full px-4"
+                                variant="outline"
+                                className={`h-11 shrink-0 rounded-full px-4 ${period === k ? 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background' : ''}`}
                                 aria-pressed={period === k}
                                 onClick={() => go({ period: k })}
                             >

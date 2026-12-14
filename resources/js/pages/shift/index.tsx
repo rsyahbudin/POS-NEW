@@ -307,7 +307,7 @@ function OpenForm({ suggested }: { suggested: number }) {
     const [busy, setBusy] = useState(false);
 
     return (
-        <section className="grid gap-3 rounded-xl border bg-card p-4">
+        <section className="grid gap-3 rounded-[14px] border bg-card p-4">
             <h2 className="font-semibold">{t('Buka shift')}</h2>
             <Field
                 label={t('Modal kembalian di laci')}
@@ -345,7 +345,7 @@ function SalesBreakdown({ shift }: { shift: ShiftData }) {
 
     return (
         <section
-            className="rounded-xl border bg-card p-3 text-sm"
+            className="rounded-[14px] border bg-card p-3 text-sm"
             aria-label={t('Penerimaan per metode bayar')}
         >
             <h2 className="mb-2 font-semibold">
@@ -448,7 +448,7 @@ function Open({
                         <p className="text-sm text-muted-foreground">
                             {t('Kas seharusnya di laci')}
                         </p>
-                        <p className="text-3xl font-bold tabular-nums">
+                        <p className="font-display text-4xl font-semibold tabular-nums">
                             {rupiah(s.expected)}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -824,7 +824,7 @@ function CloseForm({
     const nonCash = shift.by_method.filter((m) => m.type !== 'cash');
 
     return (
-        <section className="grid gap-3 rounded-xl border bg-card p-4">
+        <section className="grid gap-3 rounded-[14px] border bg-card p-4">
             <h2 className="font-semibold">{t('Tutup shift')}</h2>
 
             {blocked && (

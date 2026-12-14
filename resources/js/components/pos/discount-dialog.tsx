@@ -196,7 +196,7 @@ export function DiscountDialog({
                     </Field>
                     <Button
                         type="button"
-                        className="h-12"
+                        size="lg"
                         disabled={busy || !value || reason.trim() === ''}
                         onClick={() => void submitManual()}
                     >

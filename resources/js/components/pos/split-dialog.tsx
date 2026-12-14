@@ -428,17 +428,12 @@ function Footer({
 }) {
     return (
         <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button
-                type="button"
-                variant="outline"
-                className="h-12"
-                onClick={onBack}
-            >
+            <Button type="button" variant="outline" size="lg" onClick={onBack}>
                 {t('Kembali')}
             </Button>
             <Button
                 type="button"
-                className="h-12"
+                size="lg"
                 disabled={busy || disabled}
                 onClick={onSubmit}
             >

@@ -43,7 +43,7 @@ export function OpenShiftDialog({
             </div>
             <Button
                 type="button"
-                className="h-12 text-base"
+                size="lg"
                 disabled={busy || cash === ''}
                 onClick={() => {
                     setBusy(true);

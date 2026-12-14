@@ -77,26 +77,15 @@ class RecipeController extends Controller
     {
         abort_unless($product->outlet_id === $this->outlet->id() && $this->canSetPrice(), 403);
         $data = $request->validate(['price' => 'required|integer|min:1|max:100000000', 'variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('product_id', $product->id)]]);
-        $price = (int) $data['price'];
-
-        $waiting = ! $product->is_active && $product->base_price === 0 && ! $product->variants()->where('price', '>', 0)->exists();
-        if (! empty($data['variant_id'])) {
-            $variant = $product->variants()->findOrFail((int) $data['variant_id']);
-            $old = $variant->price;
-            $variant->update(['price' => $price]);
-        } else {
-            $old = $product->base_price;
-            $product->update(['base_price' => $price]);
-        }
-        Audit::log('product.price_changed', $product, ['from' => $old, 'to' => $price, 'variant' => $data['variant_id'] ?? null, 'via' => 'recipe']);
-        if ($waiting) {
-            $product->update(['is_active' => true]);
-        }
+        $waiting = $this->writePrice($product, (int) $data['price'], $data['variant_id'] ?? null, 'recipe');
 
         return back()->with('success', $waiting ? "Harga jual diatur. {$product->name} mulai dijual." : 'Harga jual diubah.');
     }
 
-    /** Sets (or clears, with null) the margin one menu item is priced for. Same permission as changing its price. */
+    /**
+     * Sets (or clears, with null) the margin one menu item is priced for, and moves its selling price to the price that margin
+     * gives: the item's own price, or each variant's. Items without a recipe cost keep their price. Same permission as changing a price.
+     */
     public function saveMargin(Request $request, Product $product): RedirectResponse
     {
         abort_unless($product->outlet_id === $this->outlet->id() && $this->canSetPrice(), 403);
@@ -105,7 +94,44 @@ class RecipeController extends Controller
         $product->update(['target_margin' => $data['target_margin'] ?? null]);
         Audit::log('product.margin_changed', $product, ['from' => $old, 'to' => $product->target_margin]);
 
-        return back()->with('success', 'Target margin disimpan.');
+        $margins = app(PricingMargin::class);
+        $margin = $margins->for($product->target_margin, Category::query()->whereKey($product->category_id)->value('target_margin'));
+        $costs = Ingredient::query()->where('outlet_id', $this->outlet->id())->pluck('avg_cost', 'id');
+        $lines = RecipeLine::query()->where('product_id', $product->id)->get();
+        $cost = fn (?int $variantId): int => (int) round($lines->filter(fn ($l) => $l->variant_id === null || $l->variant_id === $variantId)->sum(fn ($l) => $l->qty * (float) ($costs[$l->ingredient_id] ?? 0)));
+
+        $changed = 0;
+        $variants = $product->variants()->get();
+        $targets = $variants->isEmpty() ? [[null, $cost(null)]] : $variants->map(fn ($v) => [$v->id, $cost($v->id)])->all();
+        foreach ($targets as [$variantId, $variantCost]) {
+            $price = $margins->suggest($variantCost, $margin);
+            if ($price !== null) {
+                $this->writePrice($product->refresh(), $price, $variantId, 'margin');
+                $changed++;
+            }
+        }
+
+        return back()->with('success', $changed > 0 ? 'Margin disimpan, harga jual mengikuti.' : 'Margin disimpan. Harga jual belum berubah karena resepnya belum ada.');
+    }
+
+    /** Sets one selling price (menu item or variant), logs it, and starts selling a menu that was waiting for its first price. True when it started selling. */
+    private function writePrice(Product $product, int $price, ?int $variantId, string $via): bool
+    {
+        $waiting = ! $product->is_active && $product->base_price === 0 && ! $product->variants()->where('price', '>', 0)->exists();
+        if ($variantId) {
+            $variant = $product->variants()->findOrFail($variantId);
+            $old = $variant->price;
+            $variant->update(['price' => $price]);
+        } else {
+            $old = $product->base_price;
+            $product->update(['base_price' => $price]);
+        }
+        Audit::log('product.price_changed', $product, ['from' => $old, 'to' => $price, 'variant' => $variantId, 'via' => $via]);
+        if ($waiting) {
+            $product->update(['is_active' => true]);
+        }
+
+        return $waiting;
     }
 
     public function saveProduct(Request $request, Product $product): RedirectResponse

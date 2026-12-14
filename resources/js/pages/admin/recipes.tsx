@@ -344,7 +344,7 @@ export default function RecipesPage({
                     {edit.kind === 'product' && canSetPrice && (
                         <Field
                             label="Target margin (%)"
-                            hint={`Kosongkan untuk memakai margin kategori atau margin umum (${edit.inherited ?? targetMargin}%). Harga disarankan di bawah ikut berubah.`}
+                            hint={`Mengubah margin langsung mengubah harga jual menu ini menjadi harga hasil hitungan di bawah. Kosongkan untuk memakai margin kategori atau umum (${edit.inherited ?? targetMargin}%).`}
                         >
                             <Input
                                 className="h-12 max-w-40"
@@ -379,7 +379,29 @@ export default function RecipesPage({
                                         router.post(
                                             `/admin/recipes/products/${edit.id}/margin`,
                                             { target_margin: v },
-                                            { preserveScroll: true },
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: (page) => {
+                                                    const fresh = (
+                                                        page.props
+                                                            .products as Product[]
+                                                    ).find(
+                                                        (x) => x.id === edit.id,
+                                                    );
+                                                    if (fresh) {
+                                                        setEdit((e) =>
+                                                            e
+                                                                ? {
+                                                                      ...e,
+                                                                      price: fresh.price,
+                                                                      variants:
+                                                                          fresh.variants,
+                                                                  }
+                                                                : e,
+                                                        );
+                                                    }
+                                                },
+                                            },
                                         );
                                     }
                                 }}

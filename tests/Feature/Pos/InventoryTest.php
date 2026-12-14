@@ -217,6 +217,20 @@ it('prices a menu item for its own margin, else its category margin, else the sh
     $this->actingAs($owner)->put("/admin/categories/{$product->category_id}", ['name' => $product->category->name, 'target_margin' => 5])->assertSessionHasErrors('target_margin');
 });
 
+it('moves the selling price to the price a new margin gives, using the cost with the waste cushion and the payment fee', function () {
+    $beans = ingredient('Biji kopi', 'g', 1000, 200);
+    $owner = userWithRole('owner');
+    $americano = product('Americano');
+    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}", ['lines' => [['ingredient_id' => $beans->id, 'qty' => 18]]])->assertSessionHasNoErrors();
+
+    // cost 18 x 200 = 3.600, +10% = 3.960; 50% margin -> 7.920, +1% -> 7.999, up to Rp500 -> 8.000
+    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}/margin", ['target_margin' => 50])->assertSessionHasNoErrors();
+    expect($americano->fresh()->base_price)->toBe(8000);
+
+    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}/margin", ['target_margin' => null])->assertSessionHasNoErrors();   // back to the shop-wide 65%
+    expect($americano->fresh()->base_price)->toBe(11500);
+});
+
 it('lets a user who may set prices change the margin of one menu item from the recipe page, and clears it with an empty value', function () {
     $owner = userWithRole('owner');
     $product = product('Americano');

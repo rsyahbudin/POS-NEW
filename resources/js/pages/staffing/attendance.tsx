@@ -156,7 +156,7 @@ export default function Attendance({
                     </p>
                 )}
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const d = new FormData(e.currentTarget);
@@ -230,7 +230,7 @@ export default function Attendance({
                 </form>
 
                 <div className="grid gap-3 lg:grid-cols-2">
-                    <section className="rounded-xl border bg-card p-4">
+                    <section className="rounded-[14px] border bg-card p-4">
                         <h2 className="mb-2 font-semibold">
                             Sedang bekerja ({on_duty.length})
                         </h2>
@@ -254,7 +254,7 @@ export default function Attendance({
                             </ul>
                         )}
                     </section>
-                    <section className="rounded-xl border bg-card p-4">
+                    <section className="rounded-[14px] border bg-card p-4">
                         <h2 className="mb-2 font-semibold">
                             Terjadwal tapi belum absen ({absent.length})
                         </h2>

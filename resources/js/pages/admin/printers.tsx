@@ -214,7 +214,7 @@ export default function PrintersPage({
                     ])}
                 />
 
-                <section className="grid gap-3 rounded-xl border bg-card p-4">
+                <section className="grid gap-3 rounded-[14px] border bg-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h2 className="font-semibold">

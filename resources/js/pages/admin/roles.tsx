@@ -137,7 +137,7 @@ export default function RolesPage({
                                 )}
                             </button>
                         ))}
-                        <div className="grid gap-2 rounded-xl border bg-card p-3">
+                        <div className="grid gap-2 rounded-[14px] border bg-card p-3">
                             <Field label="Peran baru">
                                 <Input
                                     className="h-11"
@@ -233,7 +233,7 @@ export default function RolesPage({
                         )}
 
                         {!active.locked && (
-                            <label className="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-3">
+                            <label className="flex cursor-pointer items-start gap-3 rounded-[14px] border bg-card p-3">
                                 <input
                                     type="checkbox"
                                     className="mt-0.5 size-5 shrink-0"
@@ -268,7 +268,7 @@ export default function RolesPage({
                             return (
                                 <fieldset
                                     key={g.key}
-                                    className="rounded-xl border bg-card p-3"
+                                    className="rounded-[14px] border bg-card p-3"
                                 >
                                     <legend className="px-1 text-sm font-semibold">
                                         {g.label}

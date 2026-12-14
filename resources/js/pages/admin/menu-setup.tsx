@@ -178,7 +178,7 @@ export function CategoriesTab({
                 {categories.map((c) => (
                     <article
                         key={c.id}
-                        className="grid content-start gap-3 rounded-xl border bg-card p-3"
+                        className="grid content-start gap-3 rounded-[14px] border bg-card p-3"
                     >
                         <div className="flex items-center justify-between gap-2">
                             <EditableName
@@ -333,7 +333,7 @@ export function StationsTab({
                     return (
                         <article
                             key={s.id}
-                            className="grid content-start gap-2 rounded-xl border bg-card p-3"
+                            className="grid content-start gap-2 rounded-[14px] border bg-card p-3"
                         >
                             <EditableName
                                 name={s.name}
@@ -385,7 +385,7 @@ export function ModifiersTab({
                 {groups.map((g) => (
                     <article
                         key={g.id}
-                        className="grid content-start gap-3 rounded-xl border bg-card p-3"
+                        className="grid content-start gap-3 rounded-[14px] border bg-card p-3"
                     >
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">

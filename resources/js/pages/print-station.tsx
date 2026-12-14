@@ -265,7 +265,7 @@ export default function PrintStation({
                         return (
                             <section
                                 key={p.id}
-                                className="grid gap-2 rounded-xl border bg-card p-3"
+                                className="grid gap-2 rounded-[14px] border bg-card p-3"
                             >
                                 <div className="flex items-center gap-2">
                                     <Printer className="size-5 text-primary" />

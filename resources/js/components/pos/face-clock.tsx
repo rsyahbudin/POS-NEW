@@ -332,7 +332,7 @@ export function FaceClock({
             </div>
 
             {result?.status === 'need_reason' ? (
-                <div className="rounded-2xl border bg-card p-5">
+                <div className="rounded-[14px] border bg-card p-5">
                     <ReasonForm
                         result={result}
                         busy={sending}
@@ -343,7 +343,7 @@ export function FaceClock({
             ) : result ? (
                 <div
                     role="status"
-                    className={`grid gap-2 rounded-2xl border bg-card p-5 text-center ${result.status === 'in' || result.status === 'out' ? 'border-success/40' : 'border-warning/40'}`}
+                    className={`grid gap-2 rounded-[14px] border bg-card p-5 text-center ${result.status === 'in' || result.status === 'out' ? 'border-success/40' : 'border-warning/40'}`}
                 >
                     <p className="text-2xl font-semibold">
                         {result.name ?? 'Absensi'}
@@ -467,7 +467,7 @@ export function FaceClock({
                     )}
                 </div>
             ) : (
-                <p className="rounded-2xl border bg-card p-5 text-center text-lg text-muted-foreground">
+                <p className="rounded-[14px] border bg-card p-5 text-center text-lg text-muted-foreground">
                     {hint}
                 </p>
             )}

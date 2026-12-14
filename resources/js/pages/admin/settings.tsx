@@ -105,7 +105,7 @@ function Card({
     children: ReactNode;
 }) {
     return (
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section className="overflow-hidden rounded-[14px] border bg-card">
             <h2 className="flex items-center gap-1.5 border-b px-4 py-3 font-semibold">
                 {title}
                 {info && <InfoTip label={`Info ${title}`}>{info}</InfoTip>}
@@ -496,7 +496,7 @@ function CatalogForm({
                 {tab.groups.map((g) => (
                     <section
                         key={g.title}
-                        className="overflow-hidden rounded-xl border bg-card"
+                        className="overflow-hidden rounded-[14px] border bg-card"
                     >
                         <h2 className="border-b px-4 py-3 font-semibold">
                             {g.title}
@@ -638,7 +638,7 @@ function NotificationTests() {
     };
 
     return (
-        <section className="grid gap-3 rounded-xl border bg-card p-4">
+        <section className="grid gap-3 rounded-[14px] border bg-card p-4">
             <h2 className="font-semibold">Uji pengiriman</h2>
             <InfoNote>
                 Simpan pengaturan di bawah dulu, lalu kirim pesan uji supaya

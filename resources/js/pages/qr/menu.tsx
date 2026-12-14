@@ -819,7 +819,7 @@ export default function QrMenu({
                     {status.rounds.length > 0 && (
                         <button
                             onClick={() => setOpen('status')}
-                            className="flex h-12 items-center justify-between rounded-2xl border bg-card px-4 text-sm font-semibold shadow-lg active:scale-[0.99]"
+                            className="flex h-12 items-center justify-between rounded-[14px] border bg-card px-4 text-sm font-semibold shadow-lg active:scale-[0.99]"
                         >
                             <span className="flex items-center gap-2">
                                 <span
@@ -1234,7 +1234,7 @@ export default function QrMenu({
                             {status.rounds.map((r) => (
                                 <li
                                     key={r.id}
-                                    className="rounded-2xl border bg-card p-4"
+                                    className="rounded-[14px] border bg-card p-4"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <p
@@ -1591,7 +1591,7 @@ function PayBox({ token }: { token: string }) {
 
     if (pay?.status === 'pending' && pay.qr) {
         return (
-            <div className="mt-4 grid justify-items-center gap-2 rounded-2xl border bg-card p-4 shadow-sm">
+            <div className="mt-4 grid justify-items-center gap-2 rounded-[14px] border bg-card p-4 shadow-sm">
                 <p className="font-semibold">
                     Scan untuk membayar {rp(pay.amount)}
                 </p>

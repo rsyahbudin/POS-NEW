@@ -167,7 +167,7 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                             {a.tables.map((t) => (
                                 <div
                                     key={t.id}
-                                    className="min-w-0 rounded-xl border bg-card p-3"
+                                    className="min-w-0 rounded-[14px] border bg-card p-3"
                                 >
                                     <p className="font-medium">
                                         {t.name}{' '}

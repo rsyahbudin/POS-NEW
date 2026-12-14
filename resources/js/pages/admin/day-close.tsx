@@ -68,7 +68,7 @@ export default function DailyReport({
                 />
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(
@@ -144,7 +144,7 @@ export default function DailyReport({
                         value={rupiah(preview.cash_difference)}
                     />
                 </div>
-                <section className="rounded-xl border bg-card p-3 text-sm">
+                <section className="rounded-[14px] border bg-card p-3 text-sm">
                     <h2 className="mb-1 font-semibold">Per metode bayar</h2>
                     {Object.entries(preview.by_method).map(([m, v]) => (
                         <p key={m} className="flex justify-between">

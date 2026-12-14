@@ -444,7 +444,7 @@ function Open({
             />
             {tab === 'summary' && (
                 <>
-                    <section className="grid gap-1 rounded-2xl border bg-card p-5">
+                    <section className="grid gap-1 rounded-[14px] border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
                             {t('Kas seharusnya di laci')}
                         </p>
@@ -564,7 +564,7 @@ function Movement({
     };
 
     return (
-        <section className="grid gap-4 rounded-2xl border bg-card p-4">
+        <section className="grid gap-4 rounded-[14px] border bg-card p-4">
             <div className="flex items-center gap-1.5">
                 <h2 className="font-semibold">{t('Uang laci')}</h2>
                 <InfoTip label={t('Info uang laci')}>

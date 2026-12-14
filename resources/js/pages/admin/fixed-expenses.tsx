@@ -212,7 +212,7 @@ export default function FixedExpenses({
                     {bills.map((b) => (
                         <div
                             key={b.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
                         >
                             <div className="grid gap-1">
                                 <p className="font-medium">
@@ -289,7 +289,7 @@ export default function FixedExpenses({
                         {costs.map((c) => (
                             <div
                                 key={c.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
                             >
                                 <p className="font-medium">
                                     {c.name}{' '}

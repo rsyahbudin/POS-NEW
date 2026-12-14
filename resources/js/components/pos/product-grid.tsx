@@ -138,7 +138,7 @@ export function ProductGrid({
                             enterKeyHint="search"
                             autoCapitalize="off"
                             autoCorrect="off"
-                            className="h-[52px] w-full rounded-xl border border-border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                            className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
                             placeholder={t('Cari nama / kode produk')}
                             aria-label={t('Cari produk')}
                             value={q}
@@ -269,7 +269,7 @@ export function ProductGrid({
                                     }
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
+                                    'group relative flex flex-col overflow-hidden rounded-[14px] border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
                                     n > 0 &&
                                         'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
                                     out &&

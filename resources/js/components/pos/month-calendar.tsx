@@ -31,7 +31,7 @@ export function MonthCalendar({
     }
 
     return (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-[14px] border bg-card">
             <div className="grid grid-cols-7 border-b bg-muted/40 text-center text-xs font-medium text-muted-foreground">
                 {WEEKDAYS.map((d) => (
                     <div key={d} className="py-2">

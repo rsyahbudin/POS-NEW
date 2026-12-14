@@ -153,7 +153,7 @@ export default function Mine({
                     }
                 />
 
-                <section className="grid gap-1 rounded-2xl border bg-card p-5 text-center">
+                <section className="grid gap-1 rounded-[14px] border bg-card p-5 text-center">
                     {open_since ? (
                         <>
                             <p className="text-sm text-muted-foreground">
@@ -195,7 +195,7 @@ export default function Mine({
                 {forgot.length > 0 && (
                     <section
                         role="alert"
-                        className="grid gap-2 rounded-xl border border-warning/40 bg-card p-4"
+                        className="grid gap-2 rounded-[14px] border border-warning/40 bg-card p-4"
                     >
                         <p className="font-medium">
                             Belum absen pulang:{' '}
@@ -222,7 +222,7 @@ export default function Mine({
                     </section>
                 )}
 
-                <section className="grid gap-2 rounded-xl border bg-card p-4">
+                <section className="grid gap-2 rounded-[14px] border bg-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-semibold">Lupa absen?</h2>
                         <Button
@@ -392,7 +392,7 @@ export default function Mine({
                 />
 
                 {picked && (
-                    <section className="grid gap-2 rounded-xl border bg-card p-4">
+                    <section className="grid gap-2 rounded-[14px] border bg-card p-4">
                         <h3 className="font-semibold">{dateId(picked)}</h3>
                         {(planned[picked] ?? []).map((p) => (
                             <p

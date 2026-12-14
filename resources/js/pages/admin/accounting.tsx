@@ -163,7 +163,7 @@ export default function Accounting(p: Props) {
                 />
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(
@@ -442,7 +442,7 @@ function Journals({
             {journals.map((j) => (
                 <div
                     key={j.id}
-                    className="rounded-xl border bg-card p-3 text-sm"
+                    className="rounded-[14px] border bg-card p-3 text-sm"
                 >
                     <div className="flex items-start justify-between gap-2">
                         <p className="font-medium">
@@ -535,7 +535,7 @@ function Coa({
                 ])}
             />
             {canManage && (
-                <section className="grid max-w-xl gap-2 rounded-xl border bg-card p-3">
+                <section className="grid max-w-xl gap-2 rounded-[14px] border bg-card p-3">
                     <h3 className="font-medium">
                         Akun baru (mis. rekening bank QRIS)
                     </h3>
@@ -601,7 +601,7 @@ function Manual({
     const c = lines.reduce((s, l) => s + (l.credit || 0), 0);
 
     return (
-        <section className="grid max-w-3xl gap-3 rounded-xl border bg-card p-4">
+        <section className="grid max-w-3xl gap-3 rounded-[14px] border bg-card p-4">
             <InfoNote>
                 Untuk koreksi dan saldo awal go-live (jurnal pembuka terhadap
                 Modal Pemilik). Jurnal yang diposting tidak bisa diedit, hanya

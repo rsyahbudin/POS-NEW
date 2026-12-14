@@ -86,7 +86,7 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
             {presets.map((p) => (
                 <div
                     key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border bg-card p-3 text-sm"
                 >
                     <span
                         className={p.is_active ? '' : 'text-muted-foreground'}
@@ -148,7 +148,7 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                     Belum ada diskon terdaftar.
                 </p>
             )}
-            <div className="grid gap-2 rounded-xl border bg-card p-3">
+            <div className="grid gap-2 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Diskon baru</h3>
                 <div className="grid gap-2 sm:grid-cols-[1fr_9rem_8rem]">
                     <Input
@@ -349,7 +349,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
             {promos.map((p) => (
                 <div
                     key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border bg-card p-3 text-sm"
                 >
                     <span
                         className={p.is_active ? '' : 'text-muted-foreground'}
@@ -408,7 +408,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
                     Belum ada promo.
                 </p>
             )}
-            <section className="grid gap-3 rounded-xl border bg-card p-3">
+            <section className="grid gap-3 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Promo baru</h3>
                 <Input
                     className="h-11"

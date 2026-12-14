@@ -97,7 +97,7 @@ export default function WastePage({
                 />
 
                 {tab === 'ingredient' ? (
-                    <section className="grid max-w-xl gap-3 rounded-xl border bg-card p-4">
+                    <section className="grid max-w-xl gap-3 rounded-[14px] border bg-card p-4">
                         <Field label="Bahan">
                             <Combobox
                                 aria-label="Bahan"
@@ -219,7 +219,7 @@ export default function WastePage({
                         </Button>
                     </section>
                 ) : (
-                    <section className="grid max-w-xl gap-3 rounded-xl border bg-card p-4">
+                    <section className="grid max-w-xl gap-3 rounded-[14px] border bg-card p-4">
                         <InfoNote>
                             Untuk menu yang sudah jadi (salah buat, tumpah,
                             tidak jadi diambil). Bahan di resepnya ikut
@@ -370,7 +370,7 @@ export default function WastePage({
                 </section>
 
                 {canManage && (
-                    <section className="grid max-w-xl gap-3 rounded-xl border bg-card p-4">
+                    <section className="grid max-w-xl gap-3 rounded-[14px] border bg-card p-4">
                         <h2 className="font-semibold">Alasan waste</h2>
                         <InfoNote>
                             Daftar ini yang dipilih staf. Alasan yang

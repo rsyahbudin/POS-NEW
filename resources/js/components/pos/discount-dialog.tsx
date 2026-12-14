@@ -108,7 +108,7 @@ export function DiscountDialog({
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void usePreset(p)}
-                                className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 text-left transition-colors hover:border-primary/50 hover:bg-accent/40 disabled:opacity-60"
+                                className="flex min-h-14 w-full items-center justify-between gap-3 rounded-[14px] border bg-card px-4 text-left transition-colors hover:border-primary/50 hover:bg-accent/40 disabled:opacity-60"
                             >
                                 <span className="font-medium">{p.name}</span>
                                 <span className="flex items-center gap-2">

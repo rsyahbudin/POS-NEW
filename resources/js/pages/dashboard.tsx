@@ -128,7 +128,7 @@ export default function Dashboard({
                     }
                 />
 
-                <section className="grid gap-3 rounded-xl border bg-card p-3 md:p-4">
+                <section className="grid gap-3 rounded-[14px] border bg-card p-3 md:p-4">
                     <div
                         role="group"
                         aria-label="Periode"

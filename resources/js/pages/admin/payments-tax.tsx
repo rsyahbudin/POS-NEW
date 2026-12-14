@@ -73,7 +73,7 @@ function Methods({ methods, accounts }: { methods: PM[]; accounts: Acc[] }) {
             {methods.map((m) => (
                 <MethodRow key={m.id} m={m} accounts={accounts} />
             ))}
-            <section className="grid gap-2 rounded-xl border bg-card p-3">
+            <section className="grid gap-2 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Metode baru</h3>
                 <Input
                     className="h-11"
@@ -132,7 +132,7 @@ function MethodRow({ m, accounts }: { m: PM; accounts: Acc[] }) {
     const [f, setF] = useState(m);
 
     return (
-        <div className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[1fr_140px_1fr_auto]">
+        <div className="grid gap-2 rounded-[14px] border bg-card p-3 sm:grid-cols-[1fr_140px_1fr_auto]">
             <Input
                 className="h-11"
                 value={f.name}
@@ -210,7 +210,7 @@ function Taxes({ rules }: { rules: Tax[] }) {
             {rules.map((r) => (
                 <TaxRow key={r.id} r={r} />
             ))}
-            <section className="grid gap-2 rounded-xl border bg-card p-3">
+            <section className="grid gap-2 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Komponen baru</h3>
                 <Input
                     className="h-11"
@@ -239,7 +239,7 @@ function TaxRow({ r }: { r: Tax }) {
     const [f, setF] = useState(r);
 
     return (
-        <div className="grid gap-2 rounded-xl border bg-card p-3">
+        <div className="grid gap-2 rounded-[14px] border bg-card p-3">
             <div className="grid gap-2 sm:grid-cols-4">
                 <Field label="Nama">
                     <Input

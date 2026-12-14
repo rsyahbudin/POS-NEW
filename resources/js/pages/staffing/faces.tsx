@@ -42,7 +42,7 @@ export default function Faces({
                     {people.map((p) => (
                         <div
                             key={p.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
                         >
                             <p className="font-medium">
                                 {p.name}{' '}

@@ -236,7 +236,7 @@ export default function StockCount({
                         <FileSpreadsheet /> Isi dari Excel
                     </Button>
                 </div>
-                <div className="overflow-x-auto rounded-2xl border bg-card">
+                <div className="overflow-x-auto rounded-[14px] border bg-card">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/60 text-left">
                             <tr>

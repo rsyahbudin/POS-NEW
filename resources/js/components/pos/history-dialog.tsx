@@ -102,7 +102,7 @@ export function HistoryDialog({
             {data && (
                 <>
                     <div className="grid grid-cols-2 gap-2">
-                        <div className="rounded-xl border bg-card p-3">
+                        <div className="rounded-[14px] border bg-card p-3">
                             <p className="text-[13px] text-muted-foreground">
                                 {t('Penjualan lunas')}
                             </p>
@@ -113,7 +113,7 @@ export function HistoryDialog({
                                 {data.summary.paid} {t('transaksi')}
                             </p>
                         </div>
-                        <div className="rounded-xl border bg-card p-3">
+                        <div className="rounded-[14px] border bg-card p-3">
                             <p className="text-[13px] text-muted-foreground">
                                 {t('Belum selesai')}
                             </p>

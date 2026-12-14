@@ -163,7 +163,7 @@ export default function PurchaseReport({
                 />
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(
@@ -348,7 +348,7 @@ export default function PurchaseReport({
                     {notes.map(({ head, lines }) => (
                         <article
                             key={head.purchase_id}
-                            className="grid gap-2 rounded-xl border bg-card p-4"
+                            className="grid gap-2 rounded-[14px] border bg-card p-4"
                         >
                             <header className="flex flex-wrap items-start justify-between gap-2">
                                 <div>

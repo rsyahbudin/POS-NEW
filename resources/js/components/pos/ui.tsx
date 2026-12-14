@@ -387,7 +387,7 @@ export function PageHeader({
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div>
                 <div className="flex items-center gap-1.5">
-                    <h1 className="text-2xl font-semibold tracking-tight sm:text-[26px]">
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
                         {title}
                     </h1>
                     {subtitle && subtitle.length > 60 && (
@@ -409,19 +409,41 @@ export function Stat({
     label,
     value,
     hint,
+    emphasis,
 }: {
     label: string;
     value: ReactNode;
     hint?: ReactNode;
+    /** The one headline figure of a page (e.g. Net Sales): dark tile. */
+    emphasis?: boolean;
 }) {
     return (
-        <div className="min-w-0 rounded-[14px] border bg-card p-3.5 sm:p-4">
-            <p className="text-[13px] text-muted-foreground">{label}</p>
+        <div
+            className={cn(
+                'min-w-0 rounded-[14px] border bg-card p-3.5 sm:p-4',
+                emphasis && 'border-foreground bg-foreground text-background',
+            )}
+        >
+            <p
+                className={cn(
+                    'text-[13px]',
+                    emphasis ? 'opacity-75' : 'text-muted-foreground',
+                )}
+            >
+                {label}
+            </p>
             <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
                 {value}
             </p>
             {hint && (
-                <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+                <p
+                    className={cn(
+                        'mt-1 text-xs',
+                        emphasis ? 'opacity-75' : 'text-muted-foreground',
+                    )}
+                >
+                    {hint}
+                </p>
             )}
         </div>
     );
@@ -710,7 +732,7 @@ export function ResponsiveTable({
                                             ? 'Urut naik'
                                             : 'Urut turun'
                                     }
-                                    className="grid size-10 shrink-0 place-items-center rounded-xl border bg-card"
+                                    className="grid size-10 shrink-0 place-items-center rounded-[14px] border bg-card"
                                     onClick={() =>
                                         setSort({
                                             col: sort.col,
@@ -863,7 +885,7 @@ export function ResponsiveTable({
                         {order.map((r) => (
                             <div
                                 key={r}
-                                className="rounded-xl border bg-card p-3.5"
+                                className="rounded-[14px] border bg-card p-3.5"
                             >
                                 <p className="font-semibold">{rows[r][0]}</p>
                                 <dl className="mt-1 grid gap-0.5 text-sm">

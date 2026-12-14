@@ -48,7 +48,7 @@ export default function OnlinePaymentsPage({
                     }
                 />
                 {!enabled && (
-                    <section className="grid gap-2 rounded-xl border bg-card p-4 text-sm">
+                    <section className="grid gap-2 rounded-[14px] border bg-card p-4 text-sm">
                         <h2 className="font-semibold">Cara menyalakan</h2>
                         <ol className="list-decimal space-y-1 pl-5">
                             <li>

@@ -123,7 +123,7 @@ export default function SalesReport({
                     }
                 />
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const d = new FormData(e.currentTarget);
@@ -168,6 +168,7 @@ export default function SalesReport({
                 </form>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <Stat
+                        emphasis
                         label="Net Sales"
                         value={rupiah(summary.net_sales)}
                         hint="Setelah diskon, tanpa pajak & service"
@@ -186,7 +187,7 @@ export default function SalesReport({
                         value={rupiah(summary.discounts)}
                     />
                 </div>
-                <section className="rounded-xl border bg-card p-4">
+                <section className="rounded-[14px] border bg-card p-4">
                     <h2 className="mb-2 text-sm font-semibold">
                         Dari Gross Sales ke Total diterima
                     </h2>

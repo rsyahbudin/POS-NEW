@@ -478,7 +478,7 @@ export default function InventoryPage({
                         {counts.map((c) => (
                             <li
                                 key={c.id}
-                                className="grid gap-2 rounded-xl border bg-card p-3"
+                                className="grid gap-2 rounded-[14px] border bg-card p-3"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="font-semibold">

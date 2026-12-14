@@ -117,7 +117,7 @@ export default function Longshift({
                         {requests.map((q) => (
                             <div
                                 key={q.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
                             >
                                 <div className="min-w-0">
                                     <p className="font-medium">
@@ -183,7 +183,7 @@ export default function Longshift({
                         {reviews.map((v) => (
                             <div
                                 key={v.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-card p-3"
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-warning/40 bg-card p-3"
                             >
                                 <div className="min-w-0">
                                     <p className="font-medium">
@@ -250,7 +250,7 @@ export default function Longshift({
                     {pending.map((r) => (
                         <div
                             key={r.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-card p-3"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-warning/40 bg-card p-3"
                         >
                             <div>
                                 <p className="font-medium">
@@ -314,7 +314,7 @@ export default function Longshift({
                 </section>
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const d = new FormData(e.currentTarget);

@@ -891,7 +891,7 @@ export default function QrMenu({
                                         cart.length === 0
                                     }
                                     onClick={submit}
-                                    className="h-14 w-full rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-md disabled:opacity-50"
+                                    className="h-14 w-full rounded-[14px] bg-foreground text-base font-bold text-background disabled:opacity-50"
                                 >
                                     {busy
                                         ? 'Mengirim…'
@@ -1359,7 +1359,7 @@ function ReviewAsk({
                     target="_blank"
                     rel="noreferrer"
                     onClick={onClose}
-                    className="mt-5 block rounded-2xl bg-primary px-4 py-3.5 text-base font-bold text-primary-foreground"
+                    className="mt-5 block rounded-[14px] bg-foreground px-4 py-3.5 text-center text-base font-bold text-background"
                 >
                     Tulis review di Google
                 </a>
@@ -1603,7 +1603,7 @@ function PayBox({ token }: { token: string }) {
                 <button
                     type="button"
                     onClick={() => saveQr(pay.qr!, `qris-${pay.amount}`)}
-                    className="h-11 rounded-xl border px-4 text-sm font-semibold"
+                    className="h-12 rounded-[14px] border px-5 text-[15px] font-semibold"
                 >
                     Unduh kode QRIS
                 </button>
@@ -1652,7 +1652,7 @@ function PayBox({ token }: { token: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void start()}
-                className="h-14 rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-md disabled:opacity-60"
+                className="h-14 rounded-[14px] bg-foreground text-base font-bold text-background disabled:opacity-60"
             >
                 {busy ? 'Membuat QR…' : 'Bayar dengan QRIS'}
             </button>
@@ -1768,7 +1768,7 @@ function CallWaiter({
                                     key={key}
                                     disabled={busy}
                                     onClick={() => void send(key)}
-                                    className="h-14 rounded-2xl bg-muted px-4 text-left text-base font-semibold active:scale-[0.99] disabled:opacity-50"
+                                    className="h-14 rounded-[14px] border bg-card px-4 text-left text-base font-semibold active:scale-[0.99] disabled:opacity-50"
                                 >
                                     {label}
                                 </button>
@@ -1913,7 +1913,7 @@ function Picker({
         });
 
     const chip = (on: boolean) =>
-        `flex min-h-12 items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-2 text-left text-sm font-medium transition-colors disabled:opacity-45 ${on ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-muted'}`;
+        `flex min-h-12 items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-2 text-left text-sm font-medium transition-colors disabled:opacity-45 ${on ? 'border-primary bg-accent text-foreground' : 'border-border bg-card'}`;
 
     return (
         <Sheet
@@ -1990,7 +1990,7 @@ function Picker({
                                         .join(' '),
                                 });
                             }}
-                            className="h-14 flex-1 rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-md disabled:opacity-50"
+                            className="h-14 flex-1 rounded-[14px] bg-foreground text-base font-bold text-background disabled:opacity-50"
                         >
                             Tambah · {rp(unit * qty)}
                         </button>

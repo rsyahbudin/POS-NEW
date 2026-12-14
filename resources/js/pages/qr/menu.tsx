@@ -584,7 +584,7 @@ export default function QrMenu({
                                     data-chip={c.id}
                                     onClick={() => goTo(c.id)}
                                     aria-pressed={cat === c.id}
-                                    className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${cat === c.id ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-foreground/80'}`}
+                                    className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${cat === c.id ? 'bg-foreground text-background' : 'border bg-card text-foreground/80'}`}
                                 >
                                     {c.name}
                                 </button>
@@ -724,7 +724,7 @@ export default function QrMenu({
                                                     {p.is_favorite &&
                                                         c.id !==
                                                             FAV_SECTION && (
-                                                            <span className="absolute top-2 left-2 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                                                            <span className="absolute top-2 left-2 rounded-full bg-warning px-2 py-0.5 text-[10px] font-bold text-white shadow">
                                                                 Favorit
                                                             </span>
                                                         )}
@@ -824,7 +824,7 @@ export default function QrMenu({
                             <span className="flex items-center gap-2">
                                 <span
                                     aria-hidden
-                                    className={`size-2.5 rounded-full ${lastStatus === 'Siap' || (!kds && lastStatus === 'Diterima') ? 'bg-emerald-500' : lastStatus === 'Ditolak' ? 'bg-red-500' : 'animate-pulse bg-amber-500'}`}
+                                    className={`size-2.5 rounded-full ${lastStatus === 'Siap' || (!kds && lastStatus === 'Diterima') ? 'bg-success' : lastStatus === 'Ditolak' ? 'bg-danger' : 'animate-pulse bg-amber-500'}`}
                                 />
                                 Lihat status pesanan
                             </span>
@@ -836,7 +836,7 @@ export default function QrMenu({
                     {count > 0 && (
                         <button
                             onClick={() => setOpen('cart')}
-                            className="flex h-16 items-center justify-between rounded-2xl bg-primary pr-5 pl-3 text-base font-semibold text-primary-foreground shadow-xl active:scale-[0.99]"
+                            className="flex h-[60px] items-center justify-between rounded-2xl bg-foreground pr-5 pl-3 text-[15px] font-semibold text-background shadow-xl active:scale-[0.99]"
                         >
                             <span className="flex items-center gap-3">
                                 <span
@@ -852,7 +852,7 @@ export default function QrMenu({
                                     </span>
                                 </span>
                             </span>
-                            <span className="text-lg font-bold tabular-nums">
+                            <span className="font-display text-[19px] font-semibold tabular-nums">
                                 {rp(total)}
                             </span>
                         </button>
@@ -1442,7 +1442,7 @@ function Progress({ label, kds }: { label: string; kds: boolean }) {
             {names.map((n, i) => (
                 <li key={n}>
                     <span
-                        className={`block h-1.5 rounded-full ${i <= step ? (step === 3 || (!kds && step >= 1) ? 'bg-emerald-500' : 'bg-primary') : 'bg-muted'}`}
+                        className={`block h-1.5 rounded-full ${i <= step ? (step === 3 || (!kds && step >= 1) ? 'bg-success' : 'bg-primary') : 'bg-muted'}`}
                     />
                     <span
                         className={`mt-1 block text-[11px] ${i <= step ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
@@ -1735,7 +1735,7 @@ function CallWaiter({
         <>
             <button
                 onClick={() => setOpen(true)}
-                className={`flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm active:scale-95 ${waiting ? 'bg-warning-soft text-warning ring-1 ring-amber-300' : handled ? 'bg-success-soft text-success ring-1 ring-emerald-200' : 'bg-muted text-foreground'}`}
+                className={`flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm active:scale-95 ${waiting ? 'bg-warning-soft text-warning ring-1 ring-warning/40' : handled ? 'bg-success-soft text-success ring-1 ring-emerald-200' : 'bg-muted text-foreground'}`}
             >
                 <Ico
                     name={handled ? 'check' : 'bell'}

@@ -6,6 +6,7 @@ use App\Domain\Floor\Models\Table;
 use App\Domain\Payment\Actions\RefundPaymentAction;
 use App\Domain\Reporting\SalesReports;
 use App\Support\BusinessDate;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 it('redirects guests to login and routes staff by role from /', function () {
     $this->get('/dashboard')->assertRedirect(route('login'));
@@ -56,6 +57,10 @@ it('exports reports as xlsx and pdf', function () {
     $this->actingAs($manager)->get("/admin/reports/export?from={$today}&to={$today}&dimension=day&format=pdf")->assertOk();
     $this->actingAs($manager)->get("/admin/accounting/export?from={$today}&to={$today}&report=profit_loss&format=pdf")->assertOk();
     $this->actingAs($manager)->get("/admin/accounting/export?from={$today}&to={$today}&report=journal&format=xlsx")->assertOk();
+
+    $all = $this->actingAs($manager)->get("/admin/accounting/export?from={$today}&to={$today}&report=all&format=xlsx")->assertOk()->assertDownload();
+    expect(IOFactory::load($all->baseResponse->getFile()->getPathname())->getSheetNames())
+        ->toBe(['Laba Rugi', 'Neraca Sederhana', 'Arus Kas', 'Jurnal Umum']);
 });
 
 it('prints a PDF of QR codes for the tables', function () {

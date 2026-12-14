@@ -130,28 +130,35 @@ export default function Accounting(p: Props) {
                     title="Akuntansi"
                     subtitle={p.canManage ? undefined : 'Mode baca'}
                     actions={
-                        reportKey ? (
-                            <>
-                                <Button
-                                    asChild
-                                    variant="outline"
-                                    className="h-11"
-                                >
-                                    <a href={exp(reportKey, 'xlsx')}>
-                                        Unduh Excel
-                                    </a>
-                                </Button>
-                                <Button
-                                    asChild
-                                    variant="outline"
-                                    className="h-11"
-                                >
-                                    <a href={exp(reportKey, 'pdf')}>
-                                        Unduh PDF
-                                    </a>
-                                </Button>
-                            </>
-                        ) : undefined
+                        <>
+                            <Button asChild className="h-11">
+                                <a href={exp('all', 'xlsx')}>
+                                    Unduh semua laporan
+                                </a>
+                            </Button>
+                            {reportKey && (
+                                <>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="h-11"
+                                    >
+                                        <a href={exp(reportKey, 'xlsx')}>
+                                            Unduh Excel
+                                        </a>
+                                    </Button>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="h-11"
+                                    >
+                                        <a href={exp(reportKey, 'pdf')}>
+                                            Unduh PDF
+                                        </a>
+                                    </Button>
+                                </>
+                            )}
+                        </>
                     }
                 />
 

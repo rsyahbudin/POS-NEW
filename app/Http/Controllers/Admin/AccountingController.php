@@ -107,10 +107,20 @@ class AccountingController extends Controller
         [$from, $to] = $this->range($request);
         $report = (string) $request->input('report', 'profit_loss');
         $format = (string) $request->input('format', 'xlsx');
+        // "all" puts the four statements in one workbook, one sheet each.
+        $reports = $report === 'all' ? ['profit_loss', 'balance_sheet', 'cash_flow', 'journal'] : [$report];
+        $sheets = array_map(fn (string $r) => $this->sheet($r, $from, $to, $request), $reports);
+        $title = $report === 'all' ? 'Laporan Keuangan' : $sheets[0]->section()['title'];
+
+        return ReportFile::download($format, "{$title} {$from} {$to}", $sheets, $title);
+    }
+
+    private function sheet(string $report, string $from, string $to, Request $request): ReportSheet
+    {
         $range = CarbonImmutable::parse($from)->translatedFormat('d M Y').' s/d '.CarbonImmutable::parse($to)->translatedFormat('d M Y');
         $asOf = 'Per '.CarbonImmutable::parse($to)->translatedFormat('d M Y');
 
-        $sheet = match ($report) {
+        return match ($report) {
             'journal' => new ReportSheet('Jurnal Umum', "Periode {$range}", ['Tanggal', 'Memo', 'Akun', 'Debit (Rp)', 'Kredit (Rp)'], $this->journalRows($from, $to)),
             'ledger' => $this->ledgerSheet($request->integer('account_id'), $from, $to, $range),
             'balance_sheet' => new ReportSheet('Neraca Sederhana', $asOf, ['Akun', 'Saldo (Rp)'], $this->balanceSheetRows($to)),
@@ -118,8 +128,6 @@ class AccountingController extends Controller
             'accounts' => new ReportSheet('Daftar Akun', 'Chart of accounts', ['Akun', 'Tipe', 'Status'], $this->accountRows()),
             default => new ReportSheet('Laba Rugi', "Periode {$range}", ['Akun', 'Jumlah (Rp)'], $this->profitLossRows($from, $to)),
         };
-
-        return ReportFile::download($format, "{$sheet->section()['title']} {$from} {$to}", [$sheet]);
     }
 
     private function ledgerSheet(int $accountId, string $from, string $to, string $range): ReportSheet

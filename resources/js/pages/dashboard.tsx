@@ -118,11 +118,11 @@ export default function Dashboard({
                             : `${dateId(filters.from)} – ${dateId(filters.to)}`
                     }
                     actions={
-                        <Button asChild className="h-11">
+                        <Button asChild variant="outline" className="h-11">
                             <Link
                                 href={`/admin/reports/sales?from=${filters.from}&to=${filters.to}`}
                             >
-                                Sales Recapitulation
+                                Laporan penjualan
                             </Link>
                         </Button>
                     }
@@ -132,18 +132,18 @@ export default function Dashboard({
                     <div
                         role="group"
                         aria-label="Periode"
-                        className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden"
+                        className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-[10px] bg-muted p-1 [&::-webkit-scrollbar]:hidden"
                     >
                         {PERIODS.map(([k, label]) => (
-                            <Button
+                            <button
                                 key={k}
-                                variant="outline"
-                                className={`h-11 shrink-0 rounded-full px-4 ${period === k ? 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background' : ''}`}
+                                type="button"
+                                className={`h-9 shrink-0 rounded-lg px-3 text-[13px] font-semibold whitespace-nowrap ${period === k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                                 aria-pressed={period === k}
                                 onClick={() => go({ period: k })}
                             >
                                 {label}
-                            </Button>
+                            </button>
                         ))}
                     </div>
                     <form
@@ -194,8 +194,9 @@ export default function Dashboard({
                     </form>
                 </section>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
                     <Stat
+                        emphasis
                         label="Net Sales"
                         value={rupiah(now.net_sales)}
                         hint={<Growth value={growth.net_sales} vs={vs} />}
@@ -255,29 +256,49 @@ export default function Dashboard({
                     {rupiah(previous.net_sales)}).
                 </InfoNote>
 
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <ChartCard
-                        title={
-                            single
-                                ? 'Net Sales 14 hari terakhir'
-                                : 'Net Sales per hari'
-                        }
-                    >
-                        <ColumnChart
-                            title="Net Sales per hari"
-                            data={daily.map((d) => ({
-                                label: d.display,
-                                value: d.net_sales,
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <div className="lg:col-span-2">
+                        {single ? (
+                            <ChartCard title="Net Sales per jam">
+                                <ColumnChart
+                                    title="Net Sales per jam"
+                                    data={hourly.map((h) => ({
+                                        label: h.label.slice(0, 2),
+                                        value: h.net_sales,
+                                    }))}
+                                />
+                            </ChartCard>
+                        ) : (
+                            <ChartCard title="Net Sales per hari">
+                                <ColumnChart
+                                    title="Net Sales per hari"
+                                    data={daily.map((d) => ({
+                                        label: d.display,
+                                        value: d.net_sales,
+                                    }))}
+                                />
+                            </ChartCard>
+                        )}
+                    </div>
+                    <ChartCard title="Metode bayar">
+                        <BarList
+                            title="Pembayaran per metode"
+                            data={methods.map((m) => ({
+                                label: m.label,
+                                value: m.total,
                             }))}
                         />
                     </ChartCard>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-2">
                     {single ? (
-                        <ChartCard title="Penjualan per jam">
+                        <ChartCard title="Net Sales 14 hari terakhir">
                             <ColumnChart
-                                title="Penjualan per jam"
-                                data={hourly.map((h) => ({
-                                    label: h.label.slice(0, 2),
-                                    value: h.net_sales,
+                                title="Net Sales per hari"
+                                data={daily.map((d) => ({
+                                    label: d.display,
+                                    value: d.net_sales,
                                 }))}
                             />
                         </ChartCard>
@@ -292,18 +313,6 @@ export default function Dashboard({
                             />
                         </ChartCard>
                     )}
-                </div>
-
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <ChartCard title="Metode pembayaran">
-                        <BarList
-                            title="Pembayaran per metode"
-                            data={methods.map((m) => ({
-                                label: m.label,
-                                value: m.total,
-                            }))}
-                        />
-                    </ChartCard>
                     <ChartCard title="Produk terlaris">
                         <BarList
                             title="Produk terlaris"
@@ -315,6 +324,15 @@ export default function Dashboard({
                     </ChartCard>
                 </div>
 
+                <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="text-base font-semibold">Rincian produk</h2>
+                    <Link
+                        href={`/admin/reports/sales?from=${filters.from}&to=${filters.to}`}
+                        className="text-sm font-semibold text-primary"
+                    >
+                        Lihat laporan penjualan
+                    </Link>
+                </div>
                 <ResponsiveTable
                     headers={['Produk', 'Qty', 'Nilai']}
                     numeric={[1, 2]}

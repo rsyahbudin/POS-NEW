@@ -52,6 +52,7 @@ class RecipeController extends Controller
                     'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'cost' => $cost($v->id)])->all(),
                     'lines' => $own->map(fn ($l) => ['variant_id' => $l->variant_id, 'ingredient_id' => $l->ingredient_id, 'qty' => $l->qty])->values()->all(),
                     'cost' => $cost(null),
+                    'margin_own' => $p->target_margin,
                     'margin' => $margins->for($p->target_margin, $categoryMargins[$p->category_id] ?? null),
                 ];
             })->all(),
@@ -92,6 +93,18 @@ class RecipeController extends Controller
         }
 
         return back()->with('success', $waiting ? "Harga jual diatur. {$product->name} mulai dijual." : 'Harga jual diubah.');
+    }
+
+    /** Sets (or clears, with null) the margin one menu item is priced for. Same permission as changing its price. */
+    public function saveMargin(Request $request, Product $product): RedirectResponse
+    {
+        abort_unless($product->outlet_id === $this->outlet->id() && $this->canSetPrice(), 403);
+        $data = $request->validate(['target_margin' => 'nullable|integer|between:10,90']);
+        $old = $product->target_margin;
+        $product->update(['target_margin' => $data['target_margin'] ?? null]);
+        Audit::log('product.margin_changed', $product, ['from' => $old, 'to' => $product->target_margin]);
+
+        return back()->with('success', 'Target margin disimpan.');
     }
 
     public function saveProduct(Request $request, Product $product): RedirectResponse

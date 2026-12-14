@@ -26,6 +26,7 @@ type Product = {
     is_active: boolean;
     cost: number;
     margin: number;
+    margin_own: number | null;
     variants: RecipeVariant[];
     lines: { variant_id: number | null; ingredient_id: number; qty: number }[];
 };
@@ -198,10 +199,11 @@ export default function RecipesPage({
                                 'Harga',
                                 'HPP',
                                 'Margin',
+                                'Target margin',
                                 'Harga disarankan',
                                 'Aksi',
                             ]}
-                            numeric={[2, 3, 4, 5]}
+                            numeric={[2, 3, 4, 5, 6]}
                             empty="Tidak ada menu."
                             rows={shown.map((p) => [
                                 <span key={p.id} className="font-medium">
@@ -225,6 +227,43 @@ export default function RecipesPage({
                                             bufferedCost(p.cost, costBufferPct),
                                         )}
                                     </b>
+                                ),
+                                canSetPrice ? (
+                                    <span
+                                        key="tm"
+                                        className="inline-flex items-center justify-end gap-1"
+                                    >
+                                        <Input
+                                            className="h-10 w-20 text-right"
+                                            type="number"
+                                            min={10}
+                                            max={90}
+                                            inputMode="numeric"
+                                            aria-label={`Target margin ${p.name}`}
+                                            placeholder={`${p.margin}`}
+                                            defaultValue={p.margin_own ?? ''}
+                                            onBlur={(e) => {
+                                                const v =
+                                                    e.target.value === ''
+                                                        ? null
+                                                        : Number(
+                                                              e.target.value,
+                                                          );
+                                                if (v !== p.margin_own) {
+                                                    router.post(
+                                                        `/admin/recipes/products/${p.id}/margin`,
+                                                        { target_margin: v },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                        %
+                                    </span>
+                                ) : (
+                                    `${p.margin}%`
                                 ),
                                 p.lines.length === 0 ? (
                                     '-'

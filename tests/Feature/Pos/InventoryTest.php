@@ -217,6 +217,19 @@ it('prices a menu item for its own margin, else its category margin, else the sh
     $this->actingAs($owner)->put("/admin/categories/{$product->category_id}", ['name' => $product->category->name, 'target_margin' => 5])->assertSessionHasErrors('target_margin');
 });
 
+it('lets a user who may set prices change the margin of one menu item from the recipe page, and clears it with an empty value', function () {
+    $owner = userWithRole('owner');
+    $product = product('Americano');
+
+    $this->actingAs($owner)->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => 72])->assertSessionHasNoErrors();
+    expect($product->fresh()->target_margin)->toBe(72);
+    $this->actingAs($owner)->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => 5])->assertSessionHasErrors('target_margin');
+    $this->actingAs($owner)->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => null])->assertSessionHasNoErrors();
+    expect($product->fresh()->target_margin)->toBeNull();
+
+    $this->actingAs(userWithRole('cashier'))->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => 60])->assertForbidden();
+});
+
 it('gives the recipe page the waste cushion and payment fee for pricing, 10 and 1 percent unless set', function () {
     $owner = userWithRole('owner');
     $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('costBufferPct', 10)->where('paymentFeePct', 1));

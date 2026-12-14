@@ -325,6 +325,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('recipes', [RecipeController::class, 'index'])->name('recipes');
             Route::post('recipes/products/{product}', [RecipeController::class, 'saveProduct'])->name('recipes.product');
             Route::post('recipes/products/{product}/price', [RecipeController::class, 'applyPrice'])->name('recipes.price');
+            Route::post('recipes/products/{product}/margin', [RecipeController::class, 'saveMargin'])->name('recipes.margin');
             Route::post('recipes/modifiers/{modifier}', [RecipeController::class, 'saveModifier'])->name('recipes.modifier');
         });
 

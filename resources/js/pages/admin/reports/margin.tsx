@@ -53,6 +53,7 @@ type Props = {
     };
     rows: Row[];
     stock: Stock[];
+    costBufferPct: number;
     dimensions: string[];
 };
 
@@ -62,6 +63,7 @@ export default function MarginReport({
     summary,
     rows,
     stock,
+    costBufferPct,
     dimensions,
 }: Props) {
     const qs = (format: string) =>
@@ -76,7 +78,7 @@ export default function MarginReport({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Margin & HPP"
-                    subtitle="Penjualan dikurangi biaya bahan (HPP) yang tercatat saat menu terjual."
+                    subtitle={`Penjualan dikurangi biaya bahan (HPP) yang tercatat saat menu terjual${costBufferPct > 0 ? `, ditambah ${costBufferPct}% cadangan bahan terbuang` : ''}.`}
                     actions={
                         <>
                             <Button asChild variant="outline" className="h-11">
@@ -165,7 +167,11 @@ export default function MarginReport({
                         hint="Sebelum diskon order"
                     />
                     <Stat
-                        label="HPP (biaya bahan)"
+                        label={
+                            costBufferPct > 0
+                                ? `HPP (+${costBufferPct}%)`
+                                : 'HPP (biaya bahan)'
+                        }
                         value={rupiah(summary.cogs)}
                     />
                     <Stat label="Laba kotor" value={rupiah(summary.profit)} />

@@ -133,6 +133,7 @@ class ReportController extends Controller
             'summary' => $margin->summary($from, $to),
             'rows' => $margin->by($dimension, $from, $to),
             'stock' => $margin->stock(),
+            'costBufferPct' => $margin->bufferPct(),
             'dimensions' => MarginReports::DIMENSIONS,
         ]);
     }
@@ -154,7 +155,7 @@ class ReportController extends Controller
                 ['Total', (int) $by->sum('qty'), (int) $by->sum('revenue'), (int) $by->sum('cogs'), (int) $by->sum('profit'),
                     (int) $by->sum('revenue') > 0 ? round((int) $by->sum('profit') / (int) $by->sum('revenue') * 100, 1) : 0.0]),
             new ReportSheet('Ringkasan', $sub, ['Keterangan', 'Nilai'], [
-                ['Penjualan', $s['revenue']], ['HPP (biaya bahan)', $s['cogs']], ['Laba kotor', $s['profit']], ['Margin %', $s['margin_pct']], ['Porsi tanpa resep/HPP', $s['uncosted_qty']],
+                ['Penjualan', $s['revenue']], [$margin->bufferPct() > 0 ? "HPP (biaya bahan +{$margin->bufferPct()}% cadangan)" : 'HPP (biaya bahan)', $s['cogs']], ['Laba kotor', $s['profit']], ['Margin %', $s['margin_pct']], ['Porsi tanpa resep/HPP', $s['uncosted_qty']],
             ]),
             new ReportSheet('Stok bahan', 'Saat ini', ['Bahan', 'Satuan', 'Stok', 'Biaya rata-rata', 'Nilai stok', 'Batas minimum'],
                 $stock->map(fn ($r) => [$r->name, $r->unit, $r->stock, $r->avg_cost, $r->value, $r->min_stock])->all(),

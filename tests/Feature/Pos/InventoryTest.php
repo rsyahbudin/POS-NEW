@@ -181,7 +181,10 @@ it('reports sales, cost and margin per product, category and day, with Excel and
     $d = BusinessDate::for();
     $manager = userWithRole('manager');
     $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension=product")->assertOk()
-        ->assertInertia(fn ($p) => $p->where('summary.cogs', 7200)->where('summary.revenue', 44000 + 38000)->where('summary.profit', 82000 - 7200)->where('summary.uncosted_qty', 1));
+        ->assertInertia(fn ($p) => $p->where('summary.cogs', 7920)->where('summary.revenue', 44000 + 38000)->where('summary.profit', 82000 - 7920)->where('summary.uncosted_qty', 1));
+    setting('pricing.cost_buffer_pct', 0);                                        // no cushion: the plain frozen HPP
+    $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension=product")->assertInertia(fn ($p) => $p->where('summary.cogs', 7200));
+    setting('pricing.cost_buffer_pct', 10);
     foreach (['category', 'day'] as $dim) {
         $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension={$dim}")->assertOk();
     }

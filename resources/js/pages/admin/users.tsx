@@ -102,24 +102,35 @@ export default function UsersPage({
                     rows={users.map((u) => [
                         <span
                             key={u.id}
-                            className={
-                                u.is_active
-                                    ? 'font-medium'
-                                    : 'font-medium opacity-60'
-                            }
+                            className={`flex items-center gap-2.5 font-semibold ${u.is_active ? '' : 'opacity-60'}`}
                         >
+                            <span
+                                aria-hidden
+                                className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-xs font-bold text-background"
+                            >
+                                {u.name
+                                    .split(/\s+/)
+                                    .filter(Boolean)
+                                    .slice(0, 2)
+                                    .map((w) => w[0]?.toUpperCase())
+                                    .join('')}
+                            </span>
                             {u.name}
                         </span>,
                         <span key="e" className="text-muted-foreground">
                             {u.email}
                         </span>,
-                        <span
+                        <Badge
                             key="r"
-                            className="rounded bg-muted px-1.5 py-0.5 text-xs"
+                            variant={
+                                u.role === 'owner' || u.role === 'manager'
+                                    ? 'info'
+                                    : 'neutral'
+                            }
                         >
                             {roles.find((r) => r.name === u.role)?.label ??
                                 u.role}
-                        </span>,
+                        </Badge>,
                         u.has_pin ? (
                             'Sudah'
                         ) : u.pin_login ? (
@@ -132,16 +143,13 @@ export default function UsersPage({
                         ...(face
                             ? [
                                   u.face_samples > 0 ? (
-                                      <span key="f" className="text-success">
+                                      <Badge key="f" variant="success">
                                           Terdaftar
-                                      </span>
+                                      </Badge>
                                   ) : (
-                                      <span
-                                          key="f"
-                                          className="text-muted-foreground"
-                                      >
+                                      <Badge key="f" variant="warning">
                                           Belum
-                                      </span>
+                                      </Badge>
                                   ),
                               ]
                             : []),

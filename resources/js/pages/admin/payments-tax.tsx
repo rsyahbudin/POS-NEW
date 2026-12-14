@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Field, PageHeader, Select } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@/components/pos/switch';
 import { InfoNote } from '@/components/pos/info-tip';
 
 type Acc = { id: number; code: string; name: string };

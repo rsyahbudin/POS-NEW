@@ -101,7 +101,7 @@ export default function RolesPage({
 
                 <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
                     <aside
-                        className="grid content-start gap-2"
+                        className="grid content-start gap-0.5 rounded-[14px] border bg-card p-2"
                         aria-label="Daftar peran"
                     >
                         {roles.map((r) => (
@@ -110,10 +110,10 @@ export default function RolesPage({
                                 onClick={() => setActiveId(r.id)}
                                 aria-pressed={r.id === active.id}
                                 className={cn(
-                                    'flex items-center justify-between rounded-xl border p-3 text-left',
+                                    'flex min-h-12 items-center justify-between rounded-lg px-3 py-2 text-left',
                                     r.id === active.id
-                                        ? 'border-primary bg-primary/5'
-                                        : 'bg-card',
+                                        ? 'bg-accent text-accent-foreground'
+                                        : 'hover:bg-muted',
                                 )}
                             >
                                 <span>
@@ -137,7 +137,7 @@ export default function RolesPage({
                                 )}
                             </button>
                         ))}
-                        <div className="grid gap-2 rounded-[14px] border bg-card p-3">
+                        <div className="mt-2 grid gap-2 border-t p-2 pt-3">
                             <Field label="Peran baru">
                                 <Input
                                     className="h-11"

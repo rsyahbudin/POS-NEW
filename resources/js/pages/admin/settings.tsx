@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
-import { Field, PageHeader, Select, Tabs } from '@/components/pos/ui';
+import { Field, PageHeader, Select } from '@/components/pos/ui';
 import { ReceiptView } from '@/components/pos/receipt-view';
 import { Button } from '@/components/ui/button';
 import type { Receipt } from '@/types/pos';
@@ -68,28 +68,54 @@ export default function SettingsPage({ outlet, settings, catalog }: Props) {
                     title="Pengaturan"
                     subtitle="Opsi sistem yang jarang diubah. Diskon & promo serta metode bayar & pajak punya halaman sendiri di menu. Perubahan tercatat di audit log."
                 />
-                <Tabs
-                    value={tab}
-                    onChange={setTab}
-                    tabs={[
-                        { id: 'outlet', label: 'Outlet' },
-                        ...catalog.map((c) => ({ id: c.key, label: c.label })),
-                    ]}
-                />
-                {Object.values(errors ?? {})[0] && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {Object.values(errors)[0]}
-                    </p>
-                )}
-                {tab === 'outlet' && <OutletForm outlet={outlet} />}
-                {active && (
-                    <CatalogForm
-                        key={active.key}
-                        tab={active}
-                        settings={settings}
-                        outlet={outlet}
-                    />
-                )}
+                <div className="flex flex-col items-start gap-4 lg:flex-row lg:gap-6">
+                    <nav
+                        aria-label="Bagian pengaturan"
+                        className="flex w-full gap-1 overflow-x-auto rounded-[14px] border bg-card p-2 lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible"
+                    >
+                        {[
+                            { id: 'outlet', label: 'Outlet' },
+                            ...catalog.map((c) => ({
+                                id: c.key,
+                                label: c.label,
+                            })),
+                        ].map((t) => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                aria-current={tab === t.id ? 'page' : undefined}
+                                onClick={() => setTab(t.id)}
+                                className={cn(
+                                    'h-11 shrink-0 rounded-lg px-3 text-left text-sm font-semibold whitespace-nowrap',
+                                    tab === t.id
+                                        ? 'bg-accent text-accent-foreground'
+                                        : 'text-foreground/80 hover:bg-muted',
+                                )}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                    </nav>
+                    <div className="grid min-w-0 flex-1 gap-5">
+                        {Object.values(errors ?? {})[0] && (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {Object.values(errors)[0]}
+                            </p>
+                        )}
+                        {tab === 'outlet' && <OutletForm outlet={outlet} />}
+                        {active && (
+                            <CatalogForm
+                                key={active.key}
+                                tab={active}
+                                settings={settings}
+                                outlet={outlet}
+                            />
+                        )}
+                    </div>
+                </div>
             </div>
         </>
     );

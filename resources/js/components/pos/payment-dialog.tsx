@@ -112,7 +112,7 @@ export function PaymentDialog({
             <div
                 role="radiogroup"
                 aria-label={t('Metode pembayaran')}
-                className="flex gap-1 overflow-x-auto rounded-xl bg-muted p-1"
+                className="flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl bg-muted p-1 [&::-webkit-scrollbar]:hidden"
             >
                 {methods.map((m) => (
                     <button

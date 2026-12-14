@@ -25,6 +25,7 @@ type Product = {
     price: number;
     is_active: boolean;
     cost: number;
+    margin: number;
     variants: RecipeVariant[];
     lines: { variant_id: number | null; ingredient_id: number; qty: number }[];
 };
@@ -40,7 +41,7 @@ const pct = (price: number, cost: number) =>
 
 export default function RecipesPage({
     enabled,
-    targetFoodCost,
+    targetMargin,
     costBufferPct,
     paymentFeePct,
     canSetPrice,
@@ -49,7 +50,7 @@ export default function RecipesPage({
     modifiers,
 }: {
     enabled: boolean;
-    targetFoodCost: number;
+    targetMargin: number;
     costBufferPct: number;
     paymentFeePct: number;
     canSetPrice: boolean;
@@ -232,7 +233,7 @@ export default function RecipesPage({
                                         key="s"
                                         price={p.price}
                                         cost={p.cost}
-                                        target={targetFoodCost}
+                                        margin={p.margin}
                                         buffer={costBufferPct}
                                         fee={paymentFeePct}
                                     />
@@ -368,7 +369,10 @@ export default function RecipesPage({
                                     title={r.name}
                                     price={r.price}
                                     cost={r.cost}
-                                    target={targetFoodCost}
+                                    margin={
+                                        products.find((x) => x.id === edit.id)
+                                            ?.margin ?? targetMargin
+                                    }
                                     buffer={costBufferPct}
                                     fee={paymentFeePct}
                                     onApply={

@@ -46,6 +46,7 @@ type Product = {
     station_id: number | null;
     printer_ids: number[];
     base_price: number;
+    target_margin: number | null;
     is_available: boolean;
     is_active: boolean;
     is_favorite: boolean;
@@ -81,6 +82,7 @@ type Props = {
         name: string;
         sort: number;
         station_id: number | null;
+        target_margin: number | null;
         printer_ids: number[];
     }[];
     printers: { id: number; name: string }[];
@@ -91,7 +93,7 @@ type Props = {
     inventoryEnabled?: boolean;
     canRecipe?: boolean;
     canSetPrice?: boolean;
-    targetFoodCost?: number;
+    targetMargin?: number;
     costBufferPct?: number;
     paymentFeePct?: number;
     ingredients?: RecipeIngredient[];
@@ -106,6 +108,7 @@ type Draft = {
     station_id: number | '';
     printer_ids: number[];
     base_price: number | '';
+    target_margin: number | '';
     stock_qty: number | '';
     is_available: boolean;
     is_favorite: boolean;
@@ -124,6 +127,7 @@ const blank = (cat?: number): Draft => ({
     station_id: '',
     printer_ids: [],
     base_price: '',
+    target_margin: '',
     stock_qty: '',
     is_available: true,
     is_favorite: false,
@@ -144,7 +148,7 @@ export default function MenuPage({
     inventoryEnabled = false,
     canRecipe = false,
     canSetPrice = false,
-    targetFoodCost = 35,
+    targetMargin = 65,
     costBufferPct = 10,
     paymentFeePct = 1,
     ingredients = [],
@@ -214,6 +218,8 @@ export default function MenuPage({
             category_id: draft.category_id,
             station_id: draft.station_id || null,
             base_price: draft.base_price === '' ? 0 : draft.base_price,
+            target_margin:
+                draft.target_margin === '' ? null : draft.target_margin,
             stock_qty: draft.stock_qty === '' ? null : draft.stock_qty,
             is_available: draft.is_available ? 1 : 0,
             is_favorite: draft.is_favorite ? 1 : 0,
@@ -564,6 +570,8 @@ export default function MenuPage({
                                                 station_id: p.station_id ?? '',
                                                 printer_ids: p.printer_ids,
                                                 base_price: p.base_price,
+                                                target_margin:
+                                                    p.target_margin ?? '',
                                                 stock_qty: p.stock_qty ?? '',
                                                 is_available: p.is_available,
                                                 is_favorite: p.is_favorite,
@@ -607,6 +615,8 @@ export default function MenuPage({
                         stations={stations}
                         printers={printers}
                         showStations={features.stations}
+                        showMargin={inventoryEnabled && canSetPrice}
+                        globalMargin={targetMargin}
                     />
                 )}
                 {tab === 'stations' && features.stations && (
@@ -663,6 +673,32 @@ export default function MenuPage({
                             />
                         </Field>
                     </div>
+
+                    {inventoryEnabled && canSetPrice && (
+                        <Field
+                            label="Target margin (%)"
+                            hint={`Kosongkan untuk memakai margin kategori, atau margin umum ${targetMargin}%. Dipakai Resep & HPP untuk menyarankan harga.`}
+                        >
+                            <Input
+                                className="h-12"
+                                type="number"
+                                min={10}
+                                max={90}
+                                inputMode="numeric"
+                                placeholder={`${categories.find((c) => c.id === draft.category_id)?.target_margin ?? targetMargin}`}
+                                value={draft.target_margin}
+                                onChange={(e) =>
+                                    setDraft({
+                                        ...draft,
+                                        target_margin:
+                                            e.target.value === ''
+                                                ? ''
+                                                : Number(e.target.value),
+                                    })
+                                }
+                            />
+                        </Field>
+                    )}
 
                     <Field label="Foto menu">
                         <ImagePicker
@@ -1461,7 +1497,7 @@ export default function MenuPage({
                     onClose={() => setWizard(null)}
                     categories={categories}
                     ingredients={ingredients}
-                    targetFoodCost={targetFoodCost}
+                    targetMargin={targetMargin}
                     costBufferPct={costBufferPct}
                     paymentFeePct={paymentFeePct}
                     canSetPrice={canSetPrice}

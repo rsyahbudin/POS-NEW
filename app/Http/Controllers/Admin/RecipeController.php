@@ -6,6 +6,7 @@ use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Modifier;
 use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\PricingMargin;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
 use App\Domain\Inventory\Models\ModifierIngredient;
@@ -32,15 +33,17 @@ class RecipeController extends Controller
         $costs = Ingredient::query()->where('outlet_id', $id)->pluck('avg_cost', 'id');
         $lines = RecipeLine::query()->whereIn('product_id', Product::query()->where('outlet_id', $id)->pluck('id'))->get()->groupBy('product_id');
         $categories = Category::query()->where('outlet_id', $id)->pluck('name', 'id');
+        $categoryMargins = Category::query()->where('outlet_id', $id)->pluck('target_margin', 'id');
+        $margins = app(PricingMargin::class);
 
         return Inertia::render('admin/recipes', [
             'enabled' => $this->inventory->enabled(),
-            'targetFoodCost' => max(10, min(90, (int) $this->settings->get('pricing.target_food_cost', 35))),
+            'targetMargin' => app(PricingMargin::class)->global(),
             'costBufferPct' => max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10))),
             'paymentFeePct' => max(0, min(10, (int) $this->settings->get('pricing.payment_fee_pct', 1))),
             'canSetPrice' => $this->canSetPrice(),
             'ingredients' => Ingredient::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'unit', 'avg_cost'])->all(),
-            'products' => Product::query()->where('outlet_id', $id)->with('variants')->orderBy('category_id')->orderBy('sort')->get()->map(function (Product $p) use ($lines, $costs, $categories) {
+            'products' => Product::query()->where('outlet_id', $id)->with('variants')->orderBy('category_id')->orderBy('sort')->get()->map(function (Product $p) use ($lines, $costs, $categories, $categoryMargins, $margins) {
                 $own = $lines->get($p->id, collect());
                 $cost = fn (?int $variantId) => (int) round($own->filter(fn ($l) => $l->variant_id === null || $l->variant_id === $variantId)->sum(fn ($l) => $l->qty * (float) ($costs[$l->ingredient_id] ?? 0)));
 
@@ -49,6 +52,7 @@ class RecipeController extends Controller
                     'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'cost' => $cost($v->id)])->all(),
                     'lines' => $own->map(fn ($l) => ['variant_id' => $l->variant_id, 'ingredient_id' => $l->ingredient_id, 'qty' => $l->qty])->values()->all(),
                     'cost' => $cost(null),
+                    'margin' => $margins->for($p->target_margin, $categoryMargins[$p->category_id] ?? null),
                 ];
             })->all(),
             'modifiers' => ModifierGroup::query()->where('outlet_id', $id)->with('modifiers')->get()->flatMap(fn (ModifierGroup $g) => $g->modifiers->map(fn (Modifier $m) => [

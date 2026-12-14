@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property int|null $target_margin
  * @property int $id
  * @property int $outlet_id
  * @property int $category_id

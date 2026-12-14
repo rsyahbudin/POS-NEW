@@ -16,7 +16,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-type Category = { id: number; name: string };
+type Category = {
+    id: number;
+    name: string;
+    target_margin?: number | null;
+};
 
 type WizardStart = {
     /** Resume an existing unpriced product at step 2 or 3. */
@@ -39,7 +43,7 @@ export function MenuSetupWizard({
     onClose,
     categories,
     ingredients,
-    targetFoodCost,
+    targetMargin,
     costBufferPct = 0,
     paymentFeePct = 0,
     canSetPrice,
@@ -49,7 +53,7 @@ export function MenuSetupWizard({
     onClose: () => void;
     categories: Category[];
     ingredients: RecipeIngredient[];
-    targetFoodCost: number;
+    targetMargin: number;
     costBufferPct?: number;
     paymentFeePct?: number;
     canSetPrice: boolean;
@@ -322,7 +326,10 @@ export function MenuSetupWizard({
                     <PriceCard
                         price={price}
                         cost={cost}
-                        target={targetFoodCost}
+                        margin={
+                            categories.find((c) => c.id === categoryId)
+                                ?.target_margin ?? targetMargin
+                        }
                         buffer={costBufferPct}
                         fee={paymentFeePct}
                         onApply={

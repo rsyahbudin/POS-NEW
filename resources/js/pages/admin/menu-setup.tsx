@@ -14,6 +14,7 @@ export type CategoryRow = {
     name: string;
     sort: number;
     station_id: number | null;
+    target_margin: number | null;
     printer_ids: number[];
 };
 export type PrinterRow = { id: number; name: string };
@@ -155,12 +156,17 @@ export function CategoriesTab({
     stations,
     printers,
     showStations,
+    showMargin = false,
+    globalMargin = 65,
 }: {
     categories: CategoryRow[];
     stations: Station[];
     printers: PrinterRow[];
     /** Stations are shown only when the kitchen screen or per-station stock is on. */
     showStations: boolean;
+    /** The margin field shows when stock and recipes are on (that is where prices are suggested). */
+    showMargin?: boolean;
+    globalMargin?: number;
 }) {
     return (
         <div className="grid gap-4">
@@ -201,6 +207,47 @@ export function CategoriesTab({
                                 }
                             />
                         </div>
+                        {showMargin && (
+                            <div className="grid gap-1.5">
+                                <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                    Target margin (%)
+                                    <InfoTip label="Info target margin">
+                                        Margin yang dipakai untuk menyarankan
+                                        harga jual menu kategori ini. Kosong =
+                                        margin umum ({globalMargin}%). Satu menu
+                                        bisa menimpanya di form menu.
+                                    </InfoTip>
+                                </span>
+                                <Input
+                                    className="h-11"
+                                    type="number"
+                                    min={10}
+                                    max={90}
+                                    inputMode="numeric"
+                                    aria-label={`Target margin ${c.name}`}
+                                    placeholder={`${globalMargin}`}
+                                    defaultValue={c.target_margin ?? ''}
+                                    onBlur={(e) => {
+                                        const v =
+                                            e.target.value === ''
+                                                ? null
+                                                : Number(e.target.value);
+                                        if (v !== c.target_margin) {
+                                            router.put(
+                                                `/admin/categories/${c.id}`,
+                                                {
+                                                    name: c.name,
+                                                    sort: c.sort,
+                                                    station_id: c.station_id,
+                                                    target_margin: v,
+                                                },
+                                                keep,
+                                            );
+                                        }
+                                    }}
+                                />
+                            </div>
+                        )}
                         {showStations && stations.length > 0 && (
                             <div className="grid gap-1.5">
                                 <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">

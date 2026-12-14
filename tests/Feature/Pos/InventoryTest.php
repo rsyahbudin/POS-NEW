@@ -190,14 +190,28 @@ it('reports sales, cost and margin per product, category and day, with Excel and
     $this->actingAs(userWithRole('cashier'))->get('/admin/reports/margin')->assertForbidden();
 });
 
-it('gives the recipe page the target food cost used to suggest selling prices, 35 percent unless set', function () {
+it('prices a menu item for its own margin, else its category margin, else the shop-wide one (65 percent unless set)', function () {
     $owner = userWithRole('owner');
-    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetFoodCost', 35));
+    $product = product('Americano');
+    $margin = fn () => $this->actingAs($owner)->get('/admin/recipes')->viewData('page')['props']['products'];
+    $of = fn () => collect($margin())->firstWhere('id', $product->id)['margin'];
 
-    setting('pricing.target_food_cost', 30);
-    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetFoodCost', 30));
-    setting('pricing.target_food_cost', 5);                                       // silly values stay inside 10 to 90
-    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetFoodCost', 10));
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetMargin', 65));
+    expect($of())->toBe(65);
+
+    setting('pricing.target_margin', 70);
+    expect($of())->toBe(70);
+    setting('pricing.target_margin', 5);                                          // silly values stay inside 10 to 90
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetMargin', 10));
+    setting('pricing.target_margin', 70);
+
+    $this->actingAs($owner)->put("/admin/categories/{$product->category_id}", ['name' => $product->category->name, 'target_margin' => 55])->assertSessionHasNoErrors();
+    expect($of())->toBe(55);
+
+    $this->actingAs($owner)->post("/admin/products/{$product->id}", ['name' => $product->name, 'category_id' => $product->category_id, 'base_price' => $product->base_price, 'target_margin' => 80])->assertSessionHasNoErrors();
+    expect($of())->toBe(80);
+
+    $this->actingAs($owner)->put("/admin/categories/{$product->category_id}", ['name' => $product->category->name, 'target_margin' => 5])->assertSessionHasErrors('target_margin');
 });
 
 it('gives the recipe page the waste cushion and payment fee for pricing, 10 and 1 percent unless set', function () {

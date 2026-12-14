@@ -15,16 +15,17 @@ const money = (n: number) => rupiah(Math.round(n));
 export function Advice({
     price,
     cost: rawCost,
-    target,
+    margin,
     buffer = 0,
     fee = 0,
 }: {
     price: number;
     cost: number;
-    target: number;
+    margin: number;
     buffer?: number;
     fee?: number;
 }) {
+    const target = 100 - margin;
     const cost = bufferedCost(rawCost, buffer);
     const rec = suggestedPrice(cost, target, fee);
     const v = verdict(price, cost, target, fee);
@@ -57,7 +58,7 @@ export function PriceCard({
     title,
     price,
     cost: rawCost,
-    target,
+    margin,
     buffer = 0,
     fee = 0,
     onApply,
@@ -65,12 +66,13 @@ export function PriceCard({
     title?: string | null;
     price: number;
     cost: number;
-    target: number;
+    margin: number;
     buffer?: number;
     fee?: number;
     /** Takes the suggested price as the selling price. */
     onApply?: (price: number) => void;
 }) {
+    const target = 100 - margin;
     const cost = bufferedCost(rawCost, buffer);
     const rec = suggestedPrice(cost, target, fee);
     const food = foodCostPct(price, cost);
@@ -84,12 +86,13 @@ export function PriceCard({
                     {title ? `Varian ${title}` : 'Harga dan margin'}
                 </h3>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    Target food cost {target}%
+                    Target margin {margin}%
                     <InfoTip label="Info rumus harga">
                         HPP = harga bahan + {buffer}% cadangan bahan terbuang.
-                        Harga disarankan = HPP ÷ target food cost + {fee}% biaya
-                        QRIS, dibulatkan ke atas per Rp500. Angka-angka ini
-                        diubah di Pengaturan &gt; Stok &amp; HPP.
+                        Harga disarankan = HPP ÷ (100% − target margin) +{fee}%
+                        biaya QRIS, dibulatkan ke atas per Rp500. Angka-angka
+                        ini diubah di Pengaturan &gt; Stok &amp; HPP; margin
+                        bisa berbeda per kategori atau per menu.
                     </InfoTip>
                 </span>
             </div>

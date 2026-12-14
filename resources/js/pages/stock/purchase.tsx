@@ -18,6 +18,7 @@ import {
     ResponsiveTable,
     Select,
 } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -154,14 +155,6 @@ export default function PurchasePage({
             ),
         [all, lowIds],
     );
-    const searchable = useMemo(() => {
-        const needle = q.trim().toLowerCase();
-
-        return all
-            .filter((i) => !needle || i.name.toLowerCase().includes(needle))
-            .slice(0, needle ? 40 : 0);
-    }, [all, q]);
-
     useEffect(() => {
         try {
             const raw = localStorage.getItem(draftKey);
@@ -462,127 +455,112 @@ export default function PurchasePage({
                             )}
                         </div>
 
-                        {lowList.length > 0 && (
-                            <section className="grid gap-2">
-                                <h2 className="font-semibold">Stok menipis</h2>
-                                <ul className="grid gap-2 sm:grid-cols-2">
-                                    {lowList.map((ing) => {
-                                        const on = selected.has(ing.id);
-                                        const buy = suggestedBuy(ing);
+                        <div className="relative max-w-md">
+                            <Search
+                                aria-hidden
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
+                            <Input
+                                className="h-11 pl-9"
+                                placeholder="Cari nama bahan…"
+                                value={q}
+                                onChange={(e) => setQ(e.target.value)}
+                            />
+                        </div>
 
-                                        return (
-                                            <li key={ing.id}>
-                                                <button
-                                                    type="button"
-                                                    aria-pressed={on}
-                                                    onClick={() =>
-                                                        toggleIngredient(ing)
-                                                    }
+                        <ul className="divide-y overflow-hidden rounded-[14px] border bg-card">
+                            {[
+                                ...lowList,
+                                ...all.filter(
+                                    (i) => !lowList.some((l) => l.id === i.id),
+                                ),
+                            ]
+                                .filter(
+                                    (i) =>
+                                        !q.trim() ||
+                                        i.name
+                                            .toLowerCase()
+                                            .includes(q.trim().toLowerCase()),
+                                )
+                                .map((ing) => {
+                                    const on = selected.has(ing.id);
+                                    const low = lowList.some(
+                                        (l) => l.id === ing.id,
+                                    );
+                                    const out = Number(ing.stock ?? 1) <= 0;
+                                    const buy = low ? suggestedBuy(ing) : null;
+
+                                    return (
+                                        <li key={ing.id}>
+                                            <button
+                                                type="button"
+                                                aria-pressed={on}
+                                                onClick={() =>
+                                                    toggleIngredient(ing)
+                                                }
+                                                className={cn(
+                                                    'flex min-h-14 w-full items-center gap-3 px-[18px] py-2.5 text-left transition-colors',
+                                                    on
+                                                        ? 'bg-accent'
+                                                        : 'hover:bg-muted/50',
+                                                )}
+                                            >
+                                                <span
+                                                    aria-hidden
                                                     className={cn(
-                                                        'flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors',
+                                                        'flex size-6 shrink-0 items-center justify-center rounded-md border text-xs font-bold',
                                                         on
-                                                            ? 'border-primary bg-primary/5'
-                                                            : 'bg-card hover:bg-muted/50',
+                                                            ? 'border-primary bg-primary text-primary-foreground'
+                                                            : 'border-muted-foreground/40',
                                                     )}
                                                 >
-                                                    <span
-                                                        aria-hidden
-                                                        className={cn(
-                                                            'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border text-xs',
-                                                            on
-                                                                ? 'border-primary bg-primary text-primary-foreground'
-                                                                : 'border-muted-foreground/40',
-                                                        )}
-                                                    >
-                                                        {on ? '✓' : ''}
+                                                    {on ? '✓' : ''}
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block font-semibold">
+                                                        {ing.name}
                                                     </span>
-                                                    <span className="min-w-0 flex-1">
-                                                        <span className="font-medium">
-                                                            {ing.name}
-                                                        </span>
-                                                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                                                            Stok{' '}
-                                                            {num(
-                                                                Number(
-                                                                    ing.stock ??
-                                                                        0,
-                                                                ),
-                                                            )}{' '}
-                                                            {ing.unit}
-                                                            {buy
-                                                                ? ` · saran beli ${num(buy.qty)} ${buy.unit}`
-                                                                : ''}
-                                                        </span>
+                                                    <span className="block text-[13px] text-muted-foreground">
+                                                        Sisa{' '}
+                                                        {num(
+                                                            Number(
+                                                                ing.stock ?? 0,
+                                                            ),
+                                                        )}{' '}
+                                                        {ing.unit}
+                                                        {buy
+                                                            ? ` · saran beli ${num(buy.qty)} ${buy.unit}`
+                                                            : ''}
                                                     </span>
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </section>
-                        )}
+                                                </span>
+                                                {out ? (
+                                                    <Badge variant="danger">
+                                                        Habis
+                                                    </Badge>
+                                                ) : low ? (
+                                                    <Badge variant="warning">
+                                                        Menipis
+                                                    </Badge>
+                                                ) : null}
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                        </ul>
 
-                        <section className="grid gap-2">
-                            <h2 className="font-semibold">Tambah bahan lain</h2>
-                            <div className="relative max-w-md">
-                                <Search
-                                    aria-hidden
-                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                                />
-                                <Input
-                                    className="h-11 pl-9"
-                                    placeholder="Cari nama bahan…"
-                                    value={q}
-                                    onChange={(e) => setQ(e.target.value)}
-                                />
-                            </div>
-                            {searchable.length > 0 && (
-                                <ul className="grid max-h-64 gap-1 overflow-y-auto rounded-xl border p-2">
-                                    {searchable.map((ing) => {
-                                        const on = selected.has(ing.id);
-
-                                        return (
-                                            <li key={ing.id}>
-                                                <button
-                                                    type="button"
-                                                    aria-pressed={on}
-                                                    onClick={() =>
-                                                        toggleIngredient(ing)
-                                                    }
-                                                    className={cn(
-                                                        'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm',
-                                                        on
-                                                            ? 'bg-primary/10 font-medium'
-                                                            : 'hover:bg-muted',
-                                                    )}
-                                                >
-                                                    <span>{ing.name}</span>
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {on
-                                                            ? 'Dipilih'
-                                                            : ing.unit}
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            )}
-                        </section>
-
-                        {picked.length > 0 && (
-                            <p className="text-sm text-muted-foreground">
+                        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t bg-card px-4 py-3 md:-mx-6 md:px-6">
+                            <span className="text-sm font-semibold">
                                 {picked.length} bahan dipilih
-                            </p>
-                        )}
-
-                        <Button
-                            className="h-12"
-                            disabled={picked.length === 0}
-                            onClick={() => setStep(2)}
-                        >
-                            Lanjut isi harga ({picked.length})
-                        </Button>
+                            </span>
+                            <Button
+                                size="lg"
+                                className="ml-auto"
+                                disabled={picked.length === 0}
+                                onClick={() => setStep(2)}
+                            >
+                                Lanjut ke harga
+                            </Button>
+                        </div>
                     </>
                 )}
 

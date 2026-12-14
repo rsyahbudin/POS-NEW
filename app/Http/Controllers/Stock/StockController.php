@@ -71,6 +71,7 @@ class StockController extends Controller
             ])->all(),
             'canCount' => $user->can('count-stock'),
             'canBuy' => $user->can('record-purchase'),
+            'canWaste' => $user->can('record-waste'),
             'showValue' => $canSeeCost,
         ]);
     }

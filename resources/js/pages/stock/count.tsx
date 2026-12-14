@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { Modal } from '@/components/pos/modal';
 import { PageHeader, Select } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -207,6 +208,35 @@ export default function StockCount({
                     }
                 />
                 <StockShare />
+                <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[14px] border bg-card px-[18px] py-3.5">
+                    {['Hitung', 'Review selisih', 'Kirim'].map((label, n) => (
+                        <span
+                            key={label}
+                            className={cn(
+                                'flex items-center gap-2 text-sm font-semibold',
+                                n > 0 && 'text-muted-foreground',
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'grid size-7 place-items-center rounded-full text-xs font-bold',
+                                    n === 0
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'bg-secondary',
+                                )}
+                            >
+                                {n + 1}
+                            </span>
+                            {label}
+                        </span>
+                    ))}
+                    <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+                        <b className="font-display text-lg text-foreground">
+                            {ingredients.length - empty}
+                        </b>{' '}
+                        dari {ingredients.length} bahan dihitung
+                    </span>
+                </section>
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}
@@ -238,7 +268,7 @@ export default function StockCount({
                 </div>
                 <div className="overflow-x-auto rounded-[14px] border bg-card">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/60 text-left">
+                        <thead className="bg-secondary/60 text-left text-xs tracking-wider uppercase">
                             <tr>
                                 <th className="px-3 py-2 font-medium">
                                     <button
@@ -258,6 +288,11 @@ export default function StockCount({
                                         >
                                             Di sistem {arrow('system')}
                                         </button>
+                                    </th>
+                                )}
+                                {!blind && (
+                                    <th className="px-3 py-2 text-right font-medium">
+                                        Selisih
                                     </th>
                                 )}
                                 <th className="w-48 px-3 py-2 font-medium sm:w-56">
@@ -288,6 +323,34 @@ export default function StockCount({
                                             {i.system !== null
                                                 ? `${num(i.system)} ${i.unit}`
                                                 : '-'}
+                                        </td>
+                                    )}
+                                    {!blind && (
+                                        <td className="px-3 py-2 text-right">
+                                            {(() => {
+                                                const d = diffs.find(
+                                                    (x) => x.ing.id === i.id,
+                                                );
+                                                if (!d || d.diff === null) {
+                                                    return (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            Belum dihitung
+                                                        </span>
+                                                    );
+                                                }
+
+                                                return Math.abs(d.diff) <=
+                                                    0.0005 ? (
+                                                    <Badge variant="success">
+                                                        Cocok
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="warning">
+                                                        {d.diff > 0 ? '+' : ''}
+                                                        {num(d.diff)} {i.unit}
+                                                    </Badge>
+                                                );
+                                            })()}
                                         </td>
                                     )}
                                     <td className="p-2">

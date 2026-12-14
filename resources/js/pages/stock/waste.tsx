@@ -10,6 +10,7 @@ import {
     Tabs,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
 import { InfoNote } from '@/components/pos/info-tip';
@@ -157,24 +158,31 @@ export default function WastePage({
                             </Field>
                         </div>
                         <Field label="Alasan">
-                            <Select
-                                value={ing.reason}
-                                onChange={(e) =>
-                                    setIng({
-                                        ...ing,
-                                        reason: e.target.value
-                                            ? Number(e.target.value)
-                                            : '',
-                                    })
-                                }
+                            <div
+                                role="radiogroup"
+                                aria-label="Alasan"
+                                className="flex flex-wrap gap-2"
                             >
-                                <option value="">Pilih alasan…</option>
                                 {active.map((r) => (
-                                    <option key={r.id} value={r.id}>
+                                    <button
+                                        key={r.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={ing.reason === r.id}
+                                        onClick={() =>
+                                            setIng({ ...ing, reason: r.id })
+                                        }
+                                        className={cn(
+                                            'h-11 rounded-xl border px-4 text-[15px] font-semibold',
+                                            ing.reason === r.id
+                                                ? 'border-primary bg-accent text-accent-foreground'
+                                                : 'bg-card text-foreground/80',
+                                        )}
+                                    >
                                         {r.name}
-                                    </option>
+                                    </button>
                                 ))}
-                            </Select>
+                            </div>
                         </Field>
                         <Field label="Catatan (opsional)">
                             <Input
@@ -285,24 +293,31 @@ export default function WastePage({
                             </Field>
                         </div>
                         <Field label="Alasan">
-                            <Select
-                                value={prod.reason}
-                                onChange={(e) =>
-                                    setProd({
-                                        ...prod,
-                                        reason: e.target.value
-                                            ? Number(e.target.value)
-                                            : '',
-                                    })
-                                }
+                            <div
+                                role="radiogroup"
+                                aria-label="Alasan"
+                                className="flex flex-wrap gap-2"
                             >
-                                <option value="">Pilih alasan…</option>
                                 {active.map((r) => (
-                                    <option key={r.id} value={r.id}>
+                                    <button
+                                        key={r.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={prod.reason === r.id}
+                                        onClick={() =>
+                                            setProd({ ...prod, reason: r.id })
+                                        }
+                                        className={cn(
+                                            'h-11 rounded-xl border px-4 text-[15px] font-semibold',
+                                            prod.reason === r.id
+                                                ? 'border-primary bg-accent text-accent-foreground'
+                                                : 'bg-card text-foreground/80',
+                                        )}
+                                    >
                                         {r.name}
-                                    </option>
+                                    </button>
                                 ))}
-                            </Select>
+                            </div>
                         </Field>
                         <Field label="Catatan (opsional)">
                             <Input

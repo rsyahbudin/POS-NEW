@@ -20,6 +20,7 @@ import {
 } from '@/components/pos/ui';
 import { NewIngredientDialog } from '@/components/pos/new-ingredient';
 import { StationChips } from '@/components/pos/station-chips';
+import { SubNav, inventoryOfficeTabs } from '@/components/pos/sub-nav';
 import { useFeatures } from '@/hooks/use-features';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -177,9 +178,6 @@ export default function InventoryPage({
                     actions={
                         <>
                             <Button asChild variant="outline" className="h-11">
-                                <Link href="/admin/recipes">Resep & HPP</Link>
-                            </Button>
-                            <Button asChild variant="outline" className="h-11">
                                 <Link href="/admin/reports/purchases">
                                     Laporan belanja
                                 </Link>
@@ -203,6 +201,7 @@ export default function InventoryPage({
                         </>
                     }
                 />
+                <SubNav tabs={inventoryOfficeTabs} />
                 {!enabled && (
                     <p
                         role="status"
@@ -295,7 +294,7 @@ export default function InventoryPage({
                                 'Aksi',
                             ]}
                             numeric={[1, 2, 3]}
-                            empty="Belum ada bahan. Tambahkan bahan lalu isi resep di menu Resep & HPP."
+                            empty="Belum ada bahan. Tambahkan bahan lalu isi resep di tab Resep & HPP."
                             rows={ingredients.map((i) => [
                                 <span key={i.id} className="font-medium">
                                     {i.name}

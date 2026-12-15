@@ -363,6 +363,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::put('printers/{printer}', [PrinterController::class, 'update'])->name('printers.update');
             Route::delete('printers/{printer}', [PrinterController::class, 'destroy'])->name('printers.destroy');
             Route::post('printers/jobs/{job}/retry', [PrinterController::class, 'retryJob'])->name('printers.jobs.retry');
+            Route::post('printers/{printer}/test', [PrinterController::class, 'test'])->name('printers.test');
             Route::post('printers/bridge-token', [PrinterController::class, 'bridgeToken'])->name('printers.bridge-token');
         });
 

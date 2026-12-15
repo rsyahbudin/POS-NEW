@@ -6,6 +6,7 @@ import {
     LineChart,
 } from '@/components/pos/charts';
 import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
+import { SubNav, salesReportTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -117,6 +118,7 @@ export default function SalesReport({
                         </>
                     }
                 />
+                <SubNav tabs={salesReportTabs} />
                 <form
                     className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {

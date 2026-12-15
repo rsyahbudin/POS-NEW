@@ -3,19 +3,23 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Catalog\Models\Station;
+use App\Domain\Printing\Events\PrintJobCreated;
 use App\Domain\Printing\Models\Printer;
 use App\Domain\Printing\Models\PrintJob;
 use App\Domain\Printing\PrintBridge;
 use App\Domain\Printing\PrintDispatcher;
+use App\Domain\Printing\PrintSamples;
 use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
+use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /** Which printers exist and what each one prints. The device a printer is plugged into is set on the print station page. */
 class PrinterController extends Controller
@@ -76,6 +80,45 @@ class PrinterController extends Controller
         $job->update(['status' => 'pending', 'error' => null, 'created_at' => now()]);
 
         return back()->with('success', 'Dicetak ulang lewat jembatan cetak.');
+    }
+
+    /**
+     * Queues one sample slip per role (tiket / bill / struk) — no order created.
+     * LAN printers need the print bridge; device printers need Stasiun Cetak open.
+     */
+    public function test(Printer $printer): RedirectResponse
+    {
+        abort_unless($printer->outlet_id === $this->outlet->id(), 404);
+        abort_unless($printer->is_active, 422, 'Printer nonaktif.');
+
+        $station = $printer->station_id
+            ? Station::query()->whereKey($printer->station_id)->value('name')
+            : null;
+        $roles = $printer->roleList();
+        foreach ($roles as $role) {
+            PrintJob::create([
+                'outlet_id' => $this->outlet->id(),
+                'printer_id' => $printer->id,
+                'kind' => $role,
+                'reference' => 'TES',
+                'payload' => PrintSamples::payload($role, $printer->name, $station) + [
+                    'copies' => $printer->copies,
+                    'business_date' => BusinessDate::for(),
+                ],
+            ]);
+            try {
+                event(new PrintJobCreated($this->outlet->id(), $printer->id));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        $via = $printer->host ? 'jembatan cetak' : 'Stasiun Cetak';
+
+        return back()->with(
+            'success',
+            'Tes '.implode(', ', array_map(fn ($r) => Printer::KINDS[$r] ?? $r, $roles))." masuk antrean ({$via}). Bukan transaksi nyata.",
+        );
     }
 
     /** Makes a new bridge token. It is shown once; the old one stops working. */

@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePicker } from '@/components/pos/image-picker';
@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StockShare } from '@/components/pos/stock-share';
+import { SubNav, stockFloorTabs } from '@/components/pos/sub-nav';
 
 type History = {
     id: number;
@@ -303,20 +304,16 @@ export default function PurchasePage({
                             : 'Langkah 2: isi jumlah, satuan, dan total harga.'
                     }
                     actions={
-                        <>
-                            <Button
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setImporting(true)}
-                            >
-                                <FileSpreadsheet /> Isi dari Excel
-                            </Button>
-                            <Button asChild variant="outline" className="h-11">
-                                <Link href="/stock">Daftar stok</Link>
-                            </Button>
-                        </>
+                        <Button
+                            variant="outline"
+                            className="h-11"
+                            onClick={() => setImporting(true)}
+                        >
+                            <FileSpreadsheet /> Isi dari Excel
+                        </Button>
                     }
                 />
+                <SubNav tabs={stockFloorTabs} />
                 <StockShare />
                 {needsApproval && (
                     <p

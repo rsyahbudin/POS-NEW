@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
 import { Field, PageHeader, Select } from '@/components/pos/ui';
+import { SubNav, settingsTabs } from '@/components/pos/sub-nav';
 import { ReceiptView } from '@/components/pos/receipt-view';
 import { Button } from '@/components/ui/button';
 import type { Receipt } from '@/types/pos';
@@ -68,6 +69,7 @@ export default function SettingsPage({ outlet, settings, catalog }: Props) {
                     title="Pengaturan"
                     subtitle="Opsi sistem yang jarang diubah. Diskon & promo serta metode bayar & pajak punya halaman sendiri di menu. Perubahan tercatat di audit log."
                 />
+                <SubNav tabs={settingsTabs} />
                 <div className="flex flex-col items-start gap-4 lg:flex-row lg:gap-6">
                     <nav
                         aria-label="Bagian pengaturan"

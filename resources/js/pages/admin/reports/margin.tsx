@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
 import { InfoNote } from '@/components/pos/info-tip';
+import { SubNav, salesReportTabs } from '@/components/pos/sub-nav';
 
 const LABELS: Record<string, string> = {
     product: 'Per produk',
@@ -98,6 +99,7 @@ export default function MarginReport({
                         </>
                     }
                 />
+                <SubNav tabs={salesReportTabs} />
                 {!enabled && (
                     <p
                         role="status"

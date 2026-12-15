@@ -3,13 +3,17 @@ import { Button } from '@/components/ui/button';
 import { rupiah } from '@/lib/format';
 import {
     bufferedCost,
+    feeAmount,
     foodCostPct,
+    realizedMarginAmount,
+    realizedMarginPct,
     suggestedPrice,
     verdict,
 } from '@/lib/pricing';
 import { cn } from '@/lib/utils';
 
 const money = (n: number) => rupiah(Math.round(n));
+const pct = (n: number) => `${Math.round(n)}%`;
 
 /** Compact advice for a list cell: suggested price and whether the current price is enough. */
 export function Advice({
@@ -52,7 +56,7 @@ export function Advice({
     );
 }
 
-/** Cost, margin, food cost, and the suggested selling price for one portion or variant. */
+/** Cost, QRIS, margin, food cost, and the suggested selling price for one portion or variant. */
 export function PriceCard({
     title,
     price,
@@ -75,7 +79,10 @@ export function PriceCard({
     const rec = suggestedPrice(cost, margin, fee);
     const food = foodCostPct(price, cost);
     const v = verdict(price, cost, margin, fee);
-    const profit = price - cost;
+    const qris = feeAmount(price, fee);
+    const marginRp = realizedMarginAmount(price, cost, fee);
+    const marginNow = realizedMarginPct(price, cost, fee);
+    const hasPrice = cost > 0 && price > 0;
 
     return (
         <section className="grid gap-2 rounded-xl border bg-muted/40 p-3 text-sm">
@@ -86,11 +93,12 @@ export function PriceCard({
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     Target margin {margin}%
                     <InfoTip label="Info rumus harga">
-                        HPP real = HPP bahan ÷ (1 − {buffer}% waste). Harga
-                        disarankan = HPP real ÷ (1 − {fee}% QRIS − {margin}%
-                        margin), dibulatkan ke atas per Rp500. Sama seperti
-                        rumus Excel. Angka diubah di Pengaturan &gt; Stok &amp;
-                        HPP; margin bisa berbeda per kategori atau per menu.
+                        Dari harga jual: sebagian untuk HPP real, {fee}% untuk
+                        QRIS, sisanya margin. HPP real = HPP bahan ÷ (1 −{' '}
+                        {buffer}% waste). Harga disarankan = HPP real ÷ (1 −{' '}
+                        {fee}% QRIS − {margin}% margin), dibulatkan ke atas per
+                        Rp500. Margin di bawah = setelah QRIS, dibandingkan ke
+                        target {margin}%.
                     </InfoTip>
                 </span>
             </div>
@@ -101,14 +109,16 @@ export function PriceCard({
                 <dd className="text-right font-medium">{money(cost)}</dd>
                 <dt className="text-muted-foreground">Harga jual sekarang</dt>
                 <dd className="text-right font-medium">{money(price)}</dd>
-                <dt className="text-muted-foreground">Laba per porsi</dt>
+                <dt className="text-muted-foreground">
+                    Estimasi QRIS{fee > 0 ? ` (${fee}%)` : ''}
+                </dt>
                 <dd className="text-right font-medium">
-                    {cost > 0 && price > 0 ? money(profit) : '-'}
+                    {hasPrice && fee > 0 ? money(qris) : fee > 0 ? '-' : '0%'}
                 </dd>
-                <dt className="text-muted-foreground">Margin</dt>
+                <dt className="text-muted-foreground">Margin setelah QRIS</dt>
                 <dd className="text-right font-medium">
-                    {cost > 0 && price > 0
-                        ? `${Math.round((profit / price) * 100)}%`
+                    {hasPrice && marginRp !== null && marginNow !== null
+                        ? `${money(marginRp)} · ${pct(marginNow)}`
                         : '-'}
                 </dd>
                 <dt className="text-muted-foreground">Food cost</dt>
@@ -118,7 +128,7 @@ export function PriceCard({
                         v === 'low' && 'text-warning',
                     )}
                 >
-                    {food === null || cost <= 0 ? '-' : `${Math.round(food)}%`}
+                    {food === null || cost <= 0 ? '-' : pct(food)}
                 </dd>
             </dl>
             {rec === null ? (
@@ -139,7 +149,7 @@ export function PriceCard({
                     {price <= 0
                         ? ' · menu ini belum punya harga jual'
                         : v === 'good'
-                          ? ` · harga sekarang sudah cukup (food cost ${Math.round(food ?? 0)}%)`
+                          ? ` · harga sekarang sudah cukup (margin ${pct(marginNow ?? 0)}, target ${margin}%)`
                           : ` · harga sekarang ${rupiah(price)} terlalu rendah, naikkan ${rupiah(rec - price)}`}
                 </p>
             )}

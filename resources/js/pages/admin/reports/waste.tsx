@@ -7,6 +7,7 @@ import {
     Select,
     Stat,
 } from '@/components/pos/ui';
+import { SubNav, stockReportTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
@@ -89,6 +90,7 @@ export default function WasteReport({
                         </>
                     }
                 />
+                <SubNav tabs={stockReportTabs} />
                 <form
                     className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {

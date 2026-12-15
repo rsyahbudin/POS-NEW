@@ -19,12 +19,14 @@ import {
     printRaw,
 } from '@/lib/print';
 import type { Connection, PrintMethod } from '@/lib/print';
+import { sampleReceipt, sampleTicket } from '@/lib/print-samples';
 import type { Receipt } from '@/types/pos';
 
 type PrinterRow = {
     id: number;
     name: string;
     kind: string;
+    roles: string[];
     paper_width: number;
     station: string | null;
 };
@@ -202,21 +204,34 @@ export default function PrintStation({
         return () => void lock?.release();
     }, []);
 
+    /** One realistic sample per role (tiket / bill / struk) — no order created. */
     const test = async (p: PrinterRow) => {
         const c = get(p.id);
+        const paper = p.paper_width as PaperWidth;
+        const roles =
+            p.roles?.length > 0 ? p.roles : [p.kind || 'receipt'];
+        const conn = { method: c.method, qz: c.qz, key: String(p.id) };
 
         try {
-            await printRaw(
-                [
-                    '\x1b@',
-                    '\x1ba\x01',
-                    `TES ${p.name}\n`,
-                    `${KIND[p.kind] ?? p.kind} - ${p.paper_width} mm\n`,
-                    '\n\n\n',
-                ],
-                { method: c.method, qz: c.qz, key: String(p.id) },
+            for (const role of roles) {
+                const chunks =
+                    role === 'ticket'
+                        ? kitchenEscPos(
+                              sampleTicket(p.name, p.station),
+                              paper,
+                          )
+                        : receiptEscPos(
+                              sampleReceipt(
+                                  p.name,
+                                  role === 'bill' ? 'bill' : 'receipt',
+                              ),
+                              paper,
+                          );
+                await printRaw(chunks, conn);
+            }
+            toast.success(
+                `Tes terkirim: ${roles.map((r) => KIND[r] ?? r).join(', ')}. Bukan transaksi.`,
             );
-            toast.success('Tes terkirim.');
         } catch (e) {
             toast.error(e instanceof Error ? e.message : 'Gagal mencetak.');
         }
@@ -378,7 +393,13 @@ export default function PrintStation({
                                             className="h-11"
                                             onClick={() => void test(p)}
                                         >
-                                            Cetak tes
+                                            Cetak tes{' '}
+                                            {(p.roles?.length
+                                                ? p.roles
+                                                : [p.kind]
+                                            )
+                                                .map((r) => KIND[r] ?? r)
+                                                .join(' · ')}
                                         </Button>
                                     </>
                                 )}

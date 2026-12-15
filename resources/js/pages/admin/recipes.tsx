@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { Modal } from '@/components/pos/modal';
 import { Advice, PriceCard } from '@/components/pos/price-card';
-import { bufferedCost } from '@/lib/pricing';
+import { bufferedCost, realizedMarginPct } from '@/lib/pricing';
 import {
     RecipeLines,
     recipeCost,
@@ -13,6 +13,7 @@ import {
     type RecipeVariant,
 } from '@/components/pos/recipe-lines';
 import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
+import { SubNav, inventoryOfficeTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -82,12 +83,18 @@ export default function RecipesPage({
         margin?: number | '';
         inherited?: number;
     } | null>(null);
+    /** Actual margin after HPP real and QRIS — compare to target, not (harga − HPP) / harga. */
     const marginOf = (p: Product) => {
         const h = headline(p);
-        const cost = bufferedCost(h.cost, costBufferPct);
-        return h.price > 0 && p.lines.length > 0
-            ? ((h.price - cost) / h.price) * 100
-            : null;
+        if (!(h.price > 0 && p.lines.length > 0)) {
+            return null;
+        }
+
+        return realizedMarginPct(
+            h.price,
+            bufferedCost(h.cost, costBufferPct),
+            paymentFeePct,
+        );
     };
     const belowTarget = products.filter((p) => {
         const m = marginOf(p);
@@ -212,22 +219,16 @@ export default function RecipesPage({
                     title="Resep & HPP"
                     subtitle={`Target margin ${targetMargin}% · HPP pakai rata-rata bergerak${costBufferPct > 0 ? ` + buffer ${costBufferPct}%` : ''}`}
                     actions={
-                        <>
-                            <Button
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setImporting(true)}
-                            >
-                                <FileSpreadsheet /> Impor resep (Excel)
-                            </Button>
-                            <Button asChild variant="outline" className="h-11">
-                                <Link href="/admin/inventory">
-                                    Stok & bahan
-                                </Link>
-                            </Button>
-                        </>
+                        <Button
+                            variant="outline"
+                            className="h-11"
+                            onClick={() => setImporting(true)}
+                        >
+                            <FileSpreadsheet /> Impor resep (Excel)
+                        </Button>
                     }
                 />
+                <SubNav tabs={inventoryOfficeTabs} />
                 {!enabled && (
                     <p
                         role="status"
@@ -253,7 +254,7 @@ export default function RecipesPage({
                 <div className="grid gap-3 sm:grid-cols-3">
                     <div className="rounded-[14px] border bg-card p-4">
                         <p className="text-sm text-muted-foreground">
-                            Rata-rata margin
+                            Rata-rata margin (setelah QRIS)
                         </p>
                         <p className="font-display text-[26px] font-semibold tabular-nums">
                             {avgMargin === null
@@ -326,7 +327,7 @@ export default function RecipesPage({
                                 'Kategori',
                                 'Harga',
                                 'HPP',
-                                'Margin',
+                                'Margin stlh QRIS',
                                 'Harga disarankan',
                                 'Aksi',
                             ]}

@@ -35,7 +35,7 @@ class PrintStationController extends Controller
             // printers with an IP are served by the print bridge, not by a device, so they are only counted here
             'lan' => ['count' => Printer::query()->where('outlet_id', $this->outlet->id())->where('is_active', true)->whereNotNull('host')->count(), 'bridge_online' => $bridge->online()],
             'printers' => Printer::query()->where('outlet_id', $this->outlet->id())->where('is_active', true)->whereNull('host')->orderBy('id')->get()->map(fn (Printer $p) => [
-                'id' => $p->id, 'name' => $p->name, 'kind' => $p->kind, 'paper_width' => $p->paper_width,
+                'id' => $p->id, 'name' => $p->name, 'kind' => $p->kind, 'roles' => $p->roleList(), 'paper_width' => $p->paper_width,
                 'station' => $p->station_id ? Station::query()->whereKey($p->station_id)->value('name') : null,
             ])->all(),
         ]);

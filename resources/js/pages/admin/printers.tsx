@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { dateId, timeId } from '@/lib/format';
 import { Input } from '@/components/ui/input';
 import { InfoNote } from '@/components/pos/info-tip';
+import { SubNav, settingsTabs } from '@/components/pos/sub-nav';
 import { useFeatures } from '@/hooks/use-features';
 
 type PrinterRow = {
@@ -152,6 +153,7 @@ export default function PrintersPage({
                         </>
                     }
                 />
+                <SubNav tabs={settingsTabs} />
 
                 <InfoNote>
                     Belum ada printer di sini = struk dicetak langsung dari
@@ -161,7 +163,10 @@ export default function PrintersPage({
                     oleh jembatan cetak bila printernya punya alamat IP. Printer
                     Bluetooth waiter jangan didaftarkan di sini: pairing di
                     tablet masing-masing agar pre-bill keluar dari printer
-                    waiter yang menekannya.
+                    waiter yang menekannya. Tombol Cetak tes mengirim sampel
+                    sesuai role (tiket station / bill / struk) tanpa membuat
+                    order — pastikan jembatan atau Stasiun Cetak sedang
+                    menyala.
                 </InfoNote>
 
                 {printers.length === 0 ? (
@@ -199,13 +204,30 @@ export default function PrintersPage({
                                         p.roles.includes('ticket') &&
                                         ` · ${stationName(p.station_id) || 'Semua station'}`}
                                 </p>
-                                <Button
-                                    variant="outline"
-                                    className="h-11 w-fit"
-                                    onClick={() => setForm({ ...p })}
-                                >
-                                    Ubah
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        variant="outline"
+                                        className="h-11 w-fit"
+                                        onClick={() => setForm({ ...p })}
+                                    >
+                                        Ubah
+                                    </Button>
+                                    {p.is_active && (
+                                        <Button
+                                            variant="outline"
+                                            className="h-11 w-fit"
+                                            onClick={() =>
+                                                router.post(
+                                                    `/admin/printers/${p.id}/test`,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            Cetak tes
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>

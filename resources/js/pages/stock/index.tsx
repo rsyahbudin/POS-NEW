@@ -1,12 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { PageHeader, ResponsiveTable } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { dateId, rupiah } from '@/lib/format';
 import { StockShare } from '@/components/pos/stock-share';
+import { SubNav, stockFloorTabs } from '@/components/pos/sub-nav';
 
 type Ingredient = {
     id: number;
@@ -24,15 +24,12 @@ const num = (n: number) =>
 
 export default function StockList({
     ingredients,
-    canCount,
-    canBuy,
-    canWaste,
     showValue,
 }: {
     ingredients: Ingredient[];
-    canCount: boolean;
-    canBuy: boolean;
-    canWaste: boolean;
+    canCount?: boolean;
+    canBuy?: boolean;
+    canWaste?: boolean;
     showValue: boolean;
 }) {
     const [q, setQ] = useState('');
@@ -55,36 +52,8 @@ export default function StockList({
                 <PageHeader
                     title="Daftar stok"
                     subtitle="Jumlah bahan yang tercatat saat ini."
-                    actions={
-                        <>
-                            {canBuy && (
-                                <Button asChild variant="outline" size="lg">
-                                    <Link
-                                        href={
-                                            lowCount > 0
-                                                ? '/stock/purchase?menipis=1'
-                                                : '/stock/purchase'
-                                        }
-                                    >
-                                        Belanja
-                                    </Link>
-                                </Button>
-                            )}
-                            {canCount && (
-                                <Button asChild variant="outline" size="lg">
-                                    <Link href="/stock/count">Opname</Link>
-                                </Button>
-                            )}
-                            {canWaste && (
-                                <Button asChild variant="outline" size="lg">
-                                    <Link href="/stock/waste">
-                                        Bahan terbuang
-                                    </Link>
-                                </Button>
-                            )}
-                        </>
-                    }
                 />
+                <SubNav tabs={stockFloorTabs} />
                 <StockShare />
                 <div className="flex flex-wrap items-center gap-2">
                     <Input

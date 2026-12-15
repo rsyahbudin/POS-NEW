@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
 import { InfoNote } from '@/components/pos/info-tip';
+import { SubNav, stockFloorTabs } from '@/components/pos/sub-nav';
 
 type Reason = { id: number; name: string; is_active: boolean };
 type Ingredient = {
@@ -83,6 +84,7 @@ export default function WastePage({
                     title="Bahan terbuang (waste)"
                     subtitle="Catat bahan atau menu yang terbuang beserta alasannya. Stok berkurang dan nilainya masuk laporan waste."
                 />
+                <SubNav tabs={stockFloorTabs} />
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}

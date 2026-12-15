@@ -47,6 +47,44 @@ export function foodCostPct(price: number, cost: number): number | null {
     return price > 0 ? (cost / price) * 100 : null;
 }
 
+/** QRIS share reserved from the selling price (same % the suggest formula uses). */
+export function feeAmount(price: number, feePct: number): number {
+    if (price <= 0 || feePct <= 0) {
+        return 0;
+    }
+
+    return Math.round((price * feePct) / 100);
+}
+
+/**
+ * Margin left after HPP real and the QRIS slice of price.
+ * Compare this to the target margin — not (price − HPP) / price, which still includes QRIS.
+ */
+export function realizedMarginPct(
+    price: number,
+    cost: number,
+    feePct = 0,
+): number | null {
+    if (price <= 0 || cost <= 0) {
+        return null;
+    }
+
+    return ((price - cost - feeAmount(price, feePct)) / price) * 100;
+}
+
+/** Rupiah left after HPP real and QRIS. */
+export function realizedMarginAmount(
+    price: number,
+    cost: number,
+    feePct = 0,
+): number | null {
+    if (price <= 0 || cost <= 0) {
+        return null;
+    }
+
+    return price - cost - feeAmount(price, feePct);
+}
+
 export type PriceVerdict = 'good' | 'low' | 'none';
 
 /** Is the current price at or above the suggested one? */

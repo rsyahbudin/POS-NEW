@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Lock, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Field, PageHeader } from '@/components/pos/ui';
+import { SubNav, accessTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -93,6 +94,7 @@ export default function RolesPage({
                     title="Peran & hak akses"
                     subtitle="Atur fitur apa saja yang boleh diakses tiap peran. Perubahan langsung berlaku di login berikutnya dan tercatat di audit log."
                 />
+                <SubNav tabs={accessTabs} />
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}

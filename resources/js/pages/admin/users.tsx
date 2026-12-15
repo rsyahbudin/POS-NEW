@@ -10,6 +10,7 @@ import {
     Select,
 } from '@/components/pos/ui';
 import { StationChips } from '@/components/pos/station-chips';
+import { SubNav, accessTabs } from '@/components/pos/sub-nav';
 import { useFeatures } from '@/hooks/use-features';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,7 @@ export default function UsersPage({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Manajemen user"
-                    subtitle="User dinonaktifkan, tidak pernah dihapus. Hak akses tiap peran diatur di menu Peran & Akses."
+                    subtitle="User dinonaktifkan, tidak pernah dihapus. Hak akses tiap peran diatur di tab Peran & Akses."
                     actions={
                         <Button
                             className="h-11"
@@ -82,6 +83,7 @@ export default function UsersPage({
                         </Button>
                     }
                 />
+                <SubNav tabs={accessTabs} />
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}

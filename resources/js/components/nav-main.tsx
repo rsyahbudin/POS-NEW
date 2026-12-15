@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
+import { itemHref, type Item } from '@/components/nav-items';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -9,39 +10,46 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import type { NavItem } from '@/types';
 
-export type NavSection = { title: string; icon: LucideIcon; items: NavItem[] };
+export type NavSection = { title: string; icon: LucideIcon; items: Item[] };
 
 /** Flat links on top, then section groups with uppercase labels (office redesign). */
 export function NavMain({
     top,
     sections,
 }: {
-    top: NavItem[];
+    top: Item[];
     sections: NavSection[];
 }) {
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const { state } = useSidebar();
     const collapsed = state === 'collapsed';
+    const who = usePage().props.auth.user as unknown as {
+        permissions?: string[];
+        roles?: string[];
+    } | null;
 
-    const link = (item: NavItem) => (
-        <SidebarMenuItem key={item.title}>
-            <SidebarMenuButton
-                asChild
-                isActive={
-                    isCurrentUrl(item.href) ||
-                    (item.match ?? []).some((m) => isCurrentOrParentUrl(m))
-                }
-                tooltip={{ children: item.title }}
-            >
-                <Link href={item.href} prefetch>
-                    {item.icon && <item.icon />}
-                    <span>{item.title}</span>
-                </Link>
-            </SidebarMenuButton>
-        </SidebarMenuItem>
-    );
+    const link = (item: Item) => {
+        const href = itemHref(item, who);
+
+        return (
+            <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton
+                    asChild
+                    isActive={
+                        isCurrentUrl(href) ||
+                        (item.match ?? []).some((m) => isCurrentOrParentUrl(m))
+                    }
+                    tooltip={{ children: item.title }}
+                >
+                    <Link href={href} prefetch>
+                        {item.icon && <item.icon />}
+                        <span>{item.title}</span>
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        );
+    };
 
     // Icon-only sidebar: no room for group labels, so every link is shown flat.
     if (collapsed) {

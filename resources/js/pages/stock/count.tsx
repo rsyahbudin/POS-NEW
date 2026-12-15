@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { StockShare } from '@/components/pos/stock-share';
+import { SubNav, stockFloorTabs } from '@/components/pos/sub-nav';
 
 type Ingredient = {
     id: number;
@@ -201,12 +202,8 @@ export default function StockCount({
                             ? 'Hitung bahan di tempat, lalu isi jumlah sebenarnya. Angka sistem disembunyikan.'
                             : 'Hitung bahan di tempat, lalu isi jumlah sebenarnya.'
                     }
-                    actions={
-                        <Button asChild variant="outline" className="h-11">
-                            <Link href="/stock">Daftar stok</Link>
-                        </Button>
-                    }
                 />
+                <SubNav tabs={stockFloorTabs} />
                 <StockShare />
                 <section className="grid gap-3 rounded-[14px] border bg-card px-[18px] py-3.5">
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

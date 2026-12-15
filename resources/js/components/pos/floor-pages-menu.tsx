@@ -1,6 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Check, LayoutGrid } from 'lucide-react';
-import { canSee, sections, top, type Item } from '@/components/nav-items';
+import {
+    canSee,
+    itemHref,
+    sections,
+    top,
+    type Item,
+} from '@/components/nav-items';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -50,6 +56,10 @@ export function useFloorPages(): { pages: Item[]; path: string } {
  */
 export function FloorPagesMenu() {
     const { pages, path } = useFloorPages();
+    const who = usePage().props.auth.user as unknown as {
+        permissions?: string[];
+        roles?: string[];
+    } | null;
 
     if (pages.length === 0) {
         return null;
@@ -78,6 +88,7 @@ export function FloorPagesMenu() {
                 <DropdownMenuSeparator />
                 {pages.map((i) => {
                     const active = isHere(i, path);
+                    const href = itemHref(i, who);
 
                     if (active) {
                         return (
@@ -107,7 +118,7 @@ export function FloorPagesMenu() {
                         >
                             <Link
                                 className="flex w-full cursor-pointer items-center"
-                                href={i.href}
+                                href={href}
                                 prefetch
                             >
                                 {i.icon && (

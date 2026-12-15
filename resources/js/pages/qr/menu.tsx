@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BundleChoices } from '@/components/pos/bundle-choices';
 import { ProductArt } from '@/components/pos/product-art';
@@ -22,6 +23,7 @@ const FAV_SECTION = -1;
  * Public guest page. Kept dependency-light on purpose (no shadcn/Radix, no
  * Echo): the QR bundle budget is 150 KB gzip (PRD 6.2). Live status uses
  * polling of a tiny JSON endpoint; the server stays the source of truth.
+ * Visuals follow the Cust-* redesign: ink primary, blue only for info.
  */
 
 type Line = {
@@ -70,6 +72,8 @@ type Venue = {
 };
 type CallState = { status: string; reason: string; at: string } | null;
 type Status = { rounds: StatusRound[]; total: number; call?: CallState };
+type PayChoice = 'qris' | 'kasir';
+type Open = 'cart' | 'pay' | 'status' | 'info' | null;
 
 type Props = {
     token: string;
@@ -99,6 +103,20 @@ const ICONS = {
     check: ['M20 6 9 17l-5-5'],
     list: ['M4 6h16', 'M4 12h16', 'M4 18h10'],
     grid: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
+    back: ['M15 18l-6-6 6-6'],
+    qr: [
+        'M4 4h6v6H4z',
+        'M14 4h6v6h-6z',
+        'M4 14h6v6H4z',
+        'M14 14h2.5v2.5H14z',
+        'M18.5 14H21v2.5',
+        'M14 18.5h2.5V21',
+        'M18.5 18.5H21V21',
+    ],
+    cash: [
+        'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+        'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    ],
 } as const;
 
 function Ico({
@@ -128,10 +146,102 @@ function Ico({
 
 const rp = (n: number) => `Rp${Math.trunc(n).toLocaleString('id-ID')}`;
 
+/** ProductArt follows the app theme; the guest page stays light. */
+const artLight = 'dark:bg-[var(--art-bg)] dark:text-[var(--art-ink)]';
+
+const inkBtn =
+    'flex h-14 w-full items-center justify-center rounded-[14px] bg-[#0F1115] px-4 text-center text-base font-bold text-white disabled:opacity-50';
+const lineBtn =
+    'flex h-12 w-full items-center justify-center rounded-[14px] border border-[#D5D9E0] bg-white px-4 text-[15px] font-semibold text-[#0F1115] disabled:opacity-50';
+
 function xsrf(): string {
     const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
 
     return m ? decodeURIComponent(m[1]) : '';
+}
+
+/** `crypto.randomUUID` is missing on some mobile browsers and non-secure origins. */
+function uuid(): string {
+    const c = globalThis.crypto;
+
+    if (c && typeof c.randomUUID === 'function') {
+        return c.randomUUID();
+    }
+
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+        const n = Math.floor(Math.random() * 16);
+        const v = ch === 'x' ? n : (n & 0x3) | 0x8;
+
+        return v.toString(16);
+    });
+}
+
+function enteredFlag(): boolean {
+    try {
+        return sessionStorage.getItem('qr.entered') === '1';
+    } catch {
+        return false;
+    }
+}
+
+function setEnteredFlag(on: boolean) {
+    try {
+        if (on) {
+            sessionStorage.setItem('qr.entered', '1');
+        } else {
+            sessionStorage.removeItem('qr.entered');
+        }
+    } catch {
+        // private mode
+    }
+}
+
+function canPayQris(qris: boolean, status: Status): boolean {
+    return (
+        qris &&
+        status.rounds.length > 0 &&
+        status.rounds.every((r) => r.status !== 'Menunggu Konfirmasi') &&
+        status.rounds.some((r) => r.status !== 'Ditolak')
+    );
+}
+
+function monogram(name: string | null): string {
+    const ch = (name ?? '').trim().charAt(0).toUpperCase();
+
+    return ch || '•';
+}
+
+/** wa.me wants the number in international form: 0812... becomes 62812... */
+function waLink(raw: string): string {
+    let d = raw.replace(/\D/g, '');
+    if (d.startsWith('0')) {
+        d = `62${d.slice(1)}`;
+    }
+
+    return `https://wa.me/${d}`;
+}
+
+function mapsHref(outlet: string | null, venue: Venue): string | null {
+    if (venue.maps_url) {
+        return venue.maps_url;
+    }
+
+    if (!venue.address) {
+        return null;
+    }
+
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${outlet ?? ''} ${venue.address}`)}`;
+}
+
+function lineExtra(line: Line): string {
+    if (!line.label.startsWith(line.product.name)) {
+        return line.label;
+    }
+
+    return line.label
+        .slice(line.product.name.length)
+        .replace(/^[\s·]+/, '')
+        .trim();
 }
 
 export default function QrMenu({
@@ -158,9 +268,12 @@ export default function QrMenu({
         }
     });
     const [picking, setPicking] = useState<Product | null>(null);
-    const [open, setOpen] = useState<
-        'cart' | 'status' | 'info' | 'cats' | null
-    >(null);
+    const [entered, setEntered] = useState(enteredFlag);
+    const [open, setOpen] = useState<Open>(null);
+    const [payChoice, setPayChoice] = useState<PayChoice>('qris');
+    const [payFocus, setPayFocus] = useState<PayChoice | null>(null);
+    const [qrisPane, setQrisPane] = useState(false);
+    const [qrisPaid, setQrisPaid] = useState(false);
     const hasInfo = !!(
         venue.address ||
         venue.phone ||
@@ -180,6 +293,10 @@ export default function QrMenu({
     const [done, setDone] = useState(false);
     const submitting = useRef(false);
     const chips = useRef<HTMLElement | null>(null);
+    const seenStatus = useRef(initialStatus);
+    if (status.rounds.length > 0) {
+        seenStatus.current = status;
+    }
 
     const lock = useRef(0);
     const goTo = (id: number) => {
@@ -212,7 +329,6 @@ export default function QrMenu({
     }, [refresh]);
 
     const [q, setQ] = useState('');
-    // photo cards when most of the menu has photos, a plain list otherwise; the guest can switch and it is remembered
     const [view, setViewState] = useState<'list' | 'grid'>(() => {
         try {
             const saved = localStorage.getItem('qr.view');
@@ -224,12 +340,7 @@ export default function QrMenu({
             // private mode: fall through to the default
         }
 
-        const all = menu.flatMap((c) => c.products);
-
-        return all.length > 0 &&
-            all.filter((p) => p.image).length * 2 >= all.length
-            ? 'grid'
-            : 'list';
+        return 'list';
     });
     const setView = (v: 'list' | 'grid') => {
         setViewState(v);
@@ -240,10 +351,6 @@ export default function QrMenu({
             // ignore
         }
     };
-    const allCount = useMemo(
-        () => menu.reduce((n, c) => n + c.products.length, 0),
-        [menu],
-    );
     const tintOf = useMemo(
         () => new Map(menu.map((c, i) => [c.id, i] as const)),
         [menu],
@@ -276,8 +383,21 @@ export default function QrMenu({
             : cats;
     }, [menu, q]);
 
+    useEffect(() => {
+        if (
+            sections.length > 0 &&
+            !sections.some((section) => section.id === cat)
+        ) {
+            setCat(sections[0].id);
+        }
+    }, [sections, cat]);
+
     // highlight the chip of the category being read
     useEffect(() => {
+        if (!entered) {
+            return;
+        }
+
         const els = document.querySelectorAll<HTMLElement>('[data-cat]');
         const io = new IntersectionObserver(
             (entries) => {
@@ -292,12 +412,12 @@ export default function QrMenu({
                     setCat(Number((top.target as HTMLElement).dataset.cat));
                 }
             },
-            { rootMargin: '-160px 0px -60% 0px' },
+            { rootMargin: '-120px 0px -60% 0px' },
         );
         els.forEach((el) => io.observe(el));
 
         return () => io.disconnect();
-    }, [sections]);
+    }, [sections, entered]);
     // keep the chip of the category being read in view, however many categories there are
     useEffect(() => {
         const bar = chips.current;
@@ -310,9 +430,22 @@ export default function QrMenu({
                 behavior: 'smooth',
             });
         }
-    }, [cat]);
+    }, [cat, entered]);
     const total = cart.reduce((s, l) => s + l.unit * l.qty, 0);
     const count = cart.reduce((s, l) => s + l.qty, 0);
+    const payable = canPayQris(qris, status);
+    const preferQris =
+        payFocus === 'qris' || (payFocus !== 'kasir' && payable);
+    const showQris = qrisPane || (preferQris && payable);
+    const closed =
+        status.rounds.length === 0 && seenStatus.current.rounds.length > 0;
+    const shown = status.rounds.length > 0 ? status : seenStatus.current;
+
+    useEffect(() => {
+        if (open === 'status' && preferQris && payable) {
+            setQrisPane(true);
+        }
+    }, [open, preferQris, payable]);
 
     const add = (line: Line) =>
         setCart((c) => {
@@ -332,7 +465,7 @@ export default function QrMenu({
                 : [...c, line];
         });
 
-    /** Quick +/- on a menu card for products without options. */
+    /** Quick +/- on a menu row for products without options. */
     const bump = (p: Product, delta: 1 | -1) =>
         setCart((c) => {
             const idx = c.findIndex((l) => l.product.id === p.id);
@@ -347,7 +480,7 @@ export default function QrMenu({
                     : [
                           ...c,
                           {
-                              key: crypto.randomUUID(),
+                              key: uuid(),
                               product: p,
                               variantId: null,
                               modifierIds: [],
@@ -414,21 +547,26 @@ export default function QrMenu({
                 // ignore
             }
 
+            const next = data.status as Status;
+            const choice: PayChoice = qris ? payChoice : 'kasir';
             setCart([]);
-            setStatus(data.status);
+            setStatus(next);
+            setPayFocus(choice);
+            setQrisPane(choice === 'qris' && canPayQris(qris, next));
+            setQrisPaid(false);
             setDone(true);
             setOpen('status');
             if (reviewPopup && venue.review_url) {
-                let shown = false;
+                let shownReview = false;
                 try {
                     const at = Number(
                         localStorage.getItem('qr.review.at') ?? 0,
                     );
-                    shown = Date.now() - at < 12 * 3600 * 1000;
+                    shownReview = Date.now() - at < 12 * 3600 * 1000;
                 } catch {
                     // ignore
                 }
-                if (!shown) {
+                if (!shownReview) {
                     setTimeout(() => setReview(true), 1800);
                 }
             }
@@ -466,398 +604,800 @@ export default function QrMenu({
         return () => window.clearInterval(id);
     }, []);
 
+    const enterMenu = () => {
+        setEnteredFlag(true);
+        setEntered(true);
+    };
+    const leaveMenu = () => {
+        setEnteredFlag(false);
+        setEntered(false);
+        setOpen(null);
+    };
+    const closeStatus = () => {
+        setOpen(null);
+        setDone(false);
+        setQrisPaid(false);
+        setQrisPane(false);
+    };
+    const continueFromCart = () => {
+        if (busy || cart.length === 0 || name.trim() === '') {
+            return;
+        }
+
+        if (qris) {
+            setError('');
+            setOpen('pay');
+
+            return;
+        }
+
+        void submit();
+    };
+
     const lastStatus = status.rounds[status.rounds.length - 1]?.status;
+    const kasirCard =
+        !showQris &&
+        !closed &&
+        !preferQris &&
+        shown.rounds.some((r) => r.status !== 'Ditolak');
+    const priceOf = (p: Product) =>
+        p.variants.length > 1
+            ? `dari ${rp(Math.min(...p.variants.map((v) => v.price)))}`
+            : rp(p.price);
+    const guestLabel = name.trim()
+        ? `Meja ${table.name} · ${name.trim()}`
+        : `Meja ${table.name}`;
+    const statusTitle = qrisPaid
+        ? 'Pembayaran berhasil'
+        : showQris
+          ? 'Bayar dengan QRIS'
+          : 'Pesanan terkirim';
 
     return (
         <>
-            <Head title={`Menu · ${table.name}`} />
-            <div className="min-h-dvh bg-background pb-40 text-foreground">
-                {venue.banner && (
-                    <div className="px-4 pt-4">
-                        <img
-                            src={venue.banner}
-                            alt=""
-                            className="aspect-[7/3] w-full rounded-3xl object-cover shadow-sm ring-1 ring-black/5"
-                        />
-                    </div>
-                )}
-                <header
-                    className={`px-5 pb-4 ${venue.banner ? 'pt-5' : 'pt-7'}`}
-                >
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                            {venue.logo && (
-                                <img
-                                    src={venue.logo}
-                                    alt=""
-                                    className="size-12 shrink-0 rounded-2xl object-cover ring-1 ring-black/5"
-                                />
-                            )}
-                            <div className="min-w-0">
-                                <p className="truncate text-sm font-medium text-muted-foreground">
-                                    {outlet}
-                                </p>
-                                <h1 className="mt-0.5 text-[28px] leading-9 font-bold tracking-tight">
-                                    Meja {table.name}
-                                </h1>
-                            </div>
-                        </div>
-                        {call.enabled && (
-                            <CallWaiter
-                                token={token}
-                                reasons={call.reasons}
-                                state={status.call ?? null}
-                                onState={(c) =>
-                                    setStatus((s) => ({ ...s, call: c }))
-                                }
-                            />
-                        )}
-                    </div>
-                    {venue.tagline && (
-                        <p className="mt-2.5 text-[15px] leading-snug font-medium">
-                            {venue.tagline}
-                        </p>
-                    )}
-                    {(venue.hours || hasInfo) && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                            {venue.hours && (
-                                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-xs font-medium">
-                                    <Ico name="clock" className="size-3.5" />
-                                    {venue.hours}
+            <Head title={`${entered ? 'Menu' : 'Meja'} · ${table.name}`} />
+            <div
+                className="qr-cust min-h-dvh bg-white font-sans text-[#0F1115] antialiased"
+                style={{ colorScheme: 'light' }}
+            >
+                <div className="mx-auto min-h-dvh w-full max-w-lg">
+                    {entered ? (
+                        <>
+                            <header className="flex items-center gap-1 px-4 pt-2.5 pb-2">
+                                <button
+                                    type="button"
+                                    onClick={leaveMenu}
+                                    aria-label="Kembali"
+                                    className="-ml-2.5 grid size-11 place-items-center"
+                                >
+                                    <Ico name="back" className="size-[22px]" />
+                                </button>
+                                <span className="text-[17px] font-bold">
+                                    Menu
                                 </span>
-                            )}
-                            {hasInfo && (
-                                <button
-                                    onClick={() => setOpen('info')}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-xs font-semibold active:scale-95"
-                                >
-                                    <Ico name="info" className="size-3.5" />
-                                    Info kafe
-                                </button>
-                            )}
-                        </div>
-                    )}
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        {qris
-                            ? 'Pilih menu, kirim pesanan, bayar langsung dari HP.'
-                            : 'Pembayaran di kasir.'}
-                    </p>
-                </header>
+                                <TableChip
+                                    name={table.name}
+                                    className="ml-auto"
+                                />
+                            </header>
 
-                <div className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur-md">
-                    {allCount > 6 && (
-                        <div className="px-5 pt-2.5">
-                            <label className="relative block">
-                                <Ico
-                                    name="search"
-                                    className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground"
-                                />
-                                <input
-                                    type="search"
-                                    value={q}
-                                    onChange={(e) => setQ(e.target.value)}
-                                    placeholder="Cari menu"
-                                    aria-label="Cari menu"
-                                    className="h-11 w-full rounded-full border-0 bg-muted pr-4 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/40"
-                                />
-                            </label>
-                        </div>
-                    )}
-                    <div className="flex items-center gap-2 px-5 py-2.5">
-                        {sections.length > 4 && (
-                            <button
-                                onClick={() => setOpen('cats')}
-                                aria-label="Semua kategori"
-                                className="grid size-10 shrink-0 place-items-center rounded-full bg-muted active:scale-95"
-                            >
-                                <Ico name="list" className="size-[18px]" />
-                            </button>
-                        )}
-                        <nav
-                            ref={chips}
-                            className="relative flex min-w-0 flex-1 [scrollbar-width:none] gap-2 overflow-x-auto"
-                            aria-label="Kategori"
-                        >
-                            {sections.map((c) => (
-                                <button
-                                    key={c.id}
-                                    data-chip={c.id}
-                                    onClick={() => goTo(c.id)}
-                                    aria-pressed={cat === c.id}
-                                    className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${cat === c.id ? 'bg-foreground text-background' : 'border bg-card text-foreground/80'}`}
-                                >
-                                    {c.name}
-                                </button>
-                            ))}
-                        </nav>
-                        <div
-                            role="group"
-                            aria-label="Tampilan menu"
-                            className="flex shrink-0 rounded-full bg-muted p-0.5"
-                        >
-                            {(['grid', 'list'] as const).map((v) => (
-                                <button
-                                    key={v}
-                                    onClick={() => setView(v)}
-                                    aria-pressed={view === v}
-                                    aria-label={
-                                        v === 'grid'
-                                            ? 'Tampilan foto'
-                                            : 'Tampilan daftar'
-                                    }
-                                    className={`grid size-9 place-items-center rounded-full transition-colors ${view === v ? 'bg-background shadow-sm' : 'text-muted-foreground'}`}
-                                >
+                            {venue.banner && (
+                                <div className="px-4 pb-3">
+                                    <div className="relative h-[140px] overflow-hidden rounded-2xl bg-[#E8EAEE]">
+                                        <img
+                                            src={venue.banner}
+                                            alt=""
+                                            className="size-full object-cover"
+                                        />
+                                        {venue.tagline && (
+                                            <span className="absolute bottom-3 left-3 max-w-[85%] rounded-[10px] bg-white px-3 py-2 text-[13px] font-bold shadow-[0_2px_8px_rgba(15,17,21,0.12)]">
+                                                {venue.tagline}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-white px-4 pt-1 pb-2.5">
+                                <label className="flex h-12 items-center gap-2.5 rounded-xl bg-[#F5F6F8] px-3.5 text-[#5B616E]">
                                     <Ico
-                                        name={v === 'grid' ? 'grid' : 'list'}
-                                        className="size-[18px]"
+                                        name="search"
+                                        className="size-5"
                                     />
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                <main>
-                    {sections.map((c) => (
-                        <section
-                            key={c.id}
-                            id={`cat-${c.id}`}
-                            data-cat={c.id}
-                            className="scroll-mt-28 px-5 pt-6"
-                        >
-                            <h2 className="flex items-baseline gap-2 text-xl font-bold tracking-tight">
-                                {c.id === FAV_SECTION ? '★ Favorit' : c.name}
-                                <span className="text-sm font-medium text-muted-foreground">
-                                    {c.products.length}
-                                </span>
-                            </h2>
-                            <ul
-                                className={
-                                    view === 'grid'
-                                        ? 'mt-3 grid grid-cols-2 gap-x-3 gap-y-5'
-                                        : 'mt-1 divide-y divide-border/70'
-                                }
-                            >
-                                {c.products.map((p) => {
-                                    const hasOptions =
-                                        p.variants.length > 0 ||
-                                        p.modifier_groups.length > 0 ||
-                                        bundleNeedsChoice(p);
-                                    const out = !p.is_available;
-                                    const inCart = cart
-                                        .filter((l) => l.product.id === p.id)
-                                        .reduce((a, l) => a + l.qty, 0);
-                                    const control = (pos: string) => (
-                                        <div className={`absolute ${pos}`}>
-                                            {out ? (
-                                                <span className="inline-flex h-8 items-center rounded-full bg-foreground/85 px-3 text-xs font-semibold text-background">
-                                                    Habis
-                                                </span>
-                                            ) : hasOptions ? (
+                                    <input
+                                        type="search"
+                                        value={q}
+                                        onChange={(e) => setQ(e.target.value)}
+                                        placeholder="Cari menu…"
+                                        aria-label="Cari menu"
+                                        className="min-w-0 flex-1 bg-transparent text-base text-[#0F1115] outline-none placeholder:text-[#5B616E]"
+                                    />
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <nav
+                                        ref={chips}
+                                        className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]"
+                                        aria-label="Kategori"
+                                    >
+                                        {sections.map((c) => (
+                                            <button
+                                                key={c.id}
+                                                type="button"
+                                                data-chip={c.id}
+                                                onClick={() => goTo(c.id)}
+                                                aria-pressed={cat === c.id}
+                                                className={`inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium ${cat === c.id ? 'border-[#0F1115] bg-[#0F1115] font-semibold text-white' : 'border-[#E4E6EB] bg-white text-[#2A2E36]'}`}
+                                            >
+                                                {c.name}
+                                            </button>
+                                        ))}
+                                    </nav>
+                                    <div
+                                        role="group"
+                                        aria-label="Tampilan menu"
+                                        className="flex shrink-0 rounded-xl bg-[#F5F6F8] p-0.5"
+                                    >
+                                        {(['list', 'grid'] as const).map(
+                                            (v) => (
                                                 <button
-                                                    onClick={() =>
-                                                        setPicking(p)
+                                                    key={v}
+                                                    type="button"
+                                                    onClick={() => setView(v)}
+                                                    aria-pressed={view === v}
+                                                    aria-label={
+                                                        v === 'grid'
+                                                            ? 'Tampilan foto'
+                                                            : 'Tampilan daftar'
                                                     }
-                                                    aria-label={`Pilih ${p.name}`}
-                                                    className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-md active:scale-95"
+                                                    className={`grid size-11 place-items-center rounded-[10px] ${view === v ? 'bg-white text-[#0F1115] shadow-sm' : 'text-[#5B616E]'}`}
                                                 >
-                                                    {inCart > 0 && (
-                                                        <span className="grid min-w-5 place-items-center rounded-full bg-white/25 px-1 text-xs tabular-nums">
-                                                            {inCart}
-                                                        </span>
-                                                    )}
-                                                    Pilih
-                                                </button>
-                                            ) : inCart === 0 ? (
-                                                <button
-                                                    onClick={() => bump(p, 1)}
-                                                    aria-label={`Tambah ${p.name}`}
-                                                    className="grid size-10 place-items-center rounded-full bg-primary text-2xl leading-none text-primary-foreground shadow-md active:scale-90"
-                                                >
-                                                    +
-                                                </button>
-                                            ) : (
-                                                <div className="flex h-10 items-center rounded-full bg-primary text-primary-foreground shadow-md">
-                                                    <button
-                                                        onClick={() =>
-                                                            bump(p, -1)
+                                                    <Ico
+                                                        name={
+                                                            v === 'grid'
+                                                                ? 'grid'
+                                                                : 'list'
                                                         }
-                                                        aria-label={`Kurangi ${p.name}`}
-                                                        className="size-10 text-2xl leading-none active:scale-90"
-                                                    >
-                                                        −
-                                                    </button>
-                                                    <span
-                                                        className="min-w-5 text-center text-sm font-bold tabular-nums"
-                                                        aria-live="polite"
-                                                    >
-                                                        {inCart}
-                                                    </span>
-                                                    <button
-                                                        onClick={() =>
-                                                            bump(p, 1)
-                                                        }
-                                                        aria-label={`Tambah ${p.name}`}
-                                                        className="size-10 text-2xl leading-none active:scale-90"
-                                                    >
-                                                        +
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
+                                                        className="size-[18px]"
+                                                    />
+                                                </button>
+                                            ),
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
 
-                                    if (view === 'grid') {
-                                        return (
-                                            <li key={p.id} className="min-w-0">
-                                                <div
-                                                    className={`relative aspect-square w-full overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 ${out ? 'opacity-45 grayscale' : ''}`}
-                                                >
-                                                    <ProductArt
+                            <main className="px-4 pb-40">
+                                {sections.map((c) => (
+                                    <section
+                                        key={c.id}
+                                        id={`cat-${c.id}`}
+                                        data-cat={c.id}
+                                        className="scroll-mt-32 pt-4"
+                                    >
+                                        <h2 className="font-sans text-[15px] font-bold">
+                                            {c.name}{' '}
+                                            <span className="font-medium text-[#5B616E]">
+                                                {c.products.length}
+                                            </span>
+                                        </h2>
+                                        <ul
+                                            className={
+                                                view === 'grid'
+                                                    ? 'mt-3 grid grid-cols-2 gap-3'
+                                                    : 'mt-1'
+                                            }
+                                        >
+                                            {c.products.map((p) => {
+                                                const hasOptions =
+                                                    p.variants.length > 0 ||
+                                                    p.modifier_groups.length >
+                                                        0 ||
+                                                    bundleNeedsChoice(p);
+                                                const out = !p.is_available;
+                                                const inCart = cart
+                                                    .filter(
+                                                        (l) =>
+                                                            l.product.id ===
+                                                            p.id,
+                                                    )
+                                                    .reduce(
+                                                        (a, l) => a + l.qty,
+                                                        0,
+                                                    );
+                                                const control = (
+                                                    <ItemControl
                                                         name={p.name}
-                                                        image={p.image}
-                                                        tint={
-                                                            tintOf.get(c.id) ??
-                                                            0
+                                                        out={out}
+                                                        hasOptions={hasOptions}
+                                                        inCart={inCart}
+                                                        onPick={() =>
+                                                            setPicking(p)
+                                                        }
+                                                        onBump={(d) =>
+                                                            bump(p, d)
                                                         }
                                                     />
-                                                    {p.is_favorite &&
-                                                        c.id !==
-                                                            FAV_SECTION && (
-                                                            <span className="absolute top-2 left-2 rounded-full bg-warning px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                                                                Favorit
-                                                            </span>
-                                                        )}
-                                                </div>
-                                                <div className="relative">
-                                                    {control(
-                                                        'right-1.5 -top-6',
-                                                    )}
-                                                </div>
-                                                <h3
-                                                    className={`mt-2 line-clamp-2 text-[15px] leading-snug font-semibold ${out ? 'text-muted-foreground' : ''}`}
-                                                >
-                                                    {p.name}
-                                                </h3>
-                                                <p
-                                                    className={`mt-0.5 text-[15px] font-bold tabular-nums ${out ? 'text-muted-foreground' : ''}`}
-                                                >
-                                                    {p.variants.length > 1
-                                                        ? `dari ${rp(Math.min(...p.variants.map((v) => v.price)))}`
-                                                        : rp(p.price)}
-                                                </p>
-                                            </li>
-                                        );
+                                                );
+
+                                                if (view === 'grid') {
+                                                    return (
+                                                        <li
+                                                            key={p.id}
+                                                            className="flex min-w-0 flex-col gap-2"
+                                                        >
+                                                            <div
+                                                                className={`aspect-square overflow-hidden rounded-xl bg-[#EEF0F3] ${out ? 'opacity-60' : ''}`}
+                                                            >
+                                                                <ProductArt
+                                                                    name={
+                                                                        p.name
+                                                                    }
+                                                                    image={
+                                                                        p.image
+                                                                    }
+                                                                    tint={
+                                                                        tintOf.get(
+                                                                            c.id,
+                                                                        ) ?? 0
+                                                                    }
+                                                                    className={
+                                                                        artLight
+                                                                    }
+                                                                />
+                                                            </div>
+                                                            <h3
+                                                                className={`font-sans text-[15px] leading-snug font-semibold ${out ? 'text-[#4A505C]' : ''}`}
+                                                            >
+                                                                {p.name}
+                                                            </h3>
+                                                            <p
+                                                                className={`text-[15px] font-semibold tabular-nums ${out ? 'text-[#4A505C]' : ''}`}
+                                                            >
+                                                                {priceOf(p)}
+                                                            </p>
+                                                            <div className="mt-auto">
+                                                                {control}
+                                                            </div>
+                                                        </li>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <li
+                                                        key={p.id}
+                                                        className="flex items-center gap-3 border-b border-[#F0F1F3] py-3"
+                                                    >
+                                                        <div
+                                                            className={`size-[84px] shrink-0 overflow-hidden rounded-xl bg-[#EEF0F3] ${out ? 'opacity-60' : ''}`}
+                                                        >
+                                                            <ProductArt
+                                                                name={p.name}
+                                                                image={p.image}
+                                                                tint={
+                                                                    tintOf.get(
+                                                                        c.id,
+                                                                    ) ?? 0
+                                                                }
+                                                                className={
+                                                                    artLight
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="min-w-0 flex-1">
+                                                            <h3
+                                                                className={`font-sans text-[15px] leading-snug font-semibold ${out ? 'text-[#4A505C]' : ''}`}
+                                                            >
+                                                                {p.name}
+                                                            </h3>
+                                                            {p.description && (
+                                                                <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[#5B616E]">
+                                                                    {
+                                                                        p.description
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                            <p
+                                                                className={`mt-1 text-[15px] font-semibold tabular-nums ${out ? 'text-[#4A505C]' : ''}`}
+                                                            >
+                                                                {priceOf(p)}
+                                                            </p>
+                                                        </div>
+                                                        {control}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </section>
+                                ))}
+                                {sections.length === 0 && (
+                                    <p className="py-16 text-center text-sm text-[#5B616E]">
+                                        {q
+                                            ? 'Menu tidak ditemukan.'
+                                            : 'Menu belum tersedia.'}
+                                    </p>
+                                )}
+                            </main>
+
+                            <div
+                                className={`fixed bottom-0 left-1/2 z-20 w-full max-w-lg -translate-x-1/2 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${status.rounds.length === 0 && count === 0 ? 'hidden' : 'grid gap-2'}`}
+                            >
+                                {status.rounds.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setOpen('status')}
+                                        className="flex h-12 items-center justify-between rounded-[14px] border border-[#E4E6EB] bg-white px-4 text-sm font-semibold shadow-[0_8px_24px_rgba(15,17,21,0.12)]"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            <span
+                                                aria-hidden
+                                                className={`size-2.5 rounded-full ${lastStatus === 'Siap' || (!kds && lastStatus === 'Diterima') ? 'bg-[#146C34]' : lastStatus === 'Ditolak' ? 'bg-[#B42318]' : 'animate-pulse bg-[#D9A400]'}`}
+                                            />
+                                            Lihat status pesanan
+                                        </span>
+                                        <span className="text-[#5B616E] tabular-nums">
+                                            {rp(status.total)}
+                                        </span>
+                                    </button>
+                                )}
+                                {count > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setOpen('cart')}
+                                        className="flex h-[60px] items-center gap-3 rounded-2xl bg-[#0F1115] px-4 text-white shadow-[0_10px_28px_rgba(15,17,21,0.25)]"
+                                    >
+                                        <span className="grid h-8 min-w-8 place-items-center rounded-full bg-white/15 px-2 text-sm font-bold tabular-nums">
+                                            {count}
+                                        </span>
+                                        <span className="text-[15px] font-semibold">
+                                            Lihat keranjang
+                                        </span>
+                                        <span className="ml-auto font-display text-[19px] font-semibold tabular-nums">
+                                            {rp(total)}
+                                        </span>
+                                    </button>
+                                )}
+                            </div>
+                        </>
+                    ) : (
+                        <Welcome
+                            outlet={outlet}
+                            venue={venue}
+                            tableName={table.name}
+                            qris={qris}
+                            hasInfo={hasInfo}
+                            onEnter={enterMenu}
+                            onInfo={() => setOpen('info')}
+                            call={
+                                call.enabled ? (
+                                    <CallWaiter
+                                        token={token}
+                                        reasons={call.reasons}
+                                        state={status.call ?? null}
+                                        onState={(c) =>
+                                            setStatus((s) => ({
+                                                ...s,
+                                                call: c,
+                                            }))
+                                        }
+                                    />
+                                ) : null
+                            }
+                        />
+                    )}
+                </div>
+
+                {open === 'cart' && (
+                    <Screen
+                        title="Keranjang"
+                        tableName={table.name}
+                        onBack={() => setOpen(null)}
+                        footer={
+                            <>
+                                {error && <Alert>{error}</Alert>}
+                                <button
+                                    type="button"
+                                    disabled={
+                                        busy ||
+                                        name.trim() === '' ||
+                                        cart.length === 0
                                     }
+                                    onClick={continueFromCart}
+                                    className={inkBtn}
+                                >
+                                    {busy
+                                        ? 'Mengirim…'
+                                        : qris
+                                          ? 'Lanjut ke pembayaran'
+                                          : `Kirim pesanan · ${rp(total)}`}
+                                </button>
+                            </>
+                        }
+                    >
+                        <div className="px-4">
+                            <ul>
+                                {cart.map((l) => {
+                                    const extra = lineExtra(l);
 
                                     return (
                                         <li
-                                            key={p.id}
-                                            className="flex items-start gap-4 py-4"
+                                            key={l.key}
+                                            className="border-b border-[#F0F1F3] py-3.5"
                                         >
-                                            <div className="min-w-0 flex-1">
-                                                <h3
-                                                    className={`text-base leading-snug font-semibold ${out ? 'text-muted-foreground' : ''}`}
-                                                >
-                                                    {p.is_favorite &&
-                                                        c.id !==
-                                                            FAV_SECTION && (
-                                                            <span className="mr-1.5 inline-block rounded-full bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warning">
-                                                                Favorit
-                                                            </span>
-                                                        )}
-                                                    {p.name}
-                                                </h3>
-                                                {p.description && (
-                                                    <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted-foreground">
-                                                        {p.description}
-                                                    </p>
-                                                )}
-                                                <p
-                                                    className={`mt-2.5 text-[15px] font-bold tabular-nums ${out ? 'text-muted-foreground' : ''}`}
-                                                >
-                                                    {p.variants.length > 1
-                                                        ? `dari ${rp(Math.min(...p.variants.map((v) => v.price)))}`
-                                                        : rp(p.price)}
-                                                </p>
-                                            </div>
-                                            <div className="relative size-[104px] shrink-0">
-                                                <div
-                                                    className={`size-full overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 ${out ? 'opacity-45 grayscale' : ''}`}
-                                                >
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-[#EEF0F3]">
                                                     <ProductArt
-                                                        name={p.name}
-                                                        image={p.image}
+                                                        name={l.product.name}
+                                                        image={l.product.image}
                                                         tint={
-                                                            tintOf.get(c.id) ??
-                                                            0
+                                                            tintOf.get(
+                                                                l.product.id,
+                                                            ) ?? 0
                                                         }
+                                                        className={artLight}
                                                     />
                                                 </div>
-                                                {control(
-                                                    'right-1.5 -bottom-2.5',
-                                                )}
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-[15px] leading-snug font-semibold">
+                                                        {l.product.name}
+                                                    </p>
+                                                    {extra && (
+                                                        <p className="text-[13px] leading-snug text-[#5B616E]">
+                                                            {extra}
+                                                        </p>
+                                                    )}
+                                                    <p className="text-sm font-medium tabular-nums">
+                                                        {rp(l.unit * l.qty)}
+                                                    </p>
+                                                </div>
+                                                <Stepper
+                                                    qty={l.qty}
+                                                    onDec={() =>
+                                                        setCart((c) =>
+                                                            l.qty <= 1
+                                                                ? c.filter(
+                                                                      (x) =>
+                                                                          x.key !==
+                                                                          l.key,
+                                                                  )
+                                                                : c.map((x) =>
+                                                                      x.key ===
+                                                                      l.key
+                                                                          ? {
+                                                                                ...x,
+                                                                                qty:
+                                                                                    x.qty -
+                                                                                    1,
+                                                                            }
+                                                                          : x,
+                                                                  ),
+                                                        )
+                                                    }
+                                                    onInc={() =>
+                                                        setCart((c) =>
+                                                            c.map((x) =>
+                                                                x.key === l.key
+                                                                    ? {
+                                                                          ...x,
+                                                                          qty: Math.min(
+                                                                              20,
+                                                                              x.qty +
+                                                                                  1,
+                                                                          ),
+                                                                      }
+                                                                    : x,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
                                             </div>
+                                            <input
+                                                value={l.note}
+                                                maxLength={120}
+                                                placeholder="Catatan, opsional"
+                                                aria-label={`Catatan ${l.product.name}`}
+                                                onChange={(e) =>
+                                                    setCart((c) =>
+                                                        c.map((x) =>
+                                                            x.key === l.key
+                                                                ? {
+                                                                      ...x,
+                                                                      note: e
+                                                                          .target
+                                                                          .value,
+                                                                  }
+                                                                : x,
+                                                        ),
+                                                    )
+                                                }
+                                                className="mt-2 h-12 w-full rounded-xl border border-[#D5D9E0] px-3.5 text-base outline-none placeholder:text-[#5B616E]"
+                                            />
                                         </li>
                                     );
                                 })}
                             </ul>
-                        </section>
-                    ))}
-                    {sections.length === 0 && (
-                        <p className="px-5 py-16 text-center text-sm text-muted-foreground">
-                            {q
-                                ? 'Menu tidak ditemukan.'
-                                : 'Menu belum tersedia.'}
-                        </p>
-                    )}
-                </main>
-
-                <div
-                    className={`fixed inset-x-0 bottom-0 z-20 grid gap-2 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${status.rounds.length === 0 && count === 0 ? 'hidden' : ''}`}
-                >
-                    {status.rounds.length > 0 && (
-                        <button
-                            onClick={() => setOpen('status')}
-                            className="flex h-12 items-center justify-between rounded-[14px] border bg-card px-4 text-sm font-semibold shadow-lg active:scale-[0.99]"
-                        >
-                            <span className="flex items-center gap-2">
-                                <span
-                                    aria-hidden
-                                    className={`size-2.5 rounded-full ${lastStatus === 'Siap' || (!kds && lastStatus === 'Diterima') ? 'bg-success' : lastStatus === 'Ditolak' ? 'bg-danger' : 'animate-pulse bg-amber-500'}`}
-                                />
-                                Lihat status pesanan
-                            </span>
-                            <span className="text-muted-foreground tabular-nums">
-                                {rp(status.total)}
-                            </span>
-                        </button>
-                    )}
-                    {count > 0 && (
-                        <button
-                            onClick={() => setOpen('cart')}
-                            className="flex h-[60px] items-center justify-between rounded-2xl bg-foreground pr-5 pl-3 text-[15px] font-semibold text-background shadow-xl active:scale-[0.99]"
-                        >
-                            <span className="flex items-center gap-3">
-                                <span
-                                    aria-hidden
-                                    className="grid size-10 place-items-center rounded-xl bg-white/20 text-base font-bold tabular-nums"
-                                >
-                                    {count}
-                                </span>
-                                <span className="grid text-left leading-tight">
-                                    <span>Lihat keranjang</span>
-                                    <span className="text-xs font-normal opacity-85">
-                                        {count} item
+                            <button
+                                type="button"
+                                onClick={() => setOpen(null)}
+                                className="flex h-12 items-center text-sm font-semibold text-[#2340D9]"
+                            >
+                                + Tambah menu lain
+                            </button>
+                            <label
+                                htmlFor="qr-guest-name"
+                                className="mt-2 grid gap-1.5 pb-4"
+                            >
+                                <span className="text-sm font-bold">
+                                    Nama panggilan{' '}
+                                    <span className="font-semibold text-[#B42318]">
+                                        wajib
                                     </span>
                                 </span>
-                            </span>
-                            <span className="font-display text-[19px] font-semibold tabular-nums">
-                                {rp(total)}
-                            </span>
-                        </button>
-                    )}
-                </div>
+                                <input
+                                    id="qr-guest-name"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    maxLength={40}
+                                    placeholder="Contoh: Andi"
+                                    required
+                                    className="h-12 rounded-xl border border-[#D5D9E0] px-3.5 text-base font-normal outline-none"
+                                />
+                                <span className="text-[13px] text-[#5B616E]">
+                                    Dipakai waiter saat mengantar pesanan.
+                                </span>
+                            </label>
+                            <div className="mb-4 flex flex-col gap-1.5 rounded-[14px] bg-[#F5F6F8] p-3.5 text-sm text-[#4A505C]">
+                                <div className="flex justify-between">
+                                    <span>Harga menu</span>
+                                    <span className="tabular-nums">
+                                        {rp(total)}
+                                    </span>
+                                </div>
+                                <div className="flex items-baseline justify-between text-[#0F1115]">
+                                    <span className="text-[15px] font-semibold">
+                                        Total
+                                    </span>
+                                    <span className="font-display text-2xl font-semibold tabular-nums">
+                                        {rp(total)}
+                                    </span>
+                                </div>
+                            </div>
+                            <p className="pb-4 text-[13px] leading-snug text-[#5B616E]">
+                                {autoConfirm
+                                    ? 'Pesanan langsung diteruskan ke dapur.'
+                                    : 'Pesanan dikonfirmasi kasir dulu sebelum dibuat.'}{' '}
+                                Pajak dihitung saat pembayaran
+                                {qris ? '' : ', di kasir'}.
+                            </p>
+                        </div>
+                    </Screen>
+                )}
+
+                {open === 'pay' && (
+                    <Screen
+                        title="Pembayaran"
+                        tableName={table.name}
+                        onBack={() => setOpen('cart')}
+                        footer={
+                            <>
+                                {error && <Alert>{error}</Alert>}
+                                <button
+                                    type="button"
+                                    disabled={busy || name.trim() === ''}
+                                    onClick={() => void submit()}
+                                    className={inkBtn}
+                                >
+                                    {busy
+                                        ? 'Mengirim…'
+                                        : payChoice === 'qris'
+                                          ? 'Kirim pesanan & bayar QRIS'
+                                          : 'Kirim pesanan, bayar di kasir'}
+                                </button>
+                            </>
+                        }
+                    >
+                        <div className="flex flex-col gap-3.5 px-4 py-5">
+                            <div>
+                                <p className="text-sm text-[#5B616E]">
+                                    Total pesanan · {count} item · a.n.{' '}
+                                    {name.trim()}
+                                </p>
+                                <p className="font-display text-[34px] leading-tight font-semibold tabular-nums">
+                                    {rp(total)}
+                                </p>
+                            </div>
+                            <h2 className="font-sans text-lg font-bold">
+                                Mau bayar bagaimana?
+                            </h2>
+                            <div
+                                role="radiogroup"
+                                aria-label="Cara bayar"
+                                className="grid gap-2.5"
+                            >
+                                <PayOption
+                                    on={payChoice === 'qris'}
+                                    onPick={() => setPayChoice('qris')}
+                                    icon="qr"
+                                    title="Bayar sekarang · QRIS"
+                                    badge="Lebih cepat"
+                                    body="Pakai e-wallet atau m-banking. Pesanan langsung diproses setelah lunas."
+                                />
+                                <PayOption
+                                    on={payChoice === 'kasir'}
+                                    onPick={() => setPayChoice('kasir')}
+                                    icon="cash"
+                                    title="Bayar di kasir"
+                                    body="Tunai, kartu, atau QRIS kasir. Bayar kapan saja sebelum pulang."
+                                />
+                            </div>
+                            <p className="text-[13px] leading-relaxed text-[#5B616E]">
+                                {payChoice === 'qris'
+                                    ? 'Kode QRIS punya batas waktu. Bila gagal, Anda tetap bisa bayar di kasir.'
+                                    : autoConfirm
+                                      ? `Pesanan tetap dikirim ke dapur. Sebut Meja ${table.name} saat membayar.`
+                                      : `Pesanan dikonfirmasi kasir dulu. Sebut Meja ${table.name} saat membayar.`}
+                            </p>
+                        </div>
+                    </Screen>
+                )}
+
+                {open === 'status' && (
+                    <Screen
+                        title={statusTitle}
+                        tableName={table.name}
+                        tone="muted"
+                        onBack={closeStatus}
+                        footer={
+                            <div className="flex gap-2">
+                                {call.enabled && (
+                                    <div className="min-w-0 flex-1">
+                                        <CallWaiter
+                                            token={token}
+                                            reasons={call.reasons}
+                                            state={status.call ?? null}
+                                            onState={(c) =>
+                                                setStatus((s) => ({
+                                                    ...s,
+                                                    call: c,
+                                                }))
+                                            }
+                                        />
+                                    </div>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={closeStatus}
+                                    className={`flex h-12 items-center justify-center rounded-[14px] bg-[#0F1115] px-4 text-[15px] font-bold text-white ${call.enabled ? 'flex-1' : 'w-full'}`}
+                                >
+                                    Pesan lagi
+                                </button>
+                            </div>
+                        }
+                    >
+                        <div className="flex flex-col gap-3 p-4">
+                            {done && !showQris && !closed && (
+                                <p
+                                    role="status"
+                                    className="flex gap-2 rounded-xl bg-[#E7F5EC] p-3 text-sm font-medium text-[#146C34]"
+                                >
+                                    <Ico
+                                        name="check"
+                                        className="mt-0.5 size-4"
+                                    />
+                                    {autoConfirm
+                                        ? 'Pesanan terkirim dan sedang diproses dapur.'
+                                        : 'Pesanan terkirim. Menunggu konfirmasi kasir.'}
+                                </p>
+                            )}
+                            {showQris ? (
+                                <PayBox
+                                    token={token}
+                                    amountHint={shown.total}
+                                    autoStart={done && payFocus === 'qris'}
+                                    onPaid={() => setQrisPaid(true)}
+                                    onCashier={
+                                        qrisPaid
+                                            ? undefined
+                                            : () => {
+                                                  setPayFocus('kasir');
+                                                  setQrisPane(false);
+                                              }
+                                    }
+                                />
+                            ) : closed ? (
+                                <section
+                                    role="status"
+                                    className="flex items-center gap-3.5 rounded-[18px] bg-[#E7F5EC] p-4"
+                                >
+                                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#15803D] text-white">
+                                        <Ico name="check" className="size-6" />
+                                    </span>
+                                    <span>
+                                        <span className="block text-[17px] font-bold text-[#146C34]">
+                                            Pesanan selesai
+                                        </span>
+                                        <span className="mt-0.5 block text-sm text-[#146C34]">
+                                            Kasir sudah menutup tagihan meja
+                                            ini.
+                                        </span>
+                                    </span>
+                                </section>
+                            ) : preferQris ? (
+                                <section className="rounded-2xl border border-[#E4E6EB] bg-white p-4">
+                                    <StatusBadge status="Menunggu Konfirmasi" />
+                                    <p className="mt-2 text-sm leading-relaxed text-[#4A505C]">
+                                        QRIS dibuat setelah pesanan
+                                        dikonfirmasi. Halaman ini berubah
+                                        sendiri.
+                                    </p>
+                                </section>
+                            ) : kasirCard ? (
+                                <section className="flex flex-col gap-2.5 rounded-[18px] border-2 border-[#0F1115] bg-white p-5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[15px] font-bold">
+                                            Bayar di kasir
+                                        </span>
+                                        <span className="inline-flex h-6 items-center rounded-md bg-[#FEF3C7] px-2 text-xs font-semibold text-[#8A4B08]">
+                                            Belum dibayar
+                                        </span>
+                                    </div>
+                                    <p className="font-display text-4xl leading-none font-semibold tabular-nums">
+                                        {rp(shown.total)}
+                                    </p>
+                                    <div className="rounded-xl bg-[#F5F6F8] px-3.5 py-3">
+                                        <p className="text-xs text-[#5B616E]">
+                                            Sebut di kasir
+                                        </p>
+                                        <p className="text-[17px] font-bold">
+                                            {guestLabel}
+                                        </p>
+                                    </div>
+                                    <p className="text-sm leading-relaxed text-[#4A505C]">
+                                        Bayar tunai, kartu, atau QRIS kasir
+                                        kapan saja sebelum pulang.
+                                    </p>
+                                    {qris && (
+                                        <button
+                                            type="button"
+                                            disabled={!payable}
+                                            onClick={() => {
+                                                setPayFocus('qris');
+                                                if (payable) {
+                                                    setQrisPane(true);
+                                                }
+                                            }}
+                                            className={lineBtn}
+                                        >
+                                            Bayar sekarang pakai QRIS
+                                        </button>
+                                    )}
+                                    {qris && !payable && (
+                                        <p className="text-[13px] text-[#5B616E]">
+                                            QRIS tersedia setelah kasir
+                                            mengonfirmasi.
+                                        </p>
+                                    )}
+                                </section>
+                            ) : (
+                                !qris && (
+                                    <p className="text-center text-sm text-[#5B616E]">
+                                        Pembayaran di kasir
+                                    </p>
+                                )
+                            )}
+                            {shown.rounds.map((r) => (
+                                <OrderCard key={r.id} round={r} kds={kds} />
+                            ))}
+                            {!showQris && !kasirCard && (
+                                <p className="flex items-baseline justify-between px-1 text-[15px] font-semibold">
+                                    <span>Total</span>
+                                    <span className="font-display text-2xl tabular-nums">
+                                        {rp(shown.total)}
+                                    </span>
+                                </p>
+                            )}
+                        </div>
+                    </Screen>
+                )}
 
                 {picking && (
                     <Picker
@@ -868,176 +1408,6 @@ export default function QrMenu({
                             setPicking(null);
                         }}
                     />
-                )}
-
-                {open === 'cart' && (
-                    <Sheet
-                        title="Pesanan kamu"
-                        onClose={() => setOpen(null)}
-                        footer={
-                            <>
-                                {error && (
-                                    <p
-                                        role="alert"
-                                        className="mb-2 text-sm text-danger"
-                                    >
-                                        {error}
-                                    </p>
-                                )}
-                                <button
-                                    disabled={
-                                        busy ||
-                                        name.trim() === '' ||
-                                        cart.length === 0
-                                    }
-                                    onClick={submit}
-                                    className="h-14 w-full rounded-[14px] bg-foreground text-base font-bold text-background disabled:opacity-50"
-                                >
-                                    {busy
-                                        ? 'Mengirim…'
-                                        : `Kirim Pesanan · ${rp(total)}`}
-                                </button>
-                            </>
-                        }
-                    >
-                        <ul className="divide-y divide-border/70">
-                            {cart.map((l) => (
-                                <li key={l.key} className="py-3.5">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <span className="text-[15px] leading-snug font-semibold">
-                                            {l.label}
-                                        </span>
-                                        <span className="shrink-0 text-[15px] font-bold tabular-nums">
-                                            {rp(l.unit * l.qty)}
-                                        </span>
-                                    </div>
-                                    <div className="mt-2.5 flex items-center gap-3">
-                                        <div className="flex h-10 items-center rounded-full bg-muted">
-                                            <button
-                                                aria-label="Kurangi"
-                                                className="size-10 text-xl leading-none active:scale-90"
-                                                onClick={() =>
-                                                    setCart((c) =>
-                                                        l.qty <= 1
-                                                            ? c.filter(
-                                                                  (x) =>
-                                                                      x.key !==
-                                                                      l.key,
-                                                              )
-                                                            : c.map((x) =>
-                                                                  x.key ===
-                                                                  l.key
-                                                                      ? {
-                                                                            ...x,
-                                                                            qty:
-                                                                                x.qty -
-                                                                                1,
-                                                                        }
-                                                                      : x,
-                                                              ),
-                                                    )
-                                                }
-                                            >
-                                                −
-                                            </button>
-                                            <span className="min-w-6 text-center text-sm font-bold tabular-nums">
-                                                {l.qty}
-                                            </span>
-                                            <button
-                                                aria-label="Tambah"
-                                                className="size-10 text-xl leading-none active:scale-90"
-                                                onClick={() =>
-                                                    setCart((c) =>
-                                                        c.map((x) =>
-                                                            x.key === l.key
-                                                                ? {
-                                                                      ...x,
-                                                                      qty: Math.min(
-                                                                          20,
-                                                                          x.qty +
-                                                                              1,
-                                                                      ),
-                                                                  }
-                                                                : x,
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                +
-                                            </button>
-                                        </div>
-                                        <input
-                                            value={l.note}
-                                            maxLength={120}
-                                            placeholder="Catatan (mis. less ice)"
-                                            aria-label={`Catatan ${l.label}`}
-                                            onChange={(e) =>
-                                                setCart((c) =>
-                                                    c.map((x) =>
-                                                        x.key === l.key
-                                                            ? {
-                                                                  ...x,
-                                                                  note: e.target
-                                                                      .value,
-                                                              }
-                                                            : x,
-                                                    ),
-                                                )
-                                            }
-                                            className="h-10 min-w-0 flex-1 rounded-full bg-muted px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/40"
-                                        />
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                        <label className="mt-4 grid gap-1.5 text-sm font-semibold">
-                            <span>
-                                Nama panggilan{' '}
-                                <span className="text-danger">*</span>
-                            </span>
-                            <input
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                maxLength={40}
-                                placeholder="Contoh: Rani"
-                                className="h-12 rounded-xl border bg-background px-4 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                                required
-                            />
-                        </label>
-                        <p className="mt-3 rounded-xl bg-muted p-3 text-[13px] leading-snug text-muted-foreground">
-                            {autoConfirm
-                                ? 'Pesanan langsung diteruskan ke dapur.'
-                                : 'Pesanan dikonfirmasi kasir dulu sebelum dibuat.'}{' '}
-                            Pembayaran di kasir.
-                        </p>
-                    </Sheet>
-                )}
-
-                {open === 'cats' && (
-                    <Sheet title="Kategori" onClose={() => setOpen(null)}>
-                        <ul className="divide-y divide-border/70">
-                            {sections.map((c) => (
-                                <li key={c.id}>
-                                    <button
-                                        onClick={() => {
-                                            setOpen(null);
-                                            goTo(c.id);
-                                        }}
-                                        className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
-                                    >
-                                        <span
-                                            className={`text-base ${cat === c.id ? 'font-bold text-primary' : 'font-medium'}`}
-                                        >
-                                            {c.name}
-                                        </span>
-                                        <span className="text-sm text-muted-foreground tabular-nums">
-                                            {c.products.length} menu
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    </Sheet>
                 )}
 
                 {review && venue.review_url && (
@@ -1060,7 +1430,7 @@ export default function QrMenu({
 
                 {open === 'info' && (
                     <Sheet title="Info kafe" onClose={() => setOpen(null)}>
-                        <dl className="grid gap-4 text-sm">
+                        <dl className="grid gap-3 text-sm">
                             {venue.about && (
                                 <InfoRow label="Tentang kami">
                                     {venue.about}
@@ -1075,12 +1445,12 @@ export default function QrMenu({
                                 <InfoRow label="Alamat">
                                     <span>{venue.address}</span>
                                     <a
-                                        className="mt-1 block font-semibold text-primary underline"
+                                        className="mt-1 block font-semibold text-[#2340D9]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={
-                                            venue.maps_url ??
-                                            `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${outlet ?? ''} ${venue.address}`)}`
+                                            mapsHref(outlet, venue) ??
+                                            undefined
                                         }
                                     >
                                         Petunjuk arah
@@ -1090,7 +1460,7 @@ export default function QrMenu({
                             {venue.phone && (
                                 <InfoRow label="Telepon / WhatsApp">
                                     <a
-                                        className="font-semibold text-primary underline"
+                                        className="font-semibold text-[#2340D9]"
                                         href={`tel:${venue.phone.replace(/[^\d+]/g, '')}`}
                                     >
                                         {venue.phone}
@@ -1100,7 +1470,7 @@ export default function QrMenu({
                             {venue.instagram && (
                                 <InfoRow label="Instagram">
                                     <a
-                                        className="font-semibold text-primary underline"
+                                        className="font-semibold text-[#2340D9]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={`https://instagram.com/${venue.instagram.replace(/^@/, '')}`}
@@ -1114,7 +1484,7 @@ export default function QrMenu({
                             {venue.whatsapp && (
                                 <InfoRow label="WhatsApp">
                                     <a
-                                        className="font-semibold text-primary underline"
+                                        className="font-semibold text-[#2340D9]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={waLink(venue.whatsapp)}
@@ -1126,7 +1496,7 @@ export default function QrMenu({
                             {venue.tiktok && (
                                 <InfoRow label="TikTok">
                                     <a
-                                        className="font-semibold text-primary underline"
+                                        className="font-semibold text-[#2340D9]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={`https://www.tiktok.com/@${venue.tiktok.replace(/^@/, '')}`}
@@ -1138,7 +1508,7 @@ export default function QrMenu({
                             {venue.facebook && (
                                 <InfoRow label="Facebook">
                                     <a
-                                        className="font-semibold text-primary underline"
+                                        className="font-semibold text-[#2340D9]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={
@@ -1154,7 +1524,7 @@ export default function QrMenu({
                             {venue.website && (
                                 <InfoRow label="Website">
                                     <a
-                                        className="font-semibold text-primary underline"
+                                        className="font-semibold text-[#2340D9]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={venue.website}
@@ -1169,7 +1539,7 @@ export default function QrMenu({
                             {venue.review_url && (
                                 <InfoRow label="Ulasan">
                                     <a
-                                        className="font-semibold text-primary underline"
+                                        className="font-semibold text-[#2340D9]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={venue.review_url}
@@ -1185,7 +1555,7 @@ export default function QrMenu({
                                     </span>
                                     {venue.wifi_username && (
                                         <>
-                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                            <span className="mt-1 block text-xs text-[#5B616E]">
                                                 Username
                                             </span>
                                             <CopyField
@@ -1196,7 +1566,7 @@ export default function QrMenu({
                                     {venue.wifi_password && (
                                         <>
                                             {venue.wifi_username && (
-                                                <span className="mt-1 block text-xs text-muted-foreground">
+                                                <span className="mt-1 block text-xs text-[#5B616E]">
                                                     Password
                                                 </span>
                                             )}
@@ -1210,117 +1580,475 @@ export default function QrMenu({
                         </dl>
                     </Sheet>
                 )}
-
-                {open === 'status' && (
-                    <Sheet
-                        title="Status pesanan"
-                        onClose={() => {
-                            setOpen(null);
-                            setDone(false);
-                        }}
-                    >
-                        {done && (
-                            <p
-                                role="status"
-                                className="mb-3 flex gap-2 rounded-xl bg-success-soft p-3 text-sm font-medium text-success"
-                            >
-                                <Ico name="check" className="mt-0.5 size-4" />
-                                {autoConfirm
-                                    ? 'Pesanan terkirim dan sedang diproses dapur.'
-                                    : 'Pesanan terkirim. Menunggu konfirmasi kasir.'}
-                            </p>
-                        )}
-                        <ul className="grid gap-3">
-                            {status.rounds.map((r) => (
-                                <li
-                                    key={r.id}
-                                    className="rounded-[14px] border bg-card p-4"
-                                >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <p
-                                            className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${r.status === 'Ditolak' ? 'bg-danger-soft text-danger' : r.status === 'Siap' ? 'bg-success-soft text-success' : r.status === 'Menunggu Konfirmasi' ? 'bg-muted text-foreground' : 'bg-warning-soft text-warning'}`}
-                                        >
-                                            {r.status}
-                                        </p>
-                                        <span className="text-xs text-muted-foreground">
-                                            {new Date(
-                                                r.created_at,
-                                            ).toLocaleTimeString('id-ID', {
-                                                hour: '2-digit',
-                                                minute: '2-digit',
-                                            })}
-                                        </span>
-                                    </div>
-                                    {r.status !== 'Ditolak' && (
-                                        <Progress label={r.status} kds={kds} />
-                                    )}
-                                    {r.reject_reason && (
-                                        <p className="mt-2 text-sm text-danger">
-                                            Alasan: {r.reject_reason}
-                                        </p>
-                                    )}
-                                    <ul className="mt-3 grid gap-1 text-sm">
-                                        {r.items.map((i, k) => (
-                                            <li
-                                                key={k}
-                                                className={`flex gap-2 ${i.voided ? 'line-through opacity-60' : ''}`}
-                                            >
-                                                <span className="font-semibold tabular-nums">
-                                                    {i.qty}×
-                                                </span>
-                                                <span className="min-w-0 flex-1">
-                                                    {i.name}
-                                                    {i.modifiers.length
-                                                        ? ` (${i.modifiers.join(', ')})`
-                                                        : ''}
-                                                    {i.note && (
-                                                        <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground italic">
-                                                            Catatan: {i.note}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                                <span className="shrink-0 tabular-nums">
-                                                    {rp(i.price)}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </li>
-                            ))}
-                        </ul>
-                        <p className="mt-4 flex justify-between text-base font-bold">
-                            <span>Total sementara</span>
-                            <span className="tabular-nums">
-                                {rp(status.total)}
-                            </span>
-                        </p>
-                        {qris &&
-                        status.rounds.length > 0 &&
-                        status.rounds.every(
-                            (r) => r.status !== 'Menunggu Konfirmasi',
-                        ) &&
-                        status.rounds.some((r) => r.status !== 'Ditolak') ? (
-                            <PayBox token={token} />
-                        ) : (
-                            <p className="mt-2 text-center text-sm text-muted-foreground">
-                                Pembayaran di kasir
-                            </p>
-                        )}
-                    </Sheet>
-                )}
             </div>
         </>
     );
 }
 
-/** wa.me wants the number in international form: 0812... becomes 62812... */
-function waLink(raw: string): string {
-    let d = raw.replace(/\D/g, '');
-    if (d.startsWith('0')) {
-        d = `62${d.slice(1)}`;
+function TableChip({
+    name,
+    className = '',
+}: {
+    name: string;
+    className?: string;
+}) {
+    return (
+        <span
+            className={`inline-flex h-[30px] items-center rounded-full bg-[#EEF1FF] px-3 text-[13px] font-bold text-[#2340D9] ${className}`}
+        >
+            Meja {name}
+        </span>
+    );
+}
+
+function Alert({ children }: { children: ReactNode }) {
+    return (
+        <p
+            role="alert"
+            className="mb-2 rounded-xl bg-[#FDECEA] px-3 py-2 text-sm text-[#B42318]"
+        >
+            {children}
+        </p>
+    );
+}
+
+function Welcome({
+    outlet,
+    venue,
+    tableName,
+    qris,
+    hasInfo,
+    onEnter,
+    onInfo,
+    call,
+}: {
+    outlet: string | null;
+    venue: Venue;
+    tableName: string;
+    qris: boolean;
+    hasInfo: boolean;
+    onEnter: () => void;
+    onInfo: () => void;
+    call: ReactNode;
+}) {
+    const maps = mapsHref(outlet, venue);
+    const links = [
+        venue.whatsapp
+            ? { href: waLink(venue.whatsapp), label: 'WhatsApp' }
+            : null,
+        venue.instagram
+            ? {
+                  href: `https://instagram.com/${venue.instagram.replace(/^@/, '')}`,
+                  label: 'Instagram',
+              }
+            : null,
+        maps ? { href: maps, label: 'Peta' } : null,
+    ].filter((x): x is { href: string; label: string } => x !== null);
+    const steps = [
+        'Pilih menu, lalu kirim pesanan dari HP ini.',
+        qris
+            ? 'Bayar sekarang lewat QRIS, atau nanti di kasir.'
+            : 'Pembayaran dilakukan di kasir.',
+        'Pantau status di sini. Waiter mengantar ke meja.',
+    ];
+    const hours = (venue.hours ?? '').trim();
+
+    return (
+        <div className="flex min-h-dvh flex-col bg-white">
+            <div className="relative h-[240px] shrink-0 bg-[#E8EAEE] sm:h-[280px]">
+                {venue.banner ? (
+                    <img
+                        src={venue.banner}
+                        alt=""
+                        className="size-full object-cover"
+                    />
+                ) : (
+                    <div className="grid size-full place-items-center text-sm font-semibold text-[#4A505C]">
+                        Foto kafe
+                    </div>
+                )}
+                {hours !== '' && (
+                    <span className="absolute top-3.5 left-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 truncate rounded-full bg-white py-1.5 pr-3 pl-2.5 text-[12px] font-bold text-[#146C34] shadow-[0_2px_8px_rgba(15,17,21,0.12)]">
+                        <span className="size-1.5 shrink-0 rounded-full bg-[#15803D]" />
+                        <span className="truncate">{hours}</span>
+                    </span>
+                )}
+            </div>
+
+            <div className="relative z-10 -mt-7 flex min-h-0 flex-1 flex-col px-5">
+                <div className="flex items-end gap-3">
+                    {venue.logo ? (
+                        <img
+                            src={venue.logo}
+                            alt=""
+                            className="size-[56px] shrink-0 rounded-[14px] border-[3px] border-white bg-white object-cover shadow-[0_2px_8px_rgba(15,17,21,0.12)] sm:size-[60px] sm:rounded-2xl"
+                        />
+                    ) : (
+                        <span className="grid size-[56px] shrink-0 place-items-center rounded-[14px] border-[3px] border-white bg-[#0F1115] font-display text-2xl font-bold text-white shadow-[0_2px_8px_rgba(15,17,21,0.12)] sm:size-[60px] sm:rounded-2xl sm:text-[26px]">
+                            {monogram(outlet)}
+                        </span>
+                    )}
+                    {/* pt keeps name on the white page — not over the banner photo */}
+                    <div className="min-w-0 flex-1 pt-7 pb-0.5">
+                        <p className="truncate text-[17px] leading-tight font-bold sm:text-lg">
+                            {outlet ?? 'Outlet'}
+                        </p>
+                        {venue.address && (
+                            <p className="mt-0.5 line-clamp-1 text-[13px] leading-snug text-[#5B616E]">
+                                {venue.address}
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                <div className="mt-3.5 flex flex-col gap-3.5 pb-2">
+                    <section className="flex items-center justify-between gap-3 rounded-[16px] bg-[#0F1115] px-4 py-3.5 text-white">
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                            <span className="text-[12px] text-[#C9CED6]">
+                                Anda duduk di
+                            </span>
+                            <span className="font-display text-[30px] leading-none font-semibold tracking-tight">
+                                Meja {tableName}
+                            </span>
+                        </span>
+                        <span className="max-w-[6.75rem] shrink-0 text-right text-[12px] leading-snug text-[#C9CED6]">
+                            Kode meja terverifikasi
+                        </span>
+                    </section>
+
+                    <div className="flex flex-col gap-2.5">
+                        <p className="text-[15px] font-bold">Cara pesan</p>
+                        {steps.map((text, i) => (
+                            <div
+                                key={text}
+                                className="flex items-start gap-3 text-[13px] leading-[1.45] text-[#2A2E36] sm:text-sm"
+                            >
+                                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#F0F1F3] text-[12px] font-bold">
+                                    {i + 1}
+                                </span>
+                                <span>{text}</span>
+                            </div>
+                        ))}
+                    </div>
+
+                    {(links.length > 0 || hasInfo) && (
+                        <div className="flex gap-2">
+                            {links.map((l) => (
+                                <a
+                                    key={l.label}
+                                    href={l.href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-[#E4E6EB] bg-white text-[12px] font-semibold text-[#2A2E36] sm:text-[13px]"
+                                >
+                                    {l.label}
+                                </a>
+                            ))}
+                            {hasInfo && (
+                                <button
+                                    type="button"
+                                    onClick={onInfo}
+                                    className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border border-[#E4E6EB] bg-white text-[12px] font-semibold text-[#2A2E36] sm:text-[13px]"
+                                >
+                                    <Ico name="info" className="size-3.5" />
+                                    Info
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-[#F0F1F3] bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <button type="button" onClick={onEnter} className={inkBtn}>
+                    Lihat menu
+                </button>
+                {call}
+            </div>
+        </div>
+    );
+}
+
+function Screen({
+    title,
+    tableName,
+    onBack,
+    children,
+    footer,
+    tone = 'white',
+}: {
+    title: string;
+    tableName: string;
+    onBack: () => void;
+    children: ReactNode;
+    footer?: ReactNode;
+    tone?: 'white' | 'muted';
+}) {
+    useEffect(() => {
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        return () => {
+            document.body.style.overflow = prev;
+        };
+    }, []);
+
+    const bg = tone === 'muted' ? 'bg-[#F5F6F8]' : 'bg-white';
+
+    return (
+        <div className={`fixed inset-0 z-30 flex justify-center ${bg}`}>
+            <div
+                className={`flex h-full w-full max-w-lg flex-col ${bg} text-[#0F1115]`}
+            >
+                <header className="flex h-14 shrink-0 items-center gap-1 border-b border-[#E4E6EB] bg-white pr-4 pl-1">
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        aria-label="Kembali"
+                        className="grid size-11 place-items-center"
+                    >
+                        <Ico name="back" className="size-[22px]" />
+                    </button>
+                    <span className="text-[17px] font-bold">{title}</span>
+                    <TableChip name={tableName} className="ml-auto" />
+                </header>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    {children}
+                </div>
+                {footer && (
+                    <div className="shrink-0 border-t border-[#E4E6EB] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                        {footer}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function ItemControl({
+    name,
+    out,
+    hasOptions,
+    inCart,
+    onPick,
+    onBump,
+}: {
+    name: string;
+    out: boolean;
+    hasOptions: boolean;
+    inCart: number;
+    onPick: () => void;
+    onBump: (delta: 1 | -1) => void;
+}) {
+    if (out) {
+        return (
+            <span className="inline-flex h-[26px] shrink-0 items-center rounded-md bg-[#FDECEA] px-2 text-xs font-bold text-[#B42318]">
+                HABIS
+            </span>
+        );
     }
 
-    return `https://wa.me/${d}`;
+    if (hasOptions) {
+        return (
+            <button
+                type="button"
+                onClick={onPick}
+                aria-label={`Pilih ${name}`}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#0F1115] px-3 text-sm font-semibold text-white"
+            >
+                {inCart > 0 ? `Pilih · ${inCart}` : 'Pilih'}
+            </button>
+        );
+    }
+
+    if (inCart === 0) {
+        return (
+            <button
+                type="button"
+                onClick={() => onBump(1)}
+                aria-label={`Tambah ${name}`}
+                className="grid size-11 shrink-0 place-items-center rounded-[10px] border border-[#D5D9E0] bg-white text-lg text-[#0F1115]"
+            >
+                +
+            </button>
+        );
+    }
+
+    return (
+        <Stepper
+            qty={inCart}
+            onDec={() => onBump(-1)}
+            onInc={() => onBump(1)}
+            decLabel={`Kurangi ${name}`}
+            incLabel={`Tambah ${name}`}
+        />
+    );
+}
+
+function Stepper({
+    qty,
+    onDec,
+    onInc,
+    decLabel = 'Kurangi',
+    incLabel = 'Tambah',
+}: {
+    qty: number;
+    onDec: () => void;
+    onInc: () => void;
+    decLabel?: string;
+    incLabel?: string;
+}) {
+    const key = 'grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg text-[#0F1115]';
+
+    return (
+        <div className="flex shrink-0 items-center">
+            <button
+                type="button"
+                aria-label={decLabel}
+                onClick={onDec}
+                className={key}
+            >
+                −
+            </button>
+            <span
+                className="w-6 text-center text-sm font-bold tabular-nums"
+                aria-live="polite"
+            >
+                {qty}
+            </span>
+            <button
+                type="button"
+                aria-label={incLabel}
+                onClick={onInc}
+                className={key}
+            >
+                +
+            </button>
+        </div>
+    );
+}
+
+function PayOption({
+    on,
+    onPick,
+    icon,
+    title,
+    body,
+    badge,
+}: {
+    on: boolean;
+    onPick: () => void;
+    icon: 'qr' | 'cash';
+    title: string;
+    body: string;
+    badge?: string;
+}) {
+    return (
+        <button
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={onPick}
+            className={`flex w-full items-start gap-3.5 rounded-2xl border-2 bg-white p-4 text-left ${on ? 'border-[#0F1115]' : 'border-[#E4E6EB]'}`}
+        >
+            <span
+                className={`mt-0.5 size-[22px] shrink-0 rounded-full ${on ? 'border-[7px] border-[#0F1115]' : 'border-2 border-[#A9B0BD]'}`}
+            />
+            <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold">
+                    {title}
+                    {badge && (
+                        <span className="inline-flex h-[22px] items-center rounded-md bg-[#E7F5EC] px-1.5 text-[11px] font-bold text-[#146C34]">
+                            {badge}
+                        </span>
+                    )}
+                </span>
+                <span className="mt-1 block text-sm leading-snug text-[#4A505C]">
+                    {body}
+                </span>
+            </span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#F5F6F8]">
+                <Ico name={icon} className="size-[22px]" />
+            </span>
+        </button>
+    );
+}
+
+function OrderCard({ round, kds }: { round: StatusRound; kds: boolean }) {
+    return (
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#E4E6EB] bg-white p-4">
+            <div className="flex items-center justify-between gap-2">
+                <h3 className="font-sans text-[15px] font-bold">
+                    Status pesanan
+                </h3>
+                <StatusBadge status={round.status} />
+            </div>
+            {round.status !== 'Ditolak' && (
+                <Progress label={round.status} kds={kds} />
+            )}
+            {round.reject_reason && (
+                <p className="text-sm text-[#B42318]">
+                    Alasan: {round.reject_reason}
+                </p>
+            )}
+            <ul className="grid gap-1.5 text-sm text-[#4A505C]">
+                {round.items.map((i, k) => (
+                    <li
+                        key={k}
+                        className={`flex gap-2 ${i.voided ? 'line-through opacity-60' : ''}`}
+                    >
+                        <span className="font-semibold text-[#0F1115] tabular-nums">
+                            {i.qty}×
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            {i.name}
+                            {i.modifiers.length
+                                ? ` (${i.modifiers.join(', ')})`
+                                : ''}
+                            {i.note && (
+                                <span className="mt-0.5 block text-[13px] text-[#5B616E]">
+                                    Catatan: {i.note}
+                                </span>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            <p className="text-xs text-[#5B616E]">
+                {new Date(round.created_at).toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                })}
+            </p>
+        </section>
+    );
+}
+
+function StatusBadge({ status }: { status: string }) {
+    const look =
+        status === 'Ditolak'
+            ? 'bg-[#FDECEA] text-[#B42318]'
+            : status === 'Siap'
+              ? 'bg-[#E7F5EC] text-[#146C34]'
+              : status === 'Menunggu Konfirmasi'
+                ? 'bg-[#F0F1F3] text-[#4A505C]'
+                : 'bg-[#FEF3C7] text-[#8A4B08]';
+    const text =
+        status === 'Menunggu Konfirmasi'
+            ? 'Menunggu kasir'
+            : status === 'Dibuat'
+              ? 'Sedang dibuat'
+              : status === 'Siap'
+                ? 'Siap diantar'
+                : status;
+
+    return (
+        <span
+            className={`inline-flex h-6 shrink-0 items-center rounded-md px-2 text-xs font-semibold ${look}`}
+        >
+            {text}
+        </span>
+    );
 }
 
 function ReviewAsk({
@@ -1334,42 +2062,40 @@ function ReviewAsk({
 }) {
     return (
         <div
-            className="qr-fade fixed inset-0 z-40 grid place-items-center bg-black/50 p-5"
+            className="qr-fade fixed inset-0 z-50 grid place-items-end justify-center bg-[#0F1115]/50 p-4 sm:place-items-center"
             role="dialog"
             aria-modal="true"
             aria-label="Review Google"
             onClick={onClose}
         >
             <div
-                className="qr-rise w-full max-w-sm rounded-3xl bg-card p-6 text-center shadow-2xl"
+                className="qr-rise w-full max-w-lg rounded-2xl bg-[#0F1115] p-5 text-white shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
-                <p className="text-4xl" aria-hidden>
-                    ⭐
-                </p>
-                <h2 className="mt-2 text-lg font-bold">
-                    Terima kasih sudah memesan!
+                <h2 className="font-sans text-base font-bold">
+                    Suka dengan pesanannya?
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                    Kalau {outlet ?? 'kami'} sudah berkesan, bantu kami dengan
-                    review singkat di Google. Hanya 1 menit dan sangat berarti.
+                <p className="mt-1.5 text-sm leading-relaxed text-[#C9CED6]">
+                    Ulasan di Google membantu {outlet ?? 'kami'}. Hanya sebentar.
                 </p>
-                <a
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={onClose}
-                    className="mt-5 block rounded-[14px] bg-foreground px-4 py-3.5 text-center text-base font-bold text-background"
-                >
-                    Tulis review di Google
-                </a>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="mt-2 w-full rounded-2xl px-4 py-3 text-sm font-medium text-muted-foreground"
-                >
-                    Nanti saja
-                </button>
+                <div className="mt-4 flex gap-2">
+                    <a
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={onClose}
+                        className="flex h-12 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-[#0F1115]"
+                    >
+                        Tulis ulasan
+                    </a>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="h-12 rounded-xl border border-[#3A3F4A] px-4 text-sm font-semibold text-[#E3E6EB]"
+                    >
+                        Nanti
+                    </button>
+                </div>
             </div>
         </div>
     );
@@ -1380,11 +2106,11 @@ function InfoRow({
     children,
 }: {
     label: string;
-    children: React.ReactNode;
+    children: ReactNode;
 }) {
     return (
-        <div className="rounded-2xl bg-muted p-3.5">
-            <dt className="mb-1 text-xs font-semibold text-muted-foreground">
+        <div className="rounded-2xl bg-[#F5F6F8] p-3.5">
+            <dt className="mb-1 text-xs font-semibold text-[#5B616E]">
                 {label}
             </dt>
             <dd className="text-[15px] leading-snug break-words">{children}</dd>
@@ -1398,10 +2124,11 @@ function CopyField({ value }: { value: string }) {
 
     return (
         <span className="mt-1.5 flex items-center gap-2">
-            <code className="min-w-0 flex-1 rounded-lg bg-background px-2.5 py-1.5 text-sm break-all">
+            <code className="min-w-0 flex-1 rounded-lg bg-white px-2.5 py-1.5 text-sm break-all">
                 {value}
             </code>
             <button
+                type="button"
                 onClick={async () => {
                     try {
                         await navigator.clipboard.writeText(value);
@@ -1411,7 +2138,7 @@ function CopyField({ value }: { value: string }) {
                         // clipboard blocked: the password stays visible to type
                     }
                 }}
-                className="h-9 shrink-0 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground active:scale-95"
+                className="h-11 shrink-0 rounded-[10px] bg-[#0F1115] px-3.5 text-xs font-semibold text-white"
             >
                 {copied ? 'Tersalin' : 'Salin'}
             </button>
@@ -1421,37 +2148,60 @@ function CopyField({ value }: { value: string }) {
 
 /** Where an order stands: confirmed by the cashier, being made, ready. */
 function Progress({ label, kds }: { label: string; kds: boolean }) {
-    const step =
-        label === 'Siap'
-            ? 3
-            : label === 'Dibuat'
-              ? 2
-              : label === 'Diterima'
-                ? 1
-                : 0;
-    // Without a kitchen screen nobody marks items as made or ready, so the order ends at "Diterima".
     const names = kds
-        ? ['Dikirim', 'Diterima', 'Dibuat', 'Siap']
+        ? ['Diterima', 'Dibuat', 'Siap diantar']
         : ['Dikirim', 'Diterima'];
+    const index = (() => {
+        if (label === 'Menunggu Konfirmasi' || label === 'Ditolak') {
+            return -1;
+        }
+
+        if (!kds) {
+            return names.length - 1;
+        }
+
+        if (label === 'Siap') {
+            return 2;
+        }
+
+        if (label === 'Dibuat') {
+            return 1;
+        }
+
+        return 0;
+    })();
 
     return (
-        <ol
-            className={`mt-3 grid gap-1.5 ${kds ? 'grid-cols-4' : 'grid-cols-2'}`}
-            aria-hidden
-        >
-            {names.map((n, i) => (
-                <li key={n}>
-                    <span
-                        className={`block h-1.5 rounded-full ${i <= step ? (step === 3 || (!kds && step >= 1) ? 'bg-success' : 'bg-primary') : 'bg-muted'}`}
-                    />
-                    <span
-                        className={`mt-1 block text-[11px] ${i <= step ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
-                    >
-                        {n}
-                    </span>
-                </li>
-            ))}
-        </ol>
+        <div aria-hidden>
+            <div className={`grid gap-1.5 ${kds ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {names.map((n, i) => {
+                    const finished =
+                        label === 'Siap' ||
+                        (!kds && index >= 0 && i === index);
+                    const done = i < index || (i === index && finished);
+                    const current = i === index && !finished;
+                    const waiting = index < 0 && i === 0;
+                    const bar = done
+                        ? 'bg-[#15803D]'
+                        : current
+                          ? 'bg-[#D9A400]'
+                          : waiting
+                            ? 'bg-[#8A93A5]'
+                            : 'bg-[#D5D9E0]';
+
+                    return (
+                        <span key={n}>
+                            <span className={`block h-1 rounded-full ${bar}`} />
+                            <span
+                                className={`mt-1 block text-[12px] ${i <= index ? 'font-semibold text-[#0F1115]' : 'text-[#5B616E]'}`}
+                            >
+                                {n}
+                            </span>
+                        </span>
+                    );
+                })}
+            </div>
+        </div>
     );
 }
 
@@ -1465,7 +2215,34 @@ type Pay = {
     can_simulate?: boolean;
 };
 
-/** Pay the table's bill with a dynamic QRIS code; polls until the gateway reports it paid. */
+type PayResult = { ok: true; pay: Pay } | { ok: false; message: string };
+
+const payJobs = new Map<string, Promise<PayResult>>();
+
+async function postPay(token: string): Promise<PayResult> {
+    try {
+        const res = await fetch(`/m/${token}/pay`, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-XSRF-TOKEN': xsrf(),
+            },
+        });
+        const data = (await res.json()) as Pay & { message?: string };
+
+        if (!res.ok) {
+            return {
+                ok: false,
+                message: data.message ?? 'QRIS belum bisa dibuat. Bayar di kasir.',
+            };
+        }
+
+        return { ok: true, pay: data };
+    } catch {
+        return { ok: false, message: 'Koneksi terputus. Coba lagi.' };
+    }
+}
+
 /** Saves the QRIS code as a PNG, so the guest can open it from their banking app's gallery picker. */
 function saveQr(src: string, name: string) {
     const img = new Image();
@@ -1503,38 +2280,107 @@ function saveQr(src: string, name: string) {
     img.src = src;
 }
 
-function PayBox({ token }: { token: string }) {
+function useLeft(iso: string | null, on: boolean): string | null {
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        if (!on || !iso) {
+            return;
+        }
+
+        const id = window.setInterval(() => setNow(Date.now()), 1000);
+
+        return () => window.clearInterval(id);
+    }, [iso, on]);
+
+    if (!on || !iso) {
+        return null;
+    }
+
+    const sec = Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/** Pay the table's bill with a dynamic QRIS code; polls until the gateway reports it paid. */
+function PayBox({
+    token,
+    amountHint,
+    autoStart,
+    onCashier,
+    onPaid,
+}: {
+    token: string;
+    amountHint: number;
+    autoStart: boolean;
+    onCashier?: () => void;
+    onPaid?: () => void;
+}) {
     const [pay, setPay] = useState<Pay | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const onPaidRef = useRef(onPaid);
+    onPaidRef.current = onPaid;
+    const left = useLeft(
+        pay?.expires_at ?? null,
+        pay?.status === 'pending' && !!pay.qr,
+    );
+
+    const apply = (result: PayResult) => {
+        if (result.ok) {
+            setPay(result.pay);
+            setError('');
+        } else {
+            setError(result.message);
+        }
+    };
 
     const start = async () => {
         setBusy(true);
         setError('');
-
-        try {
-            const res = await fetch(`/m/${token}/pay`, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-XSRF-TOKEN': xsrf(),
-                },
-            });
-            const data = await res.json();
-
-            if (!res.ok) {
-                setError(
-                    data.message ?? 'QRIS belum bisa dibuat. Bayar di kasir.',
-                );
-            } else {
-                setPay(data);
-            }
-        } catch {
-            setError('Koneksi terputus. Coba lagi.');
-        } finally {
-            setBusy(false);
-        }
+        apply(await postPay(token));
+        setBusy(false);
     };
+
+    useEffect(() => {
+        if (!autoStart || pay) {
+            return;
+        }
+
+        let live = true;
+        setBusy(true);
+        setError('');
+        let job = payJobs.get(token);
+
+        if (!job) {
+            job = postPay(token);
+            payJobs.set(token, job);
+            void job.finally(() => {
+                window.setTimeout(() => payJobs.delete(token), 1500);
+            });
+        }
+
+        void job.then((result) => {
+            if (!live) {
+                return;
+            }
+
+            apply(result);
+            setBusy(false);
+        });
+
+        return () => {
+            live = false;
+        };
+    }, [autoStart, pay, token]);
+
+    useEffect(() => {
+        if (pay?.status === 'paid') {
+            onPaidRef.current?.();
+        }
+    }, [pay?.status]);
 
     const simulate = async (publicId: string) => {
         setBusy(true);
@@ -1578,87 +2424,114 @@ function PayBox({ token }: { token: string }) {
         return () => window.clearInterval(id);
     }, [pay, token]);
 
+    const amount = pay?.amount ?? amountHint;
+
     if (pay?.status === 'paid') {
         return (
-            <p
+            <div
                 role="status"
-                className="mt-4 rounded-2xl bg-success-soft p-4 text-center font-semibold text-success"
+                className="flex flex-col items-center gap-2 py-2 text-center"
             >
-                Pembayaran {rp(pay.amount)} berhasil. Terima kasih!
-            </p>
-        );
-    }
-
-    if (pay?.status === 'pending' && pay.qr) {
-        return (
-            <div className="mt-4 grid justify-items-center gap-2 rounded-[14px] border bg-card p-4 shadow-sm">
-                <p className="font-semibold">
-                    Scan untuk membayar {rp(pay.amount)}
+                <span className="grid size-16 place-items-center rounded-full bg-[#15803D] text-white">
+                    <Ico name="check" className="size-8" />
+                </span>
+                <p className="font-display text-2xl font-semibold">
+                    Pembayaran berhasil
                 </p>
-                <img
-                    src={pay.qr}
-                    alt="Kode QRIS"
-                    className="size-64 rounded-lg bg-white p-2"
-                />
-                <button
-                    type="button"
-                    onClick={() => saveQr(pay.qr!, `qris-${pay.amount}`)}
-                    className="h-12 rounded-[14px] border px-5 text-[15px] font-semibold"
-                >
-                    Unduh kode QRIS
-                </button>
-                <p className="text-center text-sm text-muted-foreground">
-                    Satu HP tidak bisa memindai layarnya sendiri: unduh kode
-                    ini, lalu di aplikasi bank pilih Scan QRIS dan ambil dari
-                    galeri.
+                <p className="text-[15px] text-[#4A505C] tabular-nums">
+                    {rp(pay.amount)} · QRIS
                 </p>
-                <p className="text-center text-sm text-muted-foreground">
-                    Buka aplikasi bank atau e-wallet (BCA, GoPay, OVO, Dana,
-                    dll), pilih Scan QRIS. Halaman ini otomatis berubah setelah
-                    lunas.
-                </p>
-                {pay.simulated && (
-                    <p className="text-xs text-warning">
-                        Mode simulasi: tidak ada uang yang bergerak.
-                    </p>
-                )}
-                {pay.can_simulate && (
-                    <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void simulate(pay.public_id)}
-                        className="h-11 rounded-xl border border-warning/40 px-4 text-sm font-semibold text-warning"
-                    >
-                        Simulasikan bayar
-                    </button>
-                )}
             </div>
         );
     }
 
     return (
-        <div className="mt-4 grid gap-2">
-            {pay && pay.status !== 'pending' && (
-                <p role="alert" className="text-center text-sm text-danger">
-                    Kode QR sudah tidak berlaku. Buat yang baru.
+        <div className="flex flex-col items-center gap-3.5">
+            <div className="flex flex-col items-center gap-0.5">
+                <span className="text-sm text-[#5B616E]">Total dibayar</span>
+                <span className="font-display text-4xl font-semibold tabular-nums">
+                    {rp(amount)}
+                </span>
+            </div>
+            {pay?.status === 'pending' && pay.qr ? (
+                <div className="flex w-full flex-col items-center gap-3 rounded-[20px] border border-[#E4E6EB] bg-white p-[18px]">
+                    <img
+                        src={pay.qr}
+                        alt={`Kode QRIS untuk ${rp(pay.amount)}`}
+                        className="size-[216px] bg-white"
+                    />
+                    <p
+                        role="status"
+                        className={`inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-semibold ${left === '00:00' ? 'bg-[#FDECEA] text-[#B42318]' : 'bg-[#FEF3C7] text-[#8A4B08]'}`}
+                    >
+                        <span
+                            className={`size-2 rounded-full ${left === '00:00' ? 'bg-[#B42318]' : 'bg-[#D9A400]'}`}
+                        />
+                        {left === '00:00'
+                            ? 'Waktu habis'
+                            : `Menunggu pembayaran${left ? ` · ${left}` : ''}`}
+                    </p>
+                </div>
+            ) : (
+                <div className="grid w-full gap-2">
+                    {pay && pay.status !== 'pending' && (
+                        <p role="alert" className="text-center text-sm text-[#B42318]">
+                            Kode QR sudah tidak berlaku. Buat yang baru.
+                        </p>
+                    )}
+                    {error && (
+                        <p role="alert" className="text-center text-sm text-[#B42318]">
+                            {error}
+                        </p>
+                    )}
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void start()}
+                        className={inkBtn}
+                    >
+                        {busy ? 'Membuat QR…' : 'Bayar dengan QRIS'}
+                    </button>
+                </div>
+            )}
+            <ol className="list-decimal space-y-1 self-stretch pl-5 text-sm leading-relaxed text-[#4A505C]">
+                <li>Buka aplikasi bank atau e-wallet, lalu scan.</li>
+                <li>Pakai HP ini? Unduh kodenya, lalu unggah di aplikasi.</li>
+                <li>Halaman berubah sendiri setelah lunas.</li>
+            </ol>
+            {pay?.qr && (
+                <button
+                    type="button"
+                    onClick={() => saveQr(pay.qr!, `qris-${pay.amount}`)}
+                    className={lineBtn}
+                >
+                    Unduh QR
+                </button>
+            )}
+            {pay?.simulated && (
+                <p className="text-center text-xs text-[#8A4B08]">
+                    Mode simulasi: tidak ada uang yang bergerak.
                 </p>
             )}
-            {error && (
-                <p role="alert" className="text-center text-sm text-danger">
-                    {error}
-                </p>
+            {pay?.can_simulate && (
+                <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void simulate(pay.public_id)}
+                    className="h-11 rounded-xl border border-[#8A4B08]/40 px-4 text-sm font-semibold text-[#8A4B08]"
+                >
+                    Simulasikan bayar
+                </button>
             )}
-            <button
-                type="button"
-                disabled={busy}
-                onClick={() => void start()}
-                className="h-14 rounded-[14px] bg-foreground text-base font-bold text-background disabled:opacity-60"
-            >
-                {busy ? 'Membuat QR…' : 'Bayar dengan QRIS'}
-            </button>
-            <p className="text-center text-sm text-muted-foreground">
-                Atau bayar di kasir
-            </p>
+            {onCashier && (
+                <button
+                    type="button"
+                    onClick={onCashier}
+                    className="flex h-11 items-center justify-center text-sm font-semibold text-[#2340D9]"
+                >
+                    Ganti: bayar di kasir saja
+                </button>
+            )}
         </div>
     );
 }
@@ -1731,11 +2604,18 @@ function CallWaiter({
         }
     };
 
+    const look = waiting
+        ? 'border-[#8A4B08]/30 bg-[#FEF3C7] text-[#8A4B08]'
+        : handled
+          ? 'border-[#146C34]/30 bg-[#E7F5EC] text-[#146C34]'
+          : 'border-[#D5D9E0] bg-white text-[#0F1115]';
+
     return (
         <>
             <button
+                type="button"
                 onClick={() => setOpen(true)}
-                className={`flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm active:scale-95 ${waiting ? 'bg-warning-soft text-warning ring-1 ring-warning/40' : handled ? 'bg-success-soft text-success ring-1 ring-emerald-200' : 'bg-muted text-foreground'}`}
+                className={`flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border text-[15px] font-semibold ${look}`}
             >
                 <Ico
                     name={handled ? 'check' : 'bell'}
@@ -1754,21 +2634,22 @@ function CallWaiter({
                         onClose={() => setOpen(false)}
                     >
                         {waiting && (
-                            <p className="mb-3 rounded-xl bg-warning-soft p-3 text-sm text-warning">
+                            <p className="mb-3 rounded-xl bg-[#FEF3C7] p-3 text-sm text-[#8A4B08]">
                                 Waiter sudah dipanggil ({state?.reason}). Tekan
                                 lagi kalau belum datang.
                             </p>
                         )}
-                        <p className="mb-3 text-sm text-muted-foreground">
+                        <p className="mb-3 text-sm text-[#5B616E]">
                             Pilih keperluan, staf akan datang ke meja kamu.
                         </p>
                         <div className="grid gap-2">
                             {Object.entries(reasons).map(([key, label]) => (
                                 <button
                                     key={key}
+                                    type="button"
                                     disabled={busy}
                                     onClick={() => void send(key)}
-                                    className="h-14 rounded-[14px] border bg-card px-4 text-left text-base font-semibold active:scale-[0.99] disabled:opacity-50"
+                                    className="flex h-14 items-center rounded-[14px] border border-[#E4E6EB] bg-white px-4 text-left text-base font-semibold disabled:opacity-50"
                                 >
                                     {label}
                                 </button>
@@ -1777,7 +2658,7 @@ function CallWaiter({
                         {error && (
                             <p
                                 role="alert"
-                                className="mt-3 text-sm text-danger"
+                                className="mt-3 text-sm text-[#B42318]"
                             >
                                 {error}
                             </p>
@@ -1791,16 +2672,19 @@ function CallWaiter({
 
 function Sheet({
     title,
+    subtitle,
     onClose,
     children,
     footer,
+    displayTitle = false,
 }: {
     title: string;
+    subtitle?: ReactNode;
     onClose: () => void;
-    children: React.ReactNode;
-    footer?: React.ReactNode;
+    children: ReactNode;
+    footer?: ReactNode;
+    displayTitle?: boolean;
 }) {
-    // keep the page behind from scrolling while a sheet is open
     useEffect(() => {
         const prev = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
@@ -1812,47 +2696,100 @@ function Sheet({
 
     return (
         <div
-            className="qr-fade fixed inset-0 z-30 flex items-end bg-black/45"
+            className="qr-fade fixed inset-0 z-40 flex items-end justify-center bg-[#0F1115]/50"
             role="dialog"
             aria-modal="true"
             aria-label={title}
             onClick={onClose}
         >
             <div
-                className="qr-rise flex max-h-[92dvh] w-full flex-col rounded-t-[28px] bg-card shadow-2xl"
+                className="qr-rise flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white text-[#0F1115] shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="px-5 pt-2.5">
-                    <div
+                <div className="flex justify-center pt-2.5">
+                    <span
                         aria-hidden
-                        className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-border"
+                        className="h-[5px] w-10 rounded-full bg-[#D5D9E0]"
                     />
-                    <div className="flex items-center justify-between pb-2">
-                        <h2 className="text-xl font-bold tracking-tight">
+                </div>
+                <div className="flex items-start gap-2 border-b border-[#E4E6EB] py-2 pr-2 pl-5">
+                    <div className="min-w-0 flex-1 py-1">
+                        <h2
+                            className={`text-[22px] leading-tight font-semibold ${displayTitle ? 'font-display' : 'font-sans text-xl'}`}
+                        >
                             {title}
                         </h2>
-                        <button
-                            onClick={onClose}
-                            aria-label="Tutup"
-                            className="grid size-10 place-items-center rounded-full bg-muted active:scale-90"
-                        >
-                            <Ico name="close" className="size-[18px]" />
-                        </button>
+                        {subtitle && (
+                            <div className="mt-1 text-sm text-[#4A505C] tabular-nums">
+                                {subtitle}
+                            </div>
+                        )}
                     </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Tutup"
+                        className="grid size-11 place-items-center text-[#2A2E36]"
+                    >
+                        <Ico name="close" className="size-[22px]" />
+                    </button>
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                     {children}
                 </div>
                 {footer && (
-                    <div className="border-t bg-card px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <div className="border-t border-[#E4E6EB] bg-white px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                         {footer}
                     </div>
                 )}
-                {!footer && (
-                    <div className="pb-[max(0.5rem,env(safe-area-inset-bottom))]" />
-                )}
             </div>
         </div>
+    );
+}
+
+function OptButton({
+    on,
+    kind,
+    disabled,
+    onClick,
+    label,
+    price,
+}: {
+    on: boolean;
+    kind: 'radio' | 'check';
+    disabled?: boolean;
+    onClick: () => void;
+    label: string;
+    price?: string;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={on}
+            disabled={disabled}
+            onClick={onClick}
+            className={`flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left text-[15px] disabled:opacity-45 ${on ? 'border-[#3355FF] bg-[#EEF1FF] font-semibold text-[#2340D9]' : 'border-[#E4E6EB] bg-white text-[#0F1115]'}`}
+        >
+            {kind === 'radio' ? (
+                <span
+                    className={`size-[18px] shrink-0 rounded-full ${on ? 'border-[6px] border-[#3355FF]' : 'border-2 border-[#A9B0BD]'}`}
+                />
+            ) : (
+                <span
+                    className={`grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 text-white ${on ? 'border-[#3355FF] bg-[#3355FF]' : 'border-[#A9B0BD]'}`}
+                >
+                    {on && <Ico name="check" className="size-3" />}
+                </span>
+            )}
+            <span className="min-w-0 flex-1">{label}</span>
+            {price && (
+                <span
+                    className={`shrink-0 text-sm tabular-nums ${on ? '' : 'text-[#4A505C]'}`}
+                >
+                    {price}
+                </span>
+            )}
+        </button>
     );
 }
 
@@ -1912,47 +2849,43 @@ function Picker({
                   };
         });
 
-    const chip = (on: boolean) =>
-        `flex min-h-12 items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-2 text-left text-sm font-medium transition-colors disabled:opacity-45 ${on ? 'border-primary bg-accent text-foreground' : 'border-border bg-card'}`;
-
     return (
         <Sheet
             title={product.name}
+            displayTitle
+            subtitle={rp(unit)}
             onClose={onClose}
             footer={
                 <>
                     {(missing || bundleMissing) && (
-                        <p className="mb-2 text-xs font-medium text-danger">
+                        <p className="mb-2 text-xs font-medium text-[#B42318]">
                             {missing
                                 ? `Pilih minimal ${missing.min} untuk ${missing.name}`
                                 : bundleMissing}
                         </p>
                     )}
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-14 items-center rounded-2xl bg-muted">
-                            <button
-                                aria-label="Kurangi"
-                                className="size-12 text-2xl leading-none active:scale-90"
-                                onClick={() =>
-                                    setQty((q) => Math.max(1, q - 1))
-                                }
-                            >
-                                −
-                            </button>
-                            <span className="min-w-6 text-center text-base font-bold tabular-nums">
-                                {qty}
-                            </span>
-                            <button
-                                aria-label="Tambah"
-                                className="size-12 text-2xl leading-none active:scale-90"
-                                onClick={() =>
-                                    setQty((q) => Math.min(20, q + 1))
-                                }
-                            >
-                                +
-                            </button>
-                        </div>
+                    <div className="flex items-center gap-2.5">
                         <button
+                            type="button"
+                            aria-label="Kurangi"
+                            className="grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg"
+                            onClick={() => setQty((q) => Math.max(1, q - 1))}
+                        >
+                            −
+                        </button>
+                        <span className="w-6 text-center text-lg font-bold tabular-nums">
+                            {qty}
+                        </span>
+                        <button
+                            type="button"
+                            aria-label="Tambah"
+                            className="grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg"
+                            onClick={() => setQty((q) => Math.min(20, q + 1))}
+                        >
+                            +
+                        </button>
+                        <button
+                            type="button"
                             disabled={!!missing || !!bundleMissing}
                             onClick={() => {
                                 const ids = Object.values(picked).flat();
@@ -1966,7 +2899,7 @@ function Picker({
                                     (x) => x.id === variantId,
                                 );
                                 onAdd({
-                                    key: crypto.randomUUID(),
+                                    key: uuid(),
                                     product,
                                     variantId,
                                     modifierIds: ids,
@@ -1990,7 +2923,7 @@ function Picker({
                                         .join(' '),
                                 });
                             }}
-                            className="h-14 flex-1 rounded-[14px] bg-foreground text-base font-bold text-background disabled:opacity-50"
+                            className="h-14 min-w-0 flex-1 rounded-[14px] bg-[#0F1115] px-3 text-[15px] font-bold text-white disabled:opacity-50"
                         >
                             Tambah · {rp(unit * qty)}
                         </button>
@@ -1998,92 +2931,128 @@ function Picker({
                 </>
             }
         >
-            {product.description && (
-                <p className="-mt-1 mb-3 text-sm leading-snug text-muted-foreground">
-                    {product.description}
-                </p>
-            )}
-            {product.variants.length > 0 && (
-                <fieldset className="mb-5">
-                    <legend className="mb-2 text-sm font-bold">
-                        Varian{' '}
-                        <span className="font-medium text-muted-foreground">
-                            · pilih 1
-                        </span>
-                    </legend>
-                    <div className="grid grid-cols-2 gap-2">
-                        {product.variants.map((v) => (
-                            <button
-                                key={v.id}
-                                aria-pressed={variantId === v.id}
-                                disabled={!v.is_available}
-                                onClick={() => setVariantId(v.id)}
-                                className={chip(variantId === v.id)}
-                            >
-                                <span>{v.name}</span>
-                                <span className="text-xs text-muted-foreground tabular-nums">
-                                    {v.is_available ? rp(v.price) : 'Habis'}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                </fieldset>
-            )}
-            {isBundle && (
-                <div className="mb-5">
+            <div className="flex flex-col gap-5">
+                {product.image && (
+                    <img
+                        src={product.image}
+                        alt=""
+                        className="aspect-video w-full rounded-[14px] object-cover"
+                    />
+                )}
+                {product.description && (
+                    <p className="-mt-2 text-sm leading-snug text-[#5B616E]">
+                        {product.description}
+                    </p>
+                )}
+                {product.variants.length > 0 && (
+                    <fieldset className="grid gap-2 border-0 p-0">
+                        <legend className="mb-2 flex items-center gap-2 text-[15px] font-bold">
+                            Varian <Wajib />
+                        </legend>
+                        <div className="grid grid-cols-2 gap-2">
+                            {product.variants.map((v) => (
+                                <OptButton
+                                    key={v.id}
+                                    kind="radio"
+                                    on={variantId === v.id}
+                                    disabled={!v.is_available}
+                                    onClick={() => setVariantId(v.id)}
+                                    label={v.name}
+                                    price={
+                                        v.is_available ? rp(v.price) : 'Habis'
+                                    }
+                                />
+                            ))}
+                        </div>
+                    </fieldset>
+                )}
+                {isBundle && (
                     <BundleChoices
                         product={product}
                         picks={picks}
                         onChange={setPicks}
                     />
-                </div>
-            )}
-            {product.modifier_groups.map((g) => (
-                <fieldset key={g.id} className="mb-5">
-                    <legend className="mb-2 text-sm font-bold">
-                        {g.name}{' '}
-                        <span className="font-medium text-muted-foreground">
-                            · {g.required ? 'wajib' : 'opsional'}
-                            {g.max > 1 ? `, maks ${g.max}` : ''}
-                        </span>
-                    </legend>
-                    <div className="grid grid-cols-2 gap-2">
-                        {g.modifiers.map((m) => {
-                            const on = picked[g.id]?.includes(m.id) ?? false;
+                )}
+                {product.modifier_groups.map((g) => {
+                    const radio = g.max <= 1;
+                    const required = g.required || g.min > 0;
 
-                            return (
-                                <button
-                                    key={m.id}
-                                    aria-pressed={on}
-                                    disabled={!m.is_available}
-                                    onClick={() => toggle(g.id, m.id, g.max)}
-                                    className={chip(on)}
-                                >
-                                    <span>{m.name}</span>
-                                    <span className="text-xs text-muted-foreground tabular-nums">
-                                        {!m.is_available
-                                            ? 'Habis'
-                                            : m.price_delta
-                                              ? `+${rp(m.price_delta)}`
-                                              : ''}
+                    return (
+                        <fieldset
+                            key={g.id}
+                            className="grid gap-2 border-0 p-0"
+                        >
+                            <legend className="mb-2 flex flex-wrap items-center gap-2 text-[15px] font-bold">
+                                {g.name}{' '}
+                                {required ? (
+                                    <Wajib />
+                                ) : (
+                                    <span className="text-[13px] font-normal text-[#5B616E]">
+                                        opsional
+                                        {g.max > 1 ? ` · maks ${g.max}` : ''}
                                     </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </fieldset>
-            ))}
-            <label className="grid gap-1.5 text-sm font-bold">
-                Catatan
-                <input
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    maxLength={120}
-                    placeholder="Opsional, mis. tanpa es"
-                    aria-label="Catatan"
-                    className="h-12 rounded-2xl bg-muted px-4 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/40"
-                />
-            </label>
+                                )}
+                                {required && g.max > 1 && (
+                                    <span className="text-[13px] font-normal text-[#5B616E]">
+                                        maks {g.max}
+                                    </span>
+                                )}
+                            </legend>
+                            <div
+                                className={
+                                    radio
+                                        ? 'grid grid-cols-2 gap-2'
+                                        : 'grid gap-2'
+                                }
+                            >
+                                {g.modifiers.map((m) => {
+                                    const on =
+                                        picked[g.id]?.includes(m.id) ?? false;
+
+                                    return (
+                                        <OptButton
+                                            key={m.id}
+                                            kind={radio ? 'radio' : 'check'}
+                                            on={on}
+                                            disabled={!m.is_available}
+                                            onClick={() =>
+                                                toggle(g.id, m.id, g.max)
+                                            }
+                                            label={m.name}
+                                            price={
+                                                !m.is_available
+                                                    ? 'Habis'
+                                                    : m.price_delta
+                                                      ? `+${rp(m.price_delta)}`
+                                                      : undefined
+                                            }
+                                        />
+                                    );
+                                })}
+                            </div>
+                        </fieldset>
+                    );
+                })}
+                <label className="grid gap-1.5 text-[15px] font-bold">
+                    Catatan untuk dapur
+                    <input
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        maxLength={120}
+                        placeholder="Mis. tanpa bawang"
+                        aria-label="Catatan untuk dapur"
+                        className="h-12 rounded-xl border border-[#D5D9E0] px-3.5 text-base font-normal outline-none placeholder:text-[#5B616E]"
+                    />
+                </label>
+            </div>
         </Sheet>
+    );
+}
+
+function Wajib() {
+    return (
+        <span className="inline-flex h-5 items-center rounded-[5px] bg-[#FDECEA] px-1.5 text-[10px] font-bold text-[#B42318]">
+            WAJIB
+        </span>
     );
 }

@@ -36,6 +36,8 @@ export function ProductGrid({
     } | null>(null);
     /** Skip the ghost click after a pointerup/long-press so we do not double-add. */
     const skipClick = useRef(false);
+    /** Finger moved far enough that this press was a scroll, not a tap. */
+    const scrolled = useRef(false);
     const tintOf = useMemo(
         () => new Map(menu.map((c, i) => [c.id, i] as const)),
         [menu],
@@ -94,13 +96,15 @@ export function ProductGrid({
 
     const startHold = (p: Product, x: number, y: number) => {
         stopTimer();
+        scrolled.current = false;
         hold.current = {
             id: p.id,
             long: false,
             x,
             y,
             timer: window.setTimeout(() => {
-                if (hold.current?.id === p.id) {
+                // Long-press opens customize; ignore if the finger already scrolled away.
+                if (hold.current?.id === p.id && !scrolled.current) {
                     hold.current.long = true;
                     hold.current.timer = null;
                     skipClick.current = true;
@@ -228,22 +232,32 @@ export function ProductGrid({
 
                                         return;
                                     }
-                                    // Keyboard / accessibility path when there was no pointer sequence.
+                                    // Keyboard / accessibility when there was no pointer sequence.
                                     pick(p);
                                 }}
                                 onPointerDown={(e) => {
                                     if (out || e.button !== 0) {
                                         return;
                                     }
+                                    // Keep receiving release even if the finger slides a little.
+                                    e.currentTarget.setPointerCapture(
+                                        e.pointerId,
+                                    );
                                     startHold(p, e.clientX, e.clientY);
                                 }}
                                 onPointerUp={() => {
                                     const h = hold.current;
                                     stopTimer();
                                     hold.current = null;
-                                    // Short tap: add on pointerup so touch still works when click is swallowed
-                                    // (e.g. after the search field stole focus on a phone).
-                                    if (!h || h.long || h.id !== p.id) {
+                                    // Short tap → add (or open sheet). Ignore scroll drags and long-press.
+                                    if (
+                                        !h ||
+                                        h.long ||
+                                        h.id !== p.id ||
+                                        scrolled.current
+                                    ) {
+                                        scrolled.current = false;
+
                                         return;
                                     }
                                     skipClick.current = true;
@@ -255,16 +269,19 @@ export function ProductGrid({
                                         skipClick.current = true;
                                     }
                                     hold.current = null;
+                                    scrolled.current = false;
                                 }}
                                 onPointerMove={(e) => {
                                     const h = hold.current;
-                                    if (
-                                        h &&
-                                        (Math.abs(e.clientX - h.x) > 12 ||
-                                            Math.abs(e.clientY - h.y) > 12)
-                                    ) {
+                                    if (!h) {
+                                        return;
+                                    }
+                                    const dx = Math.abs(e.clientX - h.x);
+                                    const dy = Math.abs(e.clientY - h.y);
+                                    // Small jitter is still a tap; larger move cancels long-press and add.
+                                    if (dx > 28 || dy > 28) {
                                         stopTimer();
-                                        hold.current = null;
+                                        scrolled.current = true;
                                     }
                                 }}
                                 onContextMenu={(e) => {
@@ -272,6 +289,7 @@ export function ProductGrid({
                                     if (!out) {
                                         stopTimer();
                                         hold.current = null;
+                                        scrolled.current = false;
                                         skipClick.current = true;
                                         onPick(p, { customize: true });
                                     }

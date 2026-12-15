@@ -169,6 +169,8 @@ export type FloorTable = {
         bill_requested: boolean;
         opened_at: string | null;
         customer_name: string | null;
+        /** Distinct guest names on this table (QR rounds + order name). */
+        guest_names: string[];
         /** Items still on the order, how many of them are ready to serve, and QR rounds waiting for the cashier. */
         items: number;
         ready: number;

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Customer — Lunas di kasir</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2340D9}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.c{padding:16px;border-radius:16px;background:#FFFFFF;border:1px solid #E4E6EB;display:flex;flex-direction:column;gap:12px}
+.tk{display:flex;align-items:center;gap:6px}
+.tk span{flex:1;height:4px;border-radius:999px}
+.lab{display:flex;justify-content:space-between;font-size:12px;color:#5B616E}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<header style="height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 8px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<span style="font-size: 17px; font-weight: 700">Pesanan Anda</span>
+<span style="margin-left: auto; height: 28px; padding: 0 10px; border-radius: 999px; background: #EEF1FF; color: #2340D9; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">Meja 7</span>
+</header>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<section role="status" style="padding: 18px; border-radius: 18px; background: #E7F5EC; display: flex; align-items: center; gap: 14px">
+<span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: #15803D; color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 700; color: #146C34">Lunas di kasir</span><span class="num" style="font-size: 14px; color: #146C34">Rp89.100 · Tunai · 12:48 · Rina</span></span>
+</section>
+
+<section class="c">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">Status pesanan</span><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Siap diantar</span></div>
+<div class="tk" aria-hidden="true"><span style="background: #15803D"></span><span style="background: #15803D"></span><span style="background: #15803D"></span></div>
+<div class="lab"><span>Dikonfirmasi</span><span>Dibuat</span><span>Siap diantar</span></div>
+<span style="font-size: 13px; color: #4A505C">2× Es Kopi Susu, 1× Nasi Goreng Kampung · a.n. Andi</span>
+</section>
+
+<a href="Struk.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none">Lihat struk digital</a>
+
+<section style="padding: 18px; border-radius: 16px; background: #0F1115; color: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 16px; font-weight: 700">Terima kasih sudah mampir</span>
+<span style="font-size: 14px; color: #C9CED6; line-height: 1.5">Beri ulasan di Google bila Anda puas.</span>
+<div style="display: flex; gap: 8px"><a href="#" style="flex: 1; height: 48px; border-radius: 12px; background: #FFFFFF; color: #0F1115; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Tulis ulasan</a><button style="height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3A3F4A; background: transparent; color: #E3E6EB; font-size: 14px; font-weight: 600">Nanti</button></div>
+</section>
+</div>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 20px">
+<a href="Cust-Menu.dc.html" style="height: 52px; border-radius: 14px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #0F1115; text-decoration: none; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">Pesan lagi</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

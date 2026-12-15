@@ -29,7 +29,12 @@ class ImportController extends Controller
         $importer = $this->importer($request, $type);
 
         return TemplateBuilder::download(
-            $importer->filename(), $importer->columns(), $importer->templateRows($this->outlet->id()), $importer->notes(), $importer->lists($this->outlet->id()),
+            $importer->filename(),
+            $importer->columns(),
+            $importer->templateRows($this->outlet->id()),
+            $importer->notes(),
+            $importer->lists($this->outlet->id()),
+            examples: $importer->exampleRows(),
         );
     }
 

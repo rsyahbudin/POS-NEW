@@ -5,11 +5,13 @@ import {
     ChevronUp,
     Clock,
     Bike,
+    Search,
     ShoppingBag,
     UtensilsCrossed,
     Volume2,
     VolumeX,
     WifiOff,
+    X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -34,7 +36,11 @@ import { QrInbox } from '@/components/pos/qr-inbox';
 import { ReasonDialog } from '@/components/pos/reason-dialog';
 import { ReceiptView } from '@/components/pos/receipt-view';
 import { SplitDialog } from '@/components/pos/split-dialog';
-import { since, TableMap } from '@/components/pos/table-map';
+import {
+    matchesTableQuery,
+    since,
+    TableMap,
+} from '@/components/pos/table-map';
 import { Field, MoneyInput, Select } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,7 +57,7 @@ import { useServiceCalls } from '@/hooks/use-service-calls';
 import { useSound } from '@/hooks/use-sound';
 import { t } from '@/lang';
 import { api, ApiError } from '@/lib/api';
-import { rupiah, timeId } from '@/lib/format';
+import { rupiah, timeId, uuid } from '@/lib/format';
 import {
     bluetoothPrinterName,
     bluetoothSupported,
@@ -164,6 +170,7 @@ export default function PosPage(props: Props) {
     const [order, setOrder] = useState<Order | null>(null);
     const [cart, setCart] = useState<CartLine[]>([]);
     const [view, setView] = useState<'tables' | 'menu'>('tables');
+    const [tableQuery, setTableQuery] = useState('');
     const [picking, setPicking] = useState<Product | null>(null);
     const [dialog, setDialog] = useState<Dialog>(null);
     const [inbox, setInbox] = useState(false);
@@ -426,6 +433,7 @@ export default function PosPage(props: Props) {
         setCtx({ type: 'dine_in', table: tb, platform: '' });
         setCart([]);
         setOrder(null);
+        setTableQuery('');
 
         if (tb.order) {
             void reloadOrder(tb.order.id);
@@ -434,6 +442,20 @@ export default function PosPage(props: Props) {
         setView('menu');
     };
 
+    const openTakeaways = useMemo(
+        () =>
+            state.takeaway_orders.filter((o) =>
+                matchesTableQuery(
+                    tableQuery,
+                    o.customer_name,
+                    o.call_number,
+                    o.platform,
+                    o.number,
+                ),
+            ),
+        [state.takeaway_orders, tableQuery],
+    );
+
     const openTakeaway = (
         type: 'takeaway' | 'online' | 'dine_in',
         platform = '',
@@ -441,10 +463,12 @@ export default function PosPage(props: Props) {
         setCtx({ type, table: null, platform });
         setCart([]);
         setOrder(null);
+        setTableQuery('');
         setView('menu');
     };
 
     const openExisting = async (id: number) => {
+        setTableQuery('');
         await reloadOrder(id);
         setCtx({ type: 'takeaway', table: null, platform: '' });
         setView('menu');
@@ -468,7 +492,7 @@ export default function PosPage(props: Props) {
         const modifierIds = flatModifierIds(p.modifier_groups);
         const names = modifierLabels(p.modifier_groups, modifierIds);
         addLine({
-            key: crypto.randomUUID(),
+            key: uuid(),
             product: p,
             variantId: null,
             modifierIds,
@@ -1296,13 +1320,52 @@ export default function PosPage(props: Props) {
                                         </Button>
                                     </div>
                                 </div>
-                                {state.takeaway_orders.length > 0 && (
+                                <div className="relative mb-4">
+                                    <Search
+                                        className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+                                        aria-hidden
+                                    />
+                                    <input
+                                        type="search"
+                                        enterKeyHint="search"
+                                        autoCapitalize="off"
+                                        autoCorrect="off"
+                                        className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                                        placeholder={t(
+                                            'Cari nama tamu / nomor meja',
+                                        )}
+                                        aria-label={t(
+                                            'Cari nama tamu atau meja',
+                                        )}
+                                        value={tableQuery}
+                                        onChange={(e) =>
+                                            setTableQuery(e.target.value)
+                                        }
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Escape') {
+                                                setTableQuery('');
+                                                e.currentTarget.blur();
+                                            }
+                                        }}
+                                    />
+                                    {tableQuery.trim() !== '' && (
+                                        <button
+                                            type="button"
+                                            className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            aria-label={t('Hapus pencarian')}
+                                            onClick={() => setTableQuery('')}
+                                        >
+                                            <X className="size-4" />
+                                        </button>
+                                    )}
+                                </div>
+                                {openTakeaways.length > 0 && (
                                     <div className="mb-4">
                                         <h2 className="mb-2 text-sm font-medium text-muted-foreground">
                                             {t('Order terbuka (tanpa meja)')}
                                         </h2>
                                         <div className="flex flex-wrap gap-2">
-                                            {state.takeaway_orders.map((o) => (
+                                            {openTakeaways.map((o) => (
                                                 <Button
                                                     key={o.id}
                                                     type="button"
@@ -1340,13 +1403,13 @@ export default function PosPage(props: Props) {
                                     floor={state.floor}
                                     selectedId={ctx?.table?.id ?? null}
                                     onSelect={selectTable}
+                                    query={tableQuery}
                                 />
                             </div>
                         ) : (
                             <ProductGrid
                                 menu={menu}
                                 soldOut={soldOut}
-                                focusSearch={view === 'menu' && isMobile}
                                 inCart={cart.reduce<Record<number, number>>(
                                     (m, l) => {
                                         m[l.product.id] =

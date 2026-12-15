@@ -59,19 +59,35 @@ export function since(iso: string | null | undefined): string | null {
     return `${Math.floor(m / 1440)} hari`;
 }
 
+function matchesQuery(
+    q: string,
+    ...parts: Array<string | null | undefined>
+): boolean {
+    const needle = q.trim().toLowerCase();
+    if (!needle) {
+        return true;
+    }
+
+    return parts.some((p) => (p ?? '').toLowerCase().includes(needle));
+}
+
 export function TableMap({
     floor,
     selectedId,
     onSelect,
+    query = '',
 }: {
     floor: Floor;
     selectedId: number | null;
     onSelect: (t: FloorTable) => void;
+    /** Filter by table name or guest (customer) name. */
+    query?: string;
 }) {
     const [only, setOnly] = useState<Status | 'all'>('all');
     const [areaId, setAreaId] = useState<number | 'all'>('all');
     const all = floor.flatMap((a) => a.tables);
     const count = (s: Status) => all.filter((x) => x.status === s).length;
+    const searching = query.trim().length > 0;
     const pills: {
         id: Status | 'all';
         label: string;
@@ -181,7 +197,14 @@ export function TableMap({
                 .filter((a) => areaId === 'all' || a.id === areaId)
                 .map((area) => {
                     const tables = area.tables.filter(
-                        (x) => only === 'all' || x.status === only,
+                        (x) =>
+                            (only === 'all' || x.status === only) &&
+                            matchesQuery(
+                                query,
+                                x.name,
+                                x.order?.customer_name,
+                                ...(x.order?.guest_names ?? []),
+                            ),
                     );
 
                     if (tables.length === 0) {
@@ -220,15 +243,28 @@ export function TableMap({
                 })}
             {all.length > 0 &&
                 !floor.some((a) =>
-                    a.tables.some((x) => only === 'all' || x.status === only),
+                    a.tables.some(
+                        (x) =>
+                            (only === 'all' || x.status === only) &&
+                            matchesQuery(
+                                query,
+                                x.name,
+                                x.order?.customer_name,
+                                ...(x.order?.guest_names ?? []),
+                            ),
+                    ),
                 ) && (
                     <p className="py-8 text-center text-sm text-muted-foreground">
-                        {t('Tidak ada meja dengan status ini.')}
+                        {searching
+                            ? t('Tidak ada meja atau nama yang cocok.')
+                            : t('Tidak ada meja dengan status ini.')}
                     </p>
                 )}
         </div>
     );
 }
+
+export { matchesQuery as matchesTableQuery };
 
 /**
  * One table: the number first, one status badge (the most urgent thing), then who and how long, then the money.
@@ -246,6 +282,12 @@ function TableCard({
     const st = STATUS[tb.status];
     const o = tb.order;
     const age = since(o?.opened_at);
+    const guests =
+        o?.guest_names?.length
+            ? o.guest_names
+            : o?.customer_name
+              ? [o.customer_name]
+              : [];
 
     // One badge for the most urgent state; anything else that needs action stays as a small extra badge below.
     const urgent: { text: string; tone: string; pulse?: boolean }[] = [];
@@ -319,9 +361,12 @@ function TableCard({
                 {o ? (
                     <>
                         <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
-                            {o.customer_name && (
-                                <span className="max-w-full truncate font-medium text-foreground/80">
-                                    {o.customer_name}
+                            {guests.length > 0 && (
+                                <span
+                                    className="max-w-full truncate font-medium text-foreground/80"
+                                    title={guests.join(', ')}
+                                >
+                                    {guests.join(' · ')}
                                 </span>
                             )}
                             {o.items > 0 && (

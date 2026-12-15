@@ -103,11 +103,11 @@ it('applies the same unit rules in Excel imports', function () {
     $manager = userWithRole('manager');
 
     $file = sheetFile([
-        ['Bahan *', 'Satuan', 'Jumlah *', 'Harga per satuan', 'Total harga'],
-        ['Sirup vanila', 'botol', '2', '30.000', ''],   // 1.500 ml, 40/ml
-        ['Sirup vanila', 'dus', '1', '1000', ''],        // unit not defined
-        ['Sirup baru', 'botol', '1', '1000', ''],        // new ingredient cannot start in a packaging
-        ['Cuka', 'ml', '1000', '', '5.000'],             // new, base unit, total price
+        ['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'],
+        ['Sirup vanila', 'botol', '2', '60.000', 'Grosir'],   // 1.500 ml, 40/ml
+        ['Sirup vanila', 'dus', '1', '1000', ''],             // unit not defined
+        ['Sirup baru', 'botol', '1', '1000', ''],             // new ingredient cannot start in a packaging
+        ['Cuka', 'ml', '1000', '5.000', 'Grosir'],            // new, base unit
     ]);
     $preview = previewOf($this, 'purchase', $file, $manager)->assertOk()->json();
     expect($preview['summary'])->toMatchArray(['ok' => 1, 'new' => 1, 'error' => 2]);

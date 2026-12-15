@@ -2,7 +2,9 @@
 
 use App\Domain\Asset\Models\Asset;
 use App\Domain\Catalog\Models\Category;
+use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Import\ImportNumber;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
@@ -59,7 +61,7 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     ing('Biji kopi', 'g', 100, 200);
     $manager = userWithRole('manager');
 
-    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'assets'] as $type) {
+    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'menu-options', 'assets'] as $type) {
         $res = $this->actingAs($manager)->get("/import/{$type}/template");
         $res->assertOk();
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
@@ -74,6 +76,14 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     $data = IOFactory::load($path)->getSheetByName('Data');
     expect($data->getCell('A2')->getValue())->toBe('Biji kopi')->and($data->getCell('B2')->getValue())->toBe('g');
     expect(IOFactory::load($path)->getSheetNames())->toContain('Daftar');
+
+    foreach (['products', 'recipes', 'menu-options', 'purchase'] as $type) {
+        $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
+        file_put_contents($path, $this->actingAs($manager)->get("/import/{$type}/template")->streamedContent());
+        $book = IOFactory::load($path);
+        expect($book->getSheetNames())->toContain('Contoh');
+        expect($book->getSheetByName('Contoh')->getCell('A2')->getValue())->not->toBeEmpty();
+    }
 });
 
 // ---------------------------------------------------------------- ingredients
@@ -104,25 +114,51 @@ it('imports ingredients: adds new ones with opening stock, updates existing ones
 
 // ---------------------------------------------------------------- purchases
 
-it('imports a purchase: stock and average cost rise, new ingredients are created, blank rows are skipped', function () {
+it('imports a purchase from qty + total price; unit cost is derived by the system', function () {
     $beans = ing('Biji kopi', 'g', 1000, 50);
     $manager = userWithRole('manager');
     $file = sheetFile([
-        ['Bahan *', 'Satuan', 'Jumlah *', 'Harga per satuan *'],
-        ['Biji kopi', 'g', '1.000', '70'],
-        ['Susu', 'ml', '5000', '20'],   // new
-        ['Gula', '', '', ''],            // template row left empty
-        ['Teh', '', '10', '5'],          // error: unknown, no unit
+        ['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'],
+        ['Biji kopi', 'g', '1.000', '70.000', 'Toko Maju'], // unit cost 70
+        ['Susu', 'ml', '5000', '100.000', 'Pasar Induk'],   // new, unit cost 20 — different shop
+        ['Gula', '', '', '', ''],                            // template row left empty
+        ['Teh', '', '10', '5', ''],                          // error: unknown, no unit
     ]);
 
     $preview = previewOf($this, 'purchase', $file, $manager)->assertOk()->json();
     expect($preview['summary'])->toMatchArray(['total' => 3, 'ok' => 1, 'new' => 1, 'error' => 1]);
 
-    $this->actingAs($manager)->postJson('/import/purchase/apply', ['rows' => $preview['payload'], 'extra' => ['supplier' => 'Toko Maju', 'purchased_on' => '2026-10-20', 'hack' => 'x']])->assertOk();
+    $this->actingAs($manager)->postJson('/import/purchase/apply', ['rows' => $preview['payload'], 'extra' => ['purchased_on' => '2026-10-20', 'hack' => 'x']])->assertOk();
     expect($beans->fresh()->stock)->toBe(2000.0)->and($beans->fresh()->avg_cost)->toBe(60.0);
     expect(Ingredient::query()->where('name', 'Susu')->first()->stock)->toBe(5000.0);
-    $purchase = Purchase::query()->first();
-    expect($purchase->supplier)->toBe('Toko Maju')->and($purchase->purchased_on->toDateString())->toBe('2026-10-20')->and($purchase->total)->toBe(70000 + 100000);
+    $purchases = Purchase::query()->orderBy('id')->get();
+    expect($purchases)->toHaveCount(2);
+    expect($purchases[0]->supplier)->toBe('Toko Maju')->and($purchases[0]->purchased_on->toDateString())->toBe('2026-10-20')->and($purchases[0]->total)->toBe(70000);
+    expect($purchases[1]->supplier)->toBe('Pasar Induk')->and($purchases[1]->total)->toBe(100000);
+});
+
+it('rejects inactive ingredients and future purchase dates on import', function () {
+    $off = ing('Gula lama', 'g', 10, 5);
+    $off->update(['is_active' => false]);
+    $manager = userWithRole('manager');
+
+    $file = sheetFile([
+        ['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'],
+        ['Gula lama', 'g', '100', '1000', ''],
+    ]);
+    $preview = previewOf($this, 'purchase', $file, $manager)->assertOk()->json();
+    expect($preview['summary']['error'])->toBe(1)->and($preview['rows'][0]['message'])->toContain('nonaktif');
+
+    $ok = sheetFile([
+        ['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'],
+        ['Biji kopi', 'g', '10', '500', ''],
+    ]);
+    ing('Biji kopi', 'g', 0, 0);
+    $preview = previewOf($this, 'purchase', $ok, $manager)->assertOk()->json();
+    $this->actingAs($manager)->postJson('/import/purchase/apply', [
+        'rows' => $preview['payload'],
+        'extra' => ['purchased_on' => now()->addDays(7)->toDateString()],
+    ])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'masa depan'));
 });
 
 // ---------------------------------------------------------------- stock count
@@ -170,6 +206,43 @@ it('replaces the recipe of every menu item listed in the file', function () {
     $lines = RecipeLine::query()->where('product_id', $americano->id)->get();
     expect($lines)->toHaveCount(2)->and($lines->pluck('ingredient_id')->contains($milk->id))->toBeFalse()->and(Ingredient::query()->where('name', 'Air')->exists())->toBeTrue();
     expect(app(InventoryService::class)->portionCost($americano->id))->toBe(0.0); // costs are still 0 until purchases
+});
+
+// ---------------------------------------------------------------- menu options (variants + modifiers)
+
+it('imports variants and sambal options for an existing menu, replacing variants and linking the group', function () {
+    $outletId = (int) Outlet::query()->value('id');
+    $cat = Category::query()->where('outlet_id', $outletId)->first()
+        ?? Category::create(['outlet_id' => $outletId, 'name' => 'Makanan', 'sort' => 0]);
+    $ayam = Product::create([
+        'outlet_id' => $outletId, 'category_id' => $cat->id, 'name' => 'Ayam', 'base_price' => 20000, 'sort' => 0,
+    ]);
+    ProductVariant::create(['product_id' => $ayam->id, 'name' => 'Lama', 'price' => 20000, 'sort' => 0]);
+    $manager = userWithRole('manager');
+
+    $file = sheetFile([
+        ['Menu *', 'Varian', 'Harga varian', 'Grup opsi', 'Opsi', 'Harga opsi', 'Wajib', 'Min', 'Max'],
+        ['Ayam', 'Ayam Goreng', '25.000', '', '', '', '', '', ''],
+        ['Ayam', 'Ayam Bakar', '28000', '', '', '', '', '', ''],
+        ['Ayam', '', '', 'Sambal', 'Matah', '0', 'tidak', '0', '1'],
+        ['Ayam', '', '', 'Sambal', 'Terasi', '2.000', 'tidak', '0', '1'],
+        ['Tidak Ada', 'X', '1000', '', '', '', '', '', ''], // error: unknown menu
+        ['Ayam', 'Ayam Goreng', '1000', '', '', '', '', '', ''], // error: duplicate variant
+    ]);
+    $preview = previewOf($this, 'menu-options', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 6, 'update' => 4, 'error' => 2]);
+
+    $this->actingAs($manager)->postJson('/import/menu-options/apply', ['rows' => $preview['payload']])->assertOk();
+    $ayam->refresh()->load(['variants', 'modifierGroups.modifiers']);
+    expect($ayam->variants)->toHaveCount(2)
+        ->and($ayam->variants->pluck('name')->all())->toBe(['Ayam Goreng', 'Ayam Bakar'])
+        ->and($ayam->variants->firstWhere('name', 'Ayam Goreng')->price)->toBe(25000)
+        ->and($ayam->variants->pluck('name')->contains('Lama'))->toBeFalse();
+    $sambal = ModifierGroup::query()->where('outlet_id', $outletId)->where('name', 'Sambal')->first();
+    expect($sambal)->not->toBeNull()
+        ->and($sambal->modifiers)->toHaveCount(2)
+        ->and($sambal->modifiers->firstWhere('name', 'Terasi')->price_delta)->toBe(2000)
+        ->and($ayam->modifierGroups->pluck('id')->contains($sambal->id))->toBeTrue();
 });
 
 // ---------------------------------------------------------------- products
@@ -230,7 +303,7 @@ it('imports equipment: new ones get a code, existing codes are updated, labels a
 
 it('checks the permission of each import type', function () {
     $cashier = userWithRole('cashier');
-    foreach (['ingredients', 'purchase', 'recipes', 'products', 'assets'] as $type) {
+    foreach (['ingredients', 'purchase', 'recipes', 'products', 'menu-options', 'assets'] as $type) {
         $this->actingAs($cashier)->get("/import/{$type}/template")->assertForbidden();
         $this->actingAs($cashier)->postJson("/import/{$type}/apply", ['rows' => [['line' => 2, 'cells' => ['name' => 'x']]]])->assertForbidden();
     }
@@ -241,7 +314,7 @@ it('checks the permission of each import type', function () {
 it('does not trust the preview: apply checks again and refuses rows with errors', function () {
     ing('Gula', 'g', 10);
     $manager = userWithRole('manager');
-    $forged = [['line' => 2, 'cells' => ['name' => 'Gula', 'qty' => '-5', 'unit_cost' => '10']]];
+    $forged = [['line' => 2, 'cells' => ['name' => 'Gula', 'qty' => '-5', 'total' => '10']]];
     $this->actingAs($manager)->postJson('/import/purchase/apply', ['rows' => $forged])->assertStatus(422)->assertJsonPath('message', 'Tidak ada baris yang bisa diimpor.');
     expect(Ingredient::query()->where('name', 'Gula')->value('stock'))->toBe(10.0);
 });

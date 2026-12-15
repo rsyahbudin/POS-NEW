@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Customer — Menu dengan promo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.chip{height:40px;padding:0 16px;border-radius:999px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0}
+.chip.on{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F3}
+.ph{position:relative;width:84px;height:84px;flex-shrink:0;border-radius:12px;background:#EEF0F3;display:flex;align-items:center;justify-content:center;font-size:11px;color:#4A505C;overflow:hidden}
+.pb{position:absolute;left:6px;top:6px;height:22px;padding:0 6px;border-radius:6px;background:#B42318;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center}
+.old{font-size:13px;color:#5B616E;text-decoration:line-through}
+.add{height:40px;min-width:44px;padding:0 12px;box-sizing:border-box;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-shrink:0}
+.stp{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.stp button{width:36px;height:40px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;font-size:18px;color:#0F1115}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<div style="position: absolute; inset: 0; overflow: auto; padding-bottom: 100px; box-sizing: border-box">
+<header style="padding: 10px 16px 8px; display: flex; align-items: center; gap: 10px">
+<a href="Cust-Scan.dc.html" aria-label="Kembali" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<span style="font-size: 17px; font-weight: 700">Menu</span>
+<span style="margin-left: auto; height: 30px; padding: 0 12px; border-radius: 999px; background: #EEF1FF; color: #2340D9; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">Meja 7</span>
+</header>
+
+<div style="padding: 0 16px 12px">
+<div style="position: relative; height: 140px; border-radius: 16px; overflow: hidden; background: #E8EAEE">
+<div data-picture-slot style="position: absolute; inset: 0; background: #E8EAEE; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #4A505C">Banner promo</div>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 12px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(15,17,21,.12)">
+<span style="height: 26px; padding: 0 8px; border-radius: 6px; background: #B42318; color: #FFFFFF; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center">−20%</span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Kopi sore · semua kopi</span><span class="num" style="font-size: 12px; color: #4A505C">Berlaku sampai 16.00 · otomatis</span></span>
+</div>
+</div>
+</div>
+
+<div style="position: sticky; top: 0; z-index: 1; background: #FFFFFF; padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px"><button class="chip on">Promo · 4</button><button class="chip">Favorit</button><button class="chip">Kopi</button><button class="chip">Non-kopi</button><button class="chip">Makanan</button></div>
+</div>
+<div style="padding: 0 16px">
+<div class="row"><div class="ph"><span data-picture-slot style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">Foto</span><span class="pb">−20%</span></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Es Kopi Susu</span><span style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 15px; font-weight: 700; color: #B42318">Rp17.600</span><span class="num old">Rp22.000</span></span></div><div class="stp"><button aria-label="Kurangi">−</button><span class="num" style="width: 22px; text-align: center; font-weight: 700">2</span><button aria-label="Tambah">+</button></div></div>
+<div class="row"><div class="ph"><span data-picture-slot style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">Foto</span><span class="pb">−20%</span></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Americano</span><span style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 15px; font-weight: 700; color: #B42318">Rp16.000</span><span class="num old">Rp20.000</span></span></div><a class="add" href="#">Pilih</a></div>
+<div class="row"><div class="ph"><span data-picture-slot style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">Foto</span><span class="pb">−20%</span></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Cappuccino</span><span style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 15px; font-weight: 700; color: #B42318">Rp20.800</span><span class="num old">Rp26.000</span></span></div><a class="add" href="#">Pilih</a></div>
+<div class="row"><div class="ph"><span data-picture-slot style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">Foto</span><span class="pb" style="background: #0F1115">Paket</span></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Paket Hemat A</span><span style="font-size: 12px; color: #5B616E">Nasi goreng + es teh</span><span style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 15px; font-weight: 700; color: #B42318">Rp40.000</span><span class="num old">Rp45.000</span></span></div><a class="add" href="#">Pilih</a></div>
+<div class="row"><div class="ph"><span data-picture-slot style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">Foto</span></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Nasi Goreng Kampung</span><span class="num" style="font-size: 15px; font-weight: 600">Rp32.000</span><span style="font-size: 12px; color: #5B616E">Tidak termasuk promo</span></div><a class="add" href="Cust-Pilihan.dc.html">Pilih</a></div>
+</div>
+</div>
+<a href="Cust-Promo-Keranjang.dc.html" style="position: absolute; left: 16px; right: 16px; bottom: 20px; height: 60px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; background: #0F1115; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 28px rgba(15,17,21,.25)">
+<span class="num" style="min-width: 32px; height: 32px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.16); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+<span style="display: flex; flex-direction: column; line-height: 1.2"><span style="font-size: 15px; font-weight: 600">Lihat keranjang</span><span class="num" style="font-size: 12px; color: #A7F3C0">Hemat Rp8.800</span></span>
+<span class="num" style="margin-left: auto; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 600">Rp72.200</span>
+</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

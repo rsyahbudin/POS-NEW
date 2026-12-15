@@ -169,7 +169,9 @@ export default function MenuPage({
             qty: number;
         }[];
     } | null>(null);
-    const [importing, setImporting] = useState(false);
+    const [importing, setImporting] = useState<'products' | 'menu-options' | null>(
+        null,
+    );
     const [group, setGroup] = useState<Group | null>(null);
     const errors = usePage().props.errors as Record<string, string>;
     const [local, setLocal] = useState<Record<number, boolean>>({});
@@ -266,9 +268,18 @@ export default function MenuPage({
                                 <Button
                                     variant="outline"
                                     className="h-11"
-                                    onClick={() => setImporting(true)}
+                                    onClick={() => setImporting('products')}
                                 >
                                     <FileSpreadsheet /> Impor Excel
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() =>
+                                        setImporting('menu-options')
+                                    }
+                                >
+                                    <FileSpreadsheet /> Impor varian & opsi
                                 </Button>
                                 {useWizard ? (
                                     <>
@@ -1486,8 +1497,8 @@ export default function MenuPage({
             )}
             {importing && (
                 <ImportDialog
-                    type="products"
-                    onClose={() => setImporting(false)}
+                    type={importing}
+                    onClose={() => setImporting(null)}
                     onDone={() => router.reload()}
                 />
             )}

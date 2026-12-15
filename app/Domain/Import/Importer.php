@@ -43,6 +43,16 @@ abstract class Importer
     /** @return array<int, array<int, mixed>> rows in column order, filled from what exists */
     abstract public function templateRows(int $outletId): array;
 
+    /**
+     * Sample rows for the "Contoh" sheet (not imported). Shown so first-time users see the expected shape.
+     *
+     * @return array<int, array<int, mixed>>
+     */
+    public function exampleRows(): array
+    {
+        return [];
+    }
+
     /** @return array<string, array<int, string>> column key => suggested values (drop-down) */
     public function lists(int $outletId): array
     {

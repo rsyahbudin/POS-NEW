@@ -69,7 +69,7 @@ export function ImportDialog({
     const [preview, setPreview] = useState<Preview | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [showNotes, setShowNotes] = useState(false);
+    const [showNotes, setShowNotes] = useState(true);
 
     useEffect(() => {
         api<Info>('GET', `/import/${type}`)

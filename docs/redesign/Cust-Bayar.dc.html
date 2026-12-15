@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Customer — Pilih cara bayar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.op{width:100%;padding:18px;border-radius:16px;border:1px solid #E4E6EB;background:#FFFFFF;color:#0F1115;display:flex;gap:14px;align-items:flex-start;text-align:left;cursor:pointer}
+.op.on{border:2px solid #0F1115;padding:17px}
+.rd{width:22px;height:22px;border-radius:50%;border:2px solid #A9B0BD;box-sizing:border-box;flex-shrink:0;margin-top:2px}
+.op.on .rd{border:7px solid #0F1115}
+.ic{width:44px;height:44px;border-radius:12px;background:#F5F6F8;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#0F1115}
+.tg{white-space:nowrap;height:22px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;background:#E7F5EC;color:#146C34}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<header style="height: 56px; padding: 0 16px 0 4px; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #E4E6EB">
+<a href="Cust-Keranjang.dc.html" aria-label="Kembali ke keranjang" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<span style="font-size: 17px; font-weight: 700">Pembayaran</span>
+<span style="margin-left: auto; height: 28px; padding: 0 10px; border-radius: 999px; background: #EEF1FF; color: #2340D9; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">Meja 7</span>
+</header>
+<div style="padding: 20px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #5B616E">Total pesanan · 3 item · a.n. Andi</span><span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 600">Rp89.100</span></div>
+<h1 style="margin: 6px 0 0; font-size: 18px; font-weight: 700">Mau bayar bagaimana?</h1>
+<div role="radiogroup" aria-label="Cara bayar" style="display: flex; flex-direction: column; gap: 10px">
+<button role="radio" aria-checked="{{qrisOn}}" class="op {{qrisCls}}" onClick="{{pickQris}}">
+<span class="rd"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 16px; font-weight: 700">Bayar sekarang · QRIS <span class="tg">Lebih cepat</span></span><span style="font-size: 14px; color: #4A505C; line-height: 1.45">Pakai e-wallet atau m-banking. Pesanan langsung diproses setelah lunas.</span></span>
+<span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3M21 14v7M14 21h3"></path></svg></span>
+</button>
+<button role="radio" aria-checked="{{kasirOn}}" class="op {{kasirCls}}" onClick="{{pickKasir}}">
+<span class="rd"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 16px; font-weight: 700">Bayar di kasir</span><span style="font-size: 14px; color: #4A505C; line-height: 1.45">Tunai, kartu, atau QRIS kasir. Bayar kapan saja sebelum pulang.</span></span>
+<span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span>
+</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5B616E; line-height: 1.5">{{note}}</p>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: #FFFFFF; border-top: 1px solid #E4E6EB">
+<a href="{{href}}" style="height: 56px; border-radius: 14px; background: #0F1115; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{cta}}</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pay: 'qris' };
+  }
+  renderVals() {
+    const q = this.state.pay === 'qris';
+    return {
+      qrisOn: q ? 'true' : 'false',
+      kasirOn: q ? 'false' : 'true',
+      qrisCls: q ? 'on' : '',
+      kasirCls: q ? '' : 'on',
+      pickQris: () => this.setState({ pay: 'qris' }),
+      pickKasir: () => this.setState({ pay: 'kasir' }),
+      href: q ? 'Cust-QRIS.dc.html' : 'Cust-Kasir.dc.html',
+      cta: q ? 'Kirim pesanan & bayar QRIS' : 'Kirim pesanan, bayar di kasir',
+      note: q
+        ? 'Kode QRIS berlaku 10 menit. Bila gagal, Anda tetap bisa bayar di kasir.'
+        : 'Pesanan tetap dikirim ke kasir dan dapur. Sebut Meja 7 saat membayar.'
+    };
+  }
+}
+</script>
+</body>
+</html>

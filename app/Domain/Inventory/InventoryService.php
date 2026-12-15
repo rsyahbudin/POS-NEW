@@ -191,27 +191,14 @@ class InventoryService
     }
 
     /**
-     * Staff shopping: applied at once when the user manages inventory or approval is off, otherwise saved as
-     * "pending" and applied only after a manager approves. Stock and costs do not move before that.
+     * Record a purchase and apply stock/cost immediately. Only users with record-purchase (or
+     * manage-inventory) can submit — no second manager approval step.
      *
      * @param  array{supplier?: string|null, supplier_id?: int|null, purchased_on: string, note?: string|null, paid_from?: string|null, receipt_path?: string|null, items: list<array{ingredient_id: int, qty: float|int, unit_cost: float|int}>}  $data
      */
     public function submitPurchase(int $outletId, array $data, User $user): Purchase
     {
-        if ($user->can('manage-inventory') || ! (bool) $this->settings->get('inventory.purchase_needs_approval', true)) {
-            return $this->receive($outletId, $data, $user);
-        }
-
-        return DB::transaction(function () use ($outletId, $data, $user) {
-            $purchase = $this->record($outletId, $data, $user);
-            Audit::log('inventory.purchase_submitted', $purchase, ['total' => $purchase->total, 'items' => count($data['items'])], $user);
-            Notifier::later(fn (Notifier $n) => $n->notify(
-                $outletId, 'purchase.pending', 'Belanja bahan menunggu persetujuan', "{$user->name} · {$purchase->items()->count()} bahan · Rp ".number_format($purchase->total, 0, ',', '.'),
-                '/admin/inventory?tab=purchases', 'warning', ['manage-inventory'], null, "purchase:{$purchase->id}",
-            ));
-
-            return $purchase;
-        });
+        return $this->receive($outletId, $data, $user);
     }
 
     public function approvePurchase(Purchase $purchase, User $reviewer): Purchase

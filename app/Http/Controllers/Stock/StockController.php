@@ -123,7 +123,7 @@ class StockController extends Controller
 
         return Inertia::render('stock/purchase', [
             'suppliers' => Supplier::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('name')->get(['id', 'name'])->all(),
-            'needsApproval' => ! $user->can('manage-inventory') && (bool) $this->settings->get('inventory.purchase_needs_approval', true),
+            'needsApproval' => false,
             'share' => $this->share($request),
             'canCreateIngredient' => $user->can('manage-inventory'),
             'canPayFromDrawer' => $user->can('pay-purchase-from-drawer') && app(ShiftResolver::class)->current() !== null,

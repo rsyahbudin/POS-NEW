@@ -70,18 +70,41 @@ class MenuPresenter
         $lines = OrderItem::query()->whereIn('order_id', $orderIds)->whereIn('status', ['new', 'preparing', 'ready'])
             ->selectRaw("order_id, SUM(qty) AS qty, SUM(CASE WHEN status = 'ready' THEN qty ELSE 0 END) AS ready")->groupBy('order_id')->get()->keyBy('order_id');
         $waiting = OrderRound::query()->whereIn('order_id', $orderIds)->where('status', 'pending')->selectRaw('order_id, COUNT(*) AS n')->groupBy('order_id')->pluck('n', 'order_id');
+        // Several QR guests at one table each leave a name on their round; keep them for floor search/display.
+        $guestRows = OrderRound::query()->whereIn('order_id', $orderIds)->whereIn('status', ['pending', 'confirmed'])
+            ->whereNotNull('customer_name')->where('customer_name', '!=', '')->orderBy('id')->get(['order_id', 'customer_name']);
+        $guests = [];
+        foreach ($guestRows as $row) {
+            $name = trim((string) $row->customer_name);
+            if ($name === '') {
+                continue;
+            }
+            $guests[$row->order_id][mb_strtolower($name)] = $name;
+        }
 
         return Area::query()->where('outlet_id', $outletId)->orderBy('sort')->with('tables')->get()->map(fn ($a) => [
             'id' => $a->id,
             'name' => $a->name,
-            'tables' => $a->tables->map(fn ($t) => [
-                'id' => $t->id, 'public_id' => $t->public_id, 'name' => $t->name, 'capacity' => $t->capacity,
-                'status' => $t->status->value, 'qr_enabled' => $t->qr_enabled, 'calling' => $calling->has($t->id),
-                'order' => ($o = $open->get($t->id)) ? [
-                    'id' => $o->id, 'number' => $o->number, 'grand_total' => $o->grand_total, 'bill_requested' => $o->bill_requested_at !== null, 'opened_at' => $o->created_at?->toIso8601String(),
-                    'customer_name' => $o->customer_name, 'items' => (int) ($lines->get($o->id)->qty ?? 0), 'ready' => (int) ($lines->get($o->id)->ready ?? 0), 'pending_qr' => (int) ($waiting[$o->id] ?? 0),
-                ] : null,
-            ])->all(),
+            'tables' => $a->tables->map(function ($t) use ($open, $calling, $lines, $waiting, $guests) {
+                $o = $open->get($t->id);
+                $names = $o ? array_values($guests[$o->id] ?? []) : [];
+                if ($o && $o->customer_name) {
+                    $key = mb_strtolower(trim($o->customer_name));
+                    if ($key !== '' && ! isset($guests[$o->id][$key])) {
+                        array_unshift($names, trim($o->customer_name));
+                    }
+                }
+
+                return [
+                    'id' => $t->id, 'public_id' => $t->public_id, 'name' => $t->name, 'capacity' => $t->capacity,
+                    'status' => $t->status->value, 'qr_enabled' => $t->qr_enabled, 'calling' => $calling->has($t->id),
+                    'order' => $o ? [
+                        'id' => $o->id, 'number' => $o->number, 'grand_total' => $o->grand_total, 'bill_requested' => $o->bill_requested_at !== null, 'opened_at' => $o->created_at?->toIso8601String(),
+                        'customer_name' => $o->customer_name, 'guest_names' => $names,
+                        'items' => (int) ($lines->get($o->id)->qty ?? 0), 'ready' => (int) ($lines->get($o->id)->ready ?? 0), 'pending_qr' => (int) ($waiting[$o->id] ?? 0),
+                    ] : null,
+                ];
+            })->all(),
         ])->all();
     }
 }

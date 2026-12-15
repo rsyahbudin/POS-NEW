@@ -1,5 +1,5 @@
 import { Search, Star, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ProductArt } from '@/components/pos/product-art';
 import { t } from '@/lang';
 import { rupiah } from '@/lib/format';
@@ -18,14 +18,11 @@ export function ProductGrid({
     soldOut,
     inCart,
     onPick,
-    focusSearch = false,
 }: {
     menu: Category[];
     soldOut: number[];
     inCart: Record<number, number>;
     onPick: (p: Product, opts?: { customize?: boolean }) => void;
-    /** When true (e.g. Menu tab just opened on a phone), focus the search field. */
-    focusSearch?: boolean;
 }) {
     const [cat, setCat] = useState<CatFilter>('all');
     const [q, setQ] = useState('');
@@ -37,6 +34,8 @@ export function ProductGrid({
         x: number;
         y: number;
     } | null>(null);
+    /** Skip the ghost click after a pointerup/long-press so we do not double-add. */
+    const skipClick = useRef(false);
     const tintOf = useMemo(
         () => new Map(menu.map((c, i) => [c.id, i] as const)),
         [menu],
@@ -86,12 +85,6 @@ export function ProductGrid({
     // No photos at all: the monogram tiles only waste space, so show compact text tiles and fit more items per screen.
     const compact = !menu.some((c) => c.products.some((p) => p.image));
 
-    useEffect(() => {
-        if (focusSearch) {
-            searchRef.current?.focus();
-        }
-    }, [focusSearch]);
-
     const stopTimer = () => {
         if (hold.current?.timer) {
             window.clearTimeout(hold.current.timer);
@@ -110,6 +103,7 @@ export function ProductGrid({
                 if (hold.current?.id === p.id) {
                     hold.current.long = true;
                     hold.current.timer = null;
+                    skipClick.current = true;
                     onPick(p, { customize: true });
                 }
             }, 420),
@@ -229,12 +223,12 @@ export function ProductGrid({
                                 type="button"
                                 disabled={out}
                                 onClick={() => {
-                                    const h = hold.current;
-                                    hold.current = null;
-                                    // Long-press already opened the customize sheet.
-                                    if (h?.long) {
+                                    if (skipClick.current) {
+                                        skipClick.current = false;
+
                                         return;
                                     }
+                                    // Keyboard / accessibility path when there was no pointer sequence.
                                     pick(p);
                                 }}
                                 onPointerDown={(e) => {
@@ -243,9 +237,23 @@ export function ProductGrid({
                                     }
                                     startHold(p, e.clientX, e.clientY);
                                 }}
-                                onPointerUp={stopTimer}
+                                onPointerUp={() => {
+                                    const h = hold.current;
+                                    stopTimer();
+                                    hold.current = null;
+                                    // Short tap: add on pointerup so touch still works when click is swallowed
+                                    // (e.g. after the search field stole focus on a phone).
+                                    if (!h || h.long || h.id !== p.id) {
+                                        return;
+                                    }
+                                    skipClick.current = true;
+                                    pick(p);
+                                }}
                                 onPointerCancel={() => {
                                     stopTimer();
+                                    if (hold.current?.long) {
+                                        skipClick.current = true;
+                                    }
                                     hold.current = null;
                                 }}
                                 onPointerMove={(e) => {
@@ -263,18 +271,13 @@ export function ProductGrid({
                                     e.preventDefault();
                                     if (!out) {
                                         stopTimer();
-                                        hold.current = {
-                                            id: p.id,
-                                            long: true,
-                                            timer: null,
-                                            x: 0,
-                                            y: 0,
-                                        };
+                                        hold.current = null;
+                                        skipClick.current = true;
                                         onPick(p, { customize: true });
                                     }
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
+                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] touch-manipulation',
                                     n > 0 &&
                                         'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
                                     out &&

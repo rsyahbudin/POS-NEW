@@ -46,12 +46,20 @@ class ProductsImporter extends Importer
     public function notes(): array
     {
         return [
-            '1. Menu yang sudah ada sudah terisi. Ubah Harga, SKU, Stok porsi, Deskripsi, atau Tersedia lalu unggah lagi untuk memperbarui banyak menu sekaligus.',
-            '2. Menu BARU: tulis di baris kosong paling bawah. Kategori yang belum ada akan dibuat otomatis.',
-            '3. Menu dikenali dari SKU (kalau diisi), jika tidak dari nama menu.',
-            '4. Stok porsi kosong = tidak terbatas untuk menu baru, dan tidak diubah untuk menu yang sudah ada. Tulis angka 0 untuk menandai habis.',
-            '5. Tersedia: isi "ya" atau "tidak". Kosong = tidak diubah (menu baru otomatis tersedia).',
-            '6. Foto, varian, modifier, dan stasiun dapur tidak diubah lewat file ini; atur di halaman Menu.',
+            '1. Sheet Data sudah terisi menu yang ada. Ubah Harga / SKU / Stok porsi / Deskripsi / Tersedia, lalu unggah lagi. Lihat sheet Contoh untuk pola baris baru.',
+            '2. Menu BARU: tambah di baris kosong paling bawah. Kategori yang belum ada dibuat otomatis.',
+            '3. Menu dikenali dari SKU (jika diisi), kalau tidak dari nama. SKU yang sama = menu yang sama (bisa mengganti nama). Jangan pakai SKU menu lain untuk menu baru.',
+            '4. Harga: tulis 25000 atau 25.000 (tanpa "Rp"). Stok porsi kosong = tidak terbatas (menu baru) / tidak diubah (menu lama). Angka 0 = habis.',
+            '5. Tersedia: "ya" atau "tidak". Kosong = tidak diubah (menu baru otomatis tersedia).',
+            '6. Foto dan stasiun dapur tidak lewat file ini. Varian & opsi (goreng/bakar, sambal): pakai Impor varian & opsi. Resep/HPP: impor terpisah di Resep & HPP.',
+        ];
+    }
+
+    public function exampleRows(): array
+    {
+        return [
+            ['Es Kopi Susu', 'Minuman', 28000, 'EKS-01', '', 'Susu oat', 'ya'],
+            ['Nasi Goreng Spesial', 'Makanan', 35000, 'NGS-01', 20, '', 'ya'],
         ];
     }
 

@@ -21,6 +21,7 @@ class PlaceOrderRequest extends FormRequest
             'order_id' => ['nullable', 'integer', 'exists:orders,id'],
             'platform' => ['nullable', 'string', 'max:40'],
             'customer_name' => ['nullable', 'string', 'max:60'],
+            'customer_phone' => ['nullable', 'string', 'max:30'],
             'items' => ['required', 'array', 'min:1', 'max:60'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],

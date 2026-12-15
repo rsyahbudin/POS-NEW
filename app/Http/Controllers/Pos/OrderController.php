@@ -209,7 +209,7 @@ class OrderController extends Controller
 
     public function moveTable(Order $order, Request $request, MoveTableAction $action): JsonResponse
     {
-        abort_unless($this->actor($request)->can('receive-payment') || $this->actor($request)->can('manage-shifts-any'), 403);
+        abort_unless($this->canManageFloor($this->actor($request)), 403);
         $data = $request->validate(['table_id' => 'required|integer|exists:tables,id']);
 
         return $this->respond($action->handle($order, $data['table_id'], $this->actor($request)));
@@ -217,7 +217,7 @@ class OrderController extends Controller
 
     public function merge(Order $order, Request $request, MergeOrdersAction $action): JsonResponse
     {
-        abort_unless($this->actor($request)->can('receive-payment') || $this->actor($request)->can('manage-shifts-any'), 403);
+        abort_unless($this->canManageFloor($this->actor($request)), 403);
         $data = $request->validate(['target_order_id' => 'required|integer|exists:orders,id']);
 
         return $this->respond($action->handle($order, Order::findOrFail((int) $data['target_order_id']), $this->actor($request)));
@@ -225,7 +225,7 @@ class OrderController extends Controller
 
     public function moveItems(Order $order, Request $request, MoveItemsAction $action): JsonResponse
     {
-        abort_unless($this->actor($request)->can('receive-payment') || $this->actor($request)->can('manage-shifts-any'), 403);
+        abort_unless($this->canManageFloor($this->actor($request)), 403);
         $data = $request->validate(['target_order_id' => 'required|integer|exists:orders,id', 'item_ids' => 'required|array|min:1', 'item_ids.*' => 'integer']);
         $items = array_map('intval', OrderItem::query()->where('order_id', $order->id)->whereIn('id', $data['item_ids'])->pluck('id')->all());
 
@@ -256,5 +256,12 @@ class OrderController extends Controller
         $action->handle($payment, $this->actor($request), (int) $data['amount'], $data['reason'], $data['idempotency_key']);
 
         return $this->respond($payment->order);
+    }
+
+    private function canManageFloor(\App\Models\User $actor): bool
+    {
+        return $actor->can('create-order')
+            || $actor->can('receive-payment')
+            || $actor->can('manage-shifts-any');
     }
 }

@@ -106,17 +106,22 @@ class PlaceOrderAction
         if (! empty($data['order_id'])) {
             $order = Order::query()->lockForUpdate()->whereKey((int) $data['order_id'])->firstOrFail();
             $this->assertEditable($order);
+            $this->fillGuest($order, $data);
 
             return $order;
         }
 
         if ($type === OrderType::DineIn && ! empty($data['table_id'])) {
             $table = Table::query()->lockForUpdate()->whereKey((int) $data['table_id'])->firstOrFail();
+            $memberIds = \App\Domain\Floor\TableParty::memberIds($table);
+            Table::query()->whereIn('id', $memberIds)->lockForUpdate()->get();
             $existing = Order::query()
-                ->where('table_id', $table->id)
+                ->whereIn('table_id', $memberIds)
                 ->whereIn('status', ['open', 'partially_paid'])
                 ->lockForUpdate()->latest('id')->first();
             if ($existing) {
+                $this->fillGuest($existing, $data);
+
                 return $existing;
             }
         }
@@ -132,7 +137,8 @@ class PlaceOrderAction
             'platform' => $data['platform'] ?? null,
             'table_id' => $type === OrderType::DineIn ? ($data['table_id'] ?? null) : null,
             'status' => OrderStatus::Open,
-            'customer_name' => $data['customer_name'] ?? null,
+            'customer_name' => filled($data['customer_name'] ?? null) ? trim((string) $data['customer_name']) : null,
+            'customer_phone' => self::normalizePhone($data['customer_phone'] ?? null),
             'call_number' => $call,
             'business_date' => $date,
             'opened_by' => $user->id,
@@ -144,5 +150,32 @@ class PlaceOrderAction
         if (! $order->status->isEditable()) {
             throw new OrderException('Order sudah dikunci dan tidak bisa diubah.');
         }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function fillGuest(Order $order, array $data): void
+    {
+        $patch = [];
+        $name = filled($data['customer_name'] ?? null) ? trim((string) $data['customer_name']) : null;
+        $phone = self::normalizePhone($data['customer_phone'] ?? null);
+        if ($name !== null && ! filled($order->customer_name)) {
+            $patch['customer_name'] = $name;
+        }
+        if ($phone !== null && ! filled($order->customer_phone)) {
+            $patch['customer_phone'] = $phone;
+        }
+        if ($patch !== []) {
+            $order->update($patch);
+        }
+    }
+
+    private static function normalizePhone(mixed $raw): ?string
+    {
+        $phone = trim((string) ($raw ?? ''));
+        if ($phone === '') {
+            return null;
+        }
+
+        return mb_substr($phone, 0, 30);
     }
 }

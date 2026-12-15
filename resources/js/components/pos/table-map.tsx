@@ -392,6 +392,11 @@ function TableCard({
                         {!tb.qr_enabled && ' · QR off'}
                     </span>
                 )}
+                {(tb.grouped_with?.length ?? 0) > 0 && (
+                    <span className="text-[12px] font-medium text-foreground/70">
+                        {t('Gabung')} · {(tb.grouped_with ?? []).join(', ')}
+                    </span>
+                )}
                 {extra.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1">
                         {extra.map((f) => (

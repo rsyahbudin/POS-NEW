@@ -91,6 +91,8 @@ export function OrderPanel({
     actions,
     pick,
     showKitchenStatus = true,
+    guest,
+    onGuestChange,
 }: {
     title: string;
     subtitle?: string;
@@ -107,6 +109,9 @@ export function OrderPanel({
     actions: PanelActions;
     pick?: PickState;
     showKitchenStatus?: boolean;
+    /** Takeaway / online: nama + telepon opsional sebelum / saat kirim. */
+    guest?: { name: string; phone: string; show: boolean };
+    onGuestChange?: (next: { name: string; phone: string }) => void;
 }) {
     const cartTotal = cart.reduce((s, l) => s + l.unitPrice * l.qty, 0);
     const editable = !order || order.is_editable;
@@ -143,8 +148,9 @@ export function OrderPanel({
                     </div>
                     {order && (
                         <p className="text-[13px] text-muted-foreground">
-                            {[
+                                {[
                                 order.customer_name,
+                                order.customer_phone,
                                 order.rounds[0]
                                     ? `${t('dibuka')} ${timeId(order.rounds[0].created_at)}`
                                     : null,
@@ -176,6 +182,47 @@ export function OrderPanel({
             </header>
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+                {guest?.show && onGuestChange && editable && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                            {t('Nama tamu')}
+                            <input
+                                value={guest.name}
+                                onChange={(e) =>
+                                    onGuestChange({
+                                        name: e.target.value,
+                                        phone: guest.phone,
+                                    })
+                                }
+                                maxLength={60}
+                                placeholder={t('Opsional')}
+                                className="h-11 rounded-lg border bg-background px-3 text-sm font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            />
+                        </label>
+                        <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                            {t('No. telepon')}
+                            <input
+                                type="tel"
+                                inputMode="tel"
+                                value={guest.phone}
+                                onChange={(e) =>
+                                    onGuestChange({
+                                        name: guest.name,
+                                        phone: e.target.value,
+                                    })
+                                }
+                                maxLength={30}
+                                placeholder={t('Opsional')}
+                                className="h-11 rounded-lg border bg-background px-3 text-sm font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            />
+                        </label>
+                    </div>
+                )}
+                {order?.customer_phone && !guest?.show && (
+                    <p className="text-xs text-muted-foreground">
+                        {t('Telepon')}: {order.customer_phone}
+                    </p>
+                )}
                 {order?.rounds.map((round, idx) => (
                     <div key={round.id}>
                         <p className="mb-1.5 flex flex-wrap items-center gap-x-2 text-xs font-medium text-muted-foreground">

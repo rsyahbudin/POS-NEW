@@ -32,6 +32,25 @@ it('requires a call name', function () {
     expect(fn () => qr(Table::query()->first(), name: '  '))->toThrow(OrderException::class, 'Nama');
 });
 
+it('accepts an optional guest phone on QR order', function () {
+    $table = Table::query()->first();
+    $round = app(SubmitQrOrderAction::class)->handle($table->qr_token, [
+        'customer_name' => 'Rani',
+        'customer_phone' => '081234567890',
+        'items' => [['product_id' => product('Americano')->id, 'qty' => 1]],
+    ]);
+
+    expect($round->order->customer_phone)->toBe('081234567890');
+
+    $this->postJson("/m/{$table->qr_token}/order", [
+        'customer_name' => 'Budi',
+        'customer_phone' => '',
+        'items' => [['product_id' => product('Americano')->id, 'qty' => 1]],
+    ])->assertCreated();
+
+    expect($round->order->fresh()->customer_phone)->toBe('081234567890');
+});
+
 it('does not trust client prices: server rebuilds them', function () {
     $round = qr(Table::query()->first());
     expect($round->items->first()->unit_price)->toBe(22000);

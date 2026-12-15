@@ -267,6 +267,13 @@ export default function QrMenu({
             return '';
         }
     });
+    const [phone, setPhone] = useState(() => {
+        try {
+            return localStorage.getItem('qr.phone') ?? '';
+        } catch {
+            return '';
+        }
+    });
     const [picking, setPicking] = useState<Product | null>(null);
     const [entered, setEntered] = useState(enteredFlag);
     const [open, setOpen] = useState<Open>(null);
@@ -520,6 +527,7 @@ export default function QrMenu({
                 },
                 body: JSON.stringify({
                     customer_name: name.trim(),
+                    customer_phone: phone.trim() || null,
                     items: cart.map((l) => ({
                         product_id: l.product.id,
                         variant_id: l.variantId,
@@ -543,6 +551,9 @@ export default function QrMenu({
 
             try {
                 localStorage.setItem('qr.name', name.trim());
+                if (phone.trim() !== '') {
+                    localStorage.setItem('qr.phone', phone.trim());
+                }
             } catch {
                 // ignore
             }
@@ -1124,7 +1135,7 @@ export default function QrMenu({
                             </button>
                             <label
                                 htmlFor="qr-guest-name"
-                                className="mt-2 grid gap-1.5 pb-4"
+                                className="mt-2 grid gap-1.5"
                             >
                                 <span className="text-sm font-bold">
                                     Nama panggilan{' '}
@@ -1144,6 +1155,28 @@ export default function QrMenu({
                                 <span className="text-[13px] text-[#5B616E]">
                                     Dipakai waiter saat mengantar pesanan.
                                 </span>
+                            </label>
+                            <label
+                                htmlFor="qr-guest-phone"
+                                className="mt-3 grid gap-1.5 pb-4"
+                            >
+                                <span className="text-sm font-bold">
+                                    Nomor telepon{' '}
+                                    <span className="font-normal text-[#5B616E]">
+                                        opsional
+                                    </span>
+                                </span>
+                                <input
+                                    id="qr-guest-phone"
+                                    type="tel"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    value={phone}
+                                    onChange={(e) => setPhone(e.target.value)}
+                                    maxLength={30}
+                                    placeholder="08…"
+                                    className="h-12 rounded-xl border border-[#D5D9E0] px-3.5 text-base font-normal outline-none"
+                                />
                             </label>
                             <div className="mb-4 flex flex-col gap-1.5 rounded-[14px] bg-[#F5F6F8] p-3.5 text-sm text-[#4A505C]">
                                 <div className="flex justify-between">

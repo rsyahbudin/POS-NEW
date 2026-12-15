@@ -53,7 +53,7 @@ class VoidOrderAction
                 'cancel_reason' => $reason, 'cancelled_by' => $actor->id, 'closed_at' => now(),
                 'subtotal' => 0, 'discount_total' => 0, 'charge_total' => 0, 'rounding' => 0, 'grand_total' => 0,
             ]);
-            $this->syncTable->handle($order->table_id);
+            $this->syncTable->dissolve($order->table_id);
 
             Audit::log('order.voided', $order, ['order' => $order->number, 'reason' => $reason, 'approved_by' => $approver->id], $actor);
 

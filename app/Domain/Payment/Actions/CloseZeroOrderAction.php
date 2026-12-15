@@ -31,7 +31,7 @@ class CloseZeroOrderAction
 
             $order->bills()->update(['status' => BillStatus::Paid, 'paid_at' => now()]);
             $order->update(['status' => $order->status->transitionTo(OrderStatus::Paid), 'closed_at' => now()]);
-            $this->syncTable->handle($order->table_id);
+            $this->syncTable->dissolve($order->table_id);
             Audit::log('order.closed_zero', $order, ['order' => $order->number], $user);
             Realtime::dispatch(new OrderPaid($order->outlet_id, $order->id, $order->table?->public_id));
 

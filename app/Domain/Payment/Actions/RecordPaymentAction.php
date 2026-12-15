@@ -136,7 +136,7 @@ class RecordPaymentAction
                 'paid_total' => $paidTotal, 'status' => $order->status->transitionTo(OrderStatus::Paid),
                 'closed_at' => now(), 'shift_id' => $order->shift_id ?? $shift->id,
             ]);
-            $this->syncTable->handle($order->table_id);
+            $this->syncTable->dissolve($order->table_id);
             Realtime::dispatch(new OrderPaid($order->outlet_id, $order->id, $order->table?->public_id));
         } else {
             $status = $order->status === OrderStatus::Open ? OrderStatus::PartiallyPaid : $order->status;

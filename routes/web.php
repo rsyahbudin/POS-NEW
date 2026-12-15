@@ -28,6 +28,7 @@ use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pos\OrderController;
 use App\Http\Controllers\Pos\PosController;
+use App\Http\Controllers\Pos\TablePartyController;
 use App\Http\Controllers\Pos\QzTrayController;
 use App\Http\Controllers\Pos\ServiceCallController;
 use App\Http\Controllers\Pos\SoldOutController;
@@ -119,6 +120,8 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::get('bills/{bill}/receipt', [ReceiptController::class, 'data'])->name('bills.receipt');
         Route::post('bills/{bill}/reprint', [ReceiptController::class, 'reprint'])->name('bills.reprint');
 
+        Route::post('tables/group', [TablePartyController::class, 'group'])->name('tables.group');
+        Route::post('tables/{table}/ungroup', [TablePartyController::class, 'ungroup'])->name('tables.ungroup');
         Route::post('tables/{table}/qr', [FloorController::class, 'toggleQr'])->name('tables.qr');
         Route::get('calls', [ServiceCallController::class, 'index'])->middleware('permission:handle-calls')->name('calls');
         Route::post('calls/{call}/done', [ServiceCallController::class, 'done'])->middleware('permission:handle-calls')->name('calls.done');

@@ -47,8 +47,10 @@ class SubmitQrOrderAction
         if ($name === '') {
             throw new OrderException('Nama panggilan wajib diisi.');
         }
+        $phone = trim((string) ($data['customer_phone'] ?? ''));
+        $phone = $phone === '' ? null : mb_substr($phone, 0, 30);
 
-        $round = DB::transaction(function () use ($token, $data, $name) {
+        $round = DB::transaction(function () use ($token, $data, $name, $phone) {
             $table = Table::query()->where('qr_token', $token)->lockForUpdate()->first();
             if (! $table || ! $table->qr_enabled) {
                 throw new OrderException('QR meja ini tidak aktif.');
@@ -56,10 +58,11 @@ class SubmitQrOrderAction
 
             $window = (int) $this->settings->get('qr.window_minutes', 10);
             $max = (int) $this->settings->get('qr.max_submits_per_window', 5);
+            $memberIds = \App\Domain\Floor\TableParty::memberIds($table);
             $recent = OrderRound::query()
                 ->where('source', RoundSource::Qr)
                 ->where('created_at', '>=', now()->subMinutes($window))
-                ->whereHas('order', fn ($q) => $q->where('table_id', $table->id))
+                ->whereHas('order', fn ($q) => $q->whereIn('table_id', $memberIds))
                 ->count();
             if ($recent >= $max) {
                 throw new OrderException('Terlalu banyak pesanan dari meja ini. Coba lagi beberapa menit lagi atau panggil staf.');
@@ -68,7 +71,7 @@ class SubmitQrOrderAction
             $rows = $this->items->build(is_array($data['items'] ?? null) ? array_values($data['items']) : [], $table->outlet_id);
 
             $order = Order::query()
-                ->where('table_id', $table->id)
+                ->whereIn('table_id', $memberIds)
                 ->whereIn('status', ['open', 'partially_paid'])
                 ->lockForUpdate()->latest('id')->first();
 
@@ -81,8 +84,11 @@ class SubmitQrOrderAction
                     'table_id' => $table->id,
                     'status' => OrderStatus::Open,
                     'customer_name' => $name,
+                    'customer_phone' => $phone,
                     'business_date' => $date,
                 ]);
+            } elseif ($phone !== null && ! filled($order->customer_phone)) {
+                $order->update(['customer_phone' => $phone]);
             }
 
             $round = OrderRound::create([

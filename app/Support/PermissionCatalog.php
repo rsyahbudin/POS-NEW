@@ -16,7 +16,7 @@ final class PermissionCatalog
     {
         return [
             'order' => ['label' => 'Pesanan & pembayaran', 'items' => [
-                'create-order' => ['label' => 'Buat / ubah order', 'hint' => 'Input pesanan, tambah ronde, pindah meja, tandai habis.'],
+                'create-order' => ['label' => 'Buat / ubah order', 'hint' => 'Input pesanan, tambah ronde, pindah / gabung meja (boleh sebelum ada bill), tandai habis.'],
                 'receive-payment' => ['label' => 'Terima pembayaran', 'hint' => 'Bayar, split bill, konfirmasi/tolak pesanan QR, cetak ulang struk.'],
                 'discount-within-limit' => ['label' => 'Diskon sampai batas kasir', 'hint' => 'Batas persen diatur di Pengaturan. Di atasnya butuh PIN orang yang punya izin "Diskon di atas batas".'],
                 'discount-custom' => ['label' => 'Diskon manual (isi sendiri)', 'hint' => 'Boleh mengetik nilai diskon sendiri. Cabut dari peran kasir agar kasir hanya bisa memilih diskon yang sudah terdaftar.'],

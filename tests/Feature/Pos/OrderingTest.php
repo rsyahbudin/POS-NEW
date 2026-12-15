@@ -123,7 +123,9 @@ it('moves a table order and merges two orders', function () {
 
     app(MergeOrdersAction::class)->handle($b, $a->fresh(), userWithRole('cashier'));
     expect($a->fresh()->subtotal)->toBe(44000 + 38000)->and($b->fresh()->status)->toBe(OrderStatus::Cancelled)
-        ->and($tables[1]->fresh()->status)->toBe(TableStatus::Empty);
+        ->and($tables[1]->fresh()->group_id)->toBe($tables[2]->fresh()->group_id)
+        ->and($tables[1]->fresh()->status)->toBe(TableStatus::Occupied)
+        ->and($tables[2]->fresh()->status)->toBe(TableStatus::Occupied);
 });
 
 it('never hard-deletes: voiding keeps the item row with reason and approver', function () {

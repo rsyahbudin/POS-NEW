@@ -26,6 +26,7 @@ import { ModifierSheet } from '@/components/pos/modifier-sheet';
 import { canQuickAdd, flatModifierIds, modifierLabels } from '@/lib/modifiers';
 import { OpenShiftDialog } from '@/components/pos/open-shift-dialog';
 import { Modal } from '@/components/pos/modal';
+import { GroupTablesDialog } from '@/components/pos/group-tables-dialog';
 import { MoveDialog } from '@/components/pos/move-dialog';
 import { OrderPanel } from '@/components/pos/order-panel';
 import type { PanelActions, PickState } from '@/components/pos/order-panel';
@@ -112,6 +113,7 @@ type Props = {
         confirm_qr: boolean;
         reprint_receipt: boolean;
         reprint_ticket: boolean;
+        group_tables: boolean;
     };
     settings: {
         discount_limit_percent: number;
@@ -131,6 +133,8 @@ type Ctx = {
     type: 'dine_in' | 'takeaway' | 'online';
     table: FloorTable | null;
     platform: string;
+    customer_name: string;
+    customer_phone: string;
 };
 
 type Dialog =
@@ -142,6 +146,7 @@ type Dialog =
     | { kind: 'void-order' }
     | { kind: 'refund'; payment: Payment }
     | { kind: 'move' }
+    | { kind: 'group-tables' }
     | { kind: 'allocate'; bill: Bill }
     | {
           kind: 'receipt';
@@ -295,13 +300,16 @@ export default function PosPage(props: Props) {
         }
     }, []);
 
-    const reloadOrder = useCallback(async (id: number) => {
+    const reloadOrder = useCallback(async (id: number): Promise<Order | null> => {
         try {
-            setOrder(
-                (await api<{ order: Order }>('GET', `/pos/orders/${id}`)).order,
-            );
+            const o = (
+                await api<{ order: Order }>('GET', `/pos/orders/${id}`)
+            ).order;
+            setOrder(o);
+
+            return o;
         } catch {
-            // ignore
+            return null;
         }
     }, []);
 
@@ -430,7 +438,13 @@ export default function PosPage(props: Props) {
     const soldOut = state.sold_out;
 
     const selectTable = (tb: FloorTable) => {
-        setCtx({ type: 'dine_in', table: tb, platform: '' });
+        setCtx({
+            type: 'dine_in',
+            table: tb,
+            platform: '',
+            customer_name: '',
+            customer_phone: '',
+        });
         setCart([]);
         setOrder(null);
         setTableQuery('');
@@ -460,7 +474,13 @@ export default function PosPage(props: Props) {
         type: 'takeaway' | 'online' | 'dine_in',
         platform = '',
     ) => {
-        setCtx({ type, table: null, platform });
+        setCtx({
+            type,
+            table: null,
+            platform,
+            customer_name: '',
+            customer_phone: '',
+        });
         setCart([]);
         setOrder(null);
         setTableQuery('');
@@ -469,8 +489,14 @@ export default function PosPage(props: Props) {
 
     const openExisting = async (id: number) => {
         setTableQuery('');
-        await reloadOrder(id);
-        setCtx({ type: 'takeaway', table: null, platform: '' });
+        const o = await reloadOrder(id);
+        setCtx({
+            type: o?.type ?? 'takeaway',
+            table: null,
+            platform: o?.platform ?? '',
+            customer_name: o?.customer_name ?? '',
+            customer_phone: o?.customer_phone ?? '',
+        });
         setView('menu');
     };
 
@@ -541,6 +567,8 @@ export default function PosPage(props: Props) {
                 order_id: order?.id ?? null,
                 counter: ctx.type === 'dine_in' && !ctx.table,
                 platform: ctx.platform || null,
+                customer_name: ctx.customer_name.trim() || null,
+                customer_phone: ctx.customer_phone.trim() || null,
                 items: cart.map((l) => ({
                     product_id: l.product.id,
                     variant_id: l.variantId,
@@ -992,6 +1020,29 @@ export default function PosPage(props: Props) {
             cart={cart}
             can={can}
             actions={actions}
+            guest={
+                ctx &&
+                (ctx.type === 'takeaway' ||
+                    ctx.type === 'online' ||
+                    (ctx.type === 'dine_in' && !ctx.table))
+                    ? {
+                          name: ctx.customer_name,
+                          phone: ctx.customer_phone,
+                          show: true,
+                      }
+                    : undefined
+            }
+            onGuestChange={(next) =>
+                setCtx((c) =>
+                    c
+                        ? {
+                              ...c,
+                              customer_name: next.name,
+                              customer_phone: next.phone,
+                          }
+                        : c,
+                )
+            }
         />
     );
 
@@ -1287,6 +1338,20 @@ export default function PosPage(props: Props) {
                                         {t('Meja')}
                                     </h1>
                                     <div className="ml-auto flex flex-wrap gap-2">
+                                        {can.group_tables && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="h-[52px] rounded-xl px-5 text-[15px] font-semibold"
+                                                onClick={() =>
+                                                    setDialog({
+                                                        kind: 'group-tables',
+                                                    })
+                                                }
+                                            >
+                                                {t('Gabung meja')}
+                                            </Button>
+                                        )}
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -1590,8 +1655,18 @@ export default function PosPage(props: Props) {
                     onDone={(o, m) => {
                         apply(o, m);
                         setDialog(null);
-                        setCtx(null);
-                        setOrder(null);
+                        void refresh();
+                    }}
+                />
+            )}
+            {dialog?.kind === 'group-tables' && (
+                <GroupTablesDialog
+                    floor={state.floor}
+                    onClose={() => setDialog(null)}
+                    onDone={(floor, message) => {
+                        setState((s) => ({ ...s, floor }));
+                        toast.success(message);
+                        setDialog(null);
                     }}
                 />
             )}
@@ -1779,12 +1854,24 @@ export default function PosPage(props: Props) {
                                 type="button"
                                 variant="outline"
                                 className="h-12"
-                                onClick={() =>
+                                onClick={() => {
+                                    const text = encodeURIComponent(
+                                        `${t('Struk')} ${dialog.receipt.order_number}: ${dialog.receipt.public_url}`,
+                                    );
+                                    const digits = (
+                                        order?.customer_phone ?? ''
+                                    ).replace(/\D/g, '');
+                                    const wa =
+                                        digits.length >= 9
+                                            ? digits.replace(/^0/, '62')
+                                            : '';
                                     window.open(
-                                        `https://wa.me/?text=${encodeURIComponent(`${t('Struk')} ${dialog.receipt.order_number}: ${dialog.receipt.public_url}`)}`,
+                                        wa
+                                            ? `https://wa.me/${wa}?text=${text}`
+                                            : `https://wa.me/?text=${text}`,
                                         '_blank',
-                                    )
-                                }
+                                    );
+                                }}
                             >
                                 WhatsApp
                             </Button>

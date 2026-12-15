@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Bahan terbuang — Tablet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.tab{height:48px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:15px;font-weight:600}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+.chip{height:48px;padding:0 16px;border-radius:12px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:15px;font-weight:500;text-align:left}
+.chip.on{border-color:#3355FF;background:#EEF1FF;color:#1B32A8;font-weight:600}
+.l{font-size:13px;font-weight:600;color:#2A2E36}
+.step{width:52px;height:52px;border-radius:12px;border:1px solid #E4E6EB;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;color:#0F1115}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #F0F1F3;gap:12px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Bahan terbuang</span>
+</header>
+<div style="flex: 1; min-height: 0; display: flex; gap: 16px; padding: 20px">
+<section style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; padding: 4px 24px 24px; display: flex; flex-direction: column; gap: 18px">
+<div role="tablist" style="display: flex; gap: 28px; border-bottom: 1px solid #E4E6EB"><button role="tab" class="tab">Bahan</button><button role="tab" class="tab on">Menu jadi</button></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label class="l" for="mn">Menu</label>
+<div style="position: relative">
+<input id="mn" value="Nasi gor" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 2px solid #3355FF; font-size: 16px">
+<div role="listbox" style="position: absolute; left: 0; right: 0; top: 58px; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 12px; box-shadow: 0 12px 32px rgba(15,17,21,.12); padding: 6px; z-index: 2">
+<div role="option" aria-selected="true" style="height: 44px; padding: 0 12px; border-radius: 8px; background: #EEF1FF; display: flex; align-items: center; font-size: 15px"><strong>Nasi Gor</strong>eng Kampung</div>
+<div role="option" aria-selected="false" style="height: 44px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; font-size: 15px">Paket Hemat A · isi <strong style="margin-left: 4px">Nasi Gor</strong>eng</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 98px">
+<span class="l">Jumlah</span>
+<div style="display: flex; align-items: center; gap: 12px"><button class="step" aria-label="Kurangi">−</button><span class="num" style="width: 40px; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">1</span><button class="step" aria-label="Tambah">+</button><span style="font-size: 14px; color: #5B616E">porsi · stok resep ikut berkurang</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span class="l">Alasan</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><button class="chip">Basi / kedaluwarsa</button><button class="chip">Jatuh / tumpah</button><button class="chip on">Salah masak</button><button class="chip">Komplain tamu</button></div>
+</div>
+<button style="margin-top: auto; align-self: flex-end; height: 56px; padding: 0 32px; border-radius: 12px; border: 0; background: #3355FF; color: #FFFFFF; font-size: 16px; font-weight: 700">Catat bahan terbuang</button>
+</section>
+<aside style="width: 380px; flex-shrink: 0; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; padding: 18px 20px; box-sizing: border-box">
+<h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Hari ini</h2>
+<div class="row"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Es batu</span><span style="font-size: 12px; color: #5B616E">Bahan · mencair · Sari 10:15</span></span><span class="num">1 kg</span></div>
+<div class="row"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Kentang Goreng</span><span style="font-size: 12px; color: #5B616E">Menu · jatuh · Budi 13:02</span></span><span class="num">1 porsi</span></div>
+<div class="row" style="border-bottom: 0"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Susu segar</span><span style="font-size: 12px; color: #5B616E">Bahan · basi · Sari 16:40</span></span><span class="num">0,5 L</span></div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #5B616E; line-height: 1.5">Daftar alasan diatur manager di Stok &amp; bahan.</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

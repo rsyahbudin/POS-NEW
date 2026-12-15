@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Komponen</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.p{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;padding:18px;box-sizing:border-box;height:360px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.lb{font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.06em;text-transform:uppercase}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.chip{height:40px;padding:0 14px;border-radius:999px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:500}
+.chip.on{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.op{height:44px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:14px}
+.nt{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid #F0F1F3;font-size:13px;line-height:1.4}
+.ri{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#3A3F4A}
+.ri.on{background:#EEF1FF;color:#2340D9}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; box-sizing: border-box; padding: 36px 40px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: baseline; gap: 14px"><h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600">Komponen</h1><span style="font-size: 15px; color: #5B616E">Pelengkap Fondasi visual. Tombol, input, dan status ada di sana.</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+
+<section class="p">
+<span class="lb">Combobox ketik-untuk-cari</span>
+<input aria-label="Cari bahan" value="kentang" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 2px solid #3355FF; font-size: 16px">
+<div role="listbox" style="border: 1px solid #E4E6EB; border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(15,17,21,.10)">
+<div role="option" aria-selected="true" class="op" style="background: #EEF1FF"><strong>Kentang</strong>&nbsp;beku</div>
+<div role="option" aria-selected="false" class="op"><strong>Kentang</strong>&nbsp;segar</div>
+<div role="option" aria-selected="false" class="op" style="color: #2340D9; font-weight: 600; border-top: 1px solid #F0F1F3; border-radius: 0 0 8px 8px">+ Buat bahan baru “kentang”</div>
+</div>
+</section>
+
+<section class="p">
+<span class="lb">Dialog diskon</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="chip on">Staff 10%</button><button class="chip">Owner 20%</button><button class="chip">Manual</button></div>
+<div style="display: flex; gap: 8px"><div style="flex: 1; height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #D5D9E0; display: flex; align-items: center; gap: 6px"><input aria-label="Nilai diskon" value="10" class="num" style="flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px"><span style="color: #5B616E">%</span></div><div style="display: flex; padding: 3px; border-radius: 10px; background: #E8EAEE"><button class="chip on" style="height: 42px; border-radius: 8px">%</button><button class="chip" style="height: 42px; border-radius: 8px; border-color: transparent; background: transparent">Rp</button></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #4A505C">Potongan</span><span class="num" style="font-weight: 700">−Rp11.600</span></div>
+<span style="font-size: 13px; color: #8A4B08; padding: 10px 12px; border-radius: 10px; background: #FEF3C7">Di atas 10% butuh PIN manager.</span>
+<button class="btn pri" style="margin-top: auto; height: 52px">Terapkan diskon</button>
+</section>
+
+<section class="p">
+<span class="lb">Lonceng</span>
+<div style="border: 1px solid #E4E6EB; border-radius: 12px; overflow: hidden; box-shadow: 0 12px 32px rgba(15,17,21,.10)">
+<div style="padding: 10px 12px; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; border-bottom: 1px solid #E4E6EB">Notifikasi<span style="font-size: 13px; font-weight: 600; color: #2340D9">Tandai dibaca</span></div>
+<div class="nt"><span style="width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #3355FF; flex-shrink: 0"></span><span><strong>2 belanja</strong> menunggu persetujuan<br><span style="color: #5B616E">5 mnt lalu</span></span></div>
+<div class="nt"><span style="width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #3355FF; flex-shrink: 0"></span><span><strong>Gaji karyawan</strong> jatuh tempo 25 Des<br><span style="color: #5B616E">hari ini</span></span></div>
+<div class="nt" style="border-bottom: 0"><span style="width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #D5D9E0; flex-shrink: 0"></span><span>Printer Bar tidak merespons<br><span style="color: #5B616E">19:30</span></span></div>
+</div>
+<span style="font-size: 13px; color: #5B616E">Hanya hal yang bisa ditindak peran itu.</span>
+</section>
+
+<section class="p">
+<span class="lb">Toast</span>
+<div role="status" style="padding: 12px 14px; border-radius: 12px; background: #0F1115; color: #FFFFFF; display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #15803D; display: flex; align-items: center; justify-content: center; font-size: 12px">✓</span>Struk terkirim ke printer Kasir</div>
+<div role="alert" style="padding: 12px 14px; border-radius: 12px; background: #0F1115; color: #FFFFFF; display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #B42318; display: flex; align-items: center; justify-content: center; font-size: 12px">!</span><span style="flex: 1">Gagal cetak tiket Bar</span><span style="font-weight: 700; color: #B5C3FF">Ulangi</span></div>
+<div role="status" style="padding: 12px 14px; border-radius: 12px; background: #15803D; color: #FFFFFF; display: flex; align-items: center; gap: 10px; font-size: 14px"><strong>QRIS masuk</strong> · Meja 7 · Rp119.900</div>
+<span style="font-size: 13px; color: #5B616E; margin-top: auto">Muncul di bawah, hilang dalam 4 detik. QRIS masuk ±15 detik + bunyi.</span>
+</section>
+
+<section class="p">
+<span class="lb">Sidebar diciutkan</span>
+<div style="display: flex; gap: 16px; flex: 1">
+<nav aria-label="Menu ringkas" style="width: 64px; padding: 8px 10px; border-radius: 12px; border: 1px solid #E4E6EB; display: flex; flex-direction: column; gap: 4px; align-items: center">
+<span class="ri on" aria-label="Dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"></path></svg></span>
+<span class="ri" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h12"></path></svg></span>
+<span class="ri" aria-label="Laporan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg></span>
+<span class="ri" aria-label="Keuangan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span>
+<span class="ri" aria-label="Pengaturan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></span>
+</nav>
+<span style="font-size: 14px; color: #4A505C; line-height: 1.5">Laptop kecil &amp; tablet office: ikon saja, label muncul sebagai tooltip. Di HP sidebar diganti tombol menu di bilah atas.</span>
+</div>
+</section>
+
+<section class="p">
+<span class="lb">Tile menu · keadaan</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="height: 96px; padding: 12px; box-sizing: border-box; border-radius: 12px; border: 1px solid #E4E6EB; display: flex; flex-direction: column; justify-content: space-between"><strong style="font-size: 14px">Normal</strong><span class="num" style="font-size: 14px">Rp22.000</span></div>
+<div style="height: 96px; padding: 12px; box-sizing: border-box; border-radius: 12px; border: 1px solid #3355FF; box-shadow: inset 0 0 0 1px #3355FF; display: flex; flex-direction: column; justify-content: space-between"><strong style="font-size: 14px">Di keranjang</strong><span style="display: flex; justify-content: space-between"><span class="num" style="font-size: 14px">Rp22.000</span><span style="min-width: 24px; height: 24px; border-radius: 999px; background: #3355FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span></span></div>
+<div style="height: 96px; padding: 12px; box-sizing: border-box; border-radius: 12px; background: #F0F1F3; border: 1px solid #E4E6EB; display: flex; flex-direction: column; justify-content: space-between; color: #4A505C"><strong style="font-size: 14px">Habis</strong><span style="align-self: flex-start; height: 22px; padding: 0 7px; border-radius: 6px; background: #FDECEA; color: #B42318; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center">HABIS</span></div>
+<div style="height: 96px; padding: 12px; box-sizing: border-box; border-radius: 12px; background: #F0F1F3; border: 1px solid #E4E6EB; display: flex; flex-direction: column; justify-content: space-between; color: #4A505C"><strong style="font-size: 14px">Tanpa harga</strong><span style="align-self: flex-start; height: 22px; padding: 0 7px; border-radius: 6px; background: #FEF3C7; color: #8A4B08; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center">BELUM ADA HARGA</span></div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

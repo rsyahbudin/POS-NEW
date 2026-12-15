@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { NotificationBell } from '@/components/notification-bell';
 import { AccountMenu } from '@/components/pos/account-menu';
+import { FloorPagesMenu } from '@/components/pos/floor-pages-menu';
 
 /**
  * The shell for floor staff (cashier, waiter, kitchen, bar, MOD): no sidebar, ever. A plain top bar with the way back to
@@ -33,6 +34,7 @@ export default function StaffLayout({
                 )}
                 <div className="flex items-center gap-2">
                     <NotificationBell />
+                    <FloorPagesMenu />
                     <AccountMenu />
                 </div>
             </header>

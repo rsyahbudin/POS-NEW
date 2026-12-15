@@ -180,8 +180,9 @@ it('reports sales, cost and margin per product, category and day, with Excel and
 
     $d = BusinessDate::for();
     $manager = userWithRole('manager');
+    // 7200 HPP + 10% waste cushion as HPP/(1-0.1) = 8000
     $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension=product")->assertOk()
-        ->assertInertia(fn ($p) => $p->where('summary.cogs', 7920)->where('summary.revenue', 44000 + 38000)->where('summary.profit', 82000 - 7920)->where('summary.uncosted_qty', 1));
+        ->assertInertia(fn ($p) => $p->where('summary.cogs', 8000)->where('summary.revenue', 44000 + 38000)->where('summary.profit', 82000 - 8000)->where('summary.uncosted_qty', 1));
     setting('pricing.cost_buffer_pct', 0);                                        // no cushion: the plain frozen HPP
     $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension=product")->assertInertia(fn ($p) => $p->where('summary.cogs', 7200));
     setting('pricing.cost_buffer_pct', 10);
@@ -223,12 +224,14 @@ it('moves the selling price to the price a new margin gives, using the cost with
     $americano = product('Americano');
     $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}", ['lines' => [['ingredient_id' => $beans->id, 'qty' => 18]]])->assertSessionHasNoErrors();
 
-    // cost 18 x 200 = 3.600, +10% = 3.960; 50% margin -> 7.920, +1% -> 7.999, up to Rp500 -> 8.000
+    // cost 18×200 = 3.600; HPP real = 3600/(1-0.10) = 4.000
+    // 50% margin + 1% QRIS → 4000/(1-0.51) ≈ 8.163 → CEILING 500 → 8.500
     $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}/margin", ['target_margin' => 50])->assertSessionHasNoErrors();
-    expect($americano->fresh()->base_price)->toBe(8000);
+    expect($americano->fresh()->base_price)->toBe(8500);
 
-    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}/margin", ['target_margin' => null])->assertSessionHasNoErrors();   // back to the shop-wide 65%
-    expect($americano->fresh()->base_price)->toBe(11500);
+    // shop-wide 65% + 1% → 4000/(1-0.66) ≈ 11.765 → 12.000
+    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}/margin", ['target_margin' => null])->assertSessionHasNoErrors();
+    expect($americano->fresh()->base_price)->toBe(12000);
 });
 
 it('lets a user who may set prices change the margin of one menu item from the recipe page, and clears it with an empty value', function () {

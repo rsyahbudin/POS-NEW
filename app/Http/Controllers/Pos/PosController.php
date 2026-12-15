@@ -84,7 +84,7 @@ class PosController extends Controller
         $recentQr = OrderRound::query()->where('source', 'qr')->where('status', 'confirmed')->whereNull('confirmed_by')
             ->where('created_at', '>=', now()->subMinutes(3))
             ->whereHas('order', fn ($q) => $q->where('outlet_id', $outletId))->with('order.table')->latest('id')->limit(20)->get()
-            ->map(fn (OrderRound $r) => ['id' => $r->id, 'table' => $r->order->table?->name, 'customer_name' => $r->customer_name])->all();
+            ->map(fn (OrderRound $r) => ['id' => $r->id, 'order_id' => $r->order_id, 'table' => $r->order->table?->name, 'customer_name' => $r->customer_name])->all();
 
         $kds = (bool) $this->settings->get('kitchen.enabled', false);
         $ready = ! $kds ? [] : OrderItem::query()->where('status', 'ready')->where('ready_at', '>=', now()->subMinutes((int) $this->settings->get('pos.ready_alert_minutes', 15)))

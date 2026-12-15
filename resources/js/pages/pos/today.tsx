@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
-import { AccountMenu } from '@/components/pos/account-menu';
 import { BarList, ChartCard, ColumnChart } from '@/components/pos/charts';
 import { PageHeader, Stat } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
@@ -38,15 +37,12 @@ export default function Today({
                     title={t('Hari ini')}
                     subtitle={`${t('Hari bisnis')} ${dateId(date)}`}
                     actions={
-                        <>
-                            <Button asChild variant="outline" className="h-11">
-                                <Link href={back}>
-                                    ←{' '}
-                                    {back === '/pos' ? t('Kasir') : t('Dapur')}
-                                </Link>
-                            </Button>
-                            <AccountMenu />
-                        </>
+                        <Button asChild variant="outline" className="h-11">
+                            <Link href={back}>
+                                ←{' '}
+                                {back === '/pos' ? t('Kasir') : t('Dapur')}
+                            </Link>
+                        </Button>
                     }
                 />
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

@@ -208,34 +208,53 @@ export default function StockCount({
                     }
                 />
                 <StockShare />
-                <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[14px] border bg-card px-[18px] py-3.5">
-                    {['Hitung', 'Review selisih', 'Kirim'].map((label, n) => (
-                        <span
-                            key={label}
-                            className={cn(
-                                'flex items-center gap-2 text-sm font-semibold',
-                                n > 0 && 'text-muted-foreground',
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    'grid size-7 place-items-center rounded-full text-xs font-bold',
-                                    n === 0
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'bg-secondary',
-                                )}
-                            >
-                                {n + 1}
-                            </span>
-                            {label}
+                <section className="grid gap-3 rounded-[14px] border bg-card px-[18px] py-3.5">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                        {['Hitung', 'Review selisih', 'Kirim'].map(
+                            (label, n) => (
+                                <span
+                                    key={label}
+                                    className={cn(
+                                        'flex items-center gap-2 text-sm font-semibold',
+                                        n > 0 && 'text-muted-foreground',
+                                    )}
+                                >
+                                    <span
+                                        className={cn(
+                                            'grid size-7 place-items-center rounded-full text-xs font-bold',
+                                            n === 0
+                                                ? 'bg-primary text-primary-foreground'
+                                                : 'bg-secondary',
+                                        )}
+                                    >
+                                        {n + 1}
+                                    </span>
+                                    {label}
+                                </span>
+                            ),
+                        )}
+                        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+                            <b className="font-display text-lg text-foreground">
+                                {ingredients.length - empty}
+                            </b>{' '}
+                            dari {ingredients.length} bahan dihitung
                         </span>
-                    ))}
-                    <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                        <b className="font-display text-lg text-foreground">
-                            {ingredients.length - empty}
-                        </b>{' '}
-                        dari {ingredients.length} bahan dihitung
-                    </span>
+                    </div>
+                    <div
+                        className="h-2 overflow-hidden rounded-full bg-muted"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={ingredients.length}
+                        aria-valuenow={ingredients.length - empty}
+                        aria-label="Progres opname"
+                    >
+                        <div
+                            className="h-full rounded-full bg-primary transition-[width]"
+                            style={{
+                                width: `${ingredients.length === 0 ? 0 : ((ingredients.length - empty) / ingredients.length) * 100}%`,
+                            }}
+                        />
+                    </div>
                 </section>
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">

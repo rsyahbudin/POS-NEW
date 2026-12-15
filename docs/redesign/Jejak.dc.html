@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Jejak aktivitas — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.g{background:#E7F5EC;color:#146C34}.y{background:#FEF3C7;color:#8A4B08}.r{background:#FDECEA;color:#B42318}.b{background:#E8EEFF;color:#2340D9}.n{background:#F0F1F3;color:#4A505C}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.ev{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid #F0F1F3;align-items:flex-start}
+.av{width:36px;height:36px;border-radius:50%;background:#0F1115;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dg{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#4A505C;background:#F5F6F8;border-radius:6px;padding:6px 8px;margin-top:6px;display:inline-block}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Jejak aktivitas</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="jejak" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Jejak aktivitas</h1><span class="k">Siapa melakukan apa, kapan</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<label style="flex: 1 1 260px; max-width: 420px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #D5D9E0; background: #FFFFFF; display: flex; align-items: center; gap: 8px; color: #5B616E"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg><input aria-label="Cari aktivitas" placeholder="Cari order, menu, atau nama" style="flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; background: transparent"></label>
+<button class="btn">Semua pelaku ▾</button><button class="btn">Semua aksi ▾</button><button class="btn">Hari ini ▾</button>
+</div>
+<section class="card" style="overflow: hidden">
+<div class="ev"><span class="num k" style="width: 52px">19:41</span><span class="av">RN</span><div style="flex: 1; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><strong>Rina</strong><span>membatalkan 1× Kentang Goreng di Meja 4</span><span class="st r">Pembatalan</span></div><div class="k" style="font-size: 13px">Disetujui Dewi (PIN) · alasan: salah input</div></div></div>
+<div class="ev"><span class="num k" style="width: 52px">19:22</span><span class="av" style="background: #E4E6EB; color: #0F1115">QR</span><div style="flex: 1; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><strong>Sistem</strong><span>mencatat QRIS Rp119.900 untuk Meja 7</span><span class="st g">Pembayaran</span></div></div></div>
+<div class="ev"><span class="num k" style="width: 52px">18:10</span><span class="av">DW</span><div style="flex: 1; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><strong>Dewi</strong><span>mengubah harga Es Kopi Susu</span><span class="st b">Menu</span></div><span class="dg">harga: Rp20.000 → Rp22.000</span></div></div>
+<div class="ev"><span class="num k" style="width: 52px">16:03</span><span class="av">BD</span><div style="flex: 1; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><strong>Budi</strong><span>mengirim stok opname Dapur · 2 selisih</span><span class="st y">Stok</span></div></div></div>
+<div class="ev"><span class="num k" style="width: 52px">08:00</span><span class="av">RN</span><div style="flex: 1; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><strong>Rina</strong><span>membuka shift · modal Rp300.000</span><span class="st n">Shift</span></div></div></div>
+<div class="ev" style="border-bottom: 0"><span class="num k" style="width: 52px">07:41</span><span class="av">OW</span><div style="flex: 1; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><strong>Owner</strong><span>memberi izin “Kelola stok” ke peran MOD</span><span class="st n">Peran &amp; akses</span></div></div></div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

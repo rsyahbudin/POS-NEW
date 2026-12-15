@@ -25,10 +25,9 @@ export function Advice({
     buffer?: number;
     fee?: number;
 }) {
-    const target = 100 - margin;
     const cost = bufferedCost(rawCost, buffer);
-    const rec = suggestedPrice(cost, target, fee);
-    const v = verdict(price, cost, target, fee);
+    const rec = suggestedPrice(cost, margin, fee);
+    const v = verdict(price, cost, margin, fee);
 
     if (rec === null) {
         return <span className="text-muted-foreground">-</span>;
@@ -72,11 +71,10 @@ export function PriceCard({
     /** Takes the suggested price as the selling price. */
     onApply?: (price: number) => void;
 }) {
-    const target = 100 - margin;
     const cost = bufferedCost(rawCost, buffer);
-    const rec = suggestedPrice(cost, target, fee);
+    const rec = suggestedPrice(cost, margin, fee);
     const food = foodCostPct(price, cost);
-    const v = verdict(price, cost, target, fee);
+    const v = verdict(price, cost, margin, fee);
     const profit = price - cost;
 
     return (
@@ -88,17 +86,17 @@ export function PriceCard({
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     Target margin {margin}%
                     <InfoTip label="Info rumus harga">
-                        HPP = harga bahan + {buffer}% cadangan bahan terbuang.
-                        Harga disarankan = HPP ÷ (100% − target margin) +{fee}%
-                        biaya QRIS, dibulatkan ke atas per Rp500. Angka-angka
-                        ini diubah di Pengaturan &gt; Stok &amp; HPP; margin
-                        bisa berbeda per kategori atau per menu.
+                        HPP real = HPP bahan ÷ (1 − {buffer}% waste). Harga
+                        disarankan = HPP real ÷ (1 − {fee}% QRIS − {margin}%
+                        margin), dibulatkan ke atas per Rp500. Sama seperti
+                        rumus Excel. Angka diubah di Pengaturan &gt; Stok &amp;
+                        HPP; margin bisa berbeda per kategori atau per menu.
                     </InfoTip>
                 </span>
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
                 <dt className="text-muted-foreground">
-                    HPP bahan{buffer > 0 ? ` (+${buffer}%)` : ''}
+                    HPP real{buffer > 0 ? ` (÷1−${buffer}%)` : ''}
                 </dt>
                 <dd className="text-right font-medium">{money(cost)}</dd>
                 <dt className="text-muted-foreground">Harga jual sekarang</dt>

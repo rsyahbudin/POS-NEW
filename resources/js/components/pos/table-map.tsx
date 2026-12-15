@@ -205,7 +205,7 @@ export function TableMap({
                                     /{area.tables.length} {t('terisi')}
                                 </span>
                             </h2>
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] lg:grid-cols-6">
                                 {tables.map((tb) => (
                                     <TableCard
                                         key={tb.id}

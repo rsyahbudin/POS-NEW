@@ -12,9 +12,8 @@ import {
 import { useInitials } from '@/hooks/use-initials';
 import { t } from '@/lang';
 import { logout } from '@/routes';
-import { canSee, sections, top } from '@/components/nav-items';
 
-/** Who is signed in, plus the way out. The POS, kitchen and shift screens have no sidebar, so this is their account menu. */
+/** Who is signed in, plus account actions. Page switching lives in FloorPagesMenu. */
 const ROLE_LABEL: Record<string, string> = {
     owner: 'Owner',
     manager: 'Manager',
@@ -35,7 +34,6 @@ export function AccountMenu({
     onSoldOut?: () => void;
 }) {
     const user = usePage().props.auth.user;
-    const page = usePage();
     const who = user as unknown as {
         permissions?: string[];
         roles?: string[];
@@ -43,28 +41,13 @@ export function AccountMenu({
     const role =
         ROLE_LABEL[(who?.roles ?? [])[0] ?? ''] ?? (who?.roles ?? [])[0];
     const canToday = (who?.permissions ?? []).includes('view-today-summary');
-    const features = page.props.features as
-        | {
-              kds: boolean;
-              inventory: boolean;
-              schedule: boolean;
-              attendance: boolean;
-              staffing: boolean;
-          }
-        | undefined;
-    // The screens that have no sidebar still reach every page this person may use.
-    const pages = [...top, ...sections.flatMap((s) => s.items)].filter((i) => {
-        const path = page.url.split('?')[0];
-        const here =
-            i.href === path || (i.match ?? []).some((m) => path.startsWith(m));
-
-        return canSee(who, features, i) && !here;
-    });
     const initials = useInitials();
 
     if (!user) {
         return null;
     }
+
+    const hasExtras = !!(onHistory || canToday || onSoldOut || onPrinter);
 
     return (
         <DropdownMenu>
@@ -96,7 +79,7 @@ export function AccountMenu({
                         {user.email}
                     </p>
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                {hasExtras && <DropdownMenuSeparator />}
                 {onHistory && (
                     <DropdownMenuItem
                         className="h-11 text-base"
@@ -132,29 +115,7 @@ export function AccountMenu({
                         {t('Pengaturan printer')}
                     </DropdownMenuItem>
                 )}
-                {pages.length > 0 && (
-                    <>
-                        <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                            {t('Halaman lain')}
-                        </DropdownMenuLabel>
-                        {pages.map((i) => (
-                            <DropdownMenuItem
-                                key={i.title}
-                                asChild
-                                className="h-11 text-base"
-                            >
-                                <Link
-                                    className="w-full cursor-pointer"
-                                    href={i.href}
-                                >
-                                    {i.icon && <i.icon className="mr-2" />}
-                                    {i.title}
-                                </Link>
-                            </DropdownMenuItem>
-                        ))}
-                        <DropdownMenuSeparator />
-                    </>
-                )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem asChild className="h-11 text-base">
                     <Link
                         className="block w-full cursor-pointer"

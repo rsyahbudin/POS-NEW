@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Shift — Ringkasan</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.tab{height:48px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:15px;font-weight:600;cursor:pointer}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;padding:18px;box-sizing:border-box}
+.k{font-size:13px;color:#5B616E}
+.big{font-family:'Space Grotesk',sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+.ln{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #F0F1F3}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="margin-left: auto; height: 44px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid #E4E6EB; display: flex; align-items: center; gap: 8px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #0F1115; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">RN</span><span style="font-size: 14px; font-weight: 600">Rina · Kasir</span></span>
+</header>
+<div style="flex: 1; min-height: 0; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 12px"><h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Shift &amp; Kas</h1><span style="font-size: 14px; color: #5B616E">Rina · dibuka 08:00 · Laci 1</span></div>
+<div role="tablist" style="display: flex; gap: 28px; border-bottom: 1px solid #E4E6EB"><button role="tab" class="tab on">Ringkasan</button><button role="tab" class="tab">Uang laci</button><button role="tab" class="tab">Tutup shift</button></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div class="card" style="grid-column: span 1; display: flex; flex-direction: column; gap: 6px; background: #0F1115; border-color: #0F1115; color: #FFFFFF">
+<span style="font-size: 13px; color: #C9CED6">Kas seharusnya di laci</span>
+<span class="big" style="font-size: 40px; line-height: 1.05">Rp1.842.000</span>
+<span style="font-size: 13px; color: #C9CED6">Modal Rp300.000 + tunai masuk − keluar</span>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 6px"><span class="k">Tunai masuk</span><span class="big" style="font-size: 28px; color: #146C34">+Rp1.612.000</span><span class="k">dari 41 transaksi tunai</span></div>
+<div class="card" style="display: flex; flex-direction: column; gap: 6px"><span class="k">Keluar dari laci</span><span class="big" style="font-size: 28px; color: #B42318">−Rp70.000</span><span class="k">2 belanja · 0 refund tunai</span></div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<section class="card">
+<h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 600">Metode bayar · shift ini</h2>
+<div class="ln"><span>Tunai</span><span class="num">41 · Rp1.612.000</span></div>
+<div class="ln"><span>QRIS</span><span class="num">37 · Rp1.488.600</span></div>
+<div class="ln"><span>Transfer</span><span class="num">6 · Rp402.000</span></div>
+<div class="ln" style="border-bottom: 0; font-weight: 700"><span>Total diterima</span><span class="num">84 · Rp3.502.600</span></div>
+<div style="margin-top: 12px; display: flex; gap: 8px"><span style="height: 26px; padding: 0 9px; border-radius: 6px; background: #FEF3C7; color: #8A4B08; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">3 order belum dibayar</span><span style="height: 26px; padding: 0 9px; border-radius: 6px; background: #F0F1F3; color: #4A505C; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">1 pembatalan</span></div>
+</section>
+<section class="card">
+<h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 600">Shift sebelumnya</h2>
+<div class="ln"><span>Sabtu · Dimas · 16:00–23:10</span><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Selisih Rp0</span></div>
+<div class="ln"><span>Sabtu · Rina · 08:00–16:00</span><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #FDECEA; color: #B42318; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">−Rp2.000</span></div>
+<div class="ln" style="border-bottom: 0"><span>Jumat · Dimas · 16:00–23:00</span><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Selisih Rp0</span></div>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

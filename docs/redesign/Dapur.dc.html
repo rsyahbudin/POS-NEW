@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Dapur (KDS) — Tablet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8FA6FF}a:hover{color:#B5C3FF}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.seg{height:40px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:#A3AAB6;font-size:14px;font-weight:600;cursor:pointer}
+.seg.on{background:#2A2F37;color:#F2F3F5}
+.head{padding:14px 16px;display:flex;flex-direction:column;gap:4px;border-bottom:1px solid #2A2F37}
+.head.ok{background:#1E2228}
+.head.warn{background:#3A3112}
+.head.late{background:#3D1B1B}
+.age{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.age.ok{color:#C9CED6}
+.age.warn{color:#FACC15}
+.age.late{color:#FCA5A5}
+.pill{height:28px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap;border:0;cursor:pointer;flex-shrink:0}
+.pill.baru{background:#2A2F37;color:#E3E6EB}
+.pill.dibuat{background:#4A3B0B;color:#FDE68A}
+.pill.siap{background:#123D24;color:#86EFAC}
+.item{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #23272E;align-items:flex-start}
+.item.done .nm{color:#7F8794;text-decoration:line-through}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #0E1013; font-family: Inter, sans-serif; color: #F2F3F5; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #23272E">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #2A2F37; background: transparent; color: #E3E6EB; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Dapur</span>
+<div role="tablist" aria-label="Stasiun" style="display: flex; gap: 4px; padding: 4px; background: #181B20; border-radius: 12px">
+<button role="tab" class="seg on">Dapur · 5</button>
+<button role="tab" class="seg">Bar · 3</button>
+</div>
+<div style="display: flex; gap: 16px; margin-left: 8px; font-size: 14px; color: #A3AAB6">
+<span><strong class="num" style="color: #F2F3F5">7</strong> baru</span>
+<span><strong class="num" style="color: #FDE68A">3</strong> dibuat</span>
+<span><strong class="num" style="color: #86EFAC">1</strong> siap</span>
+</div>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 14px">
+<span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">12:52</span>
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #2A2F37; color: #F2F3F5; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center" aria-label="Budi, Dapur">BD</span>
+</div>
+</header>
+
+<div style="flex: 1; min-height: 0; padding: 20px; box-sizing: border-box; display: flex; gap: 12px; overflow-x: auto">
+<sc-for list="{{tickets}}" as="t" hint-placeholder-count="5">
+<article style="width: 237px; flex-shrink: 0; background: #181B20; border: 1px solid #2A2F37; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden">
+<div class="head {{t.age}}">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">{{t.title}}</span>
+<span class="age {{t.age}}">{{t.time}}</span>
+</div>
+<span style="font-size: 13px; color: #C9CED6">{{t.meta}}</span>
+</div>
+<div style="flex: 1; min-height: 0; overflow: auto">
+<sc-for list="{{t.items}}" as="i" hint-placeholder-count="2">
+<div class="item {{i.done}}">
+<span class="num" style="width: 26px; flex-shrink: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.2">{{i.qty}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span class="nm" style="font-size: 16px; font-weight: 600; line-height: 1.3">{{i.name}}</span>
+<sc-if value="{{i.hasMod}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A3AAB6; white-space: pre-line">{{i.mod}}</span></sc-if>
+<sc-if value="{{i.hasNote}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; color: #FACC15">“{{i.note}}”</span></sc-if>
+</span>
+<button class="pill {{i.st}}">{{i.label}}</button>
+</div>
+</sc-for>
+</div>
+<div style="padding: 12px">
+<button style="width: 100%; height: 56px; border-radius: 12px; border: 0; background: #F2F3F5; color: #0E1013; font-size: 16px; font-weight: 700; cursor: pointer">{{t.cta}}</button>
+</div>
+</article>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const L = { baru: 'Baru', dibuat: 'Dibuat', siap: 'Siap' };
+    const i = (qty, name, st, mod, note) => ({
+      qty: qty, name: name, st: st, label: L[st],
+      mod: mod || '', hasMod: !!mod, note: note || '', hasNote: !!note,
+      done: st === 'siap' ? 'done' : ''
+    });
+    return {
+      tickets: [
+        { title: 'Meja 9', time: '11:20', age: 'late', meta: 'Ronde 1 · Dine-in · Waiter Sari', cta: 'Semua siap', items: [
+          i(2, 'Nasi Goreng Kampung', 'dibuat', 'Pedas level 3'),
+          i(1, 'Mie Goreng Jawa', 'dibuat', '', 'Tanpa udang'),
+          i(1, 'Kentang Goreng', 'siap')
+        ] },
+        { title: 'Takeaway', time: '07:45', age: 'warn', meta: '#A-018 · Kasir Rina', cta: 'Semua siap', items: [
+          i(1, 'Paket Hemat A', 'dibuat', '· Nasi Goreng Kampung\n· Es Teh → Bar'),
+          i(1, 'Roti Bakar Cokelat Keju', 'baru')
+        ] },
+        { title: 'Meja 4', time: '03:12', age: 'ok', meta: 'Ronde 2 · Dine-in · Kasir Rina', cta: 'Mulai buat', items: [
+          i(1, 'Nasi Goreng Kampung', 'baru', 'Pedas sedang'),
+          i(1, 'Kentang Goreng', 'baru')
+        ] },
+        { title: 'Meja 7', time: '00:48', age: 'ok', meta: 'QR · a.n. Andi', cta: 'Mulai buat', items: [
+          i(1, 'Mie Goreng Jawa', 'baru'),
+          i(2, 'Pisang Goreng', 'baru', '', 'Saus terpisah')
+        ] },
+        { title: 'Online', time: '00:20', age: 'ok', meta: '#221 · Ojol', cta: 'Mulai buat', items: [
+          i(1, 'Nasi Goreng Kampung', 'baru', 'Pedas sedang'),
+          i(1, 'Roti Bakar Cokelat Keju', 'baru')
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

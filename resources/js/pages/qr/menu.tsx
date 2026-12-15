@@ -846,7 +846,7 @@ export default function QrMenu({
                                     {count}
                                 </span>
                                 <span className="grid text-left leading-tight">
-                                    <span>Lihat pesanan</span>
+                                    <span>Lihat keranjang</span>
                                     <span className="text-xs font-normal opacity-85">
                                         {count} item
                                     </span>

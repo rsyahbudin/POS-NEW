@@ -30,9 +30,15 @@ class MarginReports
         return max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10)));
     }
 
+    /** Same waste cushion as recipe pricing: HPP / (1 − waste%). */
     private function withBuffer(int $cogs): int
     {
-        return (int) round($cogs * (1 + $this->bufferPct() / 100));
+        $pct = $this->bufferPct();
+        if ($cogs <= 0 || $pct <= 0) {
+            return max(0, $cogs);
+        }
+
+        return (int) round($cogs / (1 - $pct / 100));
     }
 
     private function base(string $from, string $to): Builder

@@ -1,30 +1,45 @@
 /** Selling prices are rounded up to this step: nobody prices a plate at Rp46.429. */
 export const PRICE_STEP = 500;
 
-/** Ingredient cost plus the cushion for waste and human error (e.g. 10% turns Rp10.000 into Rp11.000). */
+/**
+ * HPP real after waste cushion — same as Excel: HPP / (1 − waste%).
+ * e.g. 5000 with 10% → 5556.
+ */
 export function bufferedCost(cost: number, bufferPct = 0): number {
-    return Math.round(cost * (1 + bufferPct / 100));
+    const pct = Math.max(0, Math.min(50, bufferPct)) / 100;
+
+    if (cost <= 0) {
+        return 0;
+    }
+
+    if (pct <= 0) {
+        return Math.round(cost);
+    }
+
+    if (pct >= 1) {
+        return Math.round(cost);
+    }
+
+    return Math.round(cost / (1 - pct));
 }
 
 /**
- * The price that brings the (buffered) ingredient cost down to the target share of it: cost / target, plus the payment
- * fee on top, rounded up to the step. Pass the cost already run through bufferedCost.
+ * Suggested selling price — same as Excel: HPP_real / (1 − QRIS% − margin%), ceiling Rp500.
+ * Pass the cost already run through bufferedCost. marginPct and feePct are percents (70, 1).
  */
 export function suggestedPrice(
     cost: number,
-    targetPct: number,
+    marginPct: number,
     feePct = 0,
     step = PRICE_STEP,
 ): number | null {
-    if (cost <= 0 || targetPct <= 0) {
+    const share = (marginPct + feePct) / 100;
+
+    if (cost <= 0 || share <= 0 || share >= 1) {
         return null;
     }
 
-    return (
-        Math.ceil(
-            ((cost / (targetPct / 100)) * (1 + feePct / 100)) / step - 1e-9,
-        ) * step
-    );
+    return Math.ceil(cost / (1 - share) / step - 1e-9) * step;
 }
 
 /** Ingredient cost as a percentage of the selling price. */
@@ -38,14 +53,18 @@ export type PriceVerdict = 'good' | 'low' | 'none';
 export function verdict(
     price: number,
     cost: number,
-    targetPct: number,
+    marginPct: number,
     feePct = 0,
 ): PriceVerdict {
-    const food = foodCostPct(price, cost);
-
-    if (cost <= 0 || food === null) {
+    if (cost <= 0 || price <= 0) {
         return 'none';
     }
 
-    return food <= targetPct * (1 + feePct / 100) ? 'good' : 'low';
+    const rec = suggestedPrice(cost, marginPct, feePct);
+
+    if (rec === null) {
+        return 'none';
+    }
+
+    return price >= rec ? 'good' : 'low';
 }

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Menu — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.chip{height:40px;padding:0 14px;border-radius:999px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:500;white-space:nowrap}
+.chip.on{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.g{background:#E7F5EC;color:#146C34}.y{background:#FEF3C7;color:#8A4B08}.r{background:#FDECEA;color:#B42318}.b{background:#E8EEFF;color:#2340D9}.n{background:#F0F1F3;color:#4A505C}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.t{width:100%;min-width:720px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{padding:0 16px;height:60px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:42px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Menu</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="menu" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Menu</h1><span class="k">48 produk · 6 kategori · 3 paket</span></div>
+<button class="btn">Impor Excel</button>
+<button class="btn">+ Produk cepat</button>
+<a class="btn pri" href="Menu-Siapkan.dc.html">Siapkan menu</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<label style="flex: 1 1 260px; max-width: 360px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #D5D9E0; background: #FFFFFF; display: flex; align-items: center; gap: 8px; color: #5B616E"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg><input aria-label="Cari produk" placeholder="Cari produk atau SKU" style="flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; background: transparent"></label>
+<button class="chip on">Semua</button><button class="chip">Kopi</button><button class="chip">Non-kopi</button><button class="chip">Makanan</button><button class="chip">Camilan</button><button class="chip">Paket</button>
+<button class="chip" style="border-color: #F3D58A; color: #8A4B08">Belum ada harga · 2</button>
+</div>
+
+<section class="card" style="overflow: hidden">
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Produk</th><th scope="col" style="width: 14%; text-align: right">Harga</th><th scope="col" style="width: 14%">Stasiun</th><th scope="col" style="width: 12%">Favorit</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 12%"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Aksi</span></th></tr></thead>
+<tbody>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Es Kopi Susu</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Kopi · 2 varian · 1 grup pilihan</span></div></th><td class="num" style="text-align: right">Rp22.000</td><td>Bar</td><td><span style="color: #B7791F">★</span></td><td><span class="st g">Tersedia</span></td><td><a href="Menu-Siapkan.dc.html" style="font-weight: 600; text-decoration: none">Ubah</a></td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Nasi Goreng Kampung</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Makanan · 2 grup pilihan</span></div></th><td class="num" style="text-align: right">Rp32.000</td><td>Dapur</td><td><span style="color: #B7791F">★</span></td><td><span class="st g">Tersedia</span></td><td><a href="#" style="font-weight: 600; text-decoration: none">Ubah</a></td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Paket Hemat A</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Paket · 2 isi · Dapur + Bar</span></div></th><td class="num" style="text-align: right">Rp45.000</td><td>Dapur</td><td><span style="color: #5B616E">—</span></td><td><span class="st g">Tersedia</span></td><td><a href="#" style="font-weight: 600; text-decoration: none">Ubah</a></td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Lemon Tea</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Non-kopi</span></div></th><td class="num" style="text-align: right">Rp16.000</td><td>Bar</td><td><span style="color: #5B616E">—</span></td><td><span class="st r">Habis</span></td><td><a href="#" style="font-weight: 600; text-decoration: none">Ubah</a></td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Croissant Butter</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Camilan</span></div></th><td style="text-align: right"><span class="st y">Belum ada harga</span></td><td>Bar</td><td><span style="color: #5B616E">—</span></td><td><span class="st n">Belum dijual</span></td><td><a href="#" style="font-weight: 600; text-decoration: none">Isi harga</a></td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Kentang Goreng</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Camilan</span></div></th><td class="num" style="text-align: right">Rp20.000</td><td>Dapur</td><td><span style="color: #B7791F">★</span></td><td><span class="st g">Tersedia</span></td><td><a href="#" style="font-weight: 600; text-decoration: none">Ubah</a></td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Matcha Latte</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Non-kopi · 2 varian</span></div></th><td class="num" style="text-align: right">Rp28.000</td><td>Bar</td><td><span style="color: #5B616E">—</span></td><td><span class="st g">Tersedia</span></td><td><a href="#" style="font-weight: 600; text-decoration: none">Ubah</a></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

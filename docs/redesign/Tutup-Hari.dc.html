@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan harian — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.g{background:#E7F5EC;color:#146C34}.y{background:#FEF3C7;color:#8A4B08}.n{background:#F0F1F3;color:#4A505C}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.ck{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #F0F1F3;font-size:15px}
+.ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;font-weight:700}
+.ln{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #F0F1F3;font-size:14px}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Laporan harian</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="tutup" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Tutup hari · Senin, 14 Des</h1><span class="k">Hari bisnis 06:00–05:59 · Z-report dikirim ke owner</span></div>
+<button class="btn">Pratinjau PDF</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 1 1 420px; min-width: 0; overflow: hidden">
+<h2 style="margin: 0; padding: 16px 18px 6px; font-size: 16px; font-weight: 600">Cek sebelum tutup</h2>
+<div class="ck"><span class="ic" style="background: #E7F5EC; color: #146C34">✓</span><span style="flex: 1">Shift pagi ditutup · selisih −Rp5.000 (ada alasan)</span></div>
+<div class="ck"><span class="ic" style="background: #FEF3C7; color: #8A4B08">!</span><span style="flex: 1">Shift sore masih terbuka · Dimas</span><button class="btn">Tutup shift</button></div>
+<div class="ck"><span class="ic" style="background: #FEF3C7; color: #8A4B08">!</span><span style="flex: 1">3 order belum dibayar</span><a class="btn" href="#">Lihat</a></div>
+<div class="ck" style="border-bottom: 0"><span class="ic" style="background: #E7F5EC; color: #146C34">✓</span><span style="flex: 1">Tidak ada QRIS tertahan</span></div>
+<div style="padding: 16px 18px; border-top: 1px solid #E4E6EB; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 600">Kirim ke</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="st g" style="height: 32px; padding: 0 12px">Email · owner@contoh.id</span><span class="st g" style="height: 32px; padding: 0 12px">Telegram · Grup Owner</span><button class="btn" style="height: 32px; font-size: 13px">+ Penerima</button></div>
+<button disabled style="height: 56px; border-radius: 12px; border: 0; background: #E4E6EB; color: #5B616E; font-size: 16px; font-weight: 700">Tutup hari &amp; kirim laporan</button>
+<span style="font-size: 13px; color: #8A4B08">Selesaikan 2 hal di atas dulu.</span>
+</div>
+</section>
+<section class="card" style="flex: 1 1 360px; min-width: 0; padding: 18px">
+<h2 style="margin: 0 0 6px; font-size: 16px; font-weight: 600">Ringkasan hari ini</h2>
+<div class="ln"><span>Net Sales</span><span class="num" style="font-weight: 700">Rp8.826.000</span></div>
+<div class="ln"><span>Total diterima</span><span class="num">Rp9.708.600</span></div>
+<div class="ln"><span>Order</span><span class="num">214</span></div>
+<div class="ln"><span>Tunai · QRIS · Transfer</span><span class="num">46% · 41% · 13%</span></div>
+<div class="ln"><span>Diskon · Pembatalan</span><span class="num">Rp312.000 · Rp20.000</span></div>
+<div class="ln" style="border-bottom: 0"><span>Pengeluaran laci</span><span class="num">Rp70.000</span></div>
+<h3 style="margin: 16px 0 6px; font-size: 14px; font-weight: 600">Terkirim sebelumnya</h3>
+<div class="ln"><span>Minggu, 13 Des</span><span class="st g">Terkirim 23:40</span></div>
+<div class="ln" style="border-bottom: 0"><span>Sabtu, 12 Des</span><span class="st g">Terkirim 23:52</span></div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

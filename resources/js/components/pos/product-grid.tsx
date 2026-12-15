@@ -186,33 +186,38 @@ export function ProductGrid({
                     )}
                 </div>
 
-                <div
-                    role="tablist"
-                    aria-label={t('Kategori')}
-                    className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto pb-1"
-                >
-                    {cats.map((c) => (
-                        <button
-                            key={c.id}
-                            role="tab"
-                            aria-selected={!searching && cat === c.id}
-                            disabled={searching}
-                            onClick={() => setCat(c.id)}
-                            className={cn(
-                                'h-11 shrink-0 rounded-full border px-[18px] text-sm font-medium whitespace-nowrap transition-colors',
-                                !searching && cat === c.id
-                                    ? 'border-foreground bg-foreground text-background'
-                                    : 'bg-card text-secondary-foreground hover:bg-muted',
-                                searching && 'opacity-50',
-                            )}
-                        >
-                            {c.name}
-                        </button>
-                    ))}
+                <div className="flex shrink-0 items-center gap-2">
+                    <div
+                        role="tablist"
+                        aria-label={t('Kategori')}
+                        className="flex min-w-0 flex-1 [scrollbar-width:none] gap-2 overflow-x-auto pb-1"
+                    >
+                        {cats.map((c) => (
+                            <button
+                                key={c.id}
+                                role="tab"
+                                aria-selected={!searching && cat === c.id}
+                                disabled={searching}
+                                onClick={() => setCat(c.id)}
+                                className={cn(
+                                    'h-11 shrink-0 rounded-full border px-[18px] text-sm font-medium whitespace-nowrap transition-colors',
+                                    !searching && cat === c.id
+                                        ? 'border-foreground bg-foreground text-background'
+                                        : 'bg-card text-secondary-foreground hover:bg-muted',
+                                    searching && 'opacity-50',
+                                )}
+                            >
+                                {c.name}
+                            </button>
+                        ))}
+                    </div>
+                    <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
+                        {t('Ketuk = tambah · Tahan = ubah pilihan')}
+                    </span>
                 </div>
 
                 <div
-                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'} overflow-y-auto pb-24 md:pb-2`}
+                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] md:grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'} overflow-y-auto pb-24 md:pb-2`}
                 >
                     {products.map(({ p, tint }) => {
                         const out = !p.is_available || soldOut.includes(p.id);
@@ -269,7 +274,7 @@ export function ProductGrid({
                                     }
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-[14px] border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
+                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
                                     n > 0 &&
                                         'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
                                     out &&
@@ -294,7 +299,7 @@ export function ProductGrid({
                                     className={cn(
                                         'grid gap-1 p-3',
                                         compact &&
-                                            'min-h-24 content-between p-3.5',
+                                            'min-h-[7.25rem] content-between p-3.5',
                                         compact && out && 'opacity-40',
                                     )}
                                 >

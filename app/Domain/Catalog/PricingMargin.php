@@ -22,13 +22,24 @@ class PricingMargin
         return max(10, min(90, $product ?? $category ?? $this->global()));
     }
 
-    /** Cost plus the waste / human-error cushion (Pengaturan > Stok & HPP). */
+    /**
+     * HPP real after waste cushion — Excel: HPP / (1 − waste%).
+     * Pengaturan › Stok & HPP › cadangan bahan terbuang.
+     */
     public function buffered(int $cost): int
     {
-        return (int) round($cost * (1 + max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10))) / 100));
+        $pct = max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10)));
+        if ($cost <= 0 || $pct <= 0) {
+            return max(0, $cost);
+        }
+
+        return (int) round($cost / (1 - $pct / 100));
     }
 
-    /** The selling price for a margin: buffered cost / (1 - margin), plus the payment fee, rounded up to Rp500. Null when there is no cost yet. */
+    /**
+     * Selling price — Excel: HPP_real / (1 − QRIS% − margin%), rounded up to Rp500.
+     * Null when there is no cost yet or margin+fee would be 100%+.
+     */
     public function suggest(int $cost, int $margin): ?int
     {
         $cost = $this->buffered($cost);
@@ -36,7 +47,11 @@ class PricingMargin
             return null;
         }
         $fee = max(0, min(10, (int) $this->settings->get('pricing.payment_fee_pct', 1)));
+        $share = $margin + $fee;
+        if ($share <= 0 || $share >= 100) {
+            return null;
+        }
 
-        return (int) (ceil($cost / (1 - $margin / 100) * (1 + $fee / 100) / 500 - 1e-9) * 500);
+        return (int) (ceil($cost / (1 - $share / 100) / 500 - 1e-9) * 500);
     }
 }

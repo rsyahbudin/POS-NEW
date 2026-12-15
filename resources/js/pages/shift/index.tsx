@@ -12,7 +12,6 @@ import {
 } from '@/components/pos/ui';
 import { ImagePicker } from '@/components/pos/image-picker';
 import { InfoTip } from '@/components/pos/info-tip';
-import { AccountMenu } from '@/components/pos/account-menu';
 import { Modal } from '@/components/pos/modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,12 +109,9 @@ export default function ShiftPage({
                             : t('Belum ada shift terbuka')
                     }
                     actions={
-                        <>
-                            <Button asChild variant="outline" className="h-11">
-                                <Link href="/pos">← {t('Kasir')}</Link>
-                            </Button>
-                            <AccountMenu />
-                        </>
+                        <Button asChild variant="outline" className="h-11">
+                            <Link href="/pos">← {t('Kasir')}</Link>
+                        </Button>
                     }
                 />
                 {errors && Object.values(errors).length > 0 && (

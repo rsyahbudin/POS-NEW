@@ -66,7 +66,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 const PAID: Record<string, string> = {
-    drawer: 'Laci kas',
+    drawer: 'Uang laci',
     own: 'Uang sendiri',
 };
 
@@ -468,59 +468,66 @@ export default function PurchasePage({
                             />
                         </div>
 
-                        <ul className="divide-y overflow-hidden rounded-[14px] border bg-card">
-                            {[
-                                ...lowList,
-                                ...all.filter(
-                                    (i) => !lowList.some((l) => l.id === i.id),
-                                ),
-                            ]
-                                .filter(
-                                    (i) =>
-                                        !q.trim() ||
-                                        i.name
-                                            .toLowerCase()
-                                            .includes(q.trim().toLowerCase()),
-                                )
-                                .map((ing) => {
-                                    const on = selected.has(ing.id);
-                                    const low = lowList.some(
-                                        (l) => l.id === ing.id,
-                                    );
-                                    const out = Number(ing.stock ?? 1) <= 0;
-                                    const buy = low ? suggestedBuy(ing) : null;
+                        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+                            <ul className="grid content-start gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                {[
+                                    ...lowList,
+                                    ...all.filter(
+                                        (i) =>
+                                            !lowList.some((l) => l.id === i.id),
+                                    ),
+                                ]
+                                    .filter(
+                                        (i) =>
+                                            !q.trim() ||
+                                            i.name
+                                                .toLowerCase()
+                                                .includes(
+                                                    q.trim().toLowerCase(),
+                                                ),
+                                    )
+                                    .map((ing) => {
+                                        const on = selected.has(ing.id);
+                                        const low = lowList.some(
+                                            (l) => l.id === ing.id,
+                                        );
+                                        const out = Number(ing.stock ?? 1) <= 0;
+                                        const buy = low
+                                            ? suggestedBuy(ing)
+                                            : null;
 
-                                    return (
-                                        <li key={ing.id}>
-                                            <button
-                                                type="button"
-                                                aria-pressed={on}
-                                                onClick={() =>
-                                                    toggleIngredient(ing)
-                                                }
-                                                className={cn(
-                                                    'flex min-h-14 w-full items-center gap-3 px-[18px] py-2.5 text-left transition-colors',
-                                                    on
-                                                        ? 'bg-accent'
-                                                        : 'hover:bg-muted/50',
-                                                )}
-                                            >
-                                                <span
-                                                    aria-hidden
+                                        return (
+                                            <li key={ing.id}>
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={on}
+                                                    onClick={() =>
+                                                        toggleIngredient(ing)
+                                                    }
                                                     className={cn(
-                                                        'flex size-6 shrink-0 items-center justify-center rounded-md border text-xs font-bold',
+                                                        'flex min-h-[7.5rem] w-full flex-col justify-between gap-2 rounded-xl border p-4 text-left transition-colors',
                                                         on
-                                                            ? 'border-primary bg-primary text-primary-foreground'
-                                                            : 'border-muted-foreground/40',
+                                                            ? 'border-primary bg-accent shadow-[inset_0_0_0_1px_var(--primary)]'
+                                                            : 'bg-card hover:border-muted-foreground/40',
                                                     )}
                                                 >
-                                                    {on ? '✓' : ''}
-                                                </span>
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="block font-semibold">
-                                                        {ing.name}
+                                                    <span className="flex items-start justify-between gap-2">
+                                                        <span className="font-semibold">
+                                                            {ing.name}
+                                                        </span>
+                                                        <span
+                                                            aria-hidden
+                                                            className={cn(
+                                                                'flex size-6 shrink-0 items-center justify-center rounded-md border text-xs font-bold',
+                                                                on
+                                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                                    : 'border-muted-foreground/40',
+                                                            )}
+                                                        >
+                                                            {on ? '✓' : ''}
+                                                        </span>
                                                     </span>
-                                                    <span className="block text-[13px] text-muted-foreground">
+                                                    <span className="text-[13px] text-muted-foreground">
                                                         Sisa{' '}
                                                         {num(
                                                             Number(
@@ -529,37 +536,52 @@ export default function PurchasePage({
                                                         )}{' '}
                                                         {ing.unit}
                                                         {buy
-                                                            ? ` · saran beli ${num(buy.qty)} ${buy.unit}`
+                                                            ? ` · saran ${num(buy.qty)} ${buy.unit}`
                                                             : ''}
                                                     </span>
-                                                </span>
-                                                {out ? (
-                                                    <Badge variant="danger">
-                                                        Habis
-                                                    </Badge>
-                                                ) : low ? (
-                                                    <Badge variant="warning">
-                                                        Menipis
-                                                    </Badge>
-                                                ) : null}
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                        </ul>
+                                                    {out ? (
+                                                        <Badge variant="danger">
+                                                            Habis
+                                                        </Badge>
+                                                    ) : low ? (
+                                                        <Badge variant="warning">
+                                                            Menipis
+                                                        </Badge>
+                                                    ) : null}
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                            </ul>
 
-                        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t bg-card px-4 py-3 md:-mx-6 md:px-6">
-                            <span className="text-sm font-semibold">
-                                {picked.length} bahan dipilih
-                            </span>
-                            <Button
-                                size="lg"
-                                className="ml-auto"
-                                disabled={picked.length === 0}
-                                onClick={() => setStep(2)}
-                            >
-                                Lanjut ke harga
-                            </Button>
+                            <aside className="sticky bottom-0 flex flex-col gap-3 rounded-[14px] border bg-card p-4 lg:top-4 lg:bottom-auto lg:self-start">
+                                <p className="font-display text-xl font-semibold tabular-nums">
+                                    {picked.length} bahan dipilih
+                                </p>
+                                {picked.length > 0 && (
+                                    <ul className="max-h-64 space-y-1 overflow-y-auto text-sm text-muted-foreground">
+                                        {picked.map((l) => {
+                                            const ing = all.find(
+                                                (i) =>
+                                                    i.id === l.ingredient_id,
+                                            );
+                                            return (
+                                                <li key={String(l.ingredient_id)}>
+                                                    {ing?.name ?? '—'}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                                <Button
+                                    size="lg"
+                                    className="mt-auto h-14"
+                                    disabled={picked.length === 0}
+                                    onClick={() => setStep(2)}
+                                >
+                                    Lanjut ke harga
+                                </Button>
+                            </aside>
                         </div>
                     </>
                 )}
@@ -611,8 +633,8 @@ export default function PurchasePage({
                                 label="Dibayar pakai"
                                 hint={
                                     canPayFromDrawer
-                                        ? 'Laci kas: uang keluar langsung tercatat di shift yang berjalan.'
-                                        : 'Hanya catatan. Untuk membayar dari laci kas, shift harus terbuka dan akunmu perlu izinnya.'
+                                        ? 'Uang laci: keluar langsung tercatat di shift yang berjalan.'
+                                        : 'Hanya catatan. Untuk membayar dari uang laci, shift harus terbuka dan akunmu perlu izinnya.'
                                 }
                             >
                                 <Select
@@ -624,7 +646,7 @@ export default function PurchasePage({
                                     <option value="">Tidak dicatat</option>
                                     {canPayFromDrawer && (
                                         <option value="drawer">
-                                            Uang laci kas
+                                            Uang laci
                                         </option>
                                     )}
                                     <option value="own">

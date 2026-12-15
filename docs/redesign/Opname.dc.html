@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Stok opname — Tablet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.f{height:44px;width:120px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid #D5D9E0;font-size:16px;color:#0F1115;text-align:right}
+.stp{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.stp i{width:26px;height:26px;border-radius:50%;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px}
+.t th,.t td{padding:0 18px;height:60px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:42px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Stok opname · Dapur</span>
+<div style="display: flex; align-items: center; gap: 12px; margin-left: 12px">
+<span class="stp"><i style="background: #0F1115; color: #FFFFFF">1</i>Hitung</span>
+<span aria-hidden="true" style="width: 24px; height: 2px; background: #D5D9E0"></span>
+<span class="stp" style="color: #5B616E"><i style="background: #E8EAEE; color: #4A505C">2</i>Review selisih</span>
+<span aria-hidden="true" style="width: 24px; height: 2px; background: #D5D9E0"></span>
+<span class="stp" style="color: #5B616E"><i style="background: #E8EAEE; color: #4A505C">3</i>Kirim</span>
+</div>
+<span style="margin-left: auto; font-size: 13px; color: #146C34; font-weight: 600">Tersimpan otomatis · 19:41</span>
+</header>
+<div style="flex: 1; min-height: 0; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 600"><span class="num">6</span> dari 8 bahan dihitung</span>
+<div style="height: 8px; border-radius: 999px; background: #E4E6EB"><div style="width: 75%; height: 8px; border-radius: 999px; background: #0F1115"></div></div>
+</div>
+<span style="font-size: 13px; color: #5B616E; max-width: 360px">Langsung berlaku setelah dikirim. Persetujuan manager bisa dinyalakan di Pengaturan › Stok.</span>
+</div>
+<section style="flex: 1; min-height: 0; overflow: auto; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px">
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Bahan</th><th scope="col" style="width: 22%">Dihitung</th><th scope="col" style="width: 18%; text-align: right">Sistem</th><th scope="col" style="width: 26%">Selisih</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 600">Beras</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Beras dihitung" value="18,0"><span style="color: #5B616E">kg</span></div></td><td class="num" style="text-align: right; color: #4A505C">18,5 kg</td><td><span class="st" style="background: #FEF3C7; color: #8A4B08">−0,5 kg</span></td></tr>
+<tr><th scope="row" style="font-weight: 600">Telur ayam</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Telur dihitung" value="42"><span style="color: #5B616E">butir</span></div></td><td class="num" style="text-align: right; color: #4A505C">42 butir</td><td><span class="st" style="background: #E7F5EC; color: #146C34">Cocok</span></td></tr>
+<tr><th scope="row" style="font-weight: 600">Kentang beku</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Kentang dihitung" value="1,2"><span style="color: #5B616E">kg</span></div></td><td class="num" style="text-align: right; color: #4A505C">1,2 kg</td><td><span class="st" style="background: #E7F5EC; color: #146C34">Cocok</span></td></tr>
+<tr><th scope="row" style="font-weight: 600">Cabai rawit</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Cabai dihitung" value="0,1"><span style="color: #5B616E">kg</span></div></td><td class="num" style="text-align: right; color: #4A505C">0,3 kg</td><td><span class="st" style="background: #FDECEA; color: #B42318">−0,2 kg · 67%</span></td></tr>
+<tr><th scope="row" style="font-weight: 600">Minyak goreng</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Minyak dihitung" value="6"><span style="color: #5B616E">L</span></div></td><td class="num" style="text-align: right; color: #4A505C">6 L</td><td><span class="st" style="background: #E7F5EC; color: #146C34">Cocok</span></td></tr>
+<tr><th scope="row" style="font-weight: 600">Pisang kepok</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Pisang dihitung" value="2"><span style="color: #5B616E">sisir</span></div></td><td class="num" style="text-align: right; color: #4A505C">2 sisir</td><td><span class="st" style="background: #E7F5EC; color: #146C34">Cocok</span></td></tr>
+<tr><th scope="row" style="font-weight: 600">Mie telur</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Mie dihitung" placeholder="—" style="border: 2px solid #3355FF"><span style="color: #5B616E">pcs</span></div></td><td class="num" style="text-align: right; color: #4A505C">0 pcs</td><td><span style="color: #5B616E">Belum dihitung</span></td></tr>
+<tr><th scope="row" style="font-weight: 600">Roti tawar tebal</th><td><div style="display: flex; align-items: center; gap: 8px"><input class="f num" aria-label="Roti dihitung" placeholder="—"><span style="color: #5B616E">lembar</span></div></td><td class="num" style="text-align: right; color: #4A505C">14 lembar</td><td><span style="color: #5B616E">Belum dihitung</span></td></tr>
+</tbody>
+</table>
+</section>
+<div style="display: flex; justify-content: flex-end; gap: 10px">
+<button style="height: 56px; padding: 0 22px; border-radius: 12px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #0F1115; font-size: 15px; font-weight: 600">Lanjut nanti</button>
+<button style="height: 56px; padding: 0 28px; border-radius: 12px; border: 0; background: #3355FF; color: #FFFFFF; font-size: 16px; font-weight: 700">Review selisih</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

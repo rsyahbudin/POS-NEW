@@ -1,8 +1,16 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { CheckCheck, Printer, Volume2, VolumeX, WifiOff } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    CheckCheck,
+    ChevronLeft,
+    Printer,
+    Volume2,
+    VolumeX,
+    WifiOff,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AccountMenu } from '@/components/pos/account-menu';
+import { FloorPagesMenu } from '@/components/pos/floor-pages-menu';
 import { Button } from '@/components/ui/button';
 import { CallsBar } from '@/components/pos/calls-bar';
 import { useRealtime } from '@/hooks/use-realtime';
@@ -99,6 +107,12 @@ export default function KdsPage({
         repeatSeconds,
     );
     const seen = useRef(new Set(initial.map((x) => x.round_id)));
+    const [clock, setClock] = useState(() =>
+        new Date().toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+        }),
+    );
 
     // Kitchen screens are dark by default so they stay readable (PRD 6.1).
     useEffect(() => {
@@ -112,6 +126,37 @@ export default function KdsPage({
             }
         };
     }, []);
+
+    useEffect(() => {
+        const id = window.setInterval(() => {
+            setClock(
+                new Date().toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                }),
+            );
+        }, 15_000);
+
+        return () => window.clearInterval(id);
+    }, []);
+
+    const counts = useMemo(() => {
+        let neu = 0;
+        let prep = 0;
+        let ready = 0;
+        for (const tk of tickets) {
+            for (const i of tk.items) {
+                if (i.status === 'new') {
+                    neu += 1;
+                } else if (i.status === 'preparing') {
+                    prep += 1;
+                } else if (i.status === 'ready') {
+                    ready += 1;
+                }
+            }
+        }
+        return { neu, prep, ready };
+    }, [tickets]);
 
     // A ticket nobody has started keeps ringing, so a new order is not missed.
     const waiting = tickets.some((tk) =>
@@ -245,10 +290,14 @@ export default function KdsPage({
                 <header className="flex min-h-16 flex-wrap items-center gap-3 border-b px-3 py-2 md:px-5">
                     <Link
                         href="/"
-                        className="font-display text-xl font-semibold"
+                        className="flex h-11 shrink-0 items-center gap-0.5 rounded-[10px] border border-border bg-transparent px-2.5 pr-3.5 text-sm font-semibold"
                     >
-                        {station.name}
+                        <ChevronLeft className="size-5" aria-hidden />
+                        {t('Layar kerja')}
                     </Link>
+                    <span className="font-display text-xl font-semibold">
+                        {station.name}
+                    </span>
                     <nav
                         className="flex gap-1 rounded-xl bg-card p-1"
                         aria-label={t('Stasiun')}
@@ -269,6 +318,26 @@ export default function KdsPage({
                             </Link>
                         ))}
                     </nav>
+                    <div className="flex gap-4 text-sm text-muted-foreground">
+                        <span>
+                            <strong className="font-semibold text-foreground tabular-nums">
+                                {counts.neu}
+                            </strong>{' '}
+                            {t('baru')}
+                        </span>
+                        <span>
+                            <strong className="font-semibold text-warning tabular-nums">
+                                {counts.prep}
+                            </strong>{' '}
+                            {t('dibuat')}
+                        </span>
+                        <span>
+                            <strong className="font-semibold text-success tabular-nums">
+                                {counts.ready}
+                            </strong>{' '}
+                            {t('siap')}
+                        </span>
+                    </div>
                     {!online && (
                         <span
                             role="status"
@@ -278,6 +347,9 @@ export default function KdsPage({
                         </span>
                     )}
                     <div className="ml-auto flex items-center gap-2">
+                        <span className="hidden font-display text-[22px] font-semibold tabular-nums sm:inline">
+                            {clock}
+                        </span>
                         <label className="flex items-center gap-1 text-xs">
                             <input
                                 type="checkbox"
@@ -317,8 +389,7 @@ export default function KdsPage({
                         >
                             {sound.prefs.muted ? <VolumeX /> : <Volume2 />}
                         </Button>
-                    </div>
-                    <div className="ml-auto">
+                        <FloorPagesMenu />
                         <AccountMenu />
                     </div>
                 </header>
@@ -362,9 +433,9 @@ export default function KdsPage({
                     </div>
                 )}
 
-                <main className="grid flex-1 content-start gap-3 p-3 sm:grid-cols-2 md:p-5 lg:grid-cols-3 xl:grid-cols-4">
+                <main className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-3 md:p-5">
                     {tickets.length === 0 && (
-                        <p className="col-span-full py-16 text-center text-lg text-muted-foreground">
+                        <p className="w-full py-16 text-center text-lg text-muted-foreground">
                             {t('Tidak ada pesanan.')}
                         </p>
                     )}
@@ -382,7 +453,7 @@ export default function KdsPage({
                             <article
                                 key={tk.round_id}
                                 className={cn(
-                                    'flex flex-col overflow-hidden rounded-[14px] border bg-card',
+                                    'flex w-[237px] shrink-0 flex-col overflow-hidden rounded-[14px] border bg-card sm:w-[260px]',
                                     tk.done && 'opacity-70',
                                 )}
                                 aria-label={`${tk.label} ${tk.order_number}`}

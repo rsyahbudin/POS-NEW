@@ -47,9 +47,6 @@ const headline = (p: Product) => {
         : { price: p.price, cost: p.cost, from: false };
 };
 
-const pct = (price: number, cost: number) =>
-    price > 0 ? `${(((price - cost) / price) * 100).toFixed(0)}%` : '-';
-
 export default function RecipesPage({
     enabled,
     targetMargin,
@@ -72,6 +69,7 @@ export default function RecipesPage({
     const errors = usePage().props.errors as Record<string, string>;
     const [tab, setTab] = useState<'menu' | 'modifier'>('menu');
     const [q, setQ] = useState('');
+    const [filter, setFilter] = useState<'all' | 'below' | 'none'>('all');
     const [importing, setImporting] = useState(false);
     const [edit, setEdit] = useState<{
         kind: 'product' | 'modifier';
@@ -84,9 +82,73 @@ export default function RecipesPage({
         margin?: number | '';
         inherited?: number;
     } | null>(null);
-    const shown = products.filter((p) =>
-        p.name.toLowerCase().includes(q.toLowerCase()),
-    );
+    const marginOf = (p: Product) => {
+        const h = headline(p);
+        const cost = bufferedCost(h.cost, costBufferPct);
+        return h.price > 0 && p.lines.length > 0
+            ? ((h.price - cost) / h.price) * 100
+            : null;
+    };
+    const belowTarget = products.filter((p) => {
+        const m = marginOf(p);
+        return m !== null && m < p.margin;
+    }).length;
+    const noRecipe = products.filter((p) => p.lines.length === 0).length;
+    const avgMargin = (() => {
+        const vals = products
+            .map(marginOf)
+            .filter((m): m is number => m !== null);
+        if (vals.length === 0) {
+            return null;
+        }
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+    })();
+    const shown = products.filter((p) => {
+        if (!p.name.toLowerCase().includes(q.toLowerCase())) {
+            return false;
+        }
+        if (filter === 'none') {
+            return p.lines.length === 0;
+        }
+        if (filter === 'below') {
+            const m = marginOf(p);
+            return m !== null && m < p.margin;
+        }
+        return true;
+    });
+    const marginBadge = (p: Product) => {
+        if (p.lines.length === 0) {
+            return (
+                <span className="inline-flex h-6 items-center rounded-md bg-muted px-2 text-xs font-semibold text-secondary-foreground">
+                    Belum ada resep
+                </span>
+            );
+        }
+        const m = marginOf(p);
+        if (m === null) {
+            return '-';
+        }
+        const label = `${m.toFixed(0)}%`;
+        if (m < p.margin - 5) {
+            return (
+                <span className="inline-flex h-6 items-center rounded-md bg-danger-soft px-2 text-xs font-semibold text-danger">
+                    {label} · di bawah target
+                </span>
+            );
+        }
+        if (m < p.margin) {
+            return (
+                <span className="inline-flex h-6 items-center rounded-md bg-warning-soft px-2 text-xs font-semibold text-warning">
+                    {label} · sedikit di bawah
+                </span>
+            );
+        }
+        return (
+            <span className="inline-flex h-6 items-center rounded-md bg-success-soft px-2 text-xs font-semibold text-success">
+                {label} · sehat
+            </span>
+        );
+    };
 
     const applyPrice = (
         productId: number,
@@ -148,7 +210,7 @@ export default function RecipesPage({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Resep & HPP"
-                    subtitle="Bahan tiap porsi seperti resep masak. HPP dan harga disarankan dihitung di bawah."
+                    subtitle={`Target margin ${targetMargin}% · HPP pakai rata-rata bergerak${costBufferPct > 0 ? ` + buffer ${costBufferPct}%` : ''}`}
                     actions={
                         <>
                             <Button
@@ -187,6 +249,40 @@ export default function RecipesPage({
                         {Object.values(errors)[0]}
                     </p>
                 )}
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-[14px] border bg-card p-4">
+                        <p className="text-sm text-muted-foreground">
+                            Rata-rata margin
+                        </p>
+                        <p className="font-display text-[26px] font-semibold tabular-nums">
+                            {avgMargin === null
+                                ? '—'
+                                : `${avgMargin.toFixed(1)}%`}
+                        </p>
+                    </div>
+                    <div className="rounded-[14px] border bg-card p-4">
+                        <p className="text-sm text-muted-foreground">
+                            Di bawah target
+                        </p>
+                        <p
+                            className={`font-display text-[26px] font-semibold tabular-nums ${belowTarget > 0 ? 'text-danger' : ''}`}
+                        >
+                            {belowTarget} menu
+                        </p>
+                    </div>
+                    <div className="rounded-[14px] border bg-card p-4">
+                        <p className="text-sm text-muted-foreground">
+                            Belum punya resep
+                        </p>
+                        <p
+                            className={`font-display text-[26px] font-semibold tabular-nums ${noRecipe > 0 ? 'text-warning' : ''}`}
+                        >
+                            {noRecipe} menu
+                        </p>
+                    </div>
+                </div>
+
                 <Tabs
                     value={tab}
                     onChange={setTab}
@@ -198,12 +294,31 @@ export default function RecipesPage({
 
                 {tab === 'menu' && (
                     <>
-                        <Input
-                            className="h-11 max-w-sm"
-                            placeholder="Cari menu…"
-                            value={q}
-                            onChange={(e) => setQ(e.target.value)}
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Input
+                                className="h-11 max-w-sm"
+                                placeholder="Cari menu…"
+                                value={q}
+                                onChange={(e) => setQ(e.target.value)}
+                            />
+                            {(
+                                [
+                                    ['all', 'Semua'],
+                                    ['below', 'Di bawah target'],
+                                    ['none', 'Belum ada resep'],
+                                ] as const
+                            ).map(([id, label]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    aria-pressed={filter === id}
+                                    onClick={() => setFilter(id)}
+                                    className={`h-11 rounded-full border px-[18px] text-sm font-medium ${filter === id ? 'border-foreground bg-foreground text-background' : 'bg-card hover:bg-muted'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                         <ResponsiveTable
                             toolbar={false}
                             headers={[
@@ -215,7 +330,7 @@ export default function RecipesPage({
                                 'Harga disarankan',
                                 'Aksi',
                             ]}
-                            numeric={[2, 3, 4, 5]}
+                            numeric={[2, 3, 5]}
                             empty="Tidak ada menu."
                             rows={shown.map((p) => {
                                 const h = headline(p);
@@ -230,26 +345,14 @@ export default function RecipesPage({
                                         : rupiah(h.price),
                                     p.lines.length === 0 ? (
                                         <span key="n" className="text-warning">
-                                            Belum ada resep
+                                            —
                                         </span>
                                     ) : (
                                         rupiah(
                                             bufferedCost(h.cost, costBufferPct),
                                         )
                                     ),
-                                    p.lines.length === 0 ? (
-                                        '-'
-                                    ) : (
-                                        <b key="m">
-                                            {pct(
-                                                h.price,
-                                                bufferedCost(
-                                                    h.cost,
-                                                    costBufferPct,
-                                                ),
-                                            )}
-                                        </b>
-                                    ),
+                                    <span key="m">{marginBadge(p)}</span>,
                                     p.lines.length === 0 ? (
                                         '-'
                                     ) : (

@@ -126,11 +126,35 @@ export function OrderPanel({
             className="flex h-full min-h-0 flex-col rounded-[14px] border bg-card"
         >
             <header className="flex items-start justify-between gap-2 border-b px-4 py-3">
-                <div>
-                    <h2 className="font-display text-[22px] leading-tight font-semibold">
-                        {title}
-                    </h2>
-                    {subtitle && (
+                <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-display text-[22px] leading-tight font-semibold">
+                            {title}
+                        </h2>
+                        {order && (
+                            <span className="shrink-0 rounded-md bg-info-soft px-2 py-1 text-xs font-semibold text-info">
+                                {order.type === 'dine_in'
+                                    ? t('Dine-in')
+                                    : order.type === 'online'
+                                      ? 'Online'
+                                      : 'Takeaway'}
+                            </span>
+                        )}
+                    </div>
+                    {order && (
+                        <p className="text-[13px] text-muted-foreground">
+                            {[
+                                order.customer_name,
+                                order.rounds[0]
+                                    ? `${t('dibuka')} ${timeId(order.rounds[0].created_at)}`
+                                    : null,
+                                `${liveItems.reduce((s, i) => s + i.qty, 0) + cart.reduce((s, l) => s + l.qty, 0)} ${t('item')}`,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                        </p>
+                    )}
+                    {subtitle && !order && (
                         <p className="text-xs text-muted-foreground">
                             {subtitle}
                         </p>
@@ -145,7 +169,7 @@ export function OrderPanel({
                     )}
                 </div>
                 {order && (
-                    <span className="shrink-0 rounded-md bg-info-soft px-2 py-1 text-xs font-semibold text-info">
+                    <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-semibold text-secondary-foreground">
                         {order.status_label}
                     </span>
                 )}

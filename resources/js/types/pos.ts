@@ -189,6 +189,7 @@ export type PosState = {
     pending_qr: PendingQr[];
     recent_qr: {
         id: number;
+        order_id: number;
         table: string | null;
         customer_name: string | null;
     }[];

@@ -78,7 +78,7 @@ export default function MarginReport({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Margin & HPP"
-                    subtitle={`Penjualan dikurangi biaya bahan (HPP) yang tercatat saat menu terjual${costBufferPct > 0 ? `, ditambah ${costBufferPct}% cadangan bahan terbuang` : ''}.`}
+                    subtitle={`Penjualan dikurangi biaya bahan (HPP) yang tercatat saat menu terjual${costBufferPct > 0 ? `, dengan cadangan waste ${costBufferPct}% (HPP ÷ (1 − ${costBufferPct}%))` : ''}.`}
                     actions={
                         <>
                             <Button asChild variant="outline" className="h-11">

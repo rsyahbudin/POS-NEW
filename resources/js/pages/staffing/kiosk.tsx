@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { LogIn, LogOut } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { AccountMenu } from '@/components/pos/account-menu';
+import { FloorPagesMenu } from '@/components/pos/floor-pages-menu';
 import { FaceClock } from '@/components/pos/face-clock';
 import type { Action } from '@/components/pos/face-clock';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ export default function Kiosk({
                         <Button asChild variant="ghost" className="h-11">
                             <Link href="/attendance/mine">Absensi saya</Link>
                         </Button>
+                        <FloorPagesMenu />
                         <AccountMenu />
                     </div>
                 </div>

@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { FileSpreadsheet, Plus } from 'lucide-react';
+import { FileSpreadsheet, Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
+import { InfoNote, InfoTip } from '@/components/pos/info-tip';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { Modal } from '@/components/pos/modal';
 import {
@@ -16,6 +17,43 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+function DepreciationFormula() {
+    return (
+        <div className="space-y-2 text-sm leading-relaxed">
+            <p className="font-medium">Rumus depresiasi</p>
+            <p>
+                <span className="font-medium">Nilai buku</span> = nilai
+                perolehan − akumulasi depresiasi
+            </p>
+            <p>
+                Nilai perolehan = jumlah unit × harga per unit. Bulan berjalan
+                dihitung dari tanggal beli sampai hari ini.
+            </p>
+            <p className="font-medium">Akumulasi (selama masa manfaat)</p>
+            <ul className="list-disc space-y-1.5 pl-4">
+                <li>
+                    <span className="font-medium">Persen:</span> perolehan × (% ÷
+                    100) × (bulan berjalan ÷ 12 jika periode tahunan, atau ÷ 1
+                    jika bulanan)
+                </li>
+                <li>
+                    <span className="font-medium">Nominal:</span> (Rp per periode
+                    ÷ 12 jika tahunan, atau Rp penuh jika bulanan) × bulan
+                    berjalan
+                </li>
+            </ul>
+            <p>
+                Contoh persen: aset Rp 12.000.000, 20%/tahun, sudah 12 bulan →
+                akumulasi Rp 2.400.000, nilai buku Rp 9.600.000.
+            </p>
+            <p>
+                Setelah masa manfaat habis, akumulasi = nilai perolehan (nilai
+                buku Rp 0). Tanpa tanggal beli, belum disusutkan.
+            </p>
+        </div>
+    );
+}
 
 type Log = {
     id: number;
@@ -39,15 +77,54 @@ type Asset = {
     location: string | null;
     condition: string;
     notes: string | null;
+    useful_life_years: number;
+    useful_life_months: number;
+    useful_life_label: string;
+    acquisition: number;
+    accumulated_depreciation: number;
+    book_value: number;
     logs: Log[];
 };
 type Opt = { key: string; label: string };
+type LifeUnit = 'month' | 'year';
+type RateMode = 'percent' | 'nominal';
+type CategoryDefault = {
+    name: string;
+    life_amount: number;
+    life_unit: LifeUnit;
+    rate_mode: RateMode;
+    rate_amount: number;
+    months: number;
+    label: string;
+    years: number;
+};
+type DefaultLife = {
+    life_amount: number;
+    life_unit: LifeUnit;
+    rate_mode: RateMode;
+    rate_amount: number;
+    label: string;
+};
+type LifeRow = {
+    name: string;
+    life_amount: number | '';
+    life_unit: LifeUnit;
+    rate_mode: RateMode;
+    rate_amount: number | '';
+};
 type Props = {
     assets: Asset[];
-    summary: { items: number; value: number; attention: number };
+    summary: {
+        items: number;
+        value: number;
+        book_value: number;
+        attention: number;
+    };
     conditions: Opt[];
     logTypes: Opt[];
     categories: string[];
+    categoryDefaults: CategoryDefault[];
+    defaultLife: DefaultLife;
     can: { manage: boolean };
 };
 type Form = {
@@ -66,10 +143,10 @@ type Form = {
     notes: string;
 };
 
-const blank: Form = {
+const blankForm = (category: string): Form => ({
     code: '',
     name: '',
-    category: '',
+    category,
     brand: '',
     model: '',
     serial: '',
@@ -79,7 +156,7 @@ const blank: Form = {
     location: '',
     condition: 'good',
     notes: '',
-};
+});
 
 export default function AssetsPage({
     assets,
@@ -87,15 +164,69 @@ export default function AssetsPage({
     conditions,
     logTypes,
     categories,
+    categoryDefaults,
+    defaultLife,
     can,
 }: Props) {
+    const lifeFor = (category: string) => {
+        const hit = categoryDefaults.find(
+            (c) => c.name.toLowerCase() === category.trim().toLowerCase(),
+        );
+        return hit ?? defaultLife;
+    };
     const errors = usePage().props.errors as Record<string, string>;
     const [q, setQ] = useState('');
     const [cat, setCat] = useState('');
     const [cond, setCond] = useState('');
     const [detail, setDetail] = useState<number | null>(null);
     const [importing, setImporting] = useState(false);
+    const [livesOpen, setLivesOpen] = useState(false);
+    const [defaultLifeAmount, setDefaultLifeAmount] = useState<number | ''>(
+        defaultLife.life_amount,
+    );
+    const [defaultLifeUnit, setDefaultLifeUnit] = useState<LifeUnit>(
+        defaultLife.life_unit,
+    );
+    const [defaultRateMode, setDefaultRateMode] = useState<RateMode>(
+        defaultLife.rate_mode,
+    );
+    const [defaultRateAmount, setDefaultRateAmount] = useState<number | ''>(
+        defaultLife.rate_amount,
+    );
+    const [lifeRows, setLifeRows] = useState<LifeRow[]>(
+        categoryDefaults.map((c) => ({
+            name: c.name,
+            life_amount: c.life_amount,
+            life_unit: c.life_unit,
+            rate_mode: c.rate_mode,
+            rate_amount: c.rate_amount,
+        })),
+    );
     const [form, setForm] = useState<Form | null>(null);
+    const [newCategory, setNewCategory] = useState(false);
+    const openLives = () => {
+        setDefaultLifeAmount(defaultLife.life_amount);
+        setDefaultLifeUnit(defaultLife.life_unit);
+        setDefaultRateMode(defaultLife.rate_mode);
+        setDefaultRateAmount(defaultLife.rate_amount);
+        setLifeRows(
+            categoryDefaults.map((c) => ({
+                name: c.name,
+                life_amount: c.life_amount,
+                life_unit: c.life_unit,
+                rate_mode: c.rate_mode,
+                rate_amount: c.rate_amount,
+            })),
+        );
+        setLivesOpen(true);
+    };
+    const toLifeRow = (): LifeRow => ({
+        name: '',
+        life_amount: defaultLife.life_amount,
+        life_unit: defaultLife.life_unit,
+        rate_mode: defaultLife.rate_mode,
+        rate_amount: defaultLife.rate_amount,
+    });
     const [log, setLog] = useState<{
         asset: Asset;
         type: string;
@@ -123,7 +254,7 @@ export default function AssetsPage({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Aset & alat"
-                    subtitle="Daftar peralatan outlet, kondisinya, dan riwayat servis."
+                    subtitle="Daftar peralatan outlet, kondisi, dan depresiasi garis lurus per kategori."
                     actions={
                         <>
                             <Button asChild variant="outline" className="h-11">
@@ -140,6 +271,15 @@ export default function AssetsPage({
                                 <Button
                                     variant="outline"
                                     className="h-11"
+                                    onClick={openLives}
+                                >
+                                    <Settings2 /> Atur depresiasi
+                                </Button>
+                            )}
+                            {can.manage && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
                                     onClick={() => setImporting(true)}
                                 >
                                     <FileSpreadsheet /> Impor Excel
@@ -148,7 +288,14 @@ export default function AssetsPage({
                             {can.manage && (
                                 <Button
                                     className="h-11"
-                                    onClick={() => setForm({ ...blank })}
+                                    onClick={() => {
+                                        setNewCategory(false);
+                                        setForm(
+                                            blankForm(
+                                                categoryDefaults[0]?.name ?? '',
+                                            ),
+                                        );
+                                    }}
                                 >
                                     <Plus /> Aset
                                 </Button>
@@ -161,7 +308,10 @@ export default function AssetsPage({
                         {Object.values(errors)[0]}
                     </p>
                 )}
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <InfoNote label="Rumus depresiasi">
+                    <DepreciationFormula />
+                </InfoNote>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     <Stat
                         label="Jumlah unit"
                         value={summary.items}
@@ -170,6 +320,21 @@ export default function AssetsPage({
                     <Stat
                         label="Nilai perolehan"
                         value={rupiah(summary.value)}
+                    />
+                    <Stat
+                        label="Nilai buku"
+                        value={
+                            <span className="inline-flex items-center gap-1.5">
+                                {rupiah(summary.book_value)}
+                                <InfoTip
+                                    label="Rumus depresiasi"
+                                    className="text-muted-foreground"
+                                >
+                                    <DepreciationFormula />
+                                </InfoTip>
+                            </span>
+                        }
+                        hint="Setelah depresiasi per kategori"
                     />
                     <Stat
                         label="Perlu perhatian"
@@ -230,14 +395,14 @@ export default function AssetsPage({
                     headers={[
                         'Aset',
                         'Kategori',
-                        'Merek / model',
                         'Lokasi',
                         'Jumlah',
-                        'Harga per unit',
+                        'Nilai perolehan',
+                        'Nilai buku',
                         'Kondisi',
                         'Aksi',
                     ]}
-                    numeric={[4, 5]}
+                    numeric={[3, 4, 5]}
                     empty={
                         assets.length === 0
                             ? 'Belum ada aset.'
@@ -250,11 +415,16 @@ export default function AssetsPage({
                                 {a.code}
                             </span>
                         </span>,
-                        a.category ?? '-',
-                        [a.brand, a.model].filter(Boolean).join(' ') || '-',
+                        <span key="cat">
+                            {a.category ?? '-'}
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                                {a.useful_life_label}
+                            </span>
+                        </span>,
                         a.location ?? '-',
                         a.quantity,
-                        a.purchase_price > 0 ? rupiah(a.purchase_price) : '-',
+                        a.acquisition > 0 ? rupiah(a.acquisition) : '-',
+                        a.acquisition > 0 ? rupiah(a.book_value) : '-',
                         <Badge
                             key="c"
                             variant={
@@ -341,11 +511,41 @@ export default function AssetsPage({
                                 </div>
                                 <div>
                                     <dt className="inline text-muted-foreground">
-                                        Nilai:{' '}
+                                        Masa manfaat:{' '}
                                     </dt>
                                     <dd className="inline">
-                                        {rupiah(a.quantity * a.purchase_price)}{' '}
-                                        ({a.quantity} unit)
+                                        {a.useful_life_label}
+                                        {a.category
+                                            ? ` · ${a.category}`
+                                            : ' · default'}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="inline text-muted-foreground">
+                                        Nilai perolehan:{' '}
+                                    </dt>
+                                    <dd className="inline">
+                                        {rupiah(a.acquisition)} ({a.quantity}{' '}
+                                        unit)
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="inline text-muted-foreground">
+                                        Akum. depresiasi:{' '}
+                                    </dt>
+                                    <dd className="inline">
+                                        {rupiah(a.accumulated_depreciation)}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="inline text-muted-foreground">
+                                        Nilai buku:{' '}
+                                    </dt>
+                                    <dd className="inline-flex items-center gap-1 font-medium">
+                                        {rupiah(a.book_value)}
+                                        <InfoTip label="Rumus depresiasi">
+                                            <DepreciationFormula />
+                                        </InfoTip>
                                     </dd>
                                 </div>
                                 {a.notes && (
@@ -384,6 +584,7 @@ export default function AssetsPage({
                                         className="h-10"
                                         onClick={() => {
                                             setDetail(null);
+                                            setNewCategory(false);
                                             setForm({
                                                 id: a.id,
                                                 code: a.code,
@@ -456,10 +657,268 @@ export default function AssetsPage({
                 />
             )}
 
+            {livesOpen && (
+                <Modal
+                    open
+                    onClose={() => setLivesOpen(false)}
+                    title="Atur depresiasi kategori"
+                    className="sm:max-w-3xl"
+                >
+                    <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <p className="flex-1">
+                            Isi masa manfaat, lalu persen atau nominal
+                            depresiasi per periode yang sama (tahun/bulan).
+                        </p>
+                        <InfoTip label="Rumus depresiasi">
+                            <DepreciationFormula />
+                        </InfoTip>
+                    </div>
+                    <Field
+                        label="Default (kategori baru)"
+                        hint="Contoh: 5 tahun + 20%/tahun, atau 5 tahun + Rp 1.000.000/tahun."
+                    >
+                        <div className="grid gap-2 sm:grid-cols-[5.5rem_7rem_8rem_1fr]">
+                            <Input
+                                className="h-11"
+                                type="number"
+                                min={1}
+                                max={600}
+                                value={defaultLifeAmount}
+                                title="Masa manfaat"
+                                onChange={(e) =>
+                                    setDefaultLifeAmount(
+                                        e.target.value === ''
+                                            ? ''
+                                            : Number(e.target.value),
+                                    )
+                                }
+                            />
+                            <Select
+                                className="h-11"
+                                value={defaultLifeUnit}
+                                onChange={(e) =>
+                                    setDefaultLifeUnit(
+                                        e.target.value as LifeUnit,
+                                    )
+                                }
+                            >
+                                <option value="year">tahun</option>
+                                <option value="month">bulan</option>
+                            </Select>
+                            <Select
+                                className="h-11"
+                                value={defaultRateMode}
+                                onChange={(e) =>
+                                    setDefaultRateMode(
+                                        e.target.value as RateMode,
+                                    )
+                                }
+                            >
+                                <option value="percent">Persen</option>
+                                <option value="nominal">Nominal</option>
+                            </Select>
+                            <Input
+                                className="h-11"
+                                type="number"
+                                min={1}
+                                max={
+                                    defaultRateMode === 'percent'
+                                        ? 100
+                                        : undefined
+                                }
+                                value={defaultRateAmount}
+                                placeholder={
+                                    defaultRateMode === 'percent'
+                                        ? `% / ${defaultLifeUnit === 'month' ? 'bulan' : 'tahun'}`
+                                        : `Rp / ${defaultLifeUnit === 'month' ? 'bulan' : 'tahun'}`
+                                }
+                                onChange={(e) =>
+                                    setDefaultRateAmount(
+                                        e.target.value === ''
+                                            ? ''
+                                            : Number(e.target.value),
+                                    )
+                                }
+                            />
+                        </div>
+                    </Field>
+                    <div className="grid gap-2">
+                        <p className="text-sm font-medium">Per kategori</p>
+                        <p className="text-xs text-muted-foreground">
+                            Masa manfaat · lalu isi sendiri persen atau nominal.
+                        </p>
+                        {lifeRows.map((row, i) => (
+                            <div
+                                key={i}
+                                className="grid grid-cols-1 gap-2 rounded-xl border p-2 sm:grid-cols-[1fr_5rem_6.5rem_7.5rem_1fr_auto] sm:items-center"
+                            >
+                                <Input
+                                    className="h-11"
+                                    placeholder="Nama kategori"
+                                    value={row.name}
+                                    onChange={(e) => {
+                                        const next = [...lifeRows];
+                                        next[i] = {
+                                            ...row,
+                                            name: e.target.value,
+                                        };
+                                        setLifeRows(next);
+                                    }}
+                                />
+                                <Input
+                                    className="h-11"
+                                    type="number"
+                                    min={1}
+                                    max={600}
+                                    value={row.life_amount}
+                                    title="Masa manfaat"
+                                    onChange={(e) => {
+                                        const next = [...lifeRows];
+                                        next[i] = {
+                                            ...row,
+                                            life_amount:
+                                                e.target.value === ''
+                                                    ? ''
+                                                    : Number(e.target.value),
+                                        };
+                                        setLifeRows(next);
+                                    }}
+                                />
+                                <Select
+                                    className="h-11"
+                                    value={row.life_unit}
+                                    onChange={(e) => {
+                                        const next = [...lifeRows];
+                                        next[i] = {
+                                            ...row,
+                                            life_unit: e.target
+                                                .value as LifeUnit,
+                                        };
+                                        setLifeRows(next);
+                                    }}
+                                >
+                                    <option value="year">tahun</option>
+                                    <option value="month">bulan</option>
+                                </Select>
+                                <Select
+                                    className="h-11"
+                                    value={row.rate_mode}
+                                    onChange={(e) => {
+                                        const next = [...lifeRows];
+                                        next[i] = {
+                                            ...row,
+                                            rate_mode: e.target
+                                                .value as RateMode,
+                                        };
+                                        setLifeRows(next);
+                                    }}
+                                >
+                                    <option value="percent">Persen</option>
+                                    <option value="nominal">Nominal</option>
+                                </Select>
+                                <Input
+                                    className="h-11"
+                                    type="number"
+                                    min={1}
+                                    max={
+                                        row.rate_mode === 'percent'
+                                            ? 100
+                                            : undefined
+                                    }
+                                    value={row.rate_amount}
+                                    placeholder={
+                                        row.rate_mode === 'percent'
+                                            ? '%'
+                                            : 'Rp'
+                                    }
+                                    onChange={(e) => {
+                                        const next = [...lifeRows];
+                                        next[i] = {
+                                            ...row,
+                                            rate_amount:
+                                                e.target.value === ''
+                                                    ? ''
+                                                    : Number(e.target.value),
+                                        };
+                                        setLifeRows(next);
+                                    }}
+                                />
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    className="h-11 px-2 text-destructive"
+                                    disabled={lifeRows.length <= 1}
+                                    onClick={() =>
+                                        setLifeRows(
+                                            lifeRows.filter((_, j) => j !== i),
+                                        )
+                                    }
+                                >
+                                    Hapus
+                                </Button>
+                            </div>
+                        ))}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 w-fit"
+                            onClick={() =>
+                                setLifeRows([...lifeRows, toLifeRow()])
+                            }
+                        >
+                            <Plus /> Kategori
+                        </Button>
+                    </div>
+                    <Button
+                        className="h-12"
+                        disabled={
+                            defaultLifeAmount === '' ||
+                            defaultRateAmount === '' ||
+                            lifeRows.length === 0 ||
+                            lifeRows.some(
+                                (r) =>
+                                    r.name.trim() === '' ||
+                                    r.life_amount === '' ||
+                                    r.rate_amount === '' ||
+                                    Number(r.life_amount) < 1 ||
+                                    Number(r.rate_amount) < 1,
+                            )
+                        }
+                        onClick={() =>
+                            router.put(
+                                '/assets/category-lives',
+                                {
+                                    default_life_amount: defaultLifeAmount,
+                                    default_life_unit: defaultLifeUnit,
+                                    default_rate_mode: defaultRateMode,
+                                    default_rate_amount: defaultRateAmount,
+                                    categories: lifeRows.map((r) => ({
+                                        name: r.name.trim(),
+                                        life_amount: Number(r.life_amount),
+                                        life_unit: r.life_unit,
+                                        rate_mode: r.rate_mode,
+                                        rate_amount: Number(r.rate_amount),
+                                    })),
+                                },
+                                {
+                                    ...opts,
+                                    onSuccess: () => setLivesOpen(false),
+                                },
+                            )
+                        }
+                    >
+                        Simpan depresiasi
+                    </Button>
+                </Modal>
+            )}
+
             {form && (
                 <Modal
                     open
-                    onClose={() => setForm(null)}
+                    onClose={() => {
+                        setForm(null);
+                        setNewCategory(false);
+                    }}
                     title={form.id ? 'Ubah aset' : 'Tambah aset'}
                     className="sm:max-w-xl"
                 >
@@ -474,47 +933,95 @@ export default function AssetsPage({
                         />
                     </Field>
                     <div className="grid grid-cols-2 gap-3">
-                        <Field label="Kategori">
-                            <Input
-                                className="h-11"
-                                list="asset-categories"
-                                value={form.category}
-                                placeholder="mis. Mesin kopi"
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        category: e.target.value,
-                                    })
-                                }
-                            />
-                            <datalist id="asset-categories">
-                                {[
-                                    ...new Set([
-                                        'Mesin kopi',
-                                        'Grinder',
-                                        'Peralatan dapur',
-                                        'Kulkas & freezer',
-                                        'Furnitur',
-                                        'Elektronik',
-                                        'Peralatan makan',
-                                        ...categories,
-                                    ]),
-                                ].map((c) => (
-                                    <option key={c} value={c} />
-                                ))}
-                            </datalist>
+                        <Field
+                            label="Kategori"
+                            error={errors?.category}
+                            hint={
+                                form.category && !newCategory
+                                    ? lifeFor(form.category).label
+                                    : newCategory
+                                      ? 'Kategori baru pakai aturan default; bisa diubah di Atur depresiasi'
+                                      : 'Pilih atau buat kategori baru'
+                            }
+                        >
+                            {newCategory ? (
+                                <div className="grid gap-2">
+                                    <Input
+                                        className="h-11"
+                                        placeholder="Nama kategori baru"
+                                        value={form.category}
+                                        maxLength={40}
+                                        onChange={(e) =>
+                                            setForm({
+                                                ...form,
+                                                category: e.target.value,
+                                            })
+                                        }
+                                    />
+                                    <button
+                                        type="button"
+                                        className="text-left text-sm text-muted-foreground underline"
+                                        onClick={() => {
+                                            setNewCategory(false);
+                                            setForm({
+                                                ...form,
+                                                category:
+                                                    categoryDefaults[0]
+                                                        ?.name ?? '',
+                                            });
+                                        }}
+                                    >
+                                        Pilih dari daftar
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="grid gap-2">
+                                    <Select
+                                        value={form.category}
+                                        onChange={(e) => {
+                                            if (
+                                                e.target.value === '__new__'
+                                            ) {
+                                                setNewCategory(true);
+                                                setForm({
+                                                    ...form,
+                                                    category: '',
+                                                });
+                                                return;
+                                            }
+                                            setForm({
+                                                ...form,
+                                                category: e.target.value,
+                                            });
+                                        }}
+                                    >
+                                        <option value="" disabled>
+                                            Pilih kategori
+                                        </option>
+                                        {categoryDefaults.map((c) => (
+                                            <option
+                                                key={c.name}
+                                                value={c.name}
+                                            >
+                                                {c.name}
+                                            </option>
+                                        ))}
+                                        <option value="__new__">
+                                            + Buat kategori baru…
+                                        </option>
+                                    </Select>
+                                </div>
+                            )}
                         </Field>
                         <Field
-                            label="Kode"
-                            hint="Kosong = dibuat otomatis"
-                            error={errors?.code}
+                            label="Kode aset"
+                            hint="Dibuat otomatis, tidak bisa diubah"
                         >
                             <Input
-                                className="h-11"
-                                value={form.code}
-                                onChange={(e) =>
-                                    setForm({ ...form, code: e.target.value })
-                                }
+                                className="h-11 bg-muted"
+                                value={form.code || 'Otomatis (AST-xxxx)'}
+                                readOnly
+                                disabled
                             />
                         </Field>
                         <Field label="Merek">
@@ -625,14 +1132,23 @@ export default function AssetsPage({
                     <Button
                         className="h-12"
                         disabled={
-                            form.name.trim() === '' || form.quantity === ''
+                            form.name.trim() === '' ||
+                            form.category.trim() === '' ||
+                            form.quantity === ''
                         }
                         onClick={() => {
                             const body = {
-                                ...form,
-                                code: form.code || null,
+                                name: form.name,
+                                category: form.category,
+                                brand: form.brand || null,
+                                model: form.model || null,
+                                serial: form.serial || null,
+                                quantity: form.quantity,
                                 purchase_price: form.purchase_price || 0,
                                 purchased_on: form.purchased_on || null,
+                                location: form.location || null,
+                                condition: form.condition,
+                                notes: form.notes || null,
                             };
                             const o = {
                                 ...opts,

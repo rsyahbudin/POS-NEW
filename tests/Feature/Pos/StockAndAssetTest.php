@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Asset\AssetDepreciation;
 use App\Domain\Asset\Models\Asset;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
@@ -98,9 +99,9 @@ it('lists staff counts for the manager to review', function () {
 
 it('keeps an equipment register: add, change, log service, and see value and attention counts', function () {
     $manager = userWithRole('manager');
-    $this->actingAs($manager)->post('/assets', ['name' => 'Mesin espresso', 'category' => 'Mesin kopi', 'quantity' => 1, 'purchase_price' => 15000000, 'condition' => 'good', 'location' => 'Bar'])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/assets', ['name' => 'Grinder', 'quantity' => 2, 'purchase_price' => 2000000, 'condition' => 'good'])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/assets', ['name' => 'Kulkas lama', 'quantity' => 1, 'purchase_price' => 3000000, 'condition' => 'retired'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/assets', ['name' => 'Mesin espresso', 'category' => 'Mesin kopi', 'quantity' => 1, 'purchase_price' => 15000000, 'purchased_on' => now()->subYear()->toDateString(), 'condition' => 'good', 'location' => 'Bar'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/assets', ['name' => 'Grinder', 'category' => 'Grinder', 'quantity' => 2, 'purchase_price' => 2000000, 'condition' => 'good'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/assets', ['name' => 'Kulkas lama', 'category' => 'Kulkas & freezer', 'quantity' => 1, 'purchase_price' => 3000000, 'condition' => 'retired'])->assertSessionHasNoErrors();
     $machine = Asset::query()->where('name', 'Mesin espresso')->first();
     expect($machine->code)->toBe('AST-0001');
 
@@ -108,9 +109,38 @@ it('keeps an equipment register: add, change, log service, and see value and att
     $this->actingAs($manager)->post("/assets/{$machine->id}/logs", ['type' => 'move', 'happened_on' => '2026-10-21', 'location' => 'Gudang'])->assertSessionHasNoErrors();
     expect($machine->fresh()->condition)->toBe('needs_service')->and($machine->fresh()->location)->toBe('Gudang')->and($machine->logs()->count())->toBe(2);
 
-    $this->actingAs($manager)->get('/assets')->assertInertia(fn ($p) => $p->component('assets/index')->where('summary.items', 3)->where('summary.value', 15000000 + 4000000)->where('summary.attention', 1)->where('can.manage', true)->has('assets', 3));
+    // Mesin kopi = 5 thn; 1 tahun → akum 20% dari 15jt = 3jt → nilai buku 12jt. Grinder tanpa tgl beli = penuh.
+    $this->actingAs($manager)->get('/assets')->assertInertia(fn ($p) => $p
+        ->component('assets/index')
+        ->where('summary.items', 3)
+        ->where('summary.value', 15000000 + 4000000)
+        ->where('summary.book_value', 12000000 + 4000000)
+        ->where('summary.attention', 1)
+        ->where('can.manage', true)
+        ->has('assets', 3)
+        ->where('assets.0.useful_life_years', 5)
+        ->where('assets.0.useful_life_label', '5 tahun · 20%/tahun')
+        ->has('categoryDefaults')
+        ->has('defaultLife'));
 
-    $this->actingAs($manager)->put("/assets/{$machine->id}", ['name' => 'Mesin espresso 2 group', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->put('/assets/category-lives', [
+        'default_life_amount' => 5,
+        'default_life_unit' => 'year',
+        'default_rate_mode' => 'percent',
+        'default_rate_amount' => 20,
+        'categories' => [
+            ['name' => 'Mesin kopi', 'life_amount' => 24, 'life_unit' => 'month', 'rate_mode' => 'percent', 'rate_amount' => 5],
+            ['name' => 'Grinder', 'life_amount' => 5, 'life_unit' => 'year', 'rate_mode' => 'nominal', 'rate_amount' => 400_000],
+            ['name' => 'Kulkas & freezer', 'life_amount' => 5, 'life_unit' => 'year', 'rate_mode' => 'percent', 'rate_amount' => 20],
+        ],
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->get('/assets')->assertInertia(fn ($p) => $p
+        ->where('defaultLife.life_amount', 5)
+        ->where('defaultLife.rate_mode', 'percent')
+        ->where('assets', fn ($rows) => collect($rows)->contains(fn ($a) => $a['name'] === 'Mesin espresso' && $a['useful_life_label'] === '24 bulan · 5%/bulan' && $a['useful_life_months'] === 24)
+            && collect($rows)->contains(fn ($a) => $a['name'] === 'Grinder' && $a['useful_life_label'] === '5 tahun · Rp 400.000/tahun')));
+
+    $this->actingAs($manager)->put("/assets/{$machine->id}", ['name' => 'Mesin espresso 2 group', 'category' => 'Mesin kopi', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
     expect($machine->fresh()->name)->toBe('Mesin espresso 2 group');
     $this->actingAs($manager)->get('/assets/export?format=xlsx')->assertOk();
     $this->actingAs($manager)->get('/assets/export?format=pdf')->assertOk();
@@ -128,11 +158,13 @@ it('lets staff look at the equipment list but not change it', function () {
     $this->actingAs($cashier)->post("/assets/{$asset->id}/logs", ['type' => 'note', 'happened_on' => '2026-10-20'])->assertForbidden();
 });
 
-it('rejects a duplicate asset code and an unknown condition', function () {
+it('auto-assigns asset codes, accepts new categories, and rejects unknown conditions', function () {
     $manager = userWithRole('manager');
-    $this->actingAs($manager)->post('/assets', ['name' => 'A', 'code' => 'K-1', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/assets', ['name' => 'B', 'code' => 'K-1', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasErrors('code');
-    $this->actingAs($manager)->post('/assets', ['name' => 'C', 'quantity' => 1, 'condition' => 'weird'])->assertSessionHasErrors('condition');
+    $this->actingAs($manager)->post('/assets', ['name' => 'A', 'category' => 'Mesin kopi', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
+    expect(Asset::query()->where('name', 'A')->value('code'))->toBe('AST-0001');
+    $this->actingAs($manager)->post('/assets', ['name' => 'B', 'category' => 'Alat barista', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
+    expect(AssetDepreciation::categoryNames())->toContain('Alat barista');
+    $this->actingAs($manager)->post('/assets', ['name' => 'C', 'category' => 'Mesin kopi', 'quantity' => 1, 'condition' => 'weird'])->assertSessionHasErrors('condition');
 });
 
 // ---------------------------------------------------------------- staff shopping

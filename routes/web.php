@@ -248,6 +248,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('assets/export', [AssetController::class, 'export'])->middleware('permission:view-assets')->name('assets.export');
     Route::middleware('permission:manage-assets')->prefix('assets')->name('assets.')->group(function () {
         Route::post('/', [AssetController::class, 'store'])->name('store');
+        Route::put('category-lives', [AssetController::class, 'saveCategoryLives'])->name('category-lives');
         Route::put('{asset}', [AssetController::class, 'update'])->name('update');
         Route::delete('{asset}', [AssetController::class, 'destroy'])->name('destroy');
         Route::post('{asset}/logs', [AssetController::class, 'log'])->name('log');

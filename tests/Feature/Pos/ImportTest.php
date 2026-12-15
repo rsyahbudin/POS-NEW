@@ -280,23 +280,29 @@ it('rejects a SKU used by another menu item', function () {
 // ---------------------------------------------------------------- assets
 
 it('imports equipment: new ones get a code, existing codes are updated, labels and dates are understood', function () {
-    $existing = Asset::create(['outlet_id' => (int) Outlet::query()->value('id'), 'code' => 'AST-0001', 'name' => 'Blender', 'quantity' => 1, 'condition' => 'good']);
+    $existing = Asset::create(['outlet_id' => (int) Outlet::query()->value('id'), 'code' => 'AST-0001', 'name' => 'Blender', 'category' => 'Elektronik', 'quantity' => 1, 'condition' => 'good']);
     $manager = userWithRole('manager');
     $file = sheetFile([
-        ['Kode', 'Nama *', 'Kategori', 'Merek', 'Model', 'No. seri', 'Jumlah', 'Tgl beli', 'Harga per unit', 'Lokasi', 'Kondisi', 'Catatan'],
-        ['AST-0001', 'Blender besar', '', '', '', '', '2', '15/03/2026', '750.000', 'Bar', 'Perlu servis', ''],
+        ['Kode', 'Nama *', 'Kategori *', 'Merek', 'Model', 'No. seri', 'Jumlah', 'Tgl beli', 'Harga per unit', 'Lokasi', 'Kondisi', 'Catatan'],
+        ['AST-0001', 'Blender besar', 'Elektronik', '', '', '', '2', '15/03/2026', '750.000', 'Bar', 'Perlu servis', ''],
         ['', 'Mesin espresso', 'Mesin kopi', 'La Marzocco', 'Linea', 'SN1', '1', '2026-01-10', '60000000', 'Bar', 'Baik', ''],
+        ['', 'Alat baru', 'Alat barista', '', '', '', '1', '2026-02-01', '1000000', 'Bar', 'Baik', ''],
+        ['AST-9999', 'Kode palsu', 'Mesin kopi', '', '', '', '1', '', '', '', 'Baik', ''],
         ['', 'Kursi', '', '', '', '', '10', 'bukan tanggal', '', '', '', ''],
-        ['', 'Meja', '', '', '', '', '5', '', '', '', 'Hilang', ''],
+        ['', 'Meja', 'Furnitur', '', '', '', '5', '', '', '', 'Hilang', ''],
     ]);
     $preview = previewOf($this, 'assets', $file, $manager)->assertOk()->json();
-    expect($preview['summary'])->toMatchArray(['total' => 4, 'new' => 1, 'update' => 1, 'error' => 2]);
+    // update 1 + new 2 + error: fake code, missing category+bad date, bad condition
+    expect($preview['summary'])->toMatchArray(['total' => 6, 'new' => 2, 'update' => 1, 'error' => 3]);
 
     $this->actingAs($manager)->postJson('/import/assets/apply', ['rows' => $preview['payload']])->assertOk();
-    expect($existing->fresh())->toMatchArray(['name' => 'Blender besar', 'quantity' => 2, 'condition' => 'needs_service', 'purchase_price' => 750000]);
+    expect($existing->fresh())->toMatchArray(['name' => 'Blender besar', 'quantity' => 2, 'condition' => 'needs_service', 'purchase_price' => 750000, 'category' => 'Elektronik']);
     expect($existing->fresh()->purchased_on->toDateString())->toBe('2026-03-15');
     $new = Asset::query()->where('name', 'Mesin espresso')->first();
     expect($new->code)->toBe('AST-0002')->and($new->brand)->toBe('La Marzocco');
+    expect(Asset::query()->where('name', 'Alat baru')->value('category'))->toBe('Alat barista');
+    expect(\App\Domain\Asset\AssetDepreciation::categoryNames())->toContain('Alat barista');
+    expect(Asset::query()->where('code', 'AST-9999')->exists())->toBeFalse();
 });
 
 // ---------------------------------------------------------------- guards

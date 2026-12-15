@@ -653,7 +653,7 @@ export default function PurchasePage({
                             </Field>
                             <Field label="Foto nota (opsional)">
                                 <ImagePicker
-                                    aspect="aspect-[4/3]"
+                                    spec="receipt"
                                     previewClass="max-w-40"
                                     file={receipt}
                                     onChange={setReceipt}

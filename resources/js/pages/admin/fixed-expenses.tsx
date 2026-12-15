@@ -512,7 +512,7 @@ export default function FixedExpenses({
                     </Field>
                     <Field label="Foto bukti / nota (opsional)">
                         <ImagePicker
-                            aspect="aspect-[4/3]"
+                            spec="receipt"
                             file={pay.receipt}
                             onChange={(receipt) => setPay({ ...pay, receipt })}
                         />

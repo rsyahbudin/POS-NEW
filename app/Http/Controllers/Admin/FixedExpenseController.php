@@ -87,7 +87,7 @@ class FixedExpenseController extends Controller
         abort_unless($bill->outlet_id === $this->outlet->id(), 404);
         $data = $request->validate([
             'date' => 'required|date', 'amount' => 'required|integer|min:1', 'source_account_id' => 'required|integer|exists:accounts,id',
-            'note' => 'nullable|string|max:150', 'receipt' => 'nullable|image|max:8192',
+            'note' => 'nullable|string|max:150', 'receipt' => 'nullable|image|max:15360',
         ]);
         $receipt = $request->hasFile('receipt') ? $images->store($request->file('receipt'), 'receipts') : null;
         try {

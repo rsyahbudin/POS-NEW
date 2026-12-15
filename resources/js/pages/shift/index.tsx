@@ -726,7 +726,7 @@ function Movement({
                     {spend && (
                         <Field label={t('Foto nota (opsional)')}>
                             <ImagePicker
-                                aspect="aspect-[4/3]"
+                                spec="receipt"
                                 previewClass="max-w-40"
                                 file={receipt}
                                 onChange={setReceipt}

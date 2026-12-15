@@ -269,10 +269,10 @@ export function MenuSetupWizard({
                     </Field>
                     <Field label="Foto menu">
                         <ImagePicker
+                            spec="product"
                             file={image}
-                            recommend={{ w: 800, h: 800 }}
                             previewClass="max-w-40"
-                            note="Opsional. Otomatis diubah ke WebP, sisi terpanjang maks 800 px."
+                            note="Opsional. Disarankan 800 × 800 px (persegi). Maks 15 MB. Otomatis diubah ke WebP, sisi terpanjang maks 800 px."
                             onChange={setImage}
                         />
                     </Field>

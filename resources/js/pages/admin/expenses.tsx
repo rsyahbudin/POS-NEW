@@ -176,7 +176,7 @@ export default function ExpensesPage({
                     </Field>
                     <Field label="Foto nota (opsional)">
                         <ImagePicker
-                            aspect="aspect-[4/3]"
+                            spec="receipt"
                             file={f.receipt}
                             onChange={(receipt) => setF({ ...f, receipt })}
                         />

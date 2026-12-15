@@ -713,13 +713,12 @@ export default function MenuPage({
 
                     <Field label="Foto menu">
                         <ImagePicker
+                            spec="product"
                             file={draft.image}
                             current={
                                 products.find((p) => p.id === draft.id)?.image
                             }
-                            recommend={{ w: 800, h: 800 }}
                             previewClass="max-w-40"
-                            note="Disarankan persegi. Otomatis diubah ke WebP, sisi terpanjang maks 800 px."
                             onChange={(image) => setDraft({ ...draft, image })}
                         />
                     </Field>

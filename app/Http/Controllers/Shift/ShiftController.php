@@ -97,7 +97,7 @@ class ShiftController extends Controller
         $data = $request->validate([
             'direction' => 'required|in:in,out', 'amount' => 'required|integer|min:1', 'reason' => 'nullable|string|max:200',
             'account_id' => 'nullable|integer|exists:accounts,id', 'category_id' => 'nullable|integer|exists:expense_categories,id',
-            'receipt' => 'nullable|image|max:8192',
+            'receipt' => 'nullable|image|max:15360',
         ]);
         $shift = app(ShiftResolver::class)->current() ?? throw new OrderException('Belum ada shift terbuka.');
         $receipt = $request->hasFile('receipt') ? $images->store($request->file('receipt'), 'receipts') : null;

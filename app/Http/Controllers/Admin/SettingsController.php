@@ -60,8 +60,8 @@ class SettingsController extends Controller
     public function updateOutlet(Request $request, ImageOptimizer $images): RedirectResponse
     {
         $data = $request->validate([
-            'name' => 'required|string|max:80', 'address' => 'nullable|string|max:200', 'npwp' => 'nullable|string|max:40', 'logo' => 'nullable|image|max:4096',
-            'banner' => 'nullable|image|max:8192', 'remove_banner' => 'nullable|boolean', 'tagline' => 'nullable|string|max:120', 'opening_hours' => 'nullable|string|max:160',
+            'name' => 'required|string|max:80', 'address' => 'nullable|string|max:200', 'npwp' => 'nullable|string|max:40', 'logo' => 'nullable|image|max:15360',
+            'banner' => 'nullable|image|max:15360', 'remove_banner' => 'nullable|boolean', 'tagline' => 'nullable|string|max:120', 'opening_hours' => 'nullable|string|max:160',
             'phone' => 'nullable|string|max:40', 'instagram' => 'nullable|string|max:60', 'wifi_name' => 'nullable|string|max:60', 'wifi_username' => 'nullable|string|max:60', 'wifi_password' => 'nullable|string|max:80',
             'about' => 'nullable|string|max:400', 'whatsapp' => 'nullable|string|max:40', 'tiktok' => 'nullable|string|max:60', 'facebook' => 'nullable|string|max:120',
             'website' => 'nullable|string|max:160', 'maps_url' => 'nullable|url:http,https|max:300', 'google_review_url' => 'nullable|url:http,https|max:300',

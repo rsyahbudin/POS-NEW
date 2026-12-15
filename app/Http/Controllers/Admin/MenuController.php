@@ -135,7 +135,7 @@ class MenuController extends Controller
             'is_available' => 'boolean',
             'is_favorite' => 'boolean',
             'sort' => 'nullable|integer|min:0',
-            'image' => 'nullable|image|max:8192',
+            'image' => 'nullable|image|max:15360',
             'variants' => 'nullable|array', 'variants.*.name' => 'required|string|max:40', 'variants.*.price' => 'required|integer|min:0',
             'modifier_group_ids' => 'nullable|array', 'modifier_group_ids.*' => 'integer',
             'printer_ids' => 'nullable|array', 'printer_ids.*' => ['integer', Printer::existsFor($outletId, 'ticket')],

@@ -209,11 +209,9 @@ function OutletForm({ outlet }: { outlet: Props['outlet'] }) {
                         hint="Juga dipakai sebagai ikon tab browser dan ikon di layar utama HP."
                     >
                         <ImagePicker
+                            spec="logo"
                             file={f.logo}
                             current={outlet.logo}
-                            recommend={{ w: 512, h: 512 }}
-                            maxMb={4}
-                            note="Disarankan persegi dengan latar polos. Otomatis diubah ke WebP, maks 800 px."
                             onChange={(logo) => setF({ ...f, logo })}
                         />
                     </Field>
@@ -226,11 +224,9 @@ function OutletForm({ outlet }: { outlet: Props['outlet'] }) {
                 <Wide>
                     <Field label="Banner">
                         <ImagePicker
-                            aspect="aspect-[7/3]"
+                            spec="banner"
                             file={f.banner}
                             current={f.remove_banner ? null : outlet.banner}
-                            recommend={{ w: 1400, h: 600 }}
-                            note="Gambar lebar, mis. foto interior atau promo. Otomatis diubah ke WebP, maks 1400 px."
                             onChange={(banner) =>
                                 setF({ ...f, banner, remove_banner: false })
                             }

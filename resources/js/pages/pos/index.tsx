@@ -1536,10 +1536,13 @@ export default function PosPage(props: Props) {
             {dialog?.kind === 'void-item' && (
                 <ReasonDialog
                     title={`Batalkan ${dialog.item.name}`}
-                    description={t('Item dibatalkan dan tercatat di laporan.')}
+                    description={t(
+                        'Item dibatalkan dan tercatat di laporan. Tes print butuh PIN manager.',
+                    )}
                     confirmLabel="Batalkan"
                     destructive
                     quick={[
+                        ...(can.void ? ['Tes print'] : []),
                         'Salah input',
                         'Pelanggan batal',
                         'Stok habis',
@@ -1590,11 +1593,12 @@ export default function PosPage(props: Props) {
                 <ReasonDialog
                     title={`Batalkan ${order.number}`}
                     description={t(
-                        'Order belum dibayar akan dibatalkan (tetap tercatat).',
+                        'Order belum dibayar akan dibatalkan (tetap tercatat). Tes print butuh PIN manager.',
                     )}
                     confirmLabel={t('Batalkan order')}
                     destructive
                     quick={[
+                        ...(can.void ? ['Tes print'] : []),
                         'Salah input',
                         'Pelanggan batal',
                         'Stok habis',

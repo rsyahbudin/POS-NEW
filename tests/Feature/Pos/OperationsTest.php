@@ -265,6 +265,21 @@ it('lets a cashier cancel an unpaid order or item without a PIN, with the reason
         ->assertInertia(fn ($p) => $p->where('voids.0.reason', fn ($r) => in_array($r, ['Salah input', 'Pelanggan batal'], true))->where('voids.0.actor', $cashier->name));
 });
 
+it('requires a manager PIN when the cancel reason is Tes print', function () {
+    $cashier = userWithRole('cashier');
+    $order = placeOrder();
+    $item = $order->items->first();
+
+    expect(fn () => app(VoidItemAction::class)->handle($item, $cashier, 'Tes print'))
+        ->toThrow(OrderException::class, 'PIN');
+
+    $this->actingAs($cashier)->postJson("/pos/items/{$item->id}/void", ['reason' => 'Tes print'])
+        ->assertUnprocessable();
+    $this->actingAs($cashier)->postJson("/pos/items/{$item->id}/void", ['reason' => 'Tes print', 'pin' => '222222'])
+        ->assertOk();
+    expect($item->fresh()->void_reason)->toBe('Tes print');
+});
+
 it('still demands a reason when cancelling, and refunds keep needing a manager', function () {
     $cashier = userWithRole('cashier');
     $order = placeOrder();

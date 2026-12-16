@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { BarList, ChartCard } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Stat } from '@/components/pos/ui';
+import { Field, PageHeader, ResponsiveTable, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah, timeId } from '@/lib/format';
@@ -117,7 +117,7 @@ export default function CashLedger({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat
                         label="Penjualan tunai"
                         value={rupiah(totals.cash_sales)}
@@ -132,7 +132,7 @@ export default function CashLedger({
                         value={signed(totals.difference)}
                         hint="Jumlah semua shift yang sudah ditutup"
                     />
-                </div>
+                </StatGrid>
 
                 {by_category.length > 0 && (
                     <ChartCard title="Belanja tunai per kategori">

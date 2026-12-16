@@ -65,7 +65,7 @@ final class PermissionCatalog
                 'pay-purchase-from-drawer' => ['label' => 'Bayar belanja dari laci kas', 'hint' => 'Saat mencatat belanja bahan, boleh memilih dibayar dari laci kas. Uang keluar tercatat otomatis di shift yang berjalan. Butuh shift terbuka.'],
                 'view-assets' => ['label' => 'Lihat daftar aset & alat', 'hint' => 'Melihat daftar peralatan, kondisi, dan riwayat servis.'],
                 'manage-assets' => ['label' => 'Kelola aset & alat', 'hint' => 'Tambah/ubah/hapus aset, catat servis dan perbaikan.'],
-                'import-data' => ['label' => 'Impor dari Excel', 'hint' => 'Mengunggah template Excel untuk bahan, pembelian, resep, menu, dan aset. Tetap butuh izin kelola layar yang bersangkutan.'],
+                'import-data' => ['label' => 'Impor dari Excel', 'hint' => 'Mengunggah template Excel untuk bahan, pembelian, resep, menu, varian & opsi, pemasok, dan aset. Tetap butuh izin kelola layar yang bersangkutan. Stok opname tidak memakai izin ini.'],
                 'manage-suppliers' => ['label' => 'Kelola data pemasok', 'hint' => 'Tambah/ubah pemasok, lihat riwayat belanja dan perbandingan harga.'],
                 'view-today-summary' => ['label' => 'Lihat ringkasan penjualan hari ini', 'hint' => 'Halaman Hari Ini dari menu akun: omzet, jumlah transaksi, penjualan per jam, menu terlaris. Untuk staf tanpa akses dashboard.'],
                 'reopen-shift' => ['label' => 'Buka kembali shift yang tertutup', 'hint' => 'Membatalkan penutupan shift (salah pencet atau hitung ulang). Tanpa izin Kelola shift orang lain, hanya untuk shift yang ditutup sendiri dalam 30 menit.'],

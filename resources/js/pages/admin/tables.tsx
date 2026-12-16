@@ -166,15 +166,15 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))] gap-3">
                                 {a.tables.map((t) => (
                                     <div
                                         key={t.id}
                                         className={`grid min-w-0 gap-2 rounded-[14px] border p-4 ${t.qr_enabled ? 'bg-card' : 'bg-muted/50'}`}
                                     >
-                                        <div className="flex items-start justify-between gap-2">
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
                                             <span
-                                                className={`font-display text-2xl font-semibold tabular-nums ${t.qr_enabled ? '' : 'text-muted-foreground'}`}
+                                                className={`min-w-0 font-display text-2xl font-semibold break-words tabular-nums ${t.qr_enabled ? '' : 'text-muted-foreground'}`}
                                             >
                                                 {t.name}
                                             </span>
@@ -194,7 +194,7 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                                             Kapasitas {t.capacity} · token …
                                             {t.qr_url.slice(-4)}
                                         </p>
-                                        <div className="mt-2 flex items-center gap-2">
+                                        <div className="mt-2 flex flex-wrap items-center gap-2">
                                             <Button
                                                 size="sm"
                                                 variant="outline"

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { InfoNote } from '@/components/pos/info-tip';
 import { BarList, ChartCard, ColumnChart } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Stat } from '@/components/pos/ui';
+import { Field, PageHeader, ResponsiveTable, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
@@ -194,7 +194,7 @@ export default function Dashboard({
                     </form>
                 </section>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+                <StatGrid>
                     <Stat
                         emphasis
                         label="Net Sales"
@@ -246,7 +246,7 @@ export default function Dashboard({
                             )
                         }
                     />
-                </div>
+                </StatGrid>
                 <InfoNote label="Arti angka">
                     Net Sales = penjualan menu setelah diskon, tanpa pajak dan
                     service charge. Total diterima = yang dibayar tamu (Net

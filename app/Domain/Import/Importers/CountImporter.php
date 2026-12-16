@@ -61,6 +61,15 @@ class CountImporter extends Importer
         return $this->ingredients($outletId)->where('is_active', true)->sortBy('name')->map(fn (Ingredient $i) => [$i->name, $i->unit, ''])->values()->all();
     }
 
+    public function exampleRows(): array
+    {
+        return [
+            ['Gula', 'g', 1850],
+            ['Sirup vanila', 'botol', 3],
+            ['Telur', 'pcs', 24],
+        ];
+    }
+
     public function lists(int $outletId): array
     {
         $units = [];

@@ -244,7 +244,7 @@ function TaxRow({ r }: { r: Tax }) {
 
     return (
         <div className="grid gap-2 rounded-[14px] border bg-card p-3">
-            <div className="grid gap-2 sm:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <Field label="Nama">
                     <Input
                         className="h-11"
@@ -284,7 +284,7 @@ function TaxRow({ r }: { r: Tax }) {
             </div>
             <div className="flex flex-wrap items-center gap-4">
                 <Select
-                    className="w-64"
+                    className="w-full sm:w-64"
                     value={f.base}
                     onChange={(e) => setF({ ...f, base: e.target.value })}
                     aria-label="Basis"

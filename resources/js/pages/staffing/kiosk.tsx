@@ -55,7 +55,7 @@ function NamePicker({
                         <Button
                             key={p.id}
                             variant="outline"
-                            className="h-16 text-base"
+                            className="h-auto min-h-16 px-2 text-base whitespace-normal"
                             onClick={() => onPick(p)}
                         >
                             {p.name}

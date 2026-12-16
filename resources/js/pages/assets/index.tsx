@@ -3,6 +3,7 @@ import { FileSpreadsheet, Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { InfoNote, InfoTip } from '@/components/pos/info-tip';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -11,6 +12,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -60,6 +62,8 @@ type Log = {
     type: string;
     happened_on: string;
     cost: number;
+    qty_delta: number | null;
+    qty_after: number | null;
     note: string | null;
     user: string | null;
 };
@@ -122,10 +126,22 @@ type Props = {
     };
     conditions: Opt[];
     logTypes: Opt[];
+    serviceLogTypes: Opt[];
+    qtyOutReasons: Opt[];
+    qtyInReasons: Opt[];
     categories: string[];
     categoryDefaults: CategoryDefault[];
     defaultLife: DefaultLife;
-    can: { manage: boolean };
+    can: { manage: boolean; post_depreciation: boolean };
+    journalsEnabled: boolean;
+    depreciationRuns: {
+        year: number;
+        month: number;
+        expense_amount: number;
+        opening_amount: number;
+        asset_count: number;
+        posted_at: string | null;
+    }[];
 };
 type Form = {
     id?: number;
@@ -163,10 +179,15 @@ export default function AssetsPage({
     summary,
     conditions,
     logTypes,
+    serviceLogTypes,
+    qtyOutReasons,
+    qtyInReasons,
     categories,
     categoryDefaults,
     defaultLife,
     can,
+    journalsEnabled,
+    depreciationRuns,
 }: Props) {
     const lifeFor = (category: string) => {
         const hit = categoryDefaults.find(
@@ -175,6 +196,9 @@ export default function AssetsPage({
         return hit ?? defaultLife;
     };
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [q, setQ] = useState('');
     const [cat, setCat] = useState('');
     const [cond, setCond] = useState('');
@@ -204,6 +228,8 @@ export default function AssetsPage({
     );
     const [form, setForm] = useState<Form | null>(null);
     const [newCategory, setNewCategory] = useState(false);
+    const [postOpen, setPostOpen] = useState(false);
+    const [posting, setPosting] = useState(false);
     const openLives = () => {
         setDefaultLifeAmount(defaultLife.life_amount);
         setDefaultLifeUnit(defaultLife.life_unit);
@@ -235,6 +261,14 @@ export default function AssetsPage({
         note: string;
         condition: string;
         location: string;
+    } | null>(null);
+    const [qtyChange, setQtyChange] = useState<{
+        asset: Asset;
+        direction: 'in' | 'out';
+        reason: string;
+        qty: number | '';
+        happened_on: string;
+        note: string;
     } | null>(null);
     const label = (opts: Opt[], key: string) =>
         opts.find((o) => o.key === key)?.label ?? key;
@@ -276,7 +310,16 @@ export default function AssetsPage({
                                     <Settings2 /> Atur depresiasi
                                 </Button>
                             )}
-                            {can.manage && (
+                            {can.post_depreciation && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setPostOpen(true)}
+                                >
+                                    Posting ke jurnal
+                                </Button>
+                            )}
+                            {can.manage && canImport('assets', perms) && (
                                 <Button
                                     variant="outline"
                                     className="h-11"
@@ -311,7 +354,37 @@ export default function AssetsPage({
                 <InfoNote label="Rumus depresiasi">
                     <DepreciationFormula />
                 </InfoNote>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {journalsEnabled ? (
+                    <InfoNote label="Jurnal akuntansi">
+                        <p>
+                            Penyusutan dicatat ke akun Beban Penyusutan (laba
+                            rugi) dan Akumulasi Penyusutan + Aset Tetap (neraca).
+                            Otomatis tiap tanggal 1 untuk bulan lalu, atau pakai
+                            tombol Posting ke jurnal.
+                        </p>
+                        {depreciationRuns.length > 0 && (
+                            <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                                {depreciationRuns.slice(0, 3).map((r) => (
+                                    <li key={`${r.year}-${r.month}`}>
+                                        {r.month}/{r.year}: beban{' '}
+                                        {rupiah(r.expense_amount)}
+                                        {r.opening_amount > 0
+                                            ? ` · saldo awal ${rupiah(r.opening_amount)}`
+                                            : ''}{' '}
+                                        · {r.asset_count} aset
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </InfoNote>
+                ) : (
+                    <InfoNote label="Jurnal akuntansi">
+                        Posting penyusutan dimatikan di Pengaturan (Catat
+                        depresiasi aset ke jurnal). Register aset tetap
+                        dihitung, tapi belum masuk laba rugi / neraca.
+                    </InfoNote>
+                )}
+                <StatGrid>
                     <Stat
                         label="Jumlah unit"
                         value={summary.items}
@@ -324,7 +397,7 @@ export default function AssetsPage({
                     <Stat
                         label="Nilai buku"
                         value={
-                            <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
                                 {rupiah(summary.book_value)}
                                 <InfoTip
                                     label="Rumus depresiasi"
@@ -341,7 +414,7 @@ export default function AssetsPage({
                         value={summary.attention}
                         hint="Perlu servis atau rusak"
                     />
-                </div>
+                </StatGrid>
 
                 <div className="flex flex-wrap items-center gap-2">
                     <Input
@@ -485,6 +558,12 @@ export default function AssetsPage({
                                 </div>
                                 <div>
                                     <dt className="inline text-muted-foreground">
+                                        Jumlah:{' '}
+                                    </dt>
+                                    <dd className="inline">{a.quantity} unit</dd>
+                                </div>
+                                <div>
+                                    <dt className="inline text-muted-foreground">
                                         Merek / model:{' '}
                                     </dt>
                                     <dd className="inline">
@@ -584,6 +663,25 @@ export default function AssetsPage({
                                         className="h-10"
                                         onClick={() => {
                                             setDetail(null);
+                                            setQtyChange({
+                                                asset: a,
+                                                direction: 'out',
+                                                reason: 'broken',
+                                                qty: 1,
+                                                happened_on: new Date()
+                                                    .toISOString()
+                                                    .slice(0, 10),
+                                                note: '',
+                                            });
+                                        }}
+                                    >
+                                        Ubah jumlah
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        className="h-10"
+                                        onClick={() => {
+                                            setDetail(null);
                                             setNewCategory(false);
                                             setForm({
                                                 id: a.id,
@@ -655,6 +753,134 @@ export default function AssetsPage({
                     onClose={() => setImporting(false)}
                     onDone={() => router.reload()}
                 />
+            )}
+
+            {postOpen && (
+                <Modal
+                    open
+                    onClose={() => !posting && setPostOpen(false)}
+                    title="Posting ke jurnal"
+                    description="Catat penyusutan aset ke pembukuan: laba rugi dan neraca."
+                >
+                    {(() => {
+                        const now = new Date();
+                        const year = now.getFullYear();
+                        const month = now.getMonth() + 1;
+                        const monthNames = [
+                            'Januari',
+                            'Februari',
+                            'Maret',
+                            'April',
+                            'Mei',
+                            'Juni',
+                            'Juli',
+                            'Agustus',
+                            'September',
+                            'Oktober',
+                            'November',
+                            'Desember',
+                        ];
+                        const period = `${monthNames[month - 1]} ${year}`;
+                        const last = depreciationRuns[0];
+                        return (
+                            <>
+                                <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+                                    <p>
+                                        Daftar aset sudah menghitung nilai
+                                        perolehan, penyusutan, dan nilai buku.
+                                        Posting ini memasukkan angka itu ke
+                                        jurnal, jadi baru kelihatan di laporan
+                                        akuntansi.
+                                    </p>
+                                    <p>
+                                        Periode sampai{' '}
+                                        <span className="font-medium text-foreground">
+                                            {period}
+                                        </span>
+                                        . Bulan sebelumnya yang belum tercatat
+                                        ikut disamakan.
+                                    </p>
+                                    <ul className="list-disc space-y-1.5 pl-4">
+                                        <li>
+                                            Aset yang belum masuk buku dicatat
+                                            sebagai aset tetap.
+                                        </li>
+                                        <li>
+                                            Beban penyusutan masuk ke laba
+                                            rugi.
+                                        </li>
+                                        <li>
+                                            Akumulasi penyusutan dan nilai aset
+                                            tetap masuk ke neraca.
+                                        </li>
+                                    </ul>
+                                    {journalsEnabled ? (
+                                        <p>
+                                            Biasanya cukup otomatis: tiap
+                                            tanggal 1 sistem memposting
+                                            penyusutan bulan sebelumnya. Tombol
+                                            ini untuk memposting sekarang.
+                                        </p>
+                                    ) : (
+                                        <p>
+                                            Pencatatan otomatis sedang
+                                            dimatikan di Pengaturan. Daftar
+                                            aset tetap dihitung, dan konfirmasi
+                                            ini memposting jurnal sekarang.
+                                        </p>
+                                    )}
+                                    {last && (
+                                        <p>
+                                            Terakhir diposting: {last.month}/
+                                            {last.year}, beban{' '}
+                                            {rupiah(last.expense_amount)}
+                                            {last.opening_amount > 0
+                                                ? ` · saldo awal ${rupiah(last.opening_amount)}`
+                                                : ''}
+                                            .
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Button
+                                        variant="outline"
+                                        className="h-12"
+                                        disabled={posting}
+                                        onClick={() => setPostOpen(false)}
+                                    >
+                                        Batal
+                                    </Button>
+                                    <Button
+                                        className="h-12"
+                                        disabled={posting}
+                                        onClick={() => {
+                                            setPosting(true);
+                                            router.post(
+                                                '/assets/depreciation',
+                                                {
+                                                    year,
+                                                    month,
+                                                    catch_up: true,
+                                                },
+                                                {
+                                                    preserveScroll: true,
+                                                    onFinish: () =>
+                                                        setPosting(false),
+                                                    onSuccess: () =>
+                                                        setPostOpen(false),
+                                                },
+                                            );
+                                        }}
+                                    >
+                                        {posting
+                                            ? 'Memposting…'
+                                            : 'Posting sekarang'}
+                                    </Button>
+                                </div>
+                            </>
+                        );
+                    })()}
+                </Modal>
             )}
 
             {livesOpen && (
@@ -1051,12 +1277,21 @@ export default function AssetsPage({
                                 }
                             />
                         </Field>
-                        <Field label="Jumlah unit">
+                        <Field
+                            label="Jumlah unit"
+                            hint={
+                                form.id
+                                    ? 'Ubah lewat Detail → Ubah jumlah, supaya pecah, hilang, atau beli lagi tercatat.'
+                                    : undefined
+                            }
+                        >
                             <Input
                                 className="h-11"
                                 type="number"
                                 min={1}
                                 value={form.quantity}
+                                readOnly={Boolean(form.id)}
+                                disabled={Boolean(form.id)}
                                 onChange={(e) =>
                                     setForm({
                                         ...form,
@@ -1182,7 +1417,7 @@ export default function AssetsPage({
                                     setLog({ ...log, type: e.target.value })
                                 }
                             >
-                                {logTypes.map((t) => (
+                                {serviceLogTypes.map((t) => (
                                     <option key={t.key} value={t.key}>
                                         {t.label}
                                     </option>
@@ -1271,6 +1506,141 @@ export default function AssetsPage({
                         }
                     >
                         Simpan riwayat
+                    </Button>
+                </Modal>
+            )}
+
+            {qtyChange && (
+                <Modal
+                    open
+                    onClose={() => setQtyChange(null)}
+                    title={`Ubah jumlah ${qtyChange.asset.name}`}
+                    description={`Sekarang ${qtyChange.asset.quantity} unit. Catat alasan supaya sisa aset jelas.`}
+                >
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field label="Arah">
+                            <Select
+                                value={qtyChange.direction}
+                                onChange={(e) => {
+                                    const direction = e.target.value as
+                                        | 'in'
+                                        | 'out';
+                                    setQtyChange({
+                                        ...qtyChange,
+                                        direction,
+                                        reason:
+                                            direction === 'out'
+                                                ? 'broken'
+                                                : 'restock',
+                                    });
+                                }}
+                            >
+                                <option value="out">Kurangi</option>
+                                <option value="in">Tambah</option>
+                            </Select>
+                        </Field>
+                        <Field label="Alasan">
+                            <Select
+                                value={qtyChange.reason}
+                                onChange={(e) =>
+                                    setQtyChange({
+                                        ...qtyChange,
+                                        reason: e.target.value,
+                                    })
+                                }
+                            >
+                                {(qtyChange.direction === 'out'
+                                    ? qtyOutReasons
+                                    : qtyInReasons
+                                ).map((r) => (
+                                    <option key={r.key} value={r.key}>
+                                        {r.label}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field label="Jumlah unit">
+                            <Input
+                                className="h-11"
+                                type="number"
+                                min={1}
+                                value={qtyChange.qty}
+                                onChange={(e) =>
+                                    setQtyChange({
+                                        ...qtyChange,
+                                        qty:
+                                            e.target.value === ''
+                                                ? ''
+                                                : Number(e.target.value),
+                                    })
+                                }
+                            />
+                        </Field>
+                        <Field label="Tanggal">
+                            <Input
+                                className="h-11"
+                                type="date"
+                                value={qtyChange.happened_on}
+                                onChange={(e) =>
+                                    setQtyChange({
+                                        ...qtyChange,
+                                        happened_on: e.target.value,
+                                    })
+                                }
+                            />
+                        </Field>
+                    </div>
+                    <Field label="Catatan">
+                        <Input
+                            className="h-11"
+                            value={qtyChange.note}
+                            placeholder="mis. pecah di bar, 3 gelas"
+                            onChange={(e) =>
+                                setQtyChange({
+                                    ...qtyChange,
+                                    note: e.target.value,
+                                })
+                            }
+                        />
+                    </Field>
+                    {qtyChange.qty !== '' && qtyChange.qty > 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            Sisa setelah disimpan:{' '}
+                            {qtyChange.direction === 'out'
+                                ? qtyChange.asset.quantity - qtyChange.qty
+                                : qtyChange.asset.quantity + qtyChange.qty}{' '}
+                            unit
+                            {qtyChange.direction === 'out' &&
+                                qtyChange.qty === qtyChange.asset.quantity &&
+                                ' · aset ditandai tidak dipakai'}
+                        </p>
+                    )}
+                    <Button
+                        className="h-12"
+                        disabled={
+                            qtyChange.qty === '' ||
+                            qtyChange.qty < 1 ||
+                            (qtyChange.direction === 'out' &&
+                                qtyChange.qty > qtyChange.asset.quantity)
+                        }
+                        onClick={() =>
+                            router.post(
+                                `/assets/${qtyChange.asset.id}/quantity`,
+                                {
+                                    direction: qtyChange.direction,
+                                    reason: qtyChange.reason,
+                                    qty: qtyChange.qty,
+                                    happened_on: qtyChange.happened_on,
+                                    note: qtyChange.note || null,
+                                },
+                                {
+                                    ...opts,
+                                    onSuccess: () => setQtyChange(null),
+                                },
+                            )
+                        }
+                    >
+                        Simpan jumlah
                     </Button>
                 </Modal>
             )}

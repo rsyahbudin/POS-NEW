@@ -172,7 +172,7 @@ export function GroupTablesDialog({
                                             disabled={busy}
                                             aria-pressed={on}
                                             className={cn(
-                                                'h-16 flex-col gap-0.5',
+                                                'h-auto min-h-16 min-w-0 flex-col gap-0.5 px-1 whitespace-normal',
                                                 on &&
                                                     'border-primary/40 bg-primary/5',
                                             )}

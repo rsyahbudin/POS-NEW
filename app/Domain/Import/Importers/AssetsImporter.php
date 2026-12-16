@@ -2,6 +2,7 @@
 
 namespace App\Domain\Import\Importers;
 
+use App\Domain\Asset\Actions\AdjustAssetQuantityAction;
 use App\Domain\Asset\AssetDepreciation;
 use App\Domain\Asset\Models\Asset;
 use App\Domain\Import\ImportContext;
@@ -42,7 +43,7 @@ class AssetsImporter extends Importer
             'brand' => ['label' => 'Merek', 'aliases' => ['brand']],
             'model' => ['label' => 'Model', 'aliases' => ['tipe']],
             'serial' => ['label' => 'No. seri', 'aliases' => ['nomor seri', 'serial']],
-            'quantity' => ['label' => 'Jumlah', 'aliases' => ['qty', 'unit']],
+            'quantity' => ['label' => 'Jumlah', 'aliases' => ['qty', 'jumlah unit']],
             'purchased_on' => ['label' => 'Tgl beli', 'aliases' => ['tanggal beli']],
             'purchase_price' => ['label' => 'Harga per unit', 'aliases' => ['harga satuan', 'harga']],
             'location' => ['label' => 'Lokasi', 'aliases' => ['tempat']],
@@ -56,7 +57,7 @@ class AssetsImporter extends Importer
         $cats = implode(', ', array_slice(AssetDepreciation::categoryNames(), 0, 6));
 
         return [
-            '1. Satu baris = satu jenis aset. Aset yang sudah ada sudah terisi; ubah isinya lalu unggah lagi untuk memperbarui.',
+            '1. Satu baris = satu jenis aset. Aset yang sudah ada sudah terisi; ubah isinya lalu unggah lagi untuk memperbarui. Jumlah yang berubah dari impor tercatat sebagai koreksi hitungan. Pecah atau hilang dicatat di halaman Aset → Detail → Ubah jumlah.',
             '2. Aset BARU: tulis di baris kosong paling bawah. Kolom Kode harus kosong — kode dibuat otomatis (AST-0007, dst).',
             '3. Aset lama dikenali dari Kode yang sudah ada. Kode yang tidak dikenal ditolak (jangan isi kode baru manual).',
             '4. Kategori wajib. Boleh pakai kategori yang sudah ada ('.$cats.', …) atau nama baru (otomatis dapat aturan depresiasi default).',
@@ -190,7 +191,22 @@ class AssetsImporter extends Importer
             }
             if ($id !== null) {
                 unset($rec['code']); // code is immutable
-                Asset::query()->whereKey($id)->where('outlet_id', $ctx->outletId)->update($rec);
+                $asset = Asset::query()->whereKey($id)->where('outlet_id', $ctx->outletId)->firstOrFail();
+                $before = (int) $asset->quantity;
+                $next = (int) ($rec['quantity'] ?? $before);
+                unset($rec['quantity']);
+                $asset->update($rec);
+                if ($next !== $before) {
+                    app(AdjustAssetQuantityAction::class)->handle(
+                        $asset,
+                        $next > $before ? 'in' : 'out',
+                        'recount',
+                        abs($next - $before),
+                        now()->toDateString(),
+                        'Impor Excel',
+                        $ctx->user,
+                    );
+                }
                 $updated++;
 
                 continue;

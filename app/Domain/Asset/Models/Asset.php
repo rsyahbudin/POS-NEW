@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $location
  * @property string $condition
  * @property string|null $notes
+ * @property int|null $capitalized_journal_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -37,6 +38,14 @@ class Asset extends Model
     protected function casts(): array
     {
         return ['purchased_on' => 'date'];
+    }
+
+    public function isDepreciable(): bool
+    {
+        return $this->condition !== 'retired'
+            && $this->purchased_on !== null
+            && $this->quantity > 0
+            && $this->purchase_price > 0;
     }
 
     protected static function booted(): void

@@ -3,6 +3,7 @@ import { FileSpreadsheet, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { MenuSetupWizard } from '@/components/pos/menu-setup-wizard';
 import { Modal } from '@/components/pos/modal';
 import {
@@ -174,6 +175,9 @@ export default function MenuPage({
     );
     const [group, setGroup] = useState<Group | null>(null);
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [local, setLocal] = useState<Record<number, boolean>>({});
     const [show, setShow] = useState<
         'all' | 'active' | 'inactive' | 'favorite'
@@ -265,22 +269,26 @@ export default function MenuPage({
                     actions={
                         tab === 'products' ? (
                             <>
-                                <Button
-                                    variant="outline"
-                                    className="h-11"
-                                    onClick={() => setImporting('products')}
-                                >
-                                    <FileSpreadsheet /> Impor Excel
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    className="h-11"
-                                    onClick={() =>
-                                        setImporting('menu-options')
-                                    }
-                                >
-                                    <FileSpreadsheet /> Impor varian & opsi
-                                </Button>
+                                {canImport('products', perms) && (
+                                    <Button
+                                        variant="outline"
+                                        className="h-11"
+                                        onClick={() => setImporting('products')}
+                                    >
+                                        <FileSpreadsheet /> Impor Excel
+                                    </Button>
+                                )}
+                                {canImport('menu-options', perms) && (
+                                    <Button
+                                        variant="outline"
+                                        className="h-11"
+                                        onClick={() =>
+                                            setImporting('menu-options')
+                                        }
+                                    >
+                                        <FileSpreadsheet /> Impor varian & opsi
+                                    </Button>
+                                )}
                                 {useWizard ? (
                                     <>
                                         <Button

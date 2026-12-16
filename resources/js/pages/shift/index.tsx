@@ -8,6 +8,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
     Tabs,
 } from '@/components/pos/ui';
 import { ImagePicker } from '@/components/pos/image-picker';
@@ -474,7 +475,7 @@ function Open({
                                 : ''}
                         </p>
                     </section>
-                    <div className="grid grid-cols-2 gap-3">
+                    <StatGrid>
                         <Stat
                             label={t('Tunai masuk')}
                             value={`+${rupiah(s.cash_sales + s.cash_in)}`}
@@ -485,7 +486,7 @@ function Open({
                             value={`−${rupiah(s.cash_out + s.cash_refunds)}`}
                             hint={`${shift.movements.filter((m) => m.direction === 'out').length} ${t('pengeluaran')}`}
                         />
-                    </div>
+                    </StatGrid>
                     {unsettled.length > 0 && (
                         <p className="flex items-center gap-2 rounded-xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">
                             {unsettled.length} {t('order belum dibayar')}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Asset\AssetDepreciation;
 use App\Domain\Asset\Models\Asset;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\ModifierGroup;
@@ -12,6 +13,7 @@ use App\Domain\Inventory\Models\IngredientUnit;
 use App\Domain\Inventory\Models\Purchase;
 use App\Domain\Inventory\Models\RecipeLine;
 use App\Domain\Inventory\Models\StockCount;
+use App\Domain\Inventory\Models\Supplier;
 use App\Domain\Settings\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -61,7 +63,7 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     ing('Biji kopi', 'g', 100, 200);
     $manager = userWithRole('manager');
 
-    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'menu-options', 'assets'] as $type) {
+    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'menu-options', 'assets', 'suppliers'] as $type) {
         $res = $this->actingAs($manager)->get("/import/{$type}/template");
         $res->assertOk();
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
@@ -77,12 +79,17 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     expect($data->getCell('A2')->getValue())->toBe('Biji kopi')->and($data->getCell('B2')->getValue())->toBe('g');
     expect(IOFactory::load($path)->getSheetNames())->toContain('Daftar');
 
-    foreach (['products', 'recipes', 'menu-options', 'purchase'] as $type) {
+    foreach (['ingredients', 'products', 'recipes', 'menu-options', 'purchase', 'count', 'assets', 'suppliers'] as $type) {
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
         file_put_contents($path, $this->actingAs($manager)->get("/import/{$type}/template")->streamedContent());
         $book = IOFactory::load($path);
         expect($book->getSheetNames())->toContain('Contoh');
-        expect($book->getSheetByName('Contoh')->getCell('A2')->getValue())->not->toBeEmpty();
+        $sample = $book->getSheetByName('Contoh');
+        $filled = '';
+        for ($c = 1; $c <= 8; $c++) {
+            $filled .= (string) $sample->getCell([$c, 2])->getValue();
+        }
+        expect($filled)->not->toBe('');
     }
 });
 
@@ -301,7 +308,7 @@ it('imports equipment: new ones get a code, existing codes are updated, labels a
     $new = Asset::query()->where('name', 'Mesin espresso')->first();
     expect($new->code)->toBe('AST-0002')->and($new->brand)->toBe('La Marzocco');
     expect(Asset::query()->where('name', 'Alat baru')->value('category'))->toBe('Alat barista');
-    expect(\App\Domain\Asset\AssetDepreciation::categoryNames())->toContain('Alat barista');
+    expect(AssetDepreciation::categoryNames())->toContain('Alat barista');
     expect(Asset::query()->where('code', 'AST-9999')->exists())->toBeFalse();
 });
 
@@ -309,7 +316,7 @@ it('imports equipment: new ones get a code, existing codes are updated, labels a
 
 it('checks the permission of each import type', function () {
     $cashier = userWithRole('cashier');
-    foreach (['ingredients', 'purchase', 'recipes', 'products', 'menu-options', 'assets'] as $type) {
+    foreach (['ingredients', 'purchase', 'recipes', 'products', 'menu-options', 'assets', 'suppliers'] as $type) {
         $this->actingAs($cashier)->get("/import/{$type}/template")->assertForbidden();
         $this->actingAs($cashier)->postJson("/import/{$type}/apply", ['rows' => [['line' => 2, 'cells' => ['name' => 'x']]]])->assertForbidden();
     }
@@ -327,7 +334,7 @@ it('does not trust the preview: apply checks again and refuses rows with errors'
 
 it('finds the header row below a title block and refuses files without the needed columns', function () {
     $manager = userWithRole('manager');
-    $file = sheetFile([['Daftar belanja minggu ini'], [''], ['Bahan', 'Satuan', 'Jumlah', 'Harga satuan'], ['Telur', 'pcs', '30', '2.500']]);
+    $file = sheetFile([['Daftar belanja minggu ini'], [''], ['Bahan', 'Satuan', 'Jumlah', 'Total harga'], ['Telur', 'pcs', '30', '75.000']]);
     $preview = previewOf($this, 'purchase', $file, $manager)->assertOk()->json();
     expect($preview['summary'])->toMatchArray(['total' => 1, 'new' => 1]);
 
@@ -348,4 +355,23 @@ it('needs the import permission on top of the screen permission', function () {
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     $this->actingAs($user->fresh())->get('/import/purchase/template')->assertOk();
     $this->actingAs($user->fresh())->get('/import/products/template')->assertForbidden(); // lacks manage-menu
+});
+
+it('imports suppliers and updates existing names', function () {
+    $manager = userWithRole('manager');
+    $outletId = (int) Outlet::query()->value('id');
+    Supplier::create(['outlet_id' => $outletId, 'name' => 'Toko Lama', 'phone' => '0811']);
+
+    $file = sheetFile([
+        ['Pemasok *', 'Telepon / WA', 'Alamat', 'Catatan'],
+        ['Toko Lama', '0812999', 'Jl. Baru', 'update'],
+        ['Pemasok Baru', '62812', '', ''],
+        ['', '0813', '', ''],
+    ]);
+    $preview = previewOf($this, 'suppliers', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 3, 'new' => 1, 'update' => 1, 'error' => 1]);
+
+    $this->actingAs($manager)->postJson('/import/suppliers/apply', ['rows' => $preview['payload']])->assertOk();
+    expect(Supplier::query()->where('name', 'Toko Lama')->value('phone'))->toBe('0812999')
+        ->and(Supplier::query()->where('name', 'Pemasok Baru')->exists())->toBeTrue();
 });

@@ -133,7 +133,7 @@ function Card({
     children: ReactNode;
 }) {
     return (
-        <section className="overflow-hidden rounded-[14px] border bg-card">
+        <section className="min-w-0 overflow-hidden rounded-[14px] border bg-card">
             <h2 className="flex items-center gap-1.5 border-b px-4 py-3 font-semibold">
                 {title}
                 {info && <InfoTip label={`Info ${title}`}>{info}</InfoTip>}
@@ -512,7 +512,7 @@ function CatalogForm({
         <div
             className={
                 tab.key === 'pos'
-                    ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,40rem)_380px]'
+                    ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,40rem)_minmax(16rem,380px)]'
                     : ''
             }
         >
@@ -520,7 +520,7 @@ function CatalogForm({
                 {tab.groups.map((g) => (
                     <section
                         key={g.title}
-                        className="overflow-hidden rounded-[14px] border bg-card"
+                        className="min-w-0 overflow-hidden rounded-[14px] border bg-card"
                     >
                         <h2 className="border-b px-4 py-3 font-semibold">
                             {g.title}

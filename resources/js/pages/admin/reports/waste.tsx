@@ -6,6 +6,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { SubNav, stockReportTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
@@ -140,7 +141,7 @@ export default function WasteReport({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat label="Nilai terbuang" value={rupiah(summary.cost)} />
                     <Stat label="Kejadian" value={summary.entries} />
                     <Stat
@@ -153,7 +154,7 @@ export default function WasteReport({
                         value={summary.top_reason ?? '-'}
                         hint="Menurut nilai"
                     />
-                </div>
+                </StatGrid>
 
                 <ChartCard
                     title={`Nilai terbuang ${LABELS[filters.dimension].toLowerCase()}`}

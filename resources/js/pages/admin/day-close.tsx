@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Send } from 'lucide-react';
 import { ChartCard, LineChart } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Stat } from '@/components/pos/ui';
+import { Field, PageHeader, ResponsiveTable, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah, timeId } from '@/lib/format';
@@ -128,7 +128,7 @@ export default function DailyReport({
                     )}
                 </p>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat
                         emphasis
                         label="Net Sales"
@@ -144,7 +144,7 @@ export default function DailyReport({
                         label="Selisih kas"
                         value={rupiah(preview.cash_difference)}
                     />
-                </div>
+                </StatGrid>
                 <section className="rounded-[14px] border bg-card p-[18px] text-sm">
                     <h2 className="mb-2 font-display text-base font-semibold">
                         Per metode bayar

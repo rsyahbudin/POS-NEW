@@ -8,6 +8,7 @@ import {
     PageHeader,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -183,7 +184,7 @@ export default function FixedExpenses({
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+                <StatGrid>
                     <Stat label="Beban tetap bulan ini" value={rupiah(total)} />
                     <Stat
                         label="Sudah dibayar"
@@ -199,7 +200,7 @@ export default function FixedExpenses({
                             </span>
                         }
                     />
-                </div>
+                </StatGrid>
 
                 <section className="divide-y overflow-hidden rounded-[14px] border bg-card empty:hidden">
                     {bills.length === 0 && (
@@ -287,7 +288,7 @@ export default function FixedExpenses({
                                 key={c.id}
                                 className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
                             >
-                                <p className="font-medium">
+                                <p className="min-w-0 font-medium break-words">
                                     {c.name}{' '}
                                     <span className="text-xs text-muted-foreground">
                                         · {c.category} · tiap tanggal{' '}

@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import { PageHeader, Select } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
@@ -59,6 +60,9 @@ export default function StockCount({
     history,
 }: Props) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [values, setValues] = useState<Record<number, string>>(
         Object.fromEntries(
             ingredients
@@ -274,13 +278,15 @@ export default function StockCount({
                     >
                         Belum diisi ({empty})
                     </Button>
-                    <Button
-                        variant="outline"
-                        className="h-11"
-                        onClick={() => setImporting(true)}
-                    >
-                        <FileSpreadsheet /> Isi dari Excel
-                    </Button>
+                    {canImport('count', perms) && (
+                        <Button
+                            variant="outline"
+                            className="h-11"
+                            onClick={() => setImporting(true)}
+                        >
+                            <FileSpreadsheet /> Impor Excel
+                        </Button>
+                    )}
                 </div>
                 <div className="overflow-x-auto rounded-[14px] border bg-card">
                     <table className="w-full text-sm">
@@ -568,7 +574,7 @@ export default function StockCount({
                 <ImportDialog
                     type="count"
                     onClose={() => setImporting(false)}
-                    onDone={() => window.location.reload()}
+                    onDone={() => router.reload()}
                 />
             )}
         </>

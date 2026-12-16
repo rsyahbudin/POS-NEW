@@ -75,7 +75,7 @@ export default function OnlinePaymentsPage({
                 )}
                 <p className="text-sm">
                     Alamat notifikasi untuk gateway:{' '}
-                    <code className="rounded bg-muted px-1.5 py-0.5">
+                    <code className="break-all rounded bg-muted px-1.5 py-0.5">
                         {webhook}
                     </code>
                 </p>

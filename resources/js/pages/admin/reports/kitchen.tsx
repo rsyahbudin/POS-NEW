@@ -11,6 +11,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -157,7 +158,7 @@ export default function KitchenReport({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat
                         label="Rata-rata selesai"
                         value={min(summary.avg_minutes)}
@@ -176,7 +177,7 @@ export default function KitchenReport({
                         value={summary.slow}
                         hint="Batas merah di Pengaturan"
                     />
-                </div>
+                </StatGrid>
 
                 <ChartCard
                     title={`Rata-rata menit selesai ${LABELS[filters.dimension].toLowerCase()}`}

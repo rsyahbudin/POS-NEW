@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import {
     PurchaseLines,
@@ -16,6 +17,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
     Tabs,
 } from '@/components/pos/ui';
 import { NewIngredientDialog } from '@/components/pos/new-ingredient';
@@ -119,6 +121,9 @@ export default function InventoryPage({
     wasteReasons,
 }: Props) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const features = useFeatures();
     const [tab, setTab] = useState<
         'stock' | 'purchases' | 'counts' | 'history'
@@ -224,7 +229,7 @@ export default function InventoryPage({
                     </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <StatGrid>
                     <Stat label="Jumlah bahan" value={ingredients.length} />
                     <Stat
                         label="Nilai stok"
@@ -241,7 +246,7 @@ export default function InventoryPage({
                                 .join(', ') || 'Aman'
                         }
                     />
-                </div>
+                </StatGrid>
 
                 <Tabs
                     value={tab}
@@ -270,13 +275,15 @@ export default function InventoryPage({
                 {tab === 'stock' && (
                     <>
                         <div className="flex flex-wrap gap-2">
-                            <Button
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setImporting('ingredients')}
-                            >
-                                <FileSpreadsheet /> Impor bahan (Excel)
-                            </Button>
+                            {canImport('ingredients', perms) && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setImporting('ingredients')}
+                                >
+                                    <FileSpreadsheet /> Impor Excel
+                                </Button>
+                            )}
                             <Button
                                 variant="outline"
                                 className="h-11"
@@ -381,15 +388,17 @@ export default function InventoryPage({
 
                 {tab === 'purchases' && (
                     <>
-                        <div>
-                            <Button
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setImporting('purchase')}
-                            >
-                                <FileSpreadsheet /> Impor pembelian (Excel)
-                            </Button>
-                        </div>
+                        {canImport('purchase', perms) && (
+                            <div>
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setImporting('purchase')}
+                                >
+                                    <FileSpreadsheet /> Impor Excel
+                                </Button>
+                            </div>
+                        )}
                         <ResponsiveTable
                             headers={[
                                 'Tanggal',
@@ -719,7 +728,7 @@ export default function InventoryPage({
                         {edit.packs.map((pk, idx) => (
                             <div
                                 key={idx}
-                                className="grid grid-cols-[1fr_8rem_auto] items-center gap-2"
+                                className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]"
                             >
                                 <Input
                                     className="h-11"

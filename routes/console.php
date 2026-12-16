@@ -20,6 +20,9 @@ Schedule::command('shifts:remind-open')->everyThirtyMinutes()->withoutOverlappin
 // Fixed monthly costs: make the month's bills and remind about the ones falling due.
 Schedule::command('fixed-expenses:remind')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 
+// Asset depreciation for the previous calendar month (beban + akumulasi).
+Schedule::command('assets:depreciate')->monthlyOn(1, '01:15')->withoutOverlapping()->onOneServer();
+
 // QRIS online: expire old codes, catch missed webhooks, book payments that waited for an open shift.
 Schedule::command('qris:sweep')->everyMinute()->withoutOverlapping();
 

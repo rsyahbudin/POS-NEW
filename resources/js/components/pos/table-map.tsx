@@ -228,7 +228,7 @@ export function TableMap({
                                     /{area.tables.length} {t('terisi')}
                                 </span>
                             </h2>
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))] lg:grid-cols-6">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(min(100%,8.75rem),1fr))]">
                                 {tables.map((tb) => (
                                     <TableCard
                                         key={tb.id}
@@ -338,16 +338,16 @@ function TableCard({
                     'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
             )}
         >
-            <span className="flex items-start justify-between gap-2">
+            <span className="flex flex-wrap items-start justify-between gap-2">
                 <span
                     className={cn(
-                        'font-display text-3xl leading-none font-semibold tracking-tight tabular-nums',
+                        'min-w-0 font-display text-3xl leading-none font-semibold tracking-tight break-words tabular-nums',
                         !o && 'text-muted-foreground',
                     )}
                 >
                     {tb.name}
                 </span>
-                <span className={cn(BADGE, main.tone)}>
+                <span className={cn(BADGE, 'max-w-full', main.tone)}>
                     {'pulse' in main && main.pulse && (
                         <BellRing
                             className="size-3 animate-pulse"

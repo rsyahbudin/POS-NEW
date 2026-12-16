@@ -169,12 +169,13 @@ class PurchaseImporter extends Importer
 
                 continue;
             }
-            $factor = $baseQty / $qty;
+            $unitLabel = $ing?->unit ?? (string) $baseUnit;
+            $per = 'Rp '.rtrim(rtrim(number_format($unitCost, 2, ',', '.'), '0'), ',')." per {$unitLabel}";
             $hint = $ing === null
-                ? 'Bahan baru akan dibuat.'
-                : ($factor !== 1.0
-                    ? "= {$baseQty} {$ing->unit} · ≈ ".rtrim(rtrim(number_format($unitCost, 4, ',', ''), '0'), ',')." /{$ing->unit}"
-                    : '≈ '.rtrim(rtrim(number_format($unitCost, 4, ',', ''), '0'), ',')." /{$ing->unit}");
+                ? "Bahan baru akan dibuat. {$per}"
+                : ($baseQty !== (float) $qty
+                    ? "{$baseQty} {$unitLabel} · {$per}"
+                    : $per);
             if ($supplier !== null) {
                 $hint .= " · {$supplier}";
             }

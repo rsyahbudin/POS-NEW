@@ -84,27 +84,27 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                     di Peran & Akses.
                 </InfoNote>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
                 {presets.map((p) => (
                     <div
                         key={p.id}
-                        className="flex flex-col gap-2 rounded-[14px] border bg-card p-[18px] text-sm"
+                        className="flex min-w-0 flex-col gap-2 rounded-[14px] border bg-card p-[18px] text-sm"
                     >
-                        <div className="flex items-center justify-between gap-2">
-                            <strong className="text-base">{p.name}</strong>
+                        <div className="flex items-start justify-between gap-2">
+                            <strong className="min-w-0 text-base break-words">{p.name}</strong>
                             <Badge
                                 variant={p.is_active ? 'success' : 'neutral'}
                             >
                                 {p.is_active ? 'Aktif' : 'Nonaktif'}
                             </Badge>
                         </div>
-                        <span className="font-display text-[26px] font-semibold tabular-nums">
+                        <span className="font-display text-[26px] font-semibold break-words tabular-nums">
                             {show(p)}
                         </span>
                         <span className="text-muted-foreground">
                             {p.needs_pin ? 'Butuh PIN manager' : 'Tanpa PIN'}
                         </span>
-                        <span className="mt-1 flex gap-1 border-t pt-2">
+                        <span className="mt-1 flex flex-wrap gap-1 border-t pt-2">
                             <Button
                                 variant="ghost"
                                 className="h-10"
@@ -362,7 +362,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border bg-card p-3 text-sm"
                 >
                     <span
-                        className={p.is_active ? '' : 'text-muted-foreground'}
+                        className={`min-w-0 break-words ${p.is_active ? '' : 'text-muted-foreground'}`}
                     >
                         <strong>{p.name}</strong> · {amount(p)}
                         {!p.is_active && ' (nonaktif)'}

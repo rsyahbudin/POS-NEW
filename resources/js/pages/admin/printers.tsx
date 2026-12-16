@@ -174,14 +174,14 @@ export default function PrintersPage({
                         Belum ada printer.
                     </p>
                 ) : (
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.75rem),1fr))] gap-3">
                         {printers.map((p) => (
                             <div
                                 key={p.id}
-                                className="grid gap-2 rounded-[14px] border bg-card p-4"
+                                className="grid min-w-0 gap-2 rounded-[14px] border bg-card p-4"
                             >
-                                <div className="flex items-center justify-between gap-2">
-                                    <strong>
+                                <div className="flex items-start justify-between gap-2">
+                                    <strong className="min-w-0 break-words">
                                         {p.name} {p.paper_width} mm
                                     </strong>
                                     <Badge

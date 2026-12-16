@@ -8,6 +8,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -229,7 +230,7 @@ export default function Attendance({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat label="Sedang bekerja" value={on_duty.length} />
                     <Stat
                         label="Belum absen"
@@ -246,7 +247,7 @@ export default function Attendance({
                         value={open}
                         hint={`${Math.round(hours * 10) / 10} jam kerja tercatat`}
                     />
-                </div>
+                </StatGrid>
 
                 <div className="grid gap-3 lg:grid-cols-2">
                     <section className="rounded-[14px] border bg-card p-4">

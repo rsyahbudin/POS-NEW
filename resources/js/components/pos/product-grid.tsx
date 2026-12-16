@@ -215,7 +215,7 @@ export function ProductGrid({
                 </div>
 
                 <div
-                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] md:grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'} overflow-y-auto pb-24 md:pb-2`}
+                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))]'} overflow-y-auto pb-24 md:pb-2`}
                 >
                     {products.map(({ p, tint }) => {
                         const out = !p.is_available || soldOut.includes(p.id);
@@ -338,8 +338,8 @@ export function ProductGrid({
                                         )}
                                         {p.name}
                                     </span>
-                                    <span className="flex items-end justify-between gap-1">
-                                        <span className="text-[15px] font-semibold tabular-nums">
+                                    <span className="flex min-w-0 items-end justify-between gap-1">
+                                        <span className="min-w-0 text-[15px] font-semibold break-words tabular-nums">
                                             {p.variants.length > 1
                                                 ? `${t('dari')} ${rupiah(Math.min(...p.variants.map((v) => v.price)))}`
                                                 : rupiah(p.price)}

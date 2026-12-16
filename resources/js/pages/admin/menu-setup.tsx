@@ -180,11 +180,11 @@ export function CategoriesTab({
             <div className="max-w-xl">
                 <AddRow placeholder="Kategori baru" url="/admin/categories" />
             </div>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 {categories.map((c) => (
                     <article
                         key={c.id}
-                        className="grid content-start gap-3 rounded-[14px] border bg-card p-3"
+                        className="grid min-w-0 content-start gap-3 rounded-[14px] border bg-card p-3"
                     >
                         <div className="flex items-center justify-between gap-2">
                             <EditableName
@@ -371,7 +371,7 @@ export function StationsTab({
             <div className="max-w-xl">
                 <AddRow placeholder="Station baru" url="/admin/stations" />
             </div>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 {stations.map((s) => {
                     const used = categories.filter(
                         (c) => c.station_id === s.id,
@@ -380,7 +380,7 @@ export function StationsTab({
                     return (
                         <article
                             key={s.id}
-                            className="grid content-start gap-2 rounded-[14px] border bg-card p-3"
+                            className="grid min-w-0 content-start gap-2 rounded-[14px] border bg-card p-3"
                         >
                             <EditableName
                                 name={s.name}
@@ -428,11 +428,11 @@ export function ModifiersTab({
                     Regular atau Large).
                 </InfoTip>
             </div>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 {groups.map((g) => (
                     <article
                         key={g.id}
-                        className="grid content-start gap-3 rounded-[14px] border bg-card p-3"
+                        className="grid min-w-0 content-start gap-3 rounded-[14px] border bg-card p-3"
                     >
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">

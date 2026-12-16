@@ -6,6 +6,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -162,7 +163,7 @@ export default function MarginReport({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat
                         label="Penjualan"
                         value={rupiah(summary.revenue)}
@@ -186,7 +187,7 @@ export default function MarginReport({
                                 : undefined
                         }
                     />
-                </div>
+                </StatGrid>
 
                 <ChartCard
                     title={`Laba kotor ${LABELS[filters.dimension].toLowerCase()}`}

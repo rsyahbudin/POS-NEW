@@ -7,6 +7,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { SubNav, stockReportTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
@@ -237,7 +238,7 @@ export default function PurchaseReport({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+                <StatGrid>
                     <Stat label="Total belanja" value={rupiah(summary.total)} />
                     <Stat label="Jumlah nota" value={summary.notes} />
                     <Stat
@@ -257,7 +258,7 @@ export default function PurchaseReport({
                                 : undefined
                         }
                     />
-                </div>
+                </StatGrid>
 
                 <ChartCard
                     title={`Belanja ${LABELS[filters.dimension].toLowerCase()}`}

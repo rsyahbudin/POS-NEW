@@ -9,6 +9,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
     Tabs,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
@@ -239,7 +240,7 @@ export default function Accounting(p: Props) {
 
                 {tab === 'pl' && (
                     <>
-                        <div className="grid grid-cols-3 gap-3">
+                        <StatGrid>
                             <Stat
                                 label="Pendapatan"
                                 value={rupiah(p.profitLoss.total_revenue)}
@@ -252,7 +253,7 @@ export default function Accounting(p: Props) {
                                 label="Laba bersih"
                                 value={rupiah(p.profitLoss.net_profit)}
                             />
-                        </div>
+                        </StatGrid>
                         <div className="grid gap-4 lg:grid-cols-2">
                             <ChartCard title="Pendapatan vs beban">
                                 <PairedBars
@@ -303,7 +304,7 @@ export default function Accounting(p: Props) {
                 )}
                 {tab === 'bs' && (
                     <>
-                        <div className="grid grid-cols-2 gap-3">
+                        <StatGrid>
                             <Stat
                                 label="Total aset"
                                 value={rupiah(p.balanceSheet.total_assets)}
@@ -320,7 +321,7 @@ export default function Accounting(p: Props) {
                                         : 'TIDAK SEIMBANG'
                                 }
                             />
-                        </div>
+                        </StatGrid>
                         <ResponsiveTable
                             sortable={false}
                             toolbar={false}
@@ -628,7 +629,7 @@ function Manual({
             {lines.map((l, i) => (
                 <div
                     key={i}
-                    className="grid grid-cols-[1fr_110px_110px_44px] gap-2"
+                    className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto]"
                 >
                     <Select
                         value={l.account_id}

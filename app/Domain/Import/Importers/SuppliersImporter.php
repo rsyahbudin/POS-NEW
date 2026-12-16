@@ -49,6 +49,14 @@ class SuppliersImporter extends Importer
         return Supplier::query()->where('outlet_id', $outletId)->orderBy('name')->get()->map(fn (Supplier $s) => [$s->name, $s->phone ?? '', $s->address ?? '', $s->note ?? ''])->all();
     }
 
+    public function exampleRows(): array
+    {
+        return [
+            ['Toko Kopi Jaya', '081234567890', 'Jl. Merdeka 12', 'Kirim pagi'],
+            ['Grosir Sirup', '628111222333', '', ''],
+        ];
+    }
+
     public function check(array $rows, ImportContext $ctx): array
     {
         $existing = Supplier::query()->where('outlet_id', $ctx->outletId)->get()->keyBy(fn (Supplier $s) => mb_strtolower($s->name));
@@ -95,7 +103,7 @@ class SuppliersImporter extends Importer
                 $new++;
             }
         }
-        Audit::log('import.ingredients', null, ['suppliers_new' => $new, 'suppliers_updated' => $updated], $ctx->user);
+        Audit::log('import.suppliers', null, ['suppliers_new' => $new, 'suppliers_updated' => $updated], $ctx->user);
 
         return "Impor selesai: {$new} pemasok baru, {$updated} diperbarui.";
     }

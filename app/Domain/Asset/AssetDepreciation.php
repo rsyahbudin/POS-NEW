@@ -327,6 +327,32 @@ final class AssetDepreciation
     }
 
     /**
+     * Depreciation that accrues in a single calendar month (end-of-month vs prior month-end).
+     *
+     * @return array{acquisition: int, accumulated: int, incremental: int, book_value: int}
+     */
+    public static function forMonth(
+        int $quantity,
+        int $purchasePrice,
+        ?string $category,
+        ?CarbonInterface $purchasedOn,
+        int $year,
+        int $month,
+    ): array {
+        $asOf = Carbon::create($year, $month, 1)->endOfMonth()->startOfDay();
+        $prev = $asOf->copy()->subMonthNoOverflow()->endOfMonth()->startOfDay();
+        $end = self::compute($quantity, $purchasePrice, $category, $purchasedOn, $asOf);
+        $start = self::compute($quantity, $purchasePrice, $category, $purchasedOn, $prev);
+
+        return [
+            'acquisition' => $end['acquisition'],
+            'accumulated' => $end['accumulated'],
+            'incremental' => max(0, $end['accumulated'] - $start['accumulated']),
+            'book_value' => $end['book_value'],
+        ];
+    }
+
+    /**
      * @param  array{life_amount: int, life_unit: string, rate_mode: string, rate_amount: int}  $rule
      * @return array{
      *     name: string,

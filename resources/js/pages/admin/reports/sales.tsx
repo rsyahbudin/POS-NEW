@@ -151,7 +151,7 @@ export default function SalesReport({
                         Tampilkan
                     </Button>
                 </form>
-                <section className="grid grid-cols-2 overflow-hidden rounded-[14px] border bg-card lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
+                <section className="grid grid-cols-2 overflow-hidden rounded-[14px] border bg-card lg:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))]">
                     {(
                         [
                             ['Net Sales', rupiah(summary.net_sales), true],
@@ -172,14 +172,14 @@ export default function SalesReport({
                     ).map(([k, v, dark]) => (
                         <div
                             key={k}
-                            className={`grid gap-1 px-4 py-3.5 ${dark ? 'bg-foreground text-background' : ''}`}
+                            className={`grid min-w-0 gap-1 px-4 py-3.5 ${dark ? 'bg-foreground text-background' : ''}`}
                         >
                             <span
-                                className={`text-sm ${dark ? 'opacity-75' : 'text-muted-foreground'}`}
+                                className={`text-sm leading-snug ${dark ? 'opacity-75' : 'text-muted-foreground'}`}
                             >
                                 {k}
                             </span>
-                            <b className="font-display text-xl font-semibold tabular-nums">
+                            <b className="min-w-0 font-display text-xl font-semibold break-words tabular-nums">
                                 {v}
                             </b>
                         </div>

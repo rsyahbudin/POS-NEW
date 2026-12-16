@@ -405,6 +405,26 @@ export function PageHeader({
     );
 }
 
+/** KPI tiles: two columns on phones, then as many as fit without clipping money. */
+export function StatGrid({
+    children,
+    className,
+}: {
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div
+            className={cn(
+                'grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]',
+                className,
+            )}
+        >
+            {children}
+        </div>
+    );
+}
+
 export function Stat({
     label,
     value,
@@ -420,25 +440,25 @@ export function Stat({
     return (
         <div
             className={cn(
-                'min-w-0 rounded-[14px] border bg-card p-3.5 sm:p-4',
+                'min-w-0 overflow-hidden rounded-[14px] border bg-card p-3.5 sm:p-4',
                 emphasis && 'border-foreground bg-foreground text-background',
             )}
         >
             <p
                 className={cn(
-                    'text-[13px]',
+                    'text-[13px] leading-snug',
                     emphasis ? 'opacity-75' : 'text-muted-foreground',
                 )}
             >
                 {label}
             </p>
-            <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+            <p className="mt-1 min-w-0 font-display text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl [&_.inline-flex]:max-w-full [&_.inline-flex]:flex-wrap">
                 {value}
             </p>
             {hint && (
                 <p
                     className={cn(
-                        'mt-1 text-xs',
+                        'mt-1 min-w-0 text-xs break-words',
                         emphasis ? 'opacity-75' : 'text-muted-foreground',
                     )}
                 >
@@ -885,19 +905,19 @@ export function ResponsiveTable({
                         {order.map((r) => (
                             <div
                                 key={r}
-                                className="rounded-[14px] border bg-card p-3.5"
+                                className="min-w-0 rounded-[14px] border bg-card p-3.5"
                             >
-                                <p className="font-semibold">{rows[r][0]}</p>
+                                <p className="min-w-0 font-semibold break-words">{rows[r][0]}</p>
                                 <dl className="mt-1 grid gap-0.5 text-sm">
                                     {rows[r].slice(1).map((cell, i) => (
                                         <div
                                             key={i}
-                                            className="flex justify-between gap-3"
+                                            className="flex items-start justify-between gap-3"
                                         >
-                                            <dt className="text-muted-foreground">
+                                            <dt className="shrink-0 text-muted-foreground">
                                                 {headers[i + 1]}
                                             </dt>
-                                            <dd className="text-right tabular-nums">
+                                            <dd className="min-w-0 text-right break-words tabular-nums">
                                                 {cell}
                                             </dd>
                                         </div>
@@ -906,19 +926,19 @@ export function ResponsiveTable({
                             </div>
                         ))}
                         {footer && (
-                            <div className="rounded-xl border-2 bg-muted/40 p-3.5 font-semibold">
-                                <p>{footer[0]}</p>
+                            <div className="min-w-0 rounded-xl border-2 bg-muted/40 p-3.5 font-semibold">
+                                <p className="break-words">{footer[0]}</p>
                                 <dl className="mt-1 grid gap-0.5 text-sm">
                                     {footer.slice(1).map((cell, i) =>
                                         cell === '' || cell === null ? null : (
                                             <div
                                                 key={i}
-                                                className="flex justify-between gap-3"
+                                                className="flex items-start justify-between gap-3"
                                             >
-                                                <dt className="font-normal text-muted-foreground">
+                                                <dt className="shrink-0 font-normal text-muted-foreground">
                                                     {headers[i + 1]}
                                                 </dt>
-                                                <dd className="text-right tabular-nums">
+                                                <dd className="min-w-0 text-right break-words tabular-nums">
                                                     {cell}
                                                 </dd>
                                             </div>

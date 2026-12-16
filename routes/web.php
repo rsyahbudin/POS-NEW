@@ -28,10 +28,10 @@ use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pos\OrderController;
 use App\Http\Controllers\Pos\PosController;
-use App\Http\Controllers\Pos\TablePartyController;
 use App\Http\Controllers\Pos\QzTrayController;
 use App\Http\Controllers\Pos\ServiceCallController;
 use App\Http\Controllers\Pos\SoldOutController;
+use App\Http\Controllers\Pos\TablePartyController;
 use App\Http\Controllers\Pos\TodayController;
 use App\Http\Controllers\Print\PrintBridgeController;
 use App\Http\Controllers\Print\PrintStationController;
@@ -249,12 +249,16 @@ Route::middleware(['auth', 'staff'])->group(function () {
     // Equipment register
     Route::get('assets', [AssetController::class, 'index'])->middleware('permission:view-assets')->name('assets.index');
     Route::get('assets/export', [AssetController::class, 'export'])->middleware('permission:view-assets')->name('assets.export');
+    Route::post('assets/depreciation', [AssetController::class, 'postDepreciation'])
+        ->middleware('permission:manage-assets|manage-accounting')
+        ->name('assets.depreciation');
     Route::middleware('permission:manage-assets')->prefix('assets')->name('assets.')->group(function () {
         Route::post('/', [AssetController::class, 'store'])->name('store');
         Route::put('category-lives', [AssetController::class, 'saveCategoryLives'])->name('category-lives');
         Route::put('{asset}', [AssetController::class, 'update'])->name('update');
         Route::delete('{asset}', [AssetController::class, 'destroy'])->name('destroy');
         Route::post('{asset}/logs', [AssetController::class, 'log'])->name('log');
+        Route::post('{asset}/quantity', [AssetController::class, 'adjustQuantity'])->name('quantity');
     });
 
     // Kitchen display

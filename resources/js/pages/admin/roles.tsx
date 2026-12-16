@@ -175,7 +175,7 @@ export default function RolesPage({
                             <h2 className="text-lg font-semibold">
                                 {active.label}
                             </h2>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 {!active.built_in && (
                                     <Button
                                         variant="ghost"

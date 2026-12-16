@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { BarList, ChartCard, ColumnChart } from '@/components/pos/charts';
-import { PageHeader, Stat } from '@/components/pos/ui';
+import { PageHeader, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lang';
 import { dateId, rupiah } from '@/lib/format';
@@ -45,7 +45,7 @@ export default function Today({
                         </Button>
                     }
                 />
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <StatGrid>
                     <Stat
                         label={t('Net Sales hari ini')}
                         value={rupiah(metrics.revenue)}
@@ -71,7 +71,7 @@ export default function Today({
                         label={t('Rata-rata transaksi')}
                         value={rupiah(metrics.average)}
                     />
-                </div>
+                </StatGrid>
                 <div className="grid gap-4 lg:grid-cols-2">
                     <ChartCard title={t('Penjualan per jam')}>
                         <ColumnChart

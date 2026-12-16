@@ -25,6 +25,10 @@ enum SystemAccount: string
     case Cogs = 'cogs';
     case WasteLoss = 'waste_loss';
     case StockVariance = 'stock_variance';
+    case FixedAssets = 'fixed_assets';
+    case AccumulatedDepreciation = 'accumulated_depreciation';
+    case DepreciationExpense = 'depreciation_expense';
+    case AssetLoss = 'asset_loss';
 
     public function resolve(?int $outletId = null): Account
     {
@@ -54,6 +58,10 @@ enum SystemAccount: string
             self::Cogs => ['code' => '5-1100', 'name' => 'Harga Pokok Penjualan', 'type' => AccountType::Expense],
             self::WasteLoss => ['code' => '5-1200', 'name' => 'Beban Bahan Terbuang', 'type' => AccountType::Expense],
             self::StockVariance => ['code' => '5-9300', 'name' => 'Selisih Stok', 'type' => AccountType::Expense],
+            self::FixedAssets => ['code' => '1-1400', 'name' => 'Aset Tetap — Peralatan', 'type' => AccountType::Asset],
+            self::AccumulatedDepreciation => ['code' => '1-1410', 'name' => 'Akumulasi Penyusutan', 'type' => AccountType::Asset],
+            self::DepreciationExpense => ['code' => '5-6000', 'name' => 'Beban Penyusutan', 'type' => AccountType::Expense],
+            self::AssetLoss => ['code' => '5-6100', 'name' => 'Beban Aset Hilang / Rusak', 'type' => AccountType::Expense],
         };
     }
 }

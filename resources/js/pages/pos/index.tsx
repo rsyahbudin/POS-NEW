@@ -1050,7 +1050,7 @@ export default function PosPage(props: Props) {
         <>
             <Head title="Kasir" />
             <div className="flex h-dvh flex-col bg-background">
-                <header className="flex min-h-16 items-center gap-2 border-b bg-card px-3 py-2 md:px-5">
+                <header className="flex min-h-16 flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:px-5">
                     {view === 'menu' && (ctx || order) ? (
                         <button
                             type="button"
@@ -1132,7 +1132,7 @@ export default function PosPage(props: Props) {
                             </span>
                         </span>
                     )}
-                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                    <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
                         {can.confirm_qr && (
                             <Button
                                 type="button"

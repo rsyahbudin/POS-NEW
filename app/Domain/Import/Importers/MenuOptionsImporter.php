@@ -79,6 +79,8 @@ class MenuOptionsImporter extends Importer
             $variants = $p->variants;
             $groups = $p->modifierGroups;
             if ($variants->isEmpty() && $groups->isEmpty()) {
+                $rows[] = [$p->name, '', '', '', '', '', '', '', ''];
+
                 continue;
             }
             $vList = $variants->values();
@@ -123,7 +125,9 @@ class MenuOptionsImporter extends Importer
     public function check(array $rows, ImportContext $ctx): array
     {
         /** @var Collection<string, Product> $products */
-        $products = Product::query()->where('outlet_id', $ctx->outletId)->get()
+        $products = Product::query()->where('outlet_id', $ctx->outletId)
+            ->withCount(['variants', 'modifierGroups'])
+            ->get()
             ->keyBy(fn (Product $p) => mb_strtolower($p->name));
         $seenVariant = [];
         $seenOption = [];
@@ -184,15 +188,14 @@ class MenuOptionsImporter extends Importer
                 $seenOption[$oKey] = true;
             }
 
-            $status = 'update';
-            $msg = null;
-            if ($hasVariant && $hasGroup) {
-                $msg = 'Varian + opsi.';
-            } elseif ($hasVariant) {
-                $msg = 'Varian.';
-            } else {
-                $msg = 'Opsi.';
-            }
+            $hadOptions = (int) $product->variants_count > 0 || (int) $product->modifier_groups_count > 0;
+            $status = $hadOptions ? 'update' : 'new';
+            $kind = $hasVariant && $hasGroup
+                ? 'Varian + opsi'
+                : ($hasVariant ? 'Varian' : 'Opsi');
+            $msg = $hadOptions
+                ? "{$kind} akan diganti."
+                : "{$kind} baru.";
 
             $out[] = $this->result($row['line'], $status, $msg, $c, [
                 'product_id' => $product->id,

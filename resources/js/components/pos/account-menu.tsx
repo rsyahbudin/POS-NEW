@@ -61,7 +61,7 @@ export function AccountMenu({
                     <span className="grid size-[34px] place-items-center rounded-full bg-foreground text-xs font-bold text-background">
                         {initials(user.name)}
                     </span>
-                    <span className="hidden max-w-32 truncate sm:inline">
+                    <span className="hidden max-w-32 truncate lg:inline">
                         {user.name.split(' ')[0]}
                         {role && ` · ${role}`}
                     </span>

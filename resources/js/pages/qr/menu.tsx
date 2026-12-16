@@ -857,12 +857,12 @@ export default function QrMenu({
                                                                 />
                                                             </div>
                                                             <h3
-                                                                className={`font-sans text-[15px] leading-snug font-semibold ${out ? 'text-[#4A505C]' : ''}`}
+                                                                className={`font-sans text-[15px] leading-snug font-semibold break-words ${out ? 'text-[#4A505C]' : ''}`}
                                                             >
                                                                 {p.name}
                                                             </h3>
                                                             <p
-                                                                className={`text-[15px] font-semibold tabular-nums ${out ? 'text-[#4A505C]' : ''}`}
+                                                                className={`text-[15px] font-semibold break-words tabular-nums ${out ? 'text-[#4A505C]' : ''}`}
                                                             >
                                                                 {priceOf(p)}
                                                             </p>
@@ -896,7 +896,7 @@ export default function QrMenu({
                                                         </div>
                                                         <div className="min-w-0 flex-1">
                                                             <h3
-                                                                className={`font-sans text-[15px] leading-snug font-semibold ${out ? 'text-[#4A505C]' : ''}`}
+                                                                className={`font-sans text-[15px] leading-snug font-semibold break-words ${out ? 'text-[#4A505C]' : ''}`}
                                                             >
                                                                 {p.name}
                                                             </h3>

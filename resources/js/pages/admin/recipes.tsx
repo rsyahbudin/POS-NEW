@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import { Advice, PriceCard } from '@/components/pos/price-card';
 import { bufferedCost, realizedMarginPct } from '@/lib/pricing';
@@ -68,6 +69,9 @@ export default function RecipesPage({
     modifiers: Modifier[];
 }) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [tab, setTab] = useState<'menu' | 'modifier'>('menu');
     const [q, setQ] = useState('');
     const [filter, setFilter] = useState<'all' | 'below' | 'none'>('all');
@@ -219,13 +223,15 @@ export default function RecipesPage({
                     title="Resep & HPP"
                     subtitle={`Target margin ${targetMargin}% · HPP pakai rata-rata bergerak${costBufferPct > 0 ? ` + buffer ${costBufferPct}%` : ''}`}
                     actions={
-                        <Button
-                            variant="outline"
-                            className="h-11"
-                            onClick={() => setImporting(true)}
-                        >
-                            <FileSpreadsheet /> Impor resep (Excel)
-                        </Button>
+                        canImport('recipes', perms) ? (
+                            <Button
+                                variant="outline"
+                                className="h-11"
+                                onClick={() => setImporting(true)}
+                            >
+                                <FileSpreadsheet /> Impor Excel
+                            </Button>
+                        ) : undefined
                     }
                 />
                 <SubNav tabs={inventoryOfficeTabs} />
@@ -251,9 +257,9 @@ export default function RecipesPage({
                     </p>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-[14px] border bg-card p-4">
-                        <p className="text-sm text-muted-foreground">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="min-w-0 rounded-[14px] border bg-card p-4">
+                        <p className="text-sm leading-snug text-muted-foreground">
                             Rata-rata margin (setelah QRIS)
                         </p>
                         <p className="font-display text-[26px] font-semibold tabular-nums">
@@ -262,8 +268,8 @@ export default function RecipesPage({
                                 : `${avgMargin.toFixed(1)}%`}
                         </p>
                     </div>
-                    <div className="rounded-[14px] border bg-card p-4">
-                        <p className="text-sm text-muted-foreground">
+                    <div className="min-w-0 rounded-[14px] border bg-card p-4">
+                        <p className="text-sm leading-snug text-muted-foreground">
                             Di bawah target
                         </p>
                         <p
@@ -272,8 +278,8 @@ export default function RecipesPage({
                             {belowTarget} menu
                         </p>
                     </div>
-                    <div className="rounded-[14px] border bg-card p-4">
-                        <p className="text-sm text-muted-foreground">
+                    <div className="min-w-0 rounded-[14px] border bg-card p-4">
+                        <p className="text-sm leading-snug text-muted-foreground">
                             Belum punya resep
                         </p>
                         <p

@@ -5,7 +5,7 @@ import { FaceClock } from '@/components/pos/face-clock';
 import type { Action } from '@/components/pos/face-clock';
 import { Modal } from '@/components/pos/modal';
 import { MonthCalendar } from '@/components/pos/month-calendar';
-import { Field, PageHeader, Stat } from '@/components/pos/ui';
+import { Field, PageHeader, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, longshiftText, timeId } from '@/lib/format';
@@ -314,7 +314,7 @@ export default function Mine({
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat label="Hari hadir" value={totals.days} />
                     <Stat
                         label="Total jam kerja"
@@ -333,7 +333,7 @@ export default function Mine({
                         label="Longshift disetujui"
                         value={longshiftText(totals.long_hours, standard_hours)}
                     />
-                </div>
+                </StatGrid>
 
                 <MonthCalendar
                     month={month}

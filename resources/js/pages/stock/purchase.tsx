@@ -3,6 +3,7 @@ import { FileSpreadsheet, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePicker } from '@/components/pos/image-picker';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import {
     PurchaseLines,
     blankLine,
@@ -112,6 +113,9 @@ export default function PurchasePage({
     suppliers: { id: number; name: string }[];
 }) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [step, setStep] = useState<1 | 2>(1);
     const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
     const [supplier, setSupplier] = useState<number | ''>('');
@@ -304,13 +308,15 @@ export default function PurchasePage({
                             : 'Langkah 2: isi jumlah, satuan, dan total harga.'
                     }
                     actions={
-                        <Button
-                            variant="outline"
-                            className="h-11"
-                            onClick={() => setImporting(true)}
-                        >
-                            <FileSpreadsheet /> Isi dari Excel
-                        </Button>
+                        canImport('purchase', perms) ? (
+                            <Button
+                                variant="outline"
+                                className="h-11"
+                                onClick={() => setImporting(true)}
+                            >
+                                <FileSpreadsheet /> Impor Excel
+                            </Button>
+                        ) : undefined
                     }
                 />
                 <SubNav tabs={stockFloorTabs} />

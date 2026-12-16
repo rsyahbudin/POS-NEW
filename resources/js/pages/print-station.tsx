@@ -279,19 +279,19 @@ export default function PrintStation({
                     </p>
                 )}
 
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
                     {printers.map((p) => {
                         const c = get(p.id);
 
                         return (
                             <section
                                 key={p.id}
-                                className="grid gap-2 rounded-[14px] border bg-card p-3"
+                                className="grid min-w-0 gap-2 rounded-[14px] border bg-card p-3"
                             >
                                 <div className="flex items-center gap-2">
-                                    <Printer className="size-5 text-primary" />
-                                    <div className="flex-1">
-                                        <p className="font-semibold">
+                                    <Printer className="size-5 shrink-0 text-primary" />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-semibold break-words">
                                             {p.name}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
@@ -303,8 +303,8 @@ export default function PrintStation({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center justify-between gap-3 text-sm">
-                                    <span>
+                                <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                                    <span className="min-w-0">
                                         Printer ini tersambung ke perangkat ini
                                     </span>
                                     <Switch

@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Asset;
 
+use App\Domain\Asset\Actions\AdjustAssetQuantityAction;
+use App\Domain\Asset\Actions\PostAssetDepreciationAction;
 use App\Domain\Asset\AssetDepreciation;
 use App\Domain\Asset\Models\Asset;
+use App\Domain\Asset\Models\AssetDepreciationRun;
 use App\Domain\Asset\Models\AssetLog;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
@@ -12,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\ReportFile;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,7 +51,7 @@ class AssetController extends Controller
                     'accumulated_depreciation' => $d['accumulated'],
                     'book_value' => $d['book_value'],
                     'logs' => $a->logs->sortByDesc('id')->take(15)->map(fn (AssetLog $l) => [
-                        'id' => $l->id, 'type' => $l->type, 'happened_on' => $l->happened_on->toDateString(), 'cost' => $l->cost, 'note' => $l->note, 'user' => $users[$l->user_id] ?? null,
+                        'id' => $l->id, 'type' => $l->type, 'happened_on' => $l->happened_on->toDateString(), 'cost' => $l->cost, 'qty_delta' => $l->qty_delta, 'qty_after' => $l->qty_after, 'note' => $l->note, 'user' => $users[$l->user_id] ?? null,
                     ])->values()->all(),
                 ];
             })->values()->all(),
@@ -58,7 +62,10 @@ class AssetController extends Controller
                 'attention' => $assets->whereIn('condition', ['needs_service', 'broken'])->count(),
             ],
             'conditions' => collect(Asset::CONDITIONS)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
-            'logTypes' => collect(AssetLog::TYPES)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
+            'logTypes' => collect(AssetLog::TYPES + AssetLog::QTY_OUT + AssetLog::QTY_IN)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
+            'serviceLogTypes' => collect(AssetLog::TYPES)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
+            'qtyOutReasons' => collect(AssetLog::QTY_OUT)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
+            'qtyInReasons' => collect(AssetLog::QTY_IN)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'categories' => collect(AssetDepreciation::categoryNames())
                 ->merge($assets->pluck('category')->filter())
                 ->unique()
@@ -66,8 +73,64 @@ class AssetController extends Controller
                 ->all(),
             'categoryDefaults' => AssetDepreciation::categoryDefaults(),
             'defaultLife' => AssetDepreciation::defaultLife(),
-            'can' => ['manage' => $this->actor($request)->can('manage-assets')],
+            'can' => [
+                'manage' => $this->actor($request)->can('manage-assets'),
+                'post_depreciation' => $this->actor($request)->can('manage-assets')
+                    || $this->actor($request)->can('manage-accounting'),
+            ],
+            'journalsEnabled' => (bool) app(SettingsRepository::class)->get('assets.post_journals', true),
+            'depreciationRuns' => AssetDepreciationRun::query()
+                ->where('outlet_id', $this->outlet->id())
+                ->whereNotNull('posted_at')
+                ->orderByDesc('year')->orderByDesc('month')
+                ->limit(12)
+                ->get(['year', 'month', 'expense_amount', 'opening_amount', 'asset_count', 'posted_at'])
+                ->map(fn (AssetDepreciationRun $r) => [
+                    'year' => $r->year,
+                    'month' => $r->month,
+                    'expense_amount' => $r->expense_amount,
+                    'opening_amount' => $r->opening_amount,
+                    'asset_count' => $r->asset_count,
+                    'posted_at' => $r->posted_at?->toIso8601String(),
+                ])->all(),
         ]);
+    }
+
+    /** Post penyusutan for one month, or catch up through that month. */
+    public function postDepreciation(Request $request, PostAssetDepreciationAction $action): RedirectResponse
+    {
+        abort_unless(
+            $this->actor($request)->can('manage-assets') || $this->actor($request)->can('manage-accounting'),
+            403,
+        );
+
+        $data = $request->validate([
+            'year' => 'required|integer|min:2020|max:2100',
+            'month' => 'required|integer|min:1|max:12',
+            'catch_up' => 'nullable|boolean',
+        ]);
+
+        $year = (int) $data['year'];
+        $month = (int) $data['month'];
+        $now = Carbon::now();
+        if ($year > (int) $now->year || ($year === (int) $now->year && $month > (int) $now->month)) {
+            return back()->with('error', 'Belum bisa posting untuk bulan yang akan datang.');
+        }
+
+        $runs = ! empty($data['catch_up'])
+            ? $action->catchUp($this->outlet->id(), $year, $month, $this->actor($request), force: true)
+            : [$action->handle($this->outlet->id(), $year, $month, $this->actor($request), force: true)];
+
+        $expense = collect($runs)->sum(fn (AssetDepreciationRun $r) => (int) $r->expense_amount);
+        $opening = collect($runs)->sum(fn (AssetDepreciationRun $r) => (int) $r->opening_amount);
+        $n = count($runs);
+
+        return back()->with(
+            'success',
+            $n === 0
+                ? 'Tidak ada aset untuk disusutkan.'
+                : "Posting {$n} bulan · beban Rp ".number_format($expense, 0, ',', '.').($opening > 0 ? ' · saldo awal akumulasi Rp '.number_format($opening, 0, ',', '.') : '').'.',
+        );
     }
 
     /** Save category rules: masa manfaat + persen/nominal. */
@@ -136,11 +199,37 @@ class AssetController extends Controller
     {
         $this->own($asset);
         $data = $this->validated($request, $asset);
+        unset($data['quantity']);
         AssetDepreciation::ensureCategory($data['category']);
         $asset->update($data);
         Audit::log('asset.updated', $asset, ['name' => $asset->name]);
 
         return back()->with('success', 'Aset disimpan.');
+    }
+
+    /** Reduce or add units with a reason (pecah, hilang, dijual, beli lagi, koreksi). */
+    public function adjustQuantity(Request $request, Asset $asset, AdjustAssetQuantityAction $action): RedirectResponse
+    {
+        $this->own($asset);
+        $data = $request->validate([
+            'direction' => ['required', Rule::in(['in', 'out'])],
+            'reason' => ['required', 'string', 'max:12'],
+            'qty' => 'required|integer|min:1|max:9999',
+            'happened_on' => 'required|date',
+            'note' => 'nullable|string|max:120',
+        ]);
+
+        $action->handle(
+            $asset,
+            $data['direction'],
+            $data['reason'],
+            (int) $data['qty'],
+            $data['happened_on'],
+            $data['note'] ?? null,
+            $this->actor($request),
+        );
+
+        return back()->with('success', 'Jumlah aset diperbarui.');
     }
 
     public function destroy(Asset $asset): RedirectResponse
@@ -219,7 +308,7 @@ class AssetController extends Controller
             'brand' => 'nullable|string|max:60',
             'model' => 'nullable|string|max:60',
             'serial' => 'nullable|string|max:60',
-            'quantity' => 'required|integer|min:1|max:9999',
+            'quantity' => [$asset ? 'nullable' : 'required', 'integer', 'min:1', 'max:9999'],
             'purchased_on' => 'nullable|date',
             'purchase_price' => 'nullable|integer|min:0',
             'location' => 'nullable|string|max:60',

@@ -4,9 +4,10 @@ namespace App\Domain\Floor\Actions;
 
 use App\Domain\Floor\Enums\TableStatus;
 use App\Domain\Floor\Models\Table;
+use App\Domain\Floor\TableParty;
 use App\Domain\Ordering\Models\Order;
 
-/** Table status always follows the table's active order. */
+/** Table status follows the open order of the table's party (gabung). */
 class SyncTableStatusAction
 {
     public function handle(?int $tableId): void
@@ -15,8 +16,14 @@ class SyncTableStatusAction
             return;
         }
 
+        $table = Table::query()->find($tableId);
+        if (! $table) {
+            return;
+        }
+
+        $ids = TableParty::memberIds($table);
         $order = Order::query()
-            ->where('table_id', $tableId)
+            ->whereIn('table_id', $ids)
             ->whereIn('status', ['open', 'partially_paid'])
             ->whereHas('items', fn ($q) => $q->whereIn('status', ['new', 'preparing', 'ready']))
             ->latest('id')
@@ -28,6 +35,26 @@ class SyncTableStatusAction
             default => TableStatus::Occupied,
         };
 
-        Table::query()->whereKey($tableId)->update(['status' => $status->value]);
+        Table::query()->whereIn('id', $ids)->update(['status' => $status->value]);
+    }
+
+    /** Clear party after the shared bill is fully closed. */
+    public function dissolve(?int $tableId): void
+    {
+        if ($tableId === null) {
+            return;
+        }
+        $table = Table::query()->find($tableId);
+        if (! $table || ! filled($table->group_id)) {
+            $this->handle($tableId);
+
+            return;
+        }
+
+        $ids = TableParty::memberIds($table);
+        Table::query()->whereIn('id', $ids)->update(['group_id' => null]);
+        foreach ($ids as $id) {
+            $this->handle($id);
+        }
     }
 }

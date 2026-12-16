@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet, MessageCircle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,9 @@ export default function SuppliersPage({
     compare: Compare[];
 }) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [tab, setTab] = useState<'list' | 'compare'>('list');
     const [form, setForm] = useState<Form | null>(null);
     const [importing, setImporting] = useState(false);
@@ -83,13 +87,15 @@ export default function SuppliersPage({
                     subtitle="Tempat Anda membeli bahan: kontak, riwayat belanja, dan perbandingan harga."
                     actions={
                         <>
-                            <Button
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setImporting(true)}
-                            >
-                                <FileSpreadsheet /> Impor Excel
-                            </Button>
+                            {canImport('suppliers', perms) && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setImporting(true)}
+                                >
+                                    <FileSpreadsheet /> Impor Excel
+                                </Button>
+                            )}
                             <Button
                                 className="h-11"
                                 onClick={() =>
@@ -145,10 +151,7 @@ export default function SuppliersPage({
                             rupiah(s.total),
                             s.last_on ? dateId(s.last_on) : '-',
                             s.is_active ? (
-                                <span
-                                    key="a"
-                                    className="text-emerald-700 dark:text-emerald-400"
-                                >
+                                <span key="a" className="text-success">
                                     Aktif
                                 </span>
                             ) : (

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Ordering\Actions;
 
+use App\Domain\Floor\Actions\GroupTablesAction;
 use App\Domain\Floor\Actions\SyncTableStatusAction;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
@@ -12,7 +13,11 @@ use Illuminate\Support\Facades\DB;
 /** Gabung meja: all live items of the source order move to the target; source order is closed as merged. */
 class MergeOrdersAction
 {
-    public function __construct(private MoveItemsAction $move, private SyncTableStatusAction $syncTable) {}
+    public function __construct(
+        private MoveItemsAction $move,
+        private SyncTableStatusAction $syncTable,
+        private GroupTablesAction $group,
+    ) {}
 
     public function handle(Order $source, Order $target, User $actor): Order
     {
@@ -26,7 +31,18 @@ class MergeOrdersAction
                 'cancel_reason' => "Digabung ke {$target->number}", 'cancelled_by' => $actor->id, 'closed_at' => now(),
             ]);
             $source->rounds()->where('status', 'pending')->update(['status' => 'rejected', 'reject_reason' => 'Meja digabung']);
-            $this->syncTable->handle($source->table_id);
+
+            if ($source->table_id && $target->table_id) {
+                $this->group->handle(
+                    [(int) $source->table_id, (int) $target->table_id],
+                    $actor,
+                    (int) $target->outlet_id,
+                );
+            } else {
+                $this->syncTable->handle($source->table_id);
+                $this->syncTable->handle($target->table_id);
+            }
+
             Audit::log('tables.merged', $target, ['from' => $source->number, 'into' => $target->number], $actor);
 
             return $target->refresh();

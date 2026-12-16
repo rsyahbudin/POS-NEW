@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Customer — Keranjang dengan diskon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2340D9}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.step{width:40px;height:40px;border-radius:10px;border:1px solid #E4E6EB;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;color:#0F1115;font-size:18px}
+.it{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #F0F1F3}
+.ph{width:56px;height:56px;flex-shrink:0;border-radius:10px;background:#EEF0F3;display:flex;align-items:center;justify-content:center;font-size:10px;color:#4A505C}
+.old{font-size:12px;color:#5B616E;text-decoration:line-through}
+.ln{display:flex;justify-content:space-between}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<header style="height: 56px; padding: 0 16px 0 4px; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #E4E6EB">
+<a href="Cust-Promo-Menu.dc.html" aria-label="Kembali ke menu" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<span style="font-size: 17px; font-weight: 700">Keranjang</span>
+<span style="margin-left: auto; height: 28px; padding: 0 10px; border-radius: 999px; background: #EEF1FF; color: #2340D9; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">Meja 7</span>
+</header>
+<div style="position: absolute; top: 56px; left: 0; right: 0; bottom: 104px; overflow: auto; padding: 0 16px">
+<div class="it"><div class="ph" data-picture-slot style="width: 56px; height: 56px">Foto</div><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Es Kopi Susu</span><span style="display: flex; gap: 6px; align-items: baseline"><span class="num" style="font-size: 14px; font-weight: 700; color: #B42318">Rp35.200</span><span class="num old">Rp44.000</span></span><span style="align-self: flex-start; height: 20px; padding: 0 6px; border-radius: 5px; background: #FDECEA; color: #B42318; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center">Kopi sore −20%</span></span><button class="step" aria-label="Kurangi">−</button><span class="num" style="width: 20px; text-align: center; font-weight: 700">2</span><button class="step" aria-label="Tambah">+</button></div>
+<div class="it"><div class="ph" data-picture-slot style="width: 56px; height: 56px">Foto</div><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Nasi Goreng Kampung</span><span style="font-size: 12px; color: #5B616E">Sedang · telur ceplok</span><span class="num" style="font-size: 14px">Rp37.000</span></span><button class="step" aria-label="Kurangi">−</button><span class="num" style="width: 20px; text-align: center; font-weight: 700">1</span><button class="step" aria-label="Tambah">+</button></div>
+
+<div style="margin: 14px 0; padding: 12px 14px; border-radius: 14px; background: #E7F5EC; display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 10px; background: #FFFFFF; color: #146C34; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700; color: #146C34">HEMAT10 terpakai</span><span class="num" style="font-size: 13px; color: #146C34">Potongan Rp10.000 · min. belanja Rp75.000</span></span>
+<a href="Cust-Kupon.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none; color: #146C34">Ganti</a>
+</div>
+
+<div style="padding: 14px; border-radius: 14px; background: #F5F6F8; display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: #4A505C">
+<div class="ln"><span>Subtotal</span><span class="num">Rp81.000</span></div>
+<div class="ln" style="color: #B42318"><span>Promo Kopi sore</span><span class="num">−Rp8.800</span></div>
+<div class="ln" style="color: #146C34"><span>Kupon HEMAT10</span><span class="num">−Rp10.000</span></div>
+<div class="ln"><span>PB1 10%</span><span class="num">Rp6.220</span></div>
+<div class="ln" style="align-items: baseline; color: #0F1115; padding-top: 6px; border-top: 1px solid #E4E6EB"><span style="font-size: 15px; font-weight: 600">Total</span><span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600">Rp68.420</span></div>
+<span class="num" style="align-self: flex-end; font-size: 13px; font-weight: 700; color: #146C34">Anda hemat Rp18.800</span>
+</div>
+<span style="display: block; padding: 12px 0 16px; font-size: 12px; color: #5B616E; line-height: 1.5">Harga akhir dihitung ulang oleh kasir saat pesanan dikonfirmasi.</span>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 24px; background: #FFFFFF; border-top: 1px solid #E4E6EB">
+<a href="Cust-Bayar.dc.html" style="height: 56px; border-radius: 14px; background: #0F1115; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">Lanjut ke pembayaran</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

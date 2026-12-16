@@ -24,6 +24,7 @@ class OrderPresenter
             'status_label' => $order->status->label(),
             'table' => $order->table ? ['id' => $order->table->id, 'name' => $order->table->name, 'area' => $order->table->area->name] : null,
             'customer_name' => $order->customer_name,
+            'customer_phone' => $order->customer_phone,
             'call_number' => $order->call_number,
             'cashier' => $order->opener?->name,
             'bill_requested_by' => $order->billRequester?->name,

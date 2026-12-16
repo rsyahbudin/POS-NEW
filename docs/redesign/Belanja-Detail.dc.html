@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Belanja — Harga &amp; nota</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.f{height:44px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid #D5D9E0;font-size:16px;width:100%;color:#0F1115;background:#FFFFFF}
+.l{font-size:13px;font-weight:600;color:#2A2E36}
+.stp{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.stp i{width:26px;height:26px;border-radius:50%;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px}
+.t th,.t td{padding:0 14px;height:68px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:42px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tfoot th,.t tfoot td{border-bottom:0;border-top:1px solid #E4E6EB;background:#FAFAFB;height:56px}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<a href="Belanja-Pilih.dc.html" style="height: 44px; padding: 0 14px 0 8px; box-sizing: border-box; border-radius: 10px; border: 1px solid #E4E6EB; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Pilih bahan</a>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Belanja bahan</span>
+<div style="display: flex; align-items: center; gap: 14px; margin-left: 12px">
+<span class="stp" style="color: #146C34"><i style="background: #E7F5EC; color: #146C34">✓</i>Pilih bahan</span>
+<span aria-hidden="true" style="width: 32px; height: 2px; background: #0F1115"></span>
+<span class="stp"><i style="background: #0F1115; color: #FFFFFF">2</i>Harga &amp; nota</span>
+</div>
+</header>
+<div style="flex: 1; min-height: 0; display: flex; gap: 16px; padding: 20px">
+<section style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; overflow: hidden">
+<table class="t">
+<thead><tr><th scope="col" style="width: 30%">Bahan</th><th scope="col" style="width: 20%">Jumlah</th><th scope="col" style="width: 24%">Harga satuan</th><th scope="col" style="width: 26%; text-align: right">Subtotal</th></tr></thead>
+<tbody>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Kentang beku</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Terakhir Rp27.000/kg</span></div></th><td><input class="f num" aria-label="Jumlah" value="5 kg"></td><td><input class="f num" aria-label="Harga" value="28.000"></td><td class="num" style="text-align: right">Rp140.000</td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Cabai rawit</span><span style="font-size: 12px; font-weight: 600; color: #8A4B08">Naik 30% dari Rp50.000</span></div></th><td><input class="f num" aria-label="Jumlah" value="1 kg"></td><td><input class="f num" aria-label="Harga" value="65.000" style="border: 1.5px solid #D9A400"></td><td class="num" style="text-align: right">Rp65.000</td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Pisang kepok</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Terakhir Rp25.000/sisir</span></div></th><td><input class="f num" aria-label="Jumlah" value="3 sisir"></td><td><input class="f num" aria-label="Harga" value="26.000"></td><td class="num" style="text-align: right">Rp78.000</td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Mie telur</span><span style="font-size: 12px; font-weight: 600; color: #B42318">Isi harga</span></div></th><td><input class="f num" aria-label="Jumlah" value="20 pcs"></td><td><input class="f num" aria-label="Harga" placeholder="0" style="border: 1.5px solid #B42318"></td><td class="num" style="text-align: right; color: #5B616E">—</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="font-weight: 700">Total</th><td><br></td><td><br></td><td class="num" style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Rp283.000</td></tr></tfoot>
+</table>
+</section>
+<aside style="width: 380px; flex-shrink: 0; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label class="l" for="sp">Pemasok</label><input id="sp" class="f" value="Pasar Kosambi · Bu Ani"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="l">Dibayar dengan</span><div style="display: flex; gap: 6px"><button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #3355FF; background: #EEF1FF; color: #2340D9; font-size: 14px; font-weight: 600">Transfer</button><button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #2A2E36; font-size: 14px; font-weight: 600">Uang toko</button></div><span style="font-size: 12px; color: #5B616E">Tunai dari laci dicatat lewat Shift › Uang laci.</span></div>
+<button style="height: 52px; border-radius: 12px; border: 1px dashed #A9B0BD; background: #FAFAFB; color: #2A2E36; font-size: 14px; font-weight: 600">Foto nota</button>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid #F0F1F3">
+<span class="l">Belanja sebelumnya</span>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span>Sabtu · Rp412.000</span><span class="st" style="background: #FEF3C7; color: #8A4B08">Menunggu</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span>Kamis · Rp186.000</span><span class="st" style="background: #E7F5EC; color: #146C34">Disetujui</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span>Selasa · Rp95.000</span><span class="st" style="background: #FDECEA; color: #B42318">Ditolak</span></div>
+</div>
+<button disabled style="margin-top: auto; height: 56px; border-radius: 12px; border: 0; background: #E4E6EB; color: #5B616E; font-size: 16px; font-weight: 700">Kirim untuk disetujui</button>
+<span style="font-size: 12px; color: #B42318; text-align: center; margin-top: -6px">Lengkapi harga Mie telur dulu.</span>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

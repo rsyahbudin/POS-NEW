@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Meja &amp; QR — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.sm{height:44px;padding:0 12px;font-size:13px}
+.tab{height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.g{background:#E7F5EC;color:#146C34}.n{background:#F0F1F3;color:#4A505C}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.tc{padding:16px;display:flex;flex-direction:column;gap:12px}
+.no{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:600;line-height:1}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Meja &amp; QR</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="meja" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Meja &amp; QR</h1><span class="k">16 meja · 2 area · 15 QR aktif</span></div>
+<button class="btn">+ Area</button><button class="btn">Cetak semua QR (PDF)</button><button class="btn pri">+ Meja</button>
+</div>
+<div role="tablist" style="display: flex; gap: 24px; border-bottom: 1px solid #E4E6EB"><button role="tab" class="tab on">Indoor · 10</button><button role="tab" class="tab">Outdoor · 6</button></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px">
+<div class="card tc"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num">1</span><span class="st g">QR aktif</span></div><span class="k">Kapasitas 2 · token …a91f</span><div style="display: flex; gap: 6px"><button class="btn sm">Cetak QR</button><button class="btn sm">Ganti token</button></div></div>
+<div class="card tc"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num">2</span><span class="st g">QR aktif</span></div><span class="k">Kapasitas 2 · token …3c07</span><div style="display: flex; gap: 6px"><button class="btn sm">Cetak QR</button><button class="btn sm">Ganti token</button></div></div>
+<div class="card tc"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num">3</span><span class="st g">QR aktif</span></div><span class="k">Kapasitas 4 · token …77de</span><div style="display: flex; gap: 6px"><button class="btn sm">Cetak QR</button><button class="btn sm">Ganti token</button></div></div>
+<div class="card tc"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num">4</span><span class="st g">QR aktif</span></div><span class="k">Kapasitas 2 · token …e210</span><div style="display: flex; gap: 6px"><button class="btn sm">Cetak QR</button><button class="btn sm">Ganti token</button></div></div>
+<div class="card tc" style="background: #FAFAFB"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num" style="color: #5B616E">5</span><span class="st n">Nonaktif</span></div><span class="k">Kapasitas 4 · sedang diperbaiki</span><div style="display: flex; gap: 6px"><button class="btn sm">Aktifkan</button></div></div>
+<div class="card tc"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num">6</span><span class="st g">QR aktif</span></div><span class="k">Kapasitas 4 · token …0b9a</span><div style="display: flex; gap: 6px"><button class="btn sm">Cetak QR</button><button class="btn sm">Ganti token</button></div></div>
+<div class="card tc"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num">7</span><span class="st g">QR aktif</span></div><span class="k">Kapasitas 2 · token …c5e4</span><div style="display: flex; gap: 6px"><button class="btn sm">Cetak QR</button><button class="btn sm">Ganti token</button></div></div>
+<div class="card tc"><div style="display: flex; justify-content: space-between; align-items: flex-start"><span class="no num">8</span><span class="st g">QR aktif</span></div><span class="k">Kapasitas 6 · token …8f13</span><div style="display: flex; gap: 6px"><button class="btn sm">Cetak QR</button><button class="btn sm">Ganti token</button></div></div>
+</div>
+<span class="k">Ganti token membuat QR lama tidak berlaku. Cetak ulang sesudahnya.</span>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

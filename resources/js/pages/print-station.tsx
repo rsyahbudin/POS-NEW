@@ -1,11 +1,14 @@
 import { InfoNote } from '@/components/pos/info-tip';
 import { Head } from '@inertiajs/react';
+import { Switch } from '@/components/pos/switch';
+import { Badge } from '@/components/ui/badge';
 import { Printer, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Field, PageHeader, Select } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useRealtime } from '@/hooks/use-realtime';
 import { kitchenEscPos, receiptEscPos } from '@/lib/escpos';
 import type { PaperWidth, TicketData } from '@/lib/escpos';
@@ -17,12 +20,14 @@ import {
     printRaw,
 } from '@/lib/print';
 import type { Connection, PrintMethod } from '@/lib/print';
+import { sampleReceipt, sampleTicket } from '@/lib/print-samples';
 import type { Receipt } from '@/types/pos';
 
 type PrinterRow = {
     id: number;
     name: string;
     kind: string;
+    roles: string[];
     paper_width: number;
     station: string | null;
 };
@@ -186,35 +191,36 @@ export default function PrintStation({
         return () => window.clearInterval(id);
     }, [serve]);
 
-    // Keep the screen on while this page is the print station.
-    useEffect(() => {
-        let lock: { release: () => Promise<void> } | null = null;
-        const w = navigator as unknown as {
-            wakeLock?: { request: (t: 'screen') => Promise<typeof lock> };
-        };
-        w.wakeLock
-            ?.request('screen')
-            .then((l) => (lock = l))
-            .catch(() => undefined);
+    useKeepAwake();
 
-        return () => void lock?.release();
-    }, []);
-
+    /** One realistic sample per role (tiket / bill / struk) — no order created. */
     const test = async (p: PrinterRow) => {
         const c = get(p.id);
+        const paper = p.paper_width as PaperWidth;
+        const roles =
+            p.roles?.length > 0 ? p.roles : [p.kind || 'receipt'];
+        const conn = { method: c.method, qz: c.qz, key: String(p.id) };
 
         try {
-            await printRaw(
-                [
-                    '\x1b@',
-                    '\x1ba\x01',
-                    `TES ${p.name}\n`,
-                    `${KIND[p.kind] ?? p.kind} - ${p.paper_width} mm\n`,
-                    '\n\n\n',
-                ],
-                { method: c.method, qz: c.qz, key: String(p.id) },
+            for (const role of roles) {
+                const chunks =
+                    role === 'ticket'
+                        ? kitchenEscPos(
+                              sampleTicket(p.name, p.station),
+                              paper,
+                          )
+                        : receiptEscPos(
+                              sampleReceipt(
+                                  p.name,
+                                  role === 'bill' ? 'bill' : 'receipt',
+                              ),
+                              paper,
+                          );
+                await printRaw(chunks, conn);
+            }
+            toast.success(
+                `Tes terkirim: ${roles.map((r) => KIND[r] ?? r).join(', ')}. Bukan transaksi.`,
             );
-            toast.success('Tes terkirim.');
         } catch (e) {
             toast.error(e instanceof Error ? e.message : 'Gagal mencetak.');
         }
@@ -231,12 +237,16 @@ export default function PrintStation({
                     subtitle="Biarkan halaman ini terbuka di perangkat yang tersambung ke printer. Pesanan, bill, dan struk yang masuk antrean dicetak otomatis."
                 />
                 <p
-                    className="rounded-lg bg-muted p-3 text-sm"
+                    className="flex items-center gap-2 rounded-[14px] border bg-card px-[18px] py-3.5 text-sm font-semibold"
                     role="status"
                     aria-live="polite"
                 >
+                    <span
+                        aria-hidden
+                        className={`size-2.5 rounded-full ${active === 0 ? 'bg-muted-foreground' : 'bg-success'}`}
+                    />
                     {active === 0
-                        ? 'Centang printer yang tersambung ke perangkat ini.'
+                        ? 'Aktifkan printer yang tersambung ke perangkat ini.'
                         : `Melayani ${active} printer · antrean ${pending}`}
                 </p>
 
@@ -258,19 +268,19 @@ export default function PrintStation({
                     </p>
                 )}
 
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
                     {printers.map((p) => {
                         const c = get(p.id);
 
                         return (
                             <section
                                 key={p.id}
-                                className="grid gap-2 rounded-xl border bg-card p-3"
+                                className="grid min-w-0 gap-2 rounded-[14px] border bg-card p-3"
                             >
                                 <div className="flex items-center gap-2">
-                                    <Printer className="size-5 text-primary" />
-                                    <div className="flex-1">
-                                        <p className="font-semibold">
+                                    <Printer className="size-5 shrink-0 text-primary" />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-semibold break-words">
                                             {p.name}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
@@ -282,19 +292,18 @@ export default function PrintStation({
                                         </p>
                                     </div>
                                 </div>
-                                <label className="flex items-center gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        className="size-5"
+                                <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                                    <span className="min-w-0">
+                                        Printer ini tersambung ke perangkat ini
+                                    </span>
+                                    <Switch
                                         checked={c.enabled}
-                                        onChange={(e) =>
-                                            patch(p.id, {
-                                                enabled: e.target.checked,
-                                            })
+                                        onChange={(v) =>
+                                            patch(p.id, { enabled: v })
                                         }
+                                        label="Tersambung ke perangkat ini"
                                     />
-                                    Printer ini tersambung ke perangkat ini
-                                </label>
+                                </div>
                                 {c.enabled && (
                                     <>
                                         <Field label="Cara cetak">
@@ -373,7 +382,13 @@ export default function PrintStation({
                                             className="h-11"
                                             onClick={() => void test(p)}
                                         >
-                                            Cetak tes
+                                            Cetak tes{' '}
+                                            {(p.roles?.length
+                                                ? p.roles
+                                                : [p.kind]
+                                            )
+                                                .map((r) => KIND[r] ?? r)
+                                                .join(' · ')}
                                         </Button>
                                     </>
                                 )}
@@ -388,26 +403,37 @@ export default function PrintStation({
                             Riwayat terakhir
                             <RefreshCw className="size-4 text-muted-foreground" />
                         </h2>
-                        <ul className="grid gap-1 text-sm">
+                        <ul className="divide-y overflow-hidden rounded-[14px] border bg-card text-sm">
                             {recent.map((j) => (
                                 <li
                                     key={j.id}
-                                    className="flex items-center justify-between gap-2 rounded-lg border bg-card p-2"
+                                    className="flex flex-wrap items-center justify-between gap-2 px-[18px] py-3"
                                 >
-                                    <span>
-                                        {KIND[j.kind] ?? j.kind} · {j.reference}{' '}
-                                        ·{' '}
-                                        {printers.find(
-                                            (p) => p.id === j.printer_id,
-                                        )?.name ?? ''}
-                                    </span>
-                                    {j.status === 'printed' ? (
-                                        <span className="text-emerald-700 dark:text-emerald-400">
-                                            Tercetak
+                                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                        <Badge
+                                            variant={
+                                                j.status === 'printed'
+                                                    ? 'success'
+                                                    : 'danger'
+                                            }
+                                        >
+                                            {j.status === 'printed'
+                                                ? 'Tercetak'
+                                                : 'Gagal'}
+                                        </Badge>
+                                        <b className="font-semibold">
+                                            {KIND[j.kind] ?? j.kind} ·{' '}
+                                            {j.reference}
+                                        </b>
+                                        <span className="text-muted-foreground">
+                                            {printers.find(
+                                                (p) => p.id === j.printer_id,
+                                            )?.name ?? ''}
                                         </span>
-                                    ) : (
-                                        <span className="flex items-center gap-2 text-destructive">
-                                            {j.error ?? 'Gagal'}
+                                    </span>
+                                    {j.status !== 'printed' && (
+                                        <span className="flex items-center gap-2 text-danger">
+                                            {j.error}
                                             <Button
                                                 size="sm"
                                                 variant="outline"

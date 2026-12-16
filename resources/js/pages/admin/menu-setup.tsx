@@ -14,6 +14,7 @@ export type CategoryRow = {
     name: string;
     sort: number;
     station_id: number | null;
+    target_margin: number | null;
     printer_ids: number[];
 };
 export type PrinterRow = { id: number; name: string };
@@ -155,12 +156,17 @@ export function CategoriesTab({
     stations,
     printers,
     showStations,
+    showMargin = false,
+    globalMargin = 65,
 }: {
     categories: CategoryRow[];
     stations: Station[];
     printers: PrinterRow[];
     /** Stations are shown only when the kitchen screen or per-station stock is on. */
     showStations: boolean;
+    /** The margin field shows when stock and recipes are on (that is where prices are suggested). */
+    showMargin?: boolean;
+    globalMargin?: number;
 }) {
     return (
         <div className="grid gap-4">
@@ -174,11 +180,11 @@ export function CategoriesTab({
             <div className="max-w-xl">
                 <AddRow placeholder="Kategori baru" url="/admin/categories" />
             </div>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 {categories.map((c) => (
                     <article
                         key={c.id}
-                        className="grid content-start gap-3 rounded-xl border bg-card p-3"
+                        className="grid min-w-0 content-start gap-3 rounded-[14px] border bg-card p-3"
                     >
                         <div className="flex items-center justify-between gap-2">
                             <EditableName
@@ -201,6 +207,47 @@ export function CategoriesTab({
                                 }
                             />
                         </div>
+                        {showMargin && (
+                            <div className="grid gap-1.5">
+                                <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                    Target margin (%)
+                                    <InfoTip label="Info target margin">
+                                        Margin yang dipakai untuk menyarankan
+                                        harga jual menu kategori ini. Kosong =
+                                        margin umum ({globalMargin}%). Satu menu
+                                        bisa menimpanya di form menu.
+                                    </InfoTip>
+                                </span>
+                                <Input
+                                    className="h-11"
+                                    type="number"
+                                    min={10}
+                                    max={90}
+                                    inputMode="numeric"
+                                    aria-label={`Target margin ${c.name}`}
+                                    placeholder={`${globalMargin}`}
+                                    defaultValue={c.target_margin ?? ''}
+                                    onBlur={(e) => {
+                                        const v =
+                                            e.target.value === ''
+                                                ? null
+                                                : Number(e.target.value);
+                                        if (v !== c.target_margin) {
+                                            router.put(
+                                                `/admin/categories/${c.id}`,
+                                                {
+                                                    name: c.name,
+                                                    sort: c.sort,
+                                                    station_id: c.station_id,
+                                                    target_margin: v,
+                                                },
+                                                keep,
+                                            );
+                                        }
+                                    }}
+                                />
+                            </div>
+                        )}
                         {showStations && stations.length > 0 && (
                             <div className="grid gap-1.5">
                                 <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -324,7 +371,7 @@ export function StationsTab({
             <div className="max-w-xl">
                 <AddRow placeholder="Station baru" url="/admin/stations" />
             </div>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 {stations.map((s) => {
                     const used = categories.filter(
                         (c) => c.station_id === s.id,
@@ -333,7 +380,7 @@ export function StationsTab({
                     return (
                         <article
                             key={s.id}
-                            className="grid content-start gap-2 rounded-xl border bg-card p-3"
+                            className="grid min-w-0 content-start gap-2 rounded-[14px] border bg-card p-3"
                         >
                             <EditableName
                                 name={s.name}
@@ -381,11 +428,11 @@ export function ModifiersTab({
                     Regular atau Large).
                 </InfoTip>
             </div>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 {groups.map((g) => (
                     <article
                         key={g.id}
-                        className="grid content-start gap-3 rounded-xl border bg-card p-3"
+                        className="grid min-w-0 content-start gap-3 rounded-[14px] border bg-card p-3"
                     >
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -397,7 +444,7 @@ export function ModifiersTab({
                                         className={cn(
                                             'rounded-full px-2 py-0.5 font-medium',
                                             g.is_required
-                                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
+                                                ? 'bg-warning-soft text-warning'
                                                 : 'bg-muted text-muted-foreground',
                                         )}
                                     >

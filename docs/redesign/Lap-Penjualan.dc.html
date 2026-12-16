@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan penjualan — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.tab{height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.sm{display:flex;flex-direction:column;gap:4px;padding:14px 16px}
+.sm b{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.t{width:100%;min-width:720px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{padding:0 16px;height:50px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:42px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tfoot th,.t tfoot td{border-bottom:0;border-top:1px solid #E4E6EB;background:#FAFAFB;font-weight:700}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Laporan penjualan</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="penjualan" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Laporan penjualan</h1><span class="k">Sales Recapitulation · 8–14 Des 2026</span></div>
+<button class="btn">8–14 Des ▾</button><button class="btn">PDF ringkas</button><button class="btn pri">Excel lengkap</button>
+</div>
+<section class="card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr))">
+<div class="sm"><span class="k">Gross Sales</span><b>Rp69.120.000</b></div>
+<div class="sm"><span class="k">Diskon</span><b>−Rp2.418.000</b></div>
+<div class="sm"><span class="k">Refund</span><b>−Rp646.000</b></div>
+<div class="sm" style="background: #0F1115; color: #FFFFFF; border-radius: 0"><span style="font-size: 14px; color: #C9CED6">Net Sales</span><b>Rp66.056.000</b></div>
+<div class="sm"><span class="k">Pajak &amp; service</span><b>Rp6.605.600</b></div>
+<div class="sm"><span class="k">Total diterima</span><b>Rp72.661.600</b></div>
+</section>
+<div role="tablist" aria-label="Kelompokkan per" style="display: flex; gap: 24px; border-bottom: 1px solid #E4E6EB; overflow-x: auto"><button role="tab" class="tab on">Per hari</button><button role="tab" class="tab">Per jam</button><button role="tab" class="tab">Per produk</button><button role="tab" class="tab">Metode bayar</button><button role="tab" class="tab">Per staf</button><button role="tab" class="tab">Tipe order</button></div>
+<section class="card" style="overflow: hidden">
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 24%">Tanggal</th><th scope="col" style="width: 14%; text-align: right">Order</th><th scope="col" style="width: 22%; text-align: right">Net Sales</th><th scope="col" style="width: 18%; text-align: right">Rata-rata</th><th scope="col" style="width: 22%; text-align: right">Total diterima</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 500">Sel, 8 Des</th><td class="num" style="text-align: right">180</td><td class="num" style="text-align: right">Rp7.420.000</td><td class="num" style="text-align: right">Rp41.222</td><td class="num" style="text-align: right">Rp8.162.000</td></tr>
+<tr><th scope="row" style="font-weight: 500">Rab, 9 Des</th><td class="num" style="text-align: right">192</td><td class="num" style="text-align: right">Rp7.880.000</td><td class="num" style="text-align: right">Rp41.042</td><td class="num" style="text-align: right">Rp8.668.000</td></tr>
+<tr><th scope="row" style="font-weight: 500">Kam, 10 Des</th><td class="num" style="text-align: right">171</td><td class="num" style="text-align: right">Rp7.150.000</td><td class="num" style="text-align: right">Rp41.813</td><td class="num" style="text-align: right">Rp7.865.000</td></tr>
+<tr><th scope="row" style="font-weight: 500">Jum, 11 Des</th><td class="num" style="text-align: right">236</td><td class="num" style="text-align: right">Rp10.240.000</td><td class="num" style="text-align: right">Rp43.390</td><td class="num" style="text-align: right">Rp11.264.000</td></tr>
+<tr><th scope="row" style="font-weight: 500">Sab, 12 Des</th><td class="num" style="text-align: right">288</td><td class="num" style="text-align: right; font-weight: 700">Rp12.610.000</td><td class="num" style="text-align: right">Rp43.785</td><td class="num" style="text-align: right">Rp13.871.000</td></tr>
+<tr><th scope="row" style="font-weight: 500">Min, 13 Des</th><td class="num" style="text-align: right">271</td><td class="num" style="text-align: right">Rp11.930.000</td><td class="num" style="text-align: right">Rp44.022</td><td class="num" style="text-align: right">Rp13.123.000</td></tr>
+<tr><th scope="row" style="font-weight: 500">Sen, 14 Des</th><td class="num" style="text-align: right">214</td><td class="num" style="text-align: right">Rp8.826.000</td><td class="num" style="text-align: right">Rp41.243</td><td class="num" style="text-align: right">Rp9.708.600</td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num" style="text-align: right">1.552</td><td class="num" style="text-align: right">Rp66.056.000</td><td class="num" style="text-align: right">Rp42.562</td><td class="num" style="text-align: right">Rp72.661.600</td></tr></tfoot>
+</table>
+</div>
+</section>
+<span class="k">Net Sales = Gross − diskon − pajak/service yang termasuk harga − porsi refund. Pajak di atas harga tidak masuk penjualan.</span>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

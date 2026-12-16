@@ -117,7 +117,7 @@ export default function Longshift({
                         {requests.map((q) => (
                             <div
                                 key={q.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
                             >
                                 <div className="min-w-0">
                                     <p className="font-medium">
@@ -133,9 +133,9 @@ export default function Longshift({
                                     </p>
                                 </div>
                                 {can.decide_attendance && (
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 sm:min-w-64">
                                         <Button
-                                            className="h-11"
+                                            className="h-12 flex-1 bg-foreground font-bold text-background hover:bg-foreground/90"
                                             onClick={() =>
                                                 setJudge({
                                                     url: `/attendance/requests/${q.id}/decide`,
@@ -149,8 +149,8 @@ export default function Longshift({
                                             Setujui
                                         </Button>
                                         <Button
-                                            className="h-11"
                                             variant="outline"
+                                            className="h-12 flex-1 border-danger/30 font-bold text-danger"
                                             onClick={() =>
                                                 setJudge({
                                                     url: `/attendance/requests/${q.id}/decide`,
@@ -183,7 +183,7 @@ export default function Longshift({
                         {reviews.map((v) => (
                             <div
                                 key={v.id}
-                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-600/40 bg-card p-3"
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-warning/40 bg-card p-3"
                             >
                                 <div className="min-w-0">
                                     <p className="font-medium">
@@ -203,7 +203,8 @@ export default function Longshift({
                                 {can.decide_attendance && (
                                     <div className="flex gap-2">
                                         <Button
-                                            className="h-11"
+                                            variant="outline"
+                                            className="h-12 flex-1 border-danger/30 font-bold text-danger"
                                             onClick={() =>
                                                 setJudge({
                                                     url: `/attendance/records/${v.id}/review`,
@@ -250,7 +251,7 @@ export default function Longshift({
                     {pending.map((r) => (
                         <div
                             key={r.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-600/40 bg-card p-3"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-warning/40 bg-card p-3"
                         >
                             <div>
                                 <p className="font-medium">
@@ -281,7 +282,7 @@ export default function Longshift({
                             {can.decide && (
                                 <div className="flex gap-2">
                                     <Button
-                                        className="h-11"
+                                        className="h-12 flex-1 bg-foreground font-bold text-background hover:bg-foreground/90"
                                         onClick={() =>
                                             setAsk({
                                                 row: r,
@@ -294,8 +295,8 @@ export default function Longshift({
                                         Setujui
                                     </Button>
                                     <Button
-                                        className="h-11"
                                         variant="outline"
+                                        className="h-12 flex-1 border-danger/30 font-bold text-danger"
                                         onClick={() =>
                                             setAsk({
                                                 row: r,
@@ -314,7 +315,7 @@ export default function Longshift({
                 </section>
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const d = new FormData(e.currentTarget);

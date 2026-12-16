@@ -436,7 +436,7 @@ export function ChartCard({
     hint?: string;
 }) {
     return (
-        <section className="rounded-xl border bg-card p-4 sm:p-5">
+        <section className="min-w-0 rounded-[14px] border bg-card p-4 sm:p-5">
             <h2 className="text-sm font-medium text-muted-foreground">
                 {title}
             </h2>

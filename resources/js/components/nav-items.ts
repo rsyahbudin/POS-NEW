@@ -1,12 +1,10 @@
 import {
     BookOpenCheck,
     CalendarCheck,
-    ClipboardCheck,
     ChefHat,
     Coins,
     History,
     FileBarChart,
-    FileDown,
     LayoutGrid,
     Monitor,
     CreditCard,
@@ -14,13 +12,10 @@ import {
     QrCode,
     Printer,
     Package,
-    Receipt,
     Settings,
     Smartphone,
     Timer,
-    Trash2,
     Truck,
-    ShieldCheck,
     ShoppingBasket,
     Users,
     UtensilsCrossed,
@@ -33,6 +28,11 @@ import type { NavItem } from '@/types';
 export type Item = NavItem & {
     permission?: string | string[];
     feature?: 'kds' | 'inventory' | 'schedule' | 'attendance' | 'staffing';
+    /**
+     * When one nav entry covers several routes with different permissions,
+     * pick the first href the user may open.
+     */
+    paths?: { href: string; permission: string | string[] }[];
 };
 
 export const top: Item[] = [
@@ -81,28 +81,22 @@ export const top: Item[] = [
         match: ['/schedule', '/attendance', '/longshift'],
     },
     {
-        title: 'Daftar Stok',
+        title: 'Stok',
         href: '/stock',
         icon: Package,
-        permission: 'view-stock',
-    },
-    {
-        title: 'Stok Opname',
-        href: '/stock/count',
-        icon: ClipboardCheck,
-        permission: 'count-stock',
-    },
-    {
-        title: 'Belanja Bahan',
-        href: '/stock/purchase',
-        icon: ShoppingBasket,
-        permission: 'record-purchase',
-    },
-    {
-        title: 'Bahan Terbuang',
-        href: '/stock/waste',
-        icon: Trash2,
-        permission: 'record-waste',
+        permission: [
+            'view-stock',
+            'count-stock',
+            'record-purchase',
+            'record-waste',
+        ],
+        match: ['/stock'],
+        paths: [
+            { href: '/stock', permission: 'view-stock' },
+            { href: '/stock/count', permission: 'count-stock' },
+            { href: '/stock/purchase', permission: 'record-purchase' },
+            { href: '/stock/waste', permission: 'record-waste' },
+        ],
     },
     {
         title: 'Stasiun Cetak',
@@ -124,16 +118,11 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 permission: 'manage-menu',
             },
             {
-                title: 'Stok & Bahan',
+                title: 'Stok & Resep',
                 href: '/admin/inventory',
                 icon: Package,
                 permission: 'manage-inventory',
-            },
-            {
-                title: 'Resep & HPP',
-                href: '/admin/recipes',
-                icon: BookOpenCheck,
-                permission: 'manage-inventory',
+                match: ['/admin/inventory', '/admin/recipes'],
             },
             {
                 title: 'Diskon & Promo',
@@ -169,13 +158,26 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 title: 'Laporan Penjualan',
                 href: '/admin/reports/sales',
                 icon: FileBarChart,
-                permission: 'view-sales-reports',
-            },
-            {
-                title: 'Margin & HPP',
-                href: '/admin/reports/margin',
-                icon: FileBarChart,
-                permission: 'view-margin-report',
+                permission: ['view-sales-reports', 'view-margin-report'],
+                match: [
+                    '/admin/reports/sales',
+                    '/admin/reports/margin',
+                    '/admin/reports/adjustments',
+                ],
+                paths: [
+                    {
+                        href: '/admin/reports/sales',
+                        permission: 'view-sales-reports',
+                    },
+                    {
+                        href: '/admin/reports/margin',
+                        permission: 'view-margin-report',
+                    },
+                    {
+                        href: '/admin/reports/adjustments',
+                        permission: 'view-sales-reports',
+                    },
+                ],
             },
             {
                 title: 'Kinerja Dapur',
@@ -185,16 +187,24 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 feature: 'kds',
             },
             {
-                title: 'Laporan Belanja',
+                title: 'Laporan Stok',
                 href: '/admin/reports/purchases',
                 icon: ShoppingBasket,
-                permission: 'view-purchase-report',
-            },
-            {
-                title: 'Laporan Waste',
-                href: '/admin/reports/waste',
-                icon: Trash2,
-                permission: 'view-waste-report',
+                permission: ['view-purchase-report', 'view-waste-report'],
+                match: [
+                    '/admin/reports/purchases',
+                    '/admin/reports/waste',
+                ],
+                paths: [
+                    {
+                        href: '/admin/reports/purchases',
+                        permission: 'view-purchase-report',
+                    },
+                    {
+                        href: '/admin/reports/waste',
+                        permission: 'view-waste-report',
+                    },
+                ],
             },
             {
                 title: 'Pembayaran Online',
@@ -207,12 +217,6 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 href: '/admin/activity',
                 icon: History,
                 permission: 'view-activity-log',
-            },
-            {
-                title: 'Diskon/Void/Refund',
-                href: '/admin/reports/adjustments',
-                icon: Receipt,
-                permission: 'view-sales-reports',
             },
         ],
     },
@@ -263,25 +267,23 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 title: 'Pengaturan',
                 href: '/admin/settings',
                 icon: Settings,
-                permission: 'manage-settings',
+                permission: ['manage-settings', 'manage-printers'],
+                match: ['/admin/settings', '/admin/printers'],
+                paths: [
+                    { href: '/admin/settings', permission: 'manage-settings' },
+                    { href: '/admin/printers', permission: 'manage-printers' },
+                ],
             },
             {
-                title: 'Printer',
-                href: '/admin/printers',
-                icon: Printer,
-                permission: 'manage-printers',
-            },
-            {
-                title: 'User',
+                title: 'User & Akses',
                 href: '/admin/users',
                 icon: Users,
-                permission: 'manage-users',
-            },
-            {
-                title: 'Peran & Akses',
-                href: '/admin/roles',
-                icon: ShieldCheck,
-                permission: 'manage-roles',
+                permission: ['manage-users', 'manage-roles'],
+                match: ['/admin/users', '/admin/roles'],
+                paths: [
+                    { href: '/admin/users', permission: 'manage-users' },
+                    { href: '/admin/roles', permission: 'manage-roles' },
+                ],
             },
         ],
     },
@@ -298,12 +300,35 @@ type Features =
       }
     | undefined;
 
+function hasPerm(user: Who, p?: string | string[]): boolean {
+    if (!p) {
+        return true;
+    }
+    if (user?.roles?.includes('owner')) {
+        return true;
+    }
+
+    return [p].flat().some((x) => user?.permissions?.includes(x));
+}
+
 /** Whether this person may see the item: permission and, when the item depends on one, its feature switched on. */
 export function canSee(user: Who, features: Features, i: Item): boolean {
-    const owner = user?.roles?.includes('owner') ?? false;
-    const p = i.permission;
-    const allowed =
-        !p || owner || [p].flat().some((x) => user?.permissions?.includes(x));
+    return (
+        hasPerm(user, i.permission) &&
+        (!i.feature || !!features?.[i.feature])
+    );
+}
 
-    return allowed && (!i.feature || !!features?.[i.feature]);
+/** Href for a nav entry — first allowed path when several routes share one label. */
+export function itemHref(item: Item, user: Who): string {
+    if (!item.paths?.length) {
+        return typeof item.href === 'string' ? item.href : String(item.href);
+    }
+    for (const p of item.paths) {
+        if (hasPerm(user, p.permission)) {
+            return p.href;
+        }
+    }
+
+    return typeof item.href === 'string' ? item.href : String(item.href);
 }

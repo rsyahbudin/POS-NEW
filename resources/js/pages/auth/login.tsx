@@ -35,7 +35,7 @@ export default function Login({
             {status && (
                 <div
                     role="status"
-                    className="mb-4 rounded-xl bg-emerald-50 p-3 text-center text-sm font-medium text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
+                    className="mb-4 rounded-xl bg-success-soft p-3 text-center text-sm font-medium text-success"
                 >
                     {status}
                 </div>

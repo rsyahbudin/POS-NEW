@@ -40,7 +40,7 @@ class ActivityLog
         'stock.count_approved' => 'Setujui hitungan stok', 'stock.count_rejected' => 'Tolak hitungan stok', 'inventory.purchase' => 'Pembelian masuk stok',
         'inventory.purchase_submitted' => 'Kirim belanja bahan', 'inventory.purchase_rejected' => 'Tolak belanja bahan', 'inventory.counted' => 'Opname bahan',
         'inventory.waste' => 'Bahan terbuang', 'ingredient.created' => 'Tambah bahan', 'recipe.saved' => 'Ubah resep', 'recipe.modifier_saved' => 'Ubah bahan modifier',
-        'expense.recorded' => 'Catat pengeluaran', 'asset.created' => 'Tambah aset', 'asset.updated' => 'Ubah aset', 'asset.deleted' => 'Hapus aset', 'asset.log' => 'Riwayat aset',
+        'expense.recorded' => 'Catat pengeluaran', 'asset.created' => 'Tambah aset', 'asset.updated' => 'Ubah aset', 'asset.deleted' => 'Hapus aset', 'asset.log' => 'Riwayat aset', 'asset.quantity' => 'Ubah jumlah aset',
         'product.price_changed' => 'Ubah harga menu', 'product.availability' => 'Tandai habis / tersedia', 'printer.created' => 'Tambah printer', 'printer.updated' => 'Ubah printer',
         'printer.deleted' => 'Hapus printer', 'category.printers_changed' => 'Ubah printer kategori', 'settings.changed' => 'Ubah pengaturan', 'settings.outlet' => 'Ubah data outlet',
         'settings.payment_method' => 'Ubah metode bayar', 'settings.promotion' => 'Ubah promo', 'tax.changed' => 'Ubah pajak', 'user.created' => 'Tambah user',
@@ -52,7 +52,7 @@ class ActivityLog
     private const KEYS = [
         'order' => 'Order', 'where' => 'Di', 'items' => 'Item', 'item' => 'Item', 'status' => 'Status', 'bill' => 'Bill', 'method' => 'Metode', 'amount' => 'Nominal',
         'tendered' => 'Diterima', 'change' => 'Kembalian', 'reason' => 'Alasan', 'table' => 'Meja', 'customer' => 'Pelanggan', 'direction' => 'Arah', 'category' => 'Kategori',
-        'note' => 'Catatan', 'expected' => 'Seharusnya', 'counted' => 'Dihitung', 'difference' => 'Selisih', 'deposit' => 'Setoran', 'total' => 'Total', 'name' => 'Nama',
+        'note' => 'Catatan', 'expected' => 'Seharusnya', 'counted' => 'Dihitung', 'difference' => 'Selisih', 'deposit' => 'Setoran', 'total' => 'Total', 'name' => 'Nama', 'qty_delta' => 'Selisih unit', 'qty_after' => 'Sisa unit',
         'lines' => 'Baris', 'qty' => 'Jumlah', 'from' => 'Dari', 'to' => 'Menjadi', 'ingredient' => 'Bahan', 'new' => 'Baru', 'updated' => 'Diperbarui', 'mode' => 'Cara',
     ];
 

@@ -104,7 +104,7 @@ export default function ExpensesPage({
                     </p>
                 )}
 
-                <section className="grid max-w-2xl gap-3 rounded-xl border bg-card p-4">
+                <section className="grid max-w-2xl gap-3 rounded-[14px] border bg-card p-4">
                     <h2 className="font-semibold">Catat pengeluaran</h2>
                     <InfoNote>
                         Untuk uang yang bukan dari laci kasir (transfer, kartu,
@@ -176,7 +176,7 @@ export default function ExpensesPage({
                     </Field>
                     <Field label="Foto nota (opsional)">
                         <ImagePicker
-                            aspect="aspect-[4/3]"
+                            spec="receipt"
                             file={f.receipt}
                             onChange={(receipt) => setF({ ...f, receipt })}
                         />
@@ -207,7 +207,7 @@ export default function ExpensesPage({
                 </section>
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const d = new FormData(e.currentTarget);
@@ -320,7 +320,7 @@ function CategoryManager({
     };
 
     return (
-        <section className="grid gap-3 rounded-xl border bg-card p-4">
+        <section className="grid gap-3 rounded-[14px] border bg-card p-4">
             <div className="flex items-center gap-1.5">
                 <h2 className="font-semibold">Kategori beban</h2>
                 <InfoTip label="Info kategori beban">

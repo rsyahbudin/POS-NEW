@@ -110,7 +110,7 @@ function PriceHint({
         <p
             className={
                 up
-                    ? 'mt-1 text-xs font-medium text-amber-800 dark:text-amber-300'
+                    ? 'mt-1 text-xs font-medium text-warning'
                     : 'mt-1 text-xs text-muted-foreground'
             }
         >
@@ -163,7 +163,7 @@ export function PurchaseLines({
                 return (
                     <div
                         key={idx}
-                        className="grid gap-3 rounded-2xl border bg-card p-3"
+                        className="grid gap-3 rounded-[14px] border bg-card p-3"
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-medium text-muted-foreground">
@@ -297,7 +297,7 @@ export function PurchaseLines({
     return (
         <>
             {cards}
-            <div className="hidden overflow-x-auto rounded-2xl border bg-card md:block">
+            <div className="hidden overflow-x-auto rounded-[14px] border bg-card md:block">
                 <table className="w-full text-sm">
                     <thead className="bg-muted/60 text-left">
                         <tr>

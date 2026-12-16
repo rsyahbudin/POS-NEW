@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
  * @property int|null $table_id
  * @property OrderStatus $status
  * @property string|null $customer_name
+ * @property string|null $customer_phone
  * @property int $subtotal
  * @property int $discount_total
  * @property int $charge_total

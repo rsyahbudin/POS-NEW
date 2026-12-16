@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>QR — Status pesanan</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2340D9}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.rd{padding:14px 16px;border-radius:14px;background:#FFFFFF;border:1px solid #E4E6EB;display:flex;flex-direction:column;gap:8px}
+.chip{height:44px;flex:1;border-radius:12px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<div style="padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: #15803D; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">Pesanan terkirim</span><span style="font-size: 14px; color: #4A505C">Meja 7 · a.n. Andi</span></div>
+</div>
+
+<div class="rd">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">Ronde 1</span><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Siap diantar</span></div>
+<span style="font-size: 13px; color: #4A505C">2× Es Kopi Susu, 1× Kentang Goreng</span>
+</div>
+<div class="rd">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">Ronde 2</span><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #F0F1F3; color: #4A505C; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Menunggu kasir</span></div>
+<span style="font-size: 13px; color: #4A505C">1× Paket Hemat A</span>
+</div>
+<div class="rd" style="flex-direction: row; justify-content: space-between; align-items: center">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #5B616E">Pembayaran</span><span class="num" style="font-size: 16px; font-weight: 700">Rp119.900 · QRIS</span></span>
+<span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Lunas</span>
+</div>
+<a href="Struk.dc.html" style="align-self: flex-start; height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none">Lihat struk digital</a>
+
+<section style="padding: 18px; border-radius: 16px; background: #0F1115; color: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 17px; font-weight: 700">Suka dengan pesanannya?</span>
+<span style="font-size: 14px; color: #C9CED6; line-height: 1.5">Ulasan Anda di Google membantu kami. Hanya 30 detik.</span>
+<div style="display: flex; gap: 8px">
+<a href="#" style="flex: 1; height: 48px; border-radius: 12px; background: #FFFFFF; color: #0F1115; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Tulis ulasan</a>
+<button style="height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3A3F4A; background: transparent; color: #E3E6EB; font-size: 14px; font-weight: 600">Nanti</button>
+</div>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; color: #5B616E">Info kafe</span>
+<div style="display: flex; gap: 8px"><a class="chip" href="#">WhatsApp</a><a class="chip" href="#">Instagram</a><a class="chip" href="#">Peta</a></div>
+</div>
+</div>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 20px">
+<button style="width: 100%; height: 56px; border-radius: 14px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #0F1115; font-size: 16px; font-weight: 700">Pesan lagi</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

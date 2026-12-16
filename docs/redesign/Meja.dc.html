@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Peta meja — Tablet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.card{height:124px;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #E4E6EB;background:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none;color:#0F1115;transition:border-color .15s}
+.card:hover{border-color:#B6BCC8;color:#0F1115}
+.card.kosong{background:#FAFAFB}
+.card.kosong .no{color:#5B616E}
+.card.cur{border-color:#3355FF;box-shadow:inset 0 0 0 1px #3355FF}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.st.kosong{background:#F0F1F3;color:#4A505C}
+.st.terisi{background:#E8EEFF;color:#2340D9}
+.st.bayar{background:#FEF3C7;color:#8A4B08}
+.st.qr{background:#E7F5EC;color:#146C34}
+.st.panggil{background:#FDECEA;color:#B42318}
+.seg{height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:#4A505C;font-size:14px;font-weight:600;cursor:pointer}
+.seg.on{background:#FFFFFF;color:#0F1115;box-shadow:0 1px 2px rgba(15,17,21,.10)}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600; line-height: 1.1">Kasir</span>
+<span style="font-size: 12px; color: #5B616E">[Nama Outlet]</span>
+</div>
+<span style="margin-left: 12px; height: 28px; padding: 0 10px; border-radius: 999px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #15803D"></span>Shift buka · 08:00</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 8px">
+<button aria-label="Notifikasi, 2 baru" style="position: relative; width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: #2A2E36; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position: absolute; top: 7px; right: 7px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #B42318; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span></button>
+<button aria-label="Menu akun" style="height: 44px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid #E4E6EB; background: #FFFFFF; display: flex; align-items: center; gap: 8px; cursor: pointer"><span style="width: 34px; height: 34px; border-radius: 50%; background: #0F1115; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">RN</span><span style="font-size: 14px; font-weight: 600; color: #0F1115">Rina · Kasir</span></button>
+</div>
+</header>
+
+<div style="flex: 1; min-height: 0; overflow: auto; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: center; gap: 16px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Meja</h1>
+<div role="tablist" aria-label="Area" style="display: flex; gap: 4px; padding: 4px; background: #E8EAEE; border-radius: 12px">
+<button role="tab" class="seg on">Semua</button>
+<button role="tab" class="seg">Indoor</button>
+<button role="tab" class="seg">Outdoor</button>
+</div>
+<span style="font-size: 14px; color: #5B616E"><span class="num">8</span> terisi · <span class="num">8</span> kosong</span>
+<div style="margin-left: auto; display: flex; gap: 10px">
+<button style="height: 52px; padding: 0 20px; border-radius: 12px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #0F1115; font-size: 15px; font-weight: 600; cursor: pointer">Online / Ojol</button>
+<a href="Main.dc.html" style="height: 52px; padding: 0 22px; box-sizing: border-box; border-radius: 12px; background: #3355FF; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Takeaway baru</a>
+</div>
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span class="st kosong">Kosong</span>
+<span class="st terisi">Terisi</span>
+<span class="st qr">Pesanan QR baru</span>
+<span class="st bayar">Menunggu bayar</span>
+<span class="st panggil">Memanggil waiter</span>
+</div>
+
+<sc-for list="{{areas}}" as="ar" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #5B616E; letter-spacing: .04em; text-transform: uppercase">{{ar.name}}</h2>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ar.tables}}" as="t" hint-placeholder-count="6">
+<a href="Main.dc.html" class="card {{t.cls}}" aria-label="Meja {{t.no}}, {{t.label}}">
+<span style="display: flex; justify-content: space-between; align-items: flex-start">
+<span class="no num" style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; line-height: 1">{{t.no}}</span>
+<span class="st {{t.st}}">{{t.label}}</span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; color: #5B616E">{{t.info}}</span>
+<span class="num" style="font-size: 15px; font-weight: 600">{{t.amount}}</span>
+</span>
+</a>
+</sc-for>
+</div>
+</section>
+</sc-for>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const L = { kosong: 'Kosong', terisi: 'Terisi', bayar: 'Menunggu bayar', qr: 'QR baru', panggil: 'Memanggil' };
+    const t = (no, st, info, amount, cur) => ({
+      no: no, st: st, label: L[st], info: info, amount: amount,
+      cls: (st === 'kosong' ? 'kosong' : '') + (cur ? ' cur' : '')
+    });
+    return {
+      areas: [
+        { name: 'Indoor · 10 meja', tables: [
+          t(1, 'terisi', '2 tamu · 18 mnt', 'Rp86.000'),
+          t(2, 'kosong', 'Kapasitas 2', '—'),
+          t(3, 'bayar', '4 tamu · 52 mnt', 'Rp214.500'),
+          t(4, 'terisi', '2 tamu · 11 mnt', 'Rp127.600', true),
+          t(5, 'kosong', 'Kapasitas 4', '—'),
+          t(6, 'panggil', '3 tamu · 27 mnt', 'Rp96.000'),
+          t(7, 'qr', '1 tamu · baru saja', 'Rp70.000'),
+          t(8, 'kosong', 'Kapasitas 6', '—'),
+          t(9, 'terisi', '5 tamu · 40 mnt', 'Rp318.000'),
+          t(10, 'kosong', 'Kapasitas 2', '—')
+        ] },
+        { name: 'Outdoor · 6 meja', tables: [
+          t(11, 'kosong', 'Kapasitas 4', '—'),
+          t(12, 'terisi', '2 tamu · 9 mnt', 'Rp48.000'),
+          t(13, 'kosong', 'Kapasitas 4', '—'),
+          t(14, 'bayar', '3 tamu · 61 mnt', 'Rp162.000'),
+          t(15, 'kosong', 'Kapasitas 2', '—'),
+          t(16, 'kosong', 'Kapasitas 2', '—')
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

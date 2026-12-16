@@ -34,7 +34,7 @@ export function CallsBar({
         <section
             role="alert"
             aria-label={t('Panggilan meja')}
-            className="flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-100 px-3 py-2 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50"
+            className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning-soft px-3 py-2 text-warning"
         >
             <span className="flex items-center gap-1.5 text-sm font-semibold">
                 <BellRing className="size-4 animate-pulse" aria-hidden />
@@ -43,10 +43,10 @@ export function CallsBar({
             {calls.map((c) => (
                 <span
                     key={c.id}
-                    className="flex items-center gap-2 rounded-full border border-amber-400 bg-white py-1 pr-1 pl-3 text-sm dark:bg-amber-900"
+                    className="flex items-center gap-2 rounded-full border border-warning/40 bg-white py-1 pr-1 pl-3 text-sm"
                 >
                     <strong>{c.table}</strong>
-                    <span className="text-xs text-amber-800 dark:text-amber-200">
+                    <span className="text-xs text-warning">
                         {c.reason_label} · {ago(c.at, now)}
                         {c.repeats > 0 ? ` · ${c.repeats + 1}x` : ''}
                     </span>

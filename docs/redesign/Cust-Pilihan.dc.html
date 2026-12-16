@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Customer — Pilihan menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.opt{height:52px;width:100%;padding:0 14px;border-radius:12px;border:1px solid #E4E6EB;background:#FFFFFF;color:#0F1115;font-size:15px;display:flex;align-items:center;gap:10px;text-align:left}
+.opt.on{border-color:#3355FF;background:#EEF1FF;color:#1B32A8;font-weight:600}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid #A9B0BD;box-sizing:border-box;flex-shrink:0}
+.opt.on .dot{border:6px solid #3355FF}
+.box{width:18px;height:18px;border-radius:5px;border:2px solid #A9B0BD;box-sizing:border-box;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.opt.on .box{background:#3355FF;border-color:#3355FF}
+.h{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.w{height:20px;padding:0 6px;border-radius:5px;background:#FDECEA;color:#B42318;font-size:10px;font-weight:700;display:inline-flex;align-items:center}
+.step{width:44px;height:44px;border-radius:10px;border:1px solid #E4E6EB;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0;color:#0F1115;font-size:18px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<a href="Cust-Menu.dc.html" aria-label="Tutup pilihan" style="position: absolute; inset: 0; background: rgba(15,17,21,.48)"></a>
+<section role="dialog" aria-modal="true" aria-label="Nasi Goreng Kampung" style="position: absolute; left: 0; right: 0; bottom: 0; height: 790px; background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column">
+<div style="padding: 10px 0 4px; display: flex; justify-content: center"><span style="width: 40px; height: 5px; border-radius: 999px; background: #D5D9E0"></span></div>
+<div style="padding: 6px 8px 14px 20px; display: flex; align-items: flex-start; gap: 8px; border-bottom: 1px solid #E4E6EB">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">Nasi Goreng Kampung</span><span class="num" style="font-size: 14px; color: #4A505C">Rp32.000</span></div>
+<a href="Cust-Menu.dc.html" aria-label="Tutup" style="margin-left: auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #2A2E36"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
+</div>
+<div style="flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 20px">
+<div data-picture-slot style="width: 100%; aspect-ratio: 16 / 9; flex-shrink: 0; border-radius: 14px; background: #EEF0F3; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #4A505C">Foto Nasi Goreng Kampung</div>
+<div role="radiogroup" aria-label="Level pedas" style="display: flex; flex-direction: column; gap: 8px">
+<h3 class="h">Level pedas <span class="w">WAJIB</span></h3>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button role="radio" aria-checked="false" class="opt"><span class="dot"></span>Tidak pedas</button>
+<button role="radio" aria-checked="true" class="opt on"><span class="dot"></span>Sedang</button>
+<button role="radio" aria-checked="false" class="opt"><span class="dot"></span>Pedas</button>
+<button role="radio" aria-checked="false" class="opt"><span class="dot"></span>Extra</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 class="h">Tambahan <span style="font-size: 13px; font-weight: 400; color: #5B616E">opsional · maks 2</span></h3>
+<button role="checkbox" aria-checked="true" class="opt on"><span class="box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>Telur ceplok<span class="num" style="margin-left: auto">+Rp5.000</span></button>
+<button role="checkbox" aria-checked="false" class="opt"><span class="box"></span>Ayam suwir<span class="num" style="margin-left: auto; color: #4A505C">+Rp8.000</span></button>
+<button role="checkbox" aria-checked="false" class="opt"><span class="box"></span>Kerupuk udang<span class="num" style="margin-left: auto; color: #4A505C">+Rp2.000</span></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="cat" style="font-size: 15px; font-weight: 700">Catatan untuk dapur</label>
+<input id="cat" placeholder="Mis. tanpa bawang" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #D5D9E0; font-size: 16px">
+</div>
+</div>
+<div style="padding: 14px 20px 24px; border-top: 1px solid #E4E6EB; display: flex; align-items: center; gap: 10px">
+<button class="step" aria-label="Kurangi">−</button>
+<span class="num" style="width: 22px; text-align: center; font-size: 18px; font-weight: 700">1</span>
+<button class="step" aria-label="Tambah">+</button>
+<a href="Cust-Keranjang.dc.html" style="flex: 1; height: 56px; border-radius: 14px; background: #0F1115; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">Tambah · <span class="num" style="margin-left: 4px">Rp37.000</span></a>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

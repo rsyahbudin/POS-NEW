@@ -114,7 +114,7 @@ function Row({
         });
 
     return (
-        <li className="rounded-xl border bg-card">
+        <li className="rounded-[14px] border bg-card">
             <div className="flex flex-wrap items-center gap-2 p-3">
                 <div className="min-w-0 flex-1">
                     <p

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Customer — Menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.chip{height:40px;padding:0 16px;border-radius:999px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0}
+.chip.on{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F3}
+.add{height:40px;min-width:44px;padding:0 12px;box-sizing:border-box;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-shrink:0}
+.stp{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.stp button{width:36px;height:40px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;font-size:18px;color:#0F1115}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<div style="position: absolute; inset: 0; overflow: auto; padding-bottom: 100px; box-sizing: border-box">
+<header style="padding: 10px 16px 8px; display: flex; align-items: center; gap: 10px">
+<a href="Cust-Scan.dc.html" aria-label="Kembali" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<span style="font-size: 17px; font-weight: 700">Menu</span>
+<span style="margin-left: auto; height: 30px; padding: 0 12px; border-radius: 999px; background: #EEF1FF; color: #2340D9; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center">Meja 7</span>
+</header>
+
+<div style="padding: 0 16px 12px">
+<div style="position: relative; height: 140px; border-radius: 16px; overflow: hidden; background: #E8EAEE">
+<div data-picture-slot style="position: absolute; inset: 0; background: #E8EAEE; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #4A505C">Banner kafe / promo</div>
+<span style="position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; border-radius: 10px; background: #FFFFFF; font-size: 13px; font-weight: 700; color: #0F1115; box-shadow: 0 2px 8px rgba(15,17,21,.12)">Kopi sore −20% · 14.00–16.00</span>
+</div>
+</div>
+
+<div style="position: sticky; top: 0; z-index: 1; background: #FFFFFF; padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 10px">
+<label style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; background: #F5F6F8; display: flex; align-items: center; gap: 10px; color: #5B616E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg><input aria-label="Cari menu" placeholder="Cari menu…" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px"></label>
+<div style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px"><button class="chip on">Favorit</button><button class="chip">Kopi</button><button class="chip">Non-kopi</button><button class="chip">Makanan</button><button class="chip">Camilan</button></div>
+</div>
+<div style="padding: 0 16px">
+<div class="row"><div data-picture-slot style="width: 84px; height: 84px; flex-shrink: 0; border-radius: 12px; background: #EEF0F3; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #4A505C">Foto</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Es Kopi Susu</span><span style="font-size: 12px; color: #5B616E">Espresso, susu, gula aren.</span><span class="num" style="font-size: 15px; font-weight: 600">Rp22.000</span></div><div class="stp"><button aria-label="Kurangi">−</button><span class="num" style="width: 22px; text-align: center; font-weight: 700">2</span><button aria-label="Tambah">+</button></div></div>
+<div class="row"><div data-picture-slot style="width: 84px; height: 84px; flex-shrink: 0; border-radius: 12px; background: #EEF0F3; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #4A505C">Foto</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Nasi Goreng Kampung</span><span style="font-size: 12px; color: #5B616E">Kerupuk, acar. Pilih level pedas.</span><span class="num" style="font-size: 15px; font-weight: 600">Rp32.000</span></div><a class="add" href="Cust-Pilihan.dc.html" style="background: #0F1115; border-color: #0F1115; color: #FFFFFF">Pilih</a></div>
+<div class="row"><div data-picture-slot style="width: 84px; height: 84px; flex-shrink: 0; border-radius: 12px; background: #EEF0F3; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #4A505C">Foto</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Kentang Goreng</span><span style="font-size: 12px; color: #5B616E">Potongan tebal, sambal &amp; mayo.</span><span class="num" style="font-size: 15px; font-weight: 600">Rp20.000</span></div><button class="add" aria-label="Tambah Kentang Goreng">+</button></div>
+<div class="row"><div data-picture-slot style="width: 84px; height: 84px; flex-shrink: 0; border-radius: 12px; background: #EEF0F3; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #4A505C">Foto</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Matcha Latte</span><span style="font-size: 12px; color: #5B616E">Hot atau iced.</span><span class="num" style="font-size: 15px; font-weight: 600">Rp28.000</span></div><a class="add" href="#">Pilih</a></div>
+<div class="row"><div data-picture-slot style="width: 84px; height: 84px; flex-shrink: 0; border-radius: 12px; background: #EEF0F3; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #4A505C; opacity: .6">Foto</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600; color: #4A505C">Lemon Tea</span><span style="font-size: 12px; color: #5B616E">Teh, lemon segar.</span><span class="num" style="font-size: 15px; font-weight: 600; color: #4A505C">Rp16.000</span></div><span style="height: 26px; padding: 0 8px; border-radius: 6px; background: #FDECEA; color: #B42318; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; flex-shrink: 0">HABIS</span></div>
+<div class="row"><div data-picture-slot style="width: 84px; height: 84px; flex-shrink: 0; border-radius: 12px; background: #EEF0F3; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #4A505C">Foto</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Pisang Goreng</span><span style="font-size: 12px; color: #5B616E">Gula aren dan keju.</span><span class="num" style="font-size: 15px; font-weight: 600">Rp18.000</span></div><button class="add" aria-label="Tambah Pisang Goreng">+</button></div>
+</div>
+</div>
+<a href="Cust-Keranjang.dc.html" style="position: absolute; left: 16px; right: 16px; bottom: 20px; height: 60px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; background: #0F1115; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 28px rgba(15,17,21,.25)">
+<span class="num" style="min-width: 32px; height: 32px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.16); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+<span style="font-size: 15px; font-weight: 600">Lihat keranjang</span>
+<span class="num" style="margin-left: auto; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 600">Rp44.000</span>
+</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

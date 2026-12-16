@@ -1,8 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
-import { AccountMenu } from '@/components/pos/account-menu';
 import { BarList, ChartCard, ColumnChart } from '@/components/pos/charts';
-import { PageHeader, Stat } from '@/components/pos/ui';
+import { PageHeader, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lang';
 import { dateId, rupiah } from '@/lib/format';
@@ -38,18 +37,15 @@ export default function Today({
                     title={t('Hari ini')}
                     subtitle={`${t('Hari bisnis')} ${dateId(date)}`}
                     actions={
-                        <>
-                            <Button asChild variant="outline" className="h-11">
-                                <Link href={back}>
-                                    ←{' '}
-                                    {back === '/pos' ? t('Kasir') : t('Dapur')}
-                                </Link>
-                            </Button>
-                            <AccountMenu />
-                        </>
+                        <Button asChild variant="outline" className="h-11">
+                            <Link href={back}>
+                                ←{' '}
+                                {back === '/pos' ? t('Kasir') : t('Dapur')}
+                            </Link>
+                        </Button>
                     }
                 />
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <StatGrid>
                     <Stat
                         label={t('Net Sales hari ini')}
                         value={rupiah(metrics.revenue)}
@@ -58,7 +54,7 @@ export default function Today({
                                 t('Belum ada pembanding')
                             ) : (
                                 <span
-                                    className={`inline-flex items-center gap-1 font-medium ${change >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                                    className={`inline-flex items-center gap-1 font-medium ${change >= 0 ? 'text-success' : 'text-danger'}`}
                                 >
                                     {change >= 0 ? (
                                         <TrendingUp className="size-3.5" />
@@ -75,7 +71,7 @@ export default function Today({
                         label={t('Rata-rata transaksi')}
                         value={rupiah(metrics.average)}
                     />
-                </div>
+                </StatGrid>
                 <div className="grid gap-4 lg:grid-cols-2">
                     <ChartCard title={t('Penjualan per jam')}>
                         <ColumnChart

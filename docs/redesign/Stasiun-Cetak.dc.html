@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Stasiun cetak — Tablet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.job{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid #F0F1F3}
+.st{height:26px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Stasiun cetak</span>
+</header>
+<div style="flex: 1; min-height: 0; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5B616E">Perangkat ini</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700"><span style="width: 10px; height: 10px; border-radius: 50%; background: #15803D"></span>Aktif mengantre</span>
+<span style="font-size: 13px; color: #4A505C">Tablet kasir · terakhir sinkron 3 detik lalu</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5B616E">Printer terhubung</span>
+<span style="font-size: 18px; font-weight: 700">Kasir 58 mm · Bluetooth</span>
+<span style="font-size: 13px; color: #4A505C">Peran: Struk, Pre-bill</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5B616E">Antrean</span>
+<span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600; line-height: 1">2 menunggu · 1 gagal</span>
+<span style="font-size: 13px; color: #4A505C">Printer LAN dilayani jembatan cetak, tidak tampil di sini.</span>
+</div>
+</div>
+<section style="flex: 1; min-height: 0; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 20px; border-bottom: 1px solid #E4E6EB; display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Job cetak</h2><button class="btn">Cetak halaman uji</button></div>
+<div class="job"><span class="st" style="background: #FDECEA; color: #B42318">Gagal</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Struk A-0213 · Meja 9</span><span style="font-size: 13px; color: #B42318">Printer tidak merespons. Cek kertas atau koneksi.</span></span><span class="num" style="color: #5B616E; font-size: 14px">19:38</span><button class="btn" style="background: #0F1115; border-color: #0F1115; color: #FFFFFF">Coba lagi</button></div>
+<div class="job"><span class="st" style="background: #FEF3C7; color: #8A4B08">Menunggu</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Pre-bill · Meja 3</span><span style="font-size: 13px; color: #5B616E">Diminta Sari (waiter)</span></span><span class="num" style="color: #5B616E; font-size: 14px">19:40</span><button class="btn">Batalkan</button></div>
+<div class="job"><span class="st" style="background: #FEF3C7; color: #8A4B08">Menunggu</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Struk A-0214 · Meja 7</span><span style="font-size: 13px; color: #5B616E">Cetak ulang oleh Rina</span></span><span class="num" style="color: #5B616E; font-size: 14px">19:41</span><button class="btn">Batalkan</button></div>
+<div class="job"><span class="st" style="background: #E7F5EC; color: #146C34">Tercetak</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Struk A-0212 · Takeaway</span><span style="font-size: 13px; color: #5B616E">Rina</span></span><span class="num" style="color: #5B616E; font-size: 14px">19:31</span><button class="btn">Cetak ulang</button></div>
+<div class="job" style="border-bottom: 0"><span class="st" style="background: #E7F5EC; color: #146C34">Tercetak</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Pre-bill · Meja 1</span><span style="font-size: 13px; color: #5B616E">Sari</span></span><span class="num" style="color: #5B616E; font-size: 14px">19:25</span><button class="btn">Cetak ulang</button></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

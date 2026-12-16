@@ -37,16 +37,18 @@ export function flatModifierIds(groups: ModifierGroup[]): number[] {
  * modifiers are skipped on the fast path — long-press opens the sheet.
  */
 export function canQuickAdd(product: Product): boolean {
-    if (product.variants.length > 0 || bundleNeedsChoice(product)) {
+    if ((product.variants?.length ?? 0) > 0 || bundleNeedsChoice(product)) {
         return false;
     }
 
-    for (const g of product.modifier_groups) {
+    for (const g of product.modifier_groups ?? []) {
         if (g.min <= 0) {
             continue;
         }
 
-        const available = g.modifiers.filter((m) => m.is_available).length;
+        const available = (g.modifiers ?? []).filter(
+            (m) => m.is_available,
+        ).length;
 
         if (available < g.min) {
             return false;

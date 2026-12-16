@@ -16,7 +16,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-type Category = { id: number; name: string };
+type Category = {
+    id: number;
+    name: string;
+    target_margin?: number | null;
+};
 
 type WizardStart = {
     /** Resume an existing unpriced product at step 2 or 3. */
@@ -39,7 +43,9 @@ export function MenuSetupWizard({
     onClose,
     categories,
     ingredients,
-    targetFoodCost,
+    targetMargin,
+    costBufferPct = 0,
+    paymentFeePct = 0,
     canSetPrice,
     start,
 }: {
@@ -47,7 +53,9 @@ export function MenuSetupWizard({
     onClose: () => void;
     categories: Category[];
     ingredients: RecipeIngredient[];
-    targetFoodCost: number;
+    targetMargin: number;
+    costBufferPct?: number;
+    paymentFeePct?: number;
     canSetPrice: boolean;
     start?: WizardStart | null;
 }) {
@@ -111,7 +119,6 @@ export function MenuSetupWizard({
             modifier_group_ids: [],
             printer_ids: [],
             components: [],
-            sku: null,
             description: null,
             station_id: null,
             stock_qty: null,
@@ -261,10 +268,10 @@ export function MenuSetupWizard({
                     </Field>
                     <Field label="Foto menu">
                         <ImagePicker
+                            spec="product"
                             file={image}
-                            recommend={{ w: 800, h: 800 }}
                             previewClass="max-w-40"
-                            note="Opsional. Otomatis diubah ke WebP, sisi terpanjang maks 800 px."
+                            note="Opsional. Disarankan 800 × 800 px (persegi). Maks 15 MB. Otomatis diubah ke WebP, sisi terpanjang maks 800 px."
                             onChange={setImage}
                         />
                     </Field>
@@ -318,7 +325,12 @@ export function MenuSetupWizard({
                     <PriceCard
                         price={price}
                         cost={cost}
-                        target={targetFoodCost}
+                        margin={
+                            categories.find((c) => c.id === categoryId)
+                                ?.target_margin ?? targetMargin
+                        }
+                        buffer={costBufferPct}
+                        fee={paymentFeePct}
                         onApply={
                             canSetPrice && cost > 0
                                 ? (rec) => applyPrice(rec)

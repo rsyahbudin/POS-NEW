@@ -28,7 +28,7 @@ function Tabs({ tabs, path }: { tabs: Tab[]; path: string }) {
     return (
         <nav
             aria-label="Bagian"
-            className="-mx-1 flex [scrollbar-width:none] gap-1 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden"
+            className="flex [scrollbar-width:none] gap-6 overflow-x-auto border-b [&::-webkit-scrollbar]:hidden"
         >
             {shown.map((t) => {
                 const active = path === t.href;
@@ -38,7 +38,7 @@ function Tabs({ tabs, path }: { tabs: Tab[]; path: string }) {
                         key={t.href}
                         href={t.href}
                         aria-current={active ? 'page' : undefined}
-                        className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-accent'}`}
+                        className={`-mb-px flex h-12 shrink-0 items-center border-b-2 px-1 text-[15px] font-semibold ${active ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                     >
                         {t.label}
                     </Link>

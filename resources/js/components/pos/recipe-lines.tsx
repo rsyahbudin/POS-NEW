@@ -50,8 +50,7 @@ export function recipeCost(
         )
         .reduce(
             (s, l) =>
-                s +
-                Number(l.qty || 0) * (ing(l.ingredient_id)?.avg_cost ?? 0),
+                s + Number(l.qty || 0) * (ing(l.ingredient_id)?.avg_cost ?? 0),
             0,
         );
 }
@@ -155,7 +154,9 @@ export function RecipeLines({
                                 className="h-11 pr-12"
                                 aria-label="Jumlah"
                                 placeholder={
-                                    ing(l.ingredient_id) ? 'Jumlah' : 'Pilih bahan'
+                                    ing(l.ingredient_id)
+                                        ? 'Jumlah'
+                                        : 'Pilih bahan'
                                 }
                                 type="number"
                                 min={0}

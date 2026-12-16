@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pengeluaran — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.btn.ink{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.tab{height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.g{background:#E7F5EC;color:#146C34}.y{background:#FEF3C7;color:#8A4B08}.r{background:#FDECEA;color:#B42318}.n{background:#F0F1F3;color:#4A505C}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.kp{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.kp b{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.bl{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #F0F1F3}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Pengeluaran</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="pengeluaran" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Pengeluaran</h1><span class="k">Desember 2026</span></div>
+<button class="btn">+ Beban tetap</button><button class="btn pri">+ Pengeluaran</button>
+</div>
+<div role="tablist" style="display: flex; gap: 24px; border-bottom: 1px solid #E4E6EB"><button role="tab" class="tab">Pengeluaran</button><button role="tab" class="tab on">Beban tetap</button><button role="tab" class="tab">Kas laci</button></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<div class="card kp"><span class="k">Beban tetap bulan ini</span><b>Rp28.450.000</b></div>
+<div class="card kp"><span class="k">Sudah dibayar</span><b style="color: #146C34">Rp1.450.000</b></div>
+<div class="card kp"><span class="k">Belum dibayar</span><b style="color: #8A4B08">Rp27.000.000</b></div>
+</div>
+<section class="card" style="overflow: hidden">
+<div class="bl"><span style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><strong>Gaji karyawan</strong><span class="k" style="font-size: 13px">Bulanan · jatuh tempo 25 Des</span></span><span class="num" style="font-weight: 700">Rp19.000.000</span><span class="st y">11 hari lagi</span><button class="btn">Lewati</button><button class="btn ink">Bayar</button></div>
+<div class="bl"><span style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><strong>Sewa tempat</strong><span class="k" style="font-size: 13px">Bulanan · jatuh tempo 1 Jan</span></span><span class="num" style="font-weight: 700">Rp8.000.000</span><span class="st n">18 hari lagi</span><button class="btn">Lewati</button><button class="btn ink">Bayar</button></div>
+<div class="bl"><span style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><strong>Listrik</strong><span class="k" style="font-size: 13px">Bulanan · dibayar 10 Des</span></span><span class="num" style="font-weight: 700">Rp1.100.000</span><span class="st g">Lunas</span></div>
+<div class="bl" style="border-bottom: 0"><span style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><strong>Internet</strong><span class="k" style="font-size: 13px">Bulanan · dibayar 5 Des</span></span><span class="num" style="font-weight: 700">Rp350.000</span><span class="st g">Lunas</span></div>
+</section>
+<span class="k">Pengingat muncul di lonceng 3 hari sebelum jatuh tempo. Belanja tunai dari laci dicatat lewat Shift, bukan di sini.</span>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

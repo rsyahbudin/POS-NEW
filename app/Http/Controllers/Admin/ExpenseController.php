@@ -67,7 +67,7 @@ class ExpenseController extends Controller
     {
         $data = $request->validate([
             'date' => 'required|date', 'category_id' => 'required|integer', 'amount' => 'required|integer|min:1',
-            'source_account_id' => 'required|integer', 'note' => 'nullable|string|max:200', 'receipt' => 'nullable|image|max:8192',
+            'source_account_id' => 'required|integer', 'note' => 'nullable|string|max:200', 'receipt' => 'nullable|image|max:15360',
         ]);
         if (Account::query()->whereKey($data['source_account_id'])->where('system_key', SystemAccount::CashDrawer->value)->exists()) {
             return back()->with('error', 'Uang laci dicatat kasir di halaman Shift (Belanja / uang keluar), supaya hitungan kas laci tetap cocok.');

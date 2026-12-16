@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Combobox, Field, PageHeader, Select } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InfoNote } from '@/components/pos/info-tip';
@@ -73,9 +74,9 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
     const opts = { preserveScroll: true };
 
     return (
-        <section className="grid max-w-2xl gap-3">
+        <section className="grid gap-3">
             <div>
-                <h2 className="text-lg font-semibold">Daftar diskon kasir</h2>
+                <h2 className="text-[17px] font-bold">Preset untuk kasir</h2>
                 <InfoNote>
                     Diskon bernama yang tinggal diketuk kasir, misalnya Staff
                     10% atau Owner 20%. Untuk membuat kasir hanya bisa memilih
@@ -83,72 +84,81 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                     di Peran & Akses.
                 </InfoNote>
             </div>
-            {presets.map((p) => (
-                <div
-                    key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-sm"
-                >
-                    <span
-                        className={p.is_active ? '' : 'text-muted-foreground'}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
+                {presets.map((p) => (
+                    <div
+                        key={p.id}
+                        className="flex min-w-0 flex-col gap-2 rounded-[14px] border bg-card p-[18px] text-sm"
                     >
-                        <strong>{p.name}</strong> · {show(p)}
-                        {p.needs_pin && ' · butuh PIN manager'}
-                        {!p.is_active && ' (nonaktif)'}
-                    </span>
-                    <span className="flex gap-1">
-                        <Button
-                            variant="ghost"
-                            className="h-10"
-                            onClick={() =>
-                                router.put(
-                                    `/admin/discount-presets/${p.id}`,
-                                    {
-                                        name: p.name,
-                                        type: p.type,
-                                        value:
-                                            p.type === 'percent'
-                                                ? p.value / 100
-                                                : p.value,
-                                        needs_pin: !p.needs_pin,
-                                        is_active: p.is_active,
-                                    },
-                                    opts,
-                                )
-                            }
-                        >
-                            {p.needs_pin ? 'Tanpa PIN' : 'Minta PIN'}
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            className="h-10"
-                            onClick={() =>
-                                router.put(
-                                    `/admin/discount-presets/${p.id}`,
-                                    {
-                                        name: p.name,
-                                        type: p.type,
-                                        value:
-                                            p.type === 'percent'
-                                                ? p.value / 100
-                                                : p.value,
-                                        needs_pin: p.needs_pin,
-                                        is_active: !p.is_active,
-                                    },
-                                    opts,
-                                )
-                            }
-                        >
-                            {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                        </Button>
-                    </span>
-                </div>
-            ))}
+                        <div className="flex items-start justify-between gap-2">
+                            <strong className="min-w-0 text-base break-words">{p.name}</strong>
+                            <Badge
+                                variant={p.is_active ? 'success' : 'neutral'}
+                            >
+                                {p.is_active ? 'Aktif' : 'Nonaktif'}
+                            </Badge>
+                        </div>
+                        <span className="font-display text-[26px] font-semibold break-words tabular-nums">
+                            {show(p)}
+                        </span>
+                        <span className="text-muted-foreground">
+                            {p.needs_pin ? 'Butuh PIN manager' : 'Tanpa PIN'}
+                        </span>
+                        <span className="mt-1 flex flex-wrap gap-1 border-t pt-2">
+                            <Button
+                                variant="ghost"
+                                className="h-10"
+                                onClick={() =>
+                                    router.put(
+                                        `/admin/discount-presets/${p.id}`,
+                                        {
+                                            name: p.name,
+                                            type: p.type,
+                                            value:
+                                                p.type === 'percent'
+                                                    ? p.value / 100
+                                                    : p.value,
+                                            needs_pin: !p.needs_pin,
+                                            is_active: p.is_active,
+                                        },
+                                        opts,
+                                    )
+                                }
+                            >
+                                {p.needs_pin ? 'Tanpa PIN' : 'Minta PIN'}
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                className="h-10"
+                                onClick={() =>
+                                    router.put(
+                                        `/admin/discount-presets/${p.id}`,
+                                        {
+                                            name: p.name,
+                                            type: p.type,
+                                            value:
+                                                p.type === 'percent'
+                                                    ? p.value / 100
+                                                    : p.value,
+                                            needs_pin: p.needs_pin,
+                                            is_active: !p.is_active,
+                                        },
+                                        opts,
+                                    )
+                                }
+                            >
+                                {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                            </Button>
+                        </span>
+                    </div>
+                ))}
+            </div>
             {presets.length === 0 && (
                 <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
                     Belum ada diskon terdaftar.
                 </p>
             )}
-            <div className="grid gap-2 rounded-xl border bg-card p-3">
+            <div className="grid gap-2 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Diskon baru</h3>
                 <div className="grid gap-2 sm:grid-cols-[1fr_9rem_8rem]">
                     <Input
@@ -335,7 +345,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
     return (
         <div className="grid max-w-2xl gap-3">
             <div>
-                <h2 className="text-lg font-semibold">Promo terjadwal</h2>
+                <h2 className="text-[17px] font-bold">Promo terjadwal</h2>
                 <InfoNote>
                     Diskon otomatis pada jam, hari, dan tanggal yang Anda
                     tentukan, misalnya Happy Hour Senin–Jumat 15.00–17.00.
@@ -349,10 +359,10 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
             {promos.map((p) => (
                 <div
                     key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border bg-card p-3 text-sm"
                 >
                     <span
-                        className={p.is_active ? '' : 'text-muted-foreground'}
+                        className={`min-w-0 break-words ${p.is_active ? '' : 'text-muted-foreground'}`}
                     >
                         <strong>{p.name}</strong> · {amount(p)}
                         {!p.is_active && ' (nonaktif)'}
@@ -408,7 +418,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
                     Belum ada promo.
                 </p>
             )}
-            <section className="grid gap-3 rounded-xl border bg-card p-3">
+            <section className="grid gap-3 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Promo baru</h3>
                 <Input
                     className="h-11"

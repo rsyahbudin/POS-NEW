@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Keadaan wajib</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.p{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;padding:18px;box-sizing:border-box;height:360px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.lb{font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.06em;text-transform:uppercase}
+.sk{background:#ECEEF1;border-radius:10px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.mi{height:44px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:14px;color:#2A2E36}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; box-sizing: border-box; padding: 36px 40px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: baseline; gap: 14px"><h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600">Keadaan wajib</h1><span style="font-size: 15px; color: #5B616E">Dipakai ulang di semua layar. Shift tertutup, stok habis, dan QRIS ada di layarnya masing-masing.</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+
+<section class="p">
+<span class="lb">Kosong + ajakan</span>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center">
+<span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 16px; background: #EEF1FF; color: #2340D9; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h12"></path></svg></span>
+<span style="font-size: 17px; font-weight: 700">Belum ada menu</span>
+<span style="font-size: 14px; color: #4A505C; max-width: 260px; line-height: 1.5">Tambahkan produk pertama, atau impor dari Excel.</span>
+<div style="display: flex; gap: 8px"><button class="btn">Impor Excel</button><button class="btn pri">Tambah menu</button></div>
+</div>
+</section>
+
+<section class="p" aria-busy="true">
+<span class="lb">Memuat (skeleton)</span>
+<div class="sk" style="height: 44px"></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex: 1">
+<div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>
+</div>
+<span style="font-size: 13px; color: #5B616E">Bentuk sama dengan isi aslinya. Tanpa spinner penuh layar.</span>
+</section>
+
+<section class="p">
+<span class="lb">Offline</span>
+<div role="alert" style="padding: 12px 14px; border-radius: 12px; background: #0F1115; color: #FFFFFF; display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F87171; flex-shrink: 0"></span><span style="flex: 1"><strong>Koneksi terputus.</strong> Menyambung ulang…</span></div>
+<span style="font-size: 14px; color: #4A505C; line-height: 1.5">Tombol Kirim dan Bayar dinonaktifkan sampai tersambung. Isi keranjang tetap ada di layar.</span>
+<button class="btn" disabled style="background: #E4E6EB; border-color: #E4E6EB; color: #5B616E; height: 52px">Bayar Rp127.600</button>
+<span style="font-size: 13px; color: #5B616E; margin-top: auto">Mode offline penuh belum tersedia.</span>
+</section>
+
+<section class="p">
+<span class="lb">Galat validasi &amp; jaringan</span>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="hg" style="font-size: 13px; font-weight: 600">Harga</label>
+<div style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1.5px solid #B42318; display: flex; align-items: center; gap: 6px"><span style="color: #5B616E">Rp</span><input id="hg" value="-5000" aria-invalid="true" style="flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px"></div>
+<span style="font-size: 13px; color: #B42318">Harga tidak boleh minus.</span>
+</div>
+<div role="alert" style="margin-top: auto; padding: 12px 14px; border-radius: 12px; background: #FDECEA; color: #8C1D13; display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="flex: 1"><strong>Gagal menyimpan.</strong> Server tidak merespons.</span><button class="btn" style="height: 40px; border-color: #F3C5C0; color: #B42318">Coba lagi</button></div>
+</section>
+
+<section class="p">
+<span class="lb">Tanpa izin = menu hilang</span>
+<div style="border: 1px solid #E4E6EB; border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(15,17,21,.10)">
+<div style="padding: 10px 12px 8px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #F0F1F3; margin-bottom: 4px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #0F1115; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">SR</span><span style="display: flex; flex-direction: column"><strong style="font-size: 14px">Sari</strong><span style="font-size: 12px; color: #5B616E">Waiter</span></span></div>
+<div class="mi">Kasir (order saja)</div><div class="mi">Absensi saya</div><div class="mi">Cetak ulang tiket</div><div class="mi" style="color: #B42318">Keluar</div>
+</div>
+<span style="font-size: 13px; color: #5B616E">Laporan, stok, dan pengaturan tidak tampil sama sekali, bukan halaman galat.</span>
+</section>
+
+<section class="p">
+<span class="lb">Modul opsional mati</span>
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 18px; border-radius: 12px; border: 1px dashed #C5CAD3">
+<span style="font-size: 17px; font-weight: 700">Stok &amp; HPP belum aktif</span>
+<span style="font-size: 14px; color: #4A505C; line-height: 1.5">Nyalakan bila ingin melacak bahan, belanja, dan margin per menu. Kasir tetap jalan tanpa ini.</span>
+<div style="display: flex; gap: 8px"><button class="btn pri">Aktifkan di Pengaturan</button><button class="btn">Nanti</button></div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

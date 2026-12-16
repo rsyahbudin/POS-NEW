@@ -1,8 +1,11 @@
 <?php
 
+use App\Domain\Asset\AssetDepreciation;
 use App\Domain\Asset\Models\Asset;
 use App\Domain\Catalog\Models\Category;
+use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Import\ImportNumber;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
@@ -10,9 +13,12 @@ use App\Domain\Inventory\Models\IngredientUnit;
 use App\Domain\Inventory\Models\Purchase;
 use App\Domain\Inventory\Models\RecipeLine;
 use App\Domain\Inventory\Models\StockCount;
+use App\Domain\Inventory\Models\Supplier;
 use App\Domain\Settings\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use ZipArchive;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -45,6 +51,29 @@ function previewOf($test, string $type, UploadedFile $file, $user)
     return $test->actingAs($user)->postJson("/import/{$type}/preview", ['file' => $file]);
 }
 
+function jpegBytes(): string
+{
+    $img = imagecreatetruecolor(48, 32);
+    ob_start();
+    imagejpeg($img, null, 80);
+
+    return (string) ob_get_clean();
+}
+
+/** @param  array<string, string>  $files  filename => image bytes */
+function photoZip(array $files): UploadedFile
+{
+    $path = tempnam(sys_get_temp_dir(), 'foto').'.zip';
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::CREATE);
+    foreach ($files as $name => $bytes) {
+        $zip->addFromString($name, $bytes);
+    }
+    $zip->close();
+
+    return new UploadedFile($path, 'foto.zip', 'application/zip', null, true);
+}
+
 // ---------------------------------------------------------------- reading numbers
 
 it('reads numbers the way people type them', function () {
@@ -59,7 +88,7 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     ing('Biji kopi', 'g', 100, 200);
     $manager = userWithRole('manager');
 
-    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'assets'] as $type) {
+    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'menu-options', 'assets', 'suppliers'] as $type) {
         $res = $this->actingAs($manager)->get("/import/{$type}/template");
         $res->assertOk();
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
@@ -74,6 +103,19 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     $data = IOFactory::load($path)->getSheetByName('Data');
     expect($data->getCell('A2')->getValue())->toBe('Biji kopi')->and($data->getCell('B2')->getValue())->toBe('g');
     expect(IOFactory::load($path)->getSheetNames())->toContain('Daftar');
+
+    foreach (['ingredients', 'products', 'recipes', 'menu-options', 'purchase', 'count', 'assets', 'suppliers'] as $type) {
+        $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
+        file_put_contents($path, $this->actingAs($manager)->get("/import/{$type}/template")->streamedContent());
+        $book = IOFactory::load($path);
+        expect($book->getSheetNames())->toContain('Contoh');
+        $sample = $book->getSheetByName('Contoh');
+        $filled = '';
+        for ($c = 1; $c <= 8; $c++) {
+            $filled .= (string) $sample->getCell([$c, 2])->getValue();
+        }
+        expect($filled)->not->toBe('');
+    }
 });
 
 // ---------------------------------------------------------------- ingredients
@@ -104,25 +146,51 @@ it('imports ingredients: adds new ones with opening stock, updates existing ones
 
 // ---------------------------------------------------------------- purchases
 
-it('imports a purchase: stock and average cost rise, new ingredients are created, blank rows are skipped', function () {
+it('imports a purchase from qty + total price; unit cost is derived by the system', function () {
     $beans = ing('Biji kopi', 'g', 1000, 50);
     $manager = userWithRole('manager');
     $file = sheetFile([
-        ['Bahan *', 'Satuan', 'Jumlah *', 'Harga per satuan *'],
-        ['Biji kopi', 'g', '1.000', '70'],
-        ['Susu', 'ml', '5000', '20'],   // new
-        ['Gula', '', '', ''],            // template row left empty
-        ['Teh', '', '10', '5'],          // error: unknown, no unit
+        ['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'],
+        ['Biji kopi', 'g', '1.000', '70.000', 'Toko Maju'], // unit cost 70
+        ['Susu', 'ml', '5000', '100.000', 'Pasar Induk'],   // new, unit cost 20 — different shop
+        ['Gula', '', '', '', ''],                            // template row left empty
+        ['Teh', '', '10', '5', ''],                          // error: unknown, no unit
     ]);
 
     $preview = previewOf($this, 'purchase', $file, $manager)->assertOk()->json();
     expect($preview['summary'])->toMatchArray(['total' => 3, 'ok' => 1, 'new' => 1, 'error' => 1]);
 
-    $this->actingAs($manager)->postJson('/import/purchase/apply', ['rows' => $preview['payload'], 'extra' => ['supplier' => 'Toko Maju', 'purchased_on' => '2026-10-20', 'hack' => 'x']])->assertOk();
+    $this->actingAs($manager)->postJson('/import/purchase/apply', ['rows' => $preview['payload'], 'extra' => ['purchased_on' => '2026-10-20', 'hack' => 'x']])->assertOk();
     expect($beans->fresh()->stock)->toBe(2000.0)->and($beans->fresh()->avg_cost)->toBe(60.0);
     expect(Ingredient::query()->where('name', 'Susu')->first()->stock)->toBe(5000.0);
-    $purchase = Purchase::query()->first();
-    expect($purchase->supplier)->toBe('Toko Maju')->and($purchase->purchased_on->toDateString())->toBe('2026-10-20')->and($purchase->total)->toBe(70000 + 100000);
+    $purchases = Purchase::query()->orderBy('id')->get();
+    expect($purchases)->toHaveCount(2);
+    expect($purchases[0]->supplier)->toBe('Toko Maju')->and($purchases[0]->purchased_on->toDateString())->toBe('2026-10-20')->and($purchases[0]->total)->toBe(70000);
+    expect($purchases[1]->supplier)->toBe('Pasar Induk')->and($purchases[1]->total)->toBe(100000);
+});
+
+it('rejects inactive ingredients and future purchase dates on import', function () {
+    $off = ing('Gula lama', 'g', 10, 5);
+    $off->update(['is_active' => false]);
+    $manager = userWithRole('manager');
+
+    $file = sheetFile([
+        ['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'],
+        ['Gula lama', 'g', '100', '1000', ''],
+    ]);
+    $preview = previewOf($this, 'purchase', $file, $manager)->assertOk()->json();
+    expect($preview['summary']['error'])->toBe(1)->and($preview['rows'][0]['message'])->toContain('nonaktif');
+
+    $ok = sheetFile([
+        ['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'],
+        ['Biji kopi', 'g', '10', '500', ''],
+    ]);
+    ing('Biji kopi', 'g', 0, 0);
+    $preview = previewOf($this, 'purchase', $ok, $manager)->assertOk()->json();
+    $this->actingAs($manager)->postJson('/import/purchase/apply', [
+        'rows' => $preview['payload'],
+        'extra' => ['purchased_on' => now()->addDays(7)->toDateString()],
+    ])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'masa depan'));
 });
 
 // ---------------------------------------------------------------- stock count
@@ -172,65 +240,156 @@ it('replaces the recipe of every menu item listed in the file', function () {
     expect(app(InventoryService::class)->portionCost($americano->id))->toBe(0.0); // costs are still 0 until purchases
 });
 
-// ---------------------------------------------------------------- products
+// ---------------------------------------------------------------- menu options (variants + modifiers)
 
-it('updates prices in bulk, adds new menu items and categories, and protects SKUs', function () {
-    $americano = product('Americano');
-    $nasi = product('Nasi Goreng');
-    $nasi->update(['sku' => 'MK-002']);
+it('imports variants and sambal options for an existing menu, replacing variants and linking the group', function () {
+    $outletId = (int) Outlet::query()->value('id');
+    $cat = Category::query()->where('outlet_id', $outletId)->first()
+        ?? Category::create(['outlet_id' => $outletId, 'name' => 'Makanan', 'sort' => 0]);
+    $ayam = Product::create([
+        'outlet_id' => $outletId, 'category_id' => $cat->id, 'name' => 'Ayam', 'base_price' => 20000, 'sort' => 0,
+    ]);
+    ProductVariant::create(['product_id' => $ayam->id, 'name' => 'Lama', 'price' => 20000, 'sort' => 0]);
     $manager = userWithRole('manager');
 
     $file = sheetFile([
-        ['Menu *', 'Kategori *', 'Harga *', 'SKU', 'Stok porsi', 'Deskripsi', 'Tersedia'],
-        ['Americano', 'Kopi', '25.000', '', '', '', ''],            // price update by name
-        ['Mie Goreng', 'Makanan Baru', '30000', 'MK-050', '10', 'Pedas', 'ya'],  // new item + new category
-        ['Kentang', 'Makanan', '15000', 'MK-002', '', '', ''],     // SKU belongs to Nasi Goreng, different name => updates that item
-        ['Roti', 'Makanan', 'abc', '', '', '', ''],                // error
+        ['Menu *', 'Varian', 'Harga varian', 'Grup opsi', 'Opsi', 'Harga opsi', 'Wajib', 'Min', 'Max'],
+        ['Ayam', 'Ayam Goreng', '25.000', '', '', '', '', '', ''],
+        ['Ayam', 'Ayam Bakar', '28000', '', '', '', '', '', ''],
+        ['Ayam', '', '', 'Sambal', 'Matah', '0', 'tidak', '0', '1'],
+        ['Ayam', '', '', 'Sambal', 'Terasi', '2.000', 'tidak', '0', '1'],
+        ['Tidak Ada', 'X', '1000', '', '', '', '', '', ''], // error: unknown menu
+        ['Ayam', 'Ayam Goreng', '1000', '', '', '', '', '', ''], // error: duplicate variant
     ]);
-    $preview = previewOf($this, 'products', $file, $manager)->assertOk()->json();
-    expect($preview['summary'])->toMatchArray(['total' => 4, 'new' => 1, 'update' => 2, 'error' => 1]);
+    $preview = previewOf($this, 'menu-options', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 6, 'update' => 4, 'error' => 2]);
 
-    $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $preview['payload']])->assertOk();
-    expect($americano->fresh()->base_price)->toBe(25000);
-    $mie = Product::query()->where('name', 'Mie Goreng')->first();
-    expect($mie->base_price)->toBe(30000)->and($mie->stock_qty)->toBe(10)->and(Category::query()->whereKey($mie->category_id)->value('name'))->toBe('Makanan Baru');
-    expect($nasi->fresh()->name)->toBe('Kentang')->and($nasi->fresh()->base_price)->toBe(15000);
+    $this->actingAs($manager)->postJson('/import/menu-options/apply', ['rows' => $preview['payload']])->assertOk();
+    $ayam->refresh()->load(['variants', 'modifierGroups.modifiers']);
+    expect($ayam->variants)->toHaveCount(2)
+        ->and($ayam->variants->pluck('name')->all())->toBe(['Ayam Goreng', 'Ayam Bakar'])
+        ->and($ayam->variants->firstWhere('name', 'Ayam Goreng')->price)->toBe(25000)
+        ->and($ayam->variants->pluck('name')->contains('Lama'))->toBeFalse();
+    $sambal = ModifierGroup::query()->where('outlet_id', $outletId)->where('name', 'Sambal')->first();
+    expect($sambal)->not->toBeNull()
+        ->and($sambal->modifiers)->toHaveCount(2)
+        ->and($sambal->modifiers->firstWhere('name', 'Terasi')->price_delta)->toBe(2000)
+        ->and($ayam->modifierGroups->pluck('id')->contains($sambal->id))->toBeTrue();
 });
 
-it('rejects a SKU used by another menu item', function () {
-    product('Americano')->update(['sku' => 'KP-002']);
-    $file = sheetFile([['Menu *', 'Kategori *', 'Harga *', 'SKU'], ['Menu Baru', 'Kopi', '1000', 'KP-002']]);
+// ---------------------------------------------------------------- products
+
+it('updates prices in bulk, adds new menu items and categories, and assigns automatic SKUs', function () {
+    $americano = product('Americano');
+    $oldSku = $americano->sku;
+    $nasi = product('Nasi Goreng');
+    $manager = userWithRole('manager');
+
+    $file = sheetFile([
+        ['Menu *', 'Kategori *', 'Harga *', 'Stok porsi', 'Deskripsi', 'Tersedia'],
+        ['Americano', 'Kopi', '25.000', '', '', ''],            // price update by name
+        ['Mie Goreng', 'Makanan Baru', '30000', '10', 'Pedas', 'ya'],  // new item + new category
+        ['Kentang', 'Makanan', '15000', '', '', ''],           // new name = new menu
+        ['Roti', 'Makanan', 'abc', '', '', ''],                // error
+    ]);
+    $preview = previewOf($this, 'products', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 4, 'new' => 2, 'update' => 1, 'error' => 1]);
+    expect(collect($preview['columns'])->pluck('key')->all())->not->toContain('sku');
+
+    $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $preview['payload']])->assertOk();
+    expect($americano->fresh()->base_price)->toBe(25000)->and($americano->fresh()->sku)->toBe($oldSku);
+    $mie = Product::query()->where('name', 'Mie Goreng')->first();
+    expect($mie->base_price)->toBe(30000)->and($mie->stock_qty)->toBe(10)->and($mie->sku)->toStartWith('MN-')
+        ->and(Category::query()->whereKey($mie->category_id)->value('name'))->toBe('Makanan Baru');
+    expect($nasi->fresh()->name)->toBe('Nasi Goreng')->and(Product::query()->where('name', 'Kentang')->value('sku'))->toStartWith('MN-');
+});
+
+it('imports menu photos from a ZIP, by file name or by SKU, and leaves unmatched photos alone', function () {
+    Storage::fake('public');
+    $americano = product('Americano');
+    $americano->update(['sku' => 'KP-002', 'image_path' => 'products/lama.webp']);
+    $nasi = product('Nasi Goreng');
+    $manager = userWithRole('manager');
+
+    $file = sheetFile([
+        ['Menu *', 'Kategori *', 'Harga *', 'Foto'],
+        ['Americano', 'Kopi', '22000', 'latte.jpg'],
+        ['Nasi Goreng', 'Makanan', '38000', ''],
+        ['Es Teh', 'Minuman', '12000', 'tidak-ada.jpg'],
+    ]);
+    $zip = photoZip(['latte.jpg' => jpegBytes(), 'MK-002.png' => jpegBytes()]);
+
+    $preview = $this->actingAs($manager)->post('/import/products/preview', ['file' => $file, 'photos' => $zip], ['Accept' => 'application/json'])->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 3, 'update' => 2, 'new' => 0, 'error' => 1]);
+    expect($preview['rows'][0]['message'])->toBe('Foto: latte.jpg');
+    expect($preview['rows'][1]['cells']['photo'])->toBe('MK-002.png');
+
+    $nasiImage = $nasi->fresh()->image_path;
+    $this->actingAs($manager)->post('/import/products/apply', [
+        'rows' => json_encode($preview['payload']),
+        'photos' => photoZip(['latte.jpg' => jpegBytes(), 'MK-002.png' => jpegBytes()]),
+    ], ['Accept' => 'application/json'])->assertOk();
+
+    expect($americano->fresh()->image_path)->toEndWith('.webp')->not->toBe('products/lama.webp');
+    Storage::disk('public')->assertExists($americano->fresh()->image_path);
+    expect($nasi->fresh()->image_path)->toEndWith('.webp')->not->toBe($nasiImage);
+    expect(Product::query()->where('name', 'Es Teh')->exists())->toBeFalse();
+
+    $kept = $americano->fresh()->image_path;
+    $again = sheetFile([['Menu *', 'Kategori *', 'Harga *'], ['Americano', 'Kopi', '23000']]);
+    $payload = previewOf($this, 'products', $again, $manager)->assertOk()->json('payload');
+    $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $payload])->assertOk();
+    expect($americano->fresh()->image_path)->toBe($kept);
+});
+
+it('rejects a photo name when the ZIP was not uploaded', function () {
+    $file = sheetFile([['Menu *', 'Kategori *', 'Harga *', 'Foto'], ['Americano', 'Kopi', '22000', 'kopi.jpg']]);
     $preview = previewOf($this, 'products', $file, userWithRole('manager'))->assertOk()->json();
-    expect($preview['summary']['update'])->toBe(1); // same SKU = same item (renamed)
+    expect($preview['summary']['error'])->toBe(1)->and($preview['rows'][0]['message'])->toContain('ZIP foto');
+});
+
+it('keeps an existing SKU when a menu item is imported again', function () {
+    $americano = product('Americano');
+    $sku = $americano->sku;
+    $file = sheetFile([['Menu *', 'Kategori *', 'Harga *'], ['Americano', 'Kopi', '22000']]);
+    $payload = previewOf($this, 'products', $file, userWithRole('manager'))->assertOk()->json('payload');
+    $this->actingAs(userWithRole('manager'))->postJson('/import/products/apply', ['rows' => $payload])->assertOk();
+    expect($americano->fresh()->sku)->toBe($sku);
 });
 
 // ---------------------------------------------------------------- assets
 
 it('imports equipment: new ones get a code, existing codes are updated, labels and dates are understood', function () {
-    $existing = Asset::create(['outlet_id' => (int) Outlet::query()->value('id'), 'code' => 'AST-0001', 'name' => 'Blender', 'quantity' => 1, 'condition' => 'good']);
+    $existing = Asset::create(['outlet_id' => (int) Outlet::query()->value('id'), 'code' => 'AST-0001', 'name' => 'Blender', 'category' => 'Elektronik', 'quantity' => 1, 'condition' => 'good']);
     $manager = userWithRole('manager');
     $file = sheetFile([
-        ['Kode', 'Nama *', 'Kategori', 'Merek', 'Model', 'No. seri', 'Jumlah', 'Tgl beli', 'Harga per unit', 'Lokasi', 'Kondisi', 'Catatan'],
-        ['AST-0001', 'Blender besar', '', '', '', '', '2', '15/03/2026', '750.000', 'Bar', 'Perlu servis', ''],
+        ['Kode', 'Nama *', 'Kategori *', 'Merek', 'Model', 'No. seri', 'Jumlah', 'Tgl beli', 'Harga per unit', 'Lokasi', 'Kondisi', 'Catatan'],
+        ['AST-0001', 'Blender besar', 'Elektronik', '', '', '', '2', '15/03/2026', '750.000', 'Bar', 'Perlu servis', ''],
         ['', 'Mesin espresso', 'Mesin kopi', 'La Marzocco', 'Linea', 'SN1', '1', '2026-01-10', '60000000', 'Bar', 'Baik', ''],
+        ['', 'Alat baru', 'Alat barista', '', '', '', '1', '2026-02-01', '1000000', 'Bar', 'Baik', ''],
+        ['AST-9999', 'Kode palsu', 'Mesin kopi', '', '', '', '1', '', '', '', 'Baik', ''],
         ['', 'Kursi', '', '', '', '', '10', 'bukan tanggal', '', '', '', ''],
-        ['', 'Meja', '', '', '', '', '5', '', '', '', 'Hilang', ''],
+        ['', 'Meja', 'Furnitur', '', '', '', '5', '', '', '', 'Hilang', ''],
     ]);
     $preview = previewOf($this, 'assets', $file, $manager)->assertOk()->json();
-    expect($preview['summary'])->toMatchArray(['total' => 4, 'new' => 1, 'update' => 1, 'error' => 2]);
+    // update 1 + new 2 + error: fake code, missing category+bad date, bad condition
+    expect($preview['summary'])->toMatchArray(['total' => 6, 'new' => 2, 'update' => 1, 'error' => 3]);
 
     $this->actingAs($manager)->postJson('/import/assets/apply', ['rows' => $preview['payload']])->assertOk();
-    expect($existing->fresh())->toMatchArray(['name' => 'Blender besar', 'quantity' => 2, 'condition' => 'needs_service', 'purchase_price' => 750000]);
+    expect($existing->fresh())->toMatchArray(['name' => 'Blender besar', 'quantity' => 2, 'condition' => 'needs_service', 'purchase_price' => 750000, 'category' => 'Elektronik']);
     expect($existing->fresh()->purchased_on->toDateString())->toBe('2026-03-15');
     $new = Asset::query()->where('name', 'Mesin espresso')->first();
     expect($new->code)->toBe('AST-0002')->and($new->brand)->toBe('La Marzocco');
+    expect(Asset::query()->where('name', 'Alat baru')->value('category'))->toBe('Alat barista');
+    expect(AssetDepreciation::categoryNames())->toContain('Alat barista');
+    expect(Asset::query()->where('code', 'AST-9999')->exists())->toBeFalse();
 });
 
 // ---------------------------------------------------------------- guards
 
 it('checks the permission of each import type', function () {
     $cashier = userWithRole('cashier');
-    foreach (['ingredients', 'purchase', 'recipes', 'products', 'assets'] as $type) {
+    foreach (['ingredients', 'purchase', 'recipes', 'products', 'menu-options', 'assets', 'suppliers'] as $type) {
         $this->actingAs($cashier)->get("/import/{$type}/template")->assertForbidden();
         $this->actingAs($cashier)->postJson("/import/{$type}/apply", ['rows' => [['line' => 2, 'cells' => ['name' => 'x']]]])->assertForbidden();
     }
@@ -241,14 +400,14 @@ it('checks the permission of each import type', function () {
 it('does not trust the preview: apply checks again and refuses rows with errors', function () {
     ing('Gula', 'g', 10);
     $manager = userWithRole('manager');
-    $forged = [['line' => 2, 'cells' => ['name' => 'Gula', 'qty' => '-5', 'unit_cost' => '10']]];
+    $forged = [['line' => 2, 'cells' => ['name' => 'Gula', 'qty' => '-5', 'total' => '10']]];
     $this->actingAs($manager)->postJson('/import/purchase/apply', ['rows' => $forged])->assertStatus(422)->assertJsonPath('message', 'Tidak ada baris yang bisa diimpor.');
     expect(Ingredient::query()->where('name', 'Gula')->value('stock'))->toBe(10.0);
 });
 
 it('finds the header row below a title block and refuses files without the needed columns', function () {
     $manager = userWithRole('manager');
-    $file = sheetFile([['Daftar belanja minggu ini'], [''], ['Bahan', 'Satuan', 'Jumlah', 'Harga satuan'], ['Telur', 'pcs', '30', '2.500']]);
+    $file = sheetFile([['Daftar belanja minggu ini'], [''], ['Bahan', 'Satuan', 'Jumlah', 'Total harga'], ['Telur', 'pcs', '30', '75.000']]);
     $preview = previewOf($this, 'purchase', $file, $manager)->assertOk()->json();
     expect($preview['summary'])->toMatchArray(['total' => 1, 'new' => 1]);
 
@@ -269,4 +428,23 @@ it('needs the import permission on top of the screen permission', function () {
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     $this->actingAs($user->fresh())->get('/import/purchase/template')->assertOk();
     $this->actingAs($user->fresh())->get('/import/products/template')->assertForbidden(); // lacks manage-menu
+});
+
+it('imports suppliers and updates existing names', function () {
+    $manager = userWithRole('manager');
+    $outletId = (int) Outlet::query()->value('id');
+    Supplier::create(['outlet_id' => $outletId, 'name' => 'Toko Lama', 'phone' => '0811']);
+
+    $file = sheetFile([
+        ['Pemasok *', 'Telepon / WA', 'Alamat', 'Catatan'],
+        ['Toko Lama', '0812999', 'Jl. Baru', 'update'],
+        ['Pemasok Baru', '62812', '', ''],
+        ['', '0813', '', ''],
+    ]);
+    $preview = previewOf($this, 'suppliers', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 3, 'new' => 1, 'update' => 1, 'error' => 1]);
+
+    $this->actingAs($manager)->postJson('/import/suppliers/apply', ['rows' => $preview['payload']])->assertOk();
+    expect(Supplier::query()->where('name', 'Toko Lama')->value('phone'))->toBe('0812999')
+        ->and(Supplier::query()->where('name', 'Pemasok Baru')->exists())->toBeTrue();
 });

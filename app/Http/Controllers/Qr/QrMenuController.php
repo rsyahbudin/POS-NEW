@@ -120,6 +120,7 @@ class QrMenuController extends Controller
     {
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:40'],
+            'customer_phone' => ['nullable', 'string', 'max:30'],
             'items' => ['required', 'array', 'min:1', 'max:40'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],

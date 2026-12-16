@@ -9,27 +9,30 @@ type Status = FloorTable['status'];
 
 const STATUS: Record<
     Status,
-    { label: string; stripe: string; card: string; dot: string }
+    { label: string; badge: string; dot: string; card: string }
 > = {
     empty: {
         label: 'Kosong',
-        stripe: 'bg-emerald-500',
-        card: 'bg-card hover:border-primary/50',
-        dot: 'bg-emerald-500',
+        badge: 'bg-muted text-secondary-foreground',
+        dot: 'bg-muted-foreground/60',
+        card: 'bg-background/60',
     },
     occupied: {
         label: 'Terisi',
-        stripe: 'bg-amber-500',
-        card: 'bg-amber-50/70 border-amber-200 dark:bg-amber-950/20 dark:border-amber-900',
-        dot: 'bg-amber-500',
+        badge: 'bg-info-soft text-info',
+        dot: 'bg-info',
+        card: 'bg-card',
     },
     awaiting_payment: {
-        label: 'Menunggu Bayar',
-        stripe: 'bg-rose-500',
-        card: 'bg-rose-50/70 border-rose-200 dark:bg-rose-950/20 dark:border-rose-900',
-        dot: 'bg-rose-500',
+        label: 'Menunggu bayar',
+        badge: 'bg-warning-soft text-warning',
+        dot: 'bg-warning',
+        card: 'bg-card',
     },
 };
+
+const BADGE =
+    'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-semibold';
 
 export function since(iso: string | null | undefined): string | null {
     if (!iso) {
@@ -56,19 +59,35 @@ export function since(iso: string | null | undefined): string | null {
     return `${Math.floor(m / 1440)} hari`;
 }
 
+function matchesQuery(
+    q: string,
+    ...parts: Array<string | null | undefined>
+): boolean {
+    const needle = q.trim().toLowerCase();
+    if (!needle) {
+        return true;
+    }
+
+    return parts.some((p) => (p ?? '').toLowerCase().includes(needle));
+}
+
 export function TableMap({
     floor,
     selectedId,
     onSelect,
+    query = '',
 }: {
     floor: Floor;
     selectedId: number | null;
     onSelect: (t: FloorTable) => void;
+    /** Filter by table name or guest (customer) name. */
+    query?: string;
 }) {
     const [only, setOnly] = useState<Status | 'all'>('all');
     const [areaId, setAreaId] = useState<number | 'all'>('all');
     const all = floor.flatMap((a) => a.tables);
     const count = (s: Status) => all.filter((x) => x.status === s).length;
+    const searching = query.trim().length > 0;
     const pills: {
         id: Status | 'all';
         label: string;
@@ -96,12 +115,49 @@ export function TableMap({
         },
     ];
 
+    const busy = all.length - count('empty');
+
     return (
-        <div className="grid gap-5 overflow-y-auto pb-24 md:pb-2">
+        <div className="grid gap-4 overflow-y-auto pb-24 md:pb-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                {floor.length > 1 && (
+                    <div
+                        role="group"
+                        aria-label={t('Filter area')}
+                        className="flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl bg-muted p-1"
+                    >
+                        {[
+                            { id: 'all' as const, name: t('Semua') },
+                            ...floor,
+                        ].map((a) => (
+                            <button
+                                key={a.id}
+                                type="button"
+                                aria-pressed={areaId === a.id}
+                                onClick={() => setAreaId(a.id)}
+                                className={cn(
+                                    'h-10 shrink-0 rounded-[9px] px-4 text-sm font-semibold transition-colors',
+                                    areaId === a.id
+                                        ? 'bg-card text-foreground shadow-sm'
+                                        : 'text-secondary-foreground hover:text-foreground',
+                                )}
+                            >
+                                {a.name}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                <span className="text-sm text-muted-foreground">
+                    <span className="tabular-nums">{busy}</span> {t('terisi')} ·{' '}
+                    <span className="tabular-nums">{count('empty')}</span>{' '}
+                    {t('kosong')}
+                </span>
+            </div>
+
             <div
                 role="group"
                 aria-label={t('Filter status meja')}
-                className="flex [scrollbar-width:none] gap-2 overflow-x-auto"
+                className="flex flex-wrap gap-2"
             >
                 {pills.map((p) => (
                     <button
@@ -112,7 +168,7 @@ export function TableMap({
                         className={cn(
                             'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors',
                             only === p.id
-                                ? 'border-foreground/80 bg-foreground text-background'
+                                ? 'border-foreground bg-foreground text-background'
                                 : 'bg-card hover:bg-muted',
                         )}
                     >
@@ -137,39 +193,18 @@ export function TableMap({
                 ))}
             </div>
 
-            {floor.length > 1 && (
-                <div
-                    role="group"
-                    aria-label={t('Filter area')}
-                    className="-mt-2 flex [scrollbar-width:none] gap-2 overflow-x-auto"
-                >
-                    {[
-                        { id: 'all' as const, name: t('Semua area') },
-                        ...floor,
-                    ].map((a) => (
-                        <button
-                            key={a.id}
-                            type="button"
-                            aria-pressed={areaId === a.id}
-                            onClick={() => setAreaId(a.id)}
-                            className={cn(
-                                'h-9 shrink-0 rounded-lg px-3 text-sm font-medium transition-colors',
-                                areaId === a.id
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-muted text-muted-foreground hover:text-foreground',
-                            )}
-                        >
-                            {a.name}
-                        </button>
-                    ))}
-                </div>
-            )}
-
             {floor
                 .filter((a) => areaId === 'all' || a.id === areaId)
                 .map((area) => {
                     const tables = area.tables.filter(
-                        (x) => only === 'all' || x.status === only,
+                        (x) =>
+                            (only === 'all' || x.status === only) &&
+                            matchesQuery(
+                                query,
+                                x.name,
+                                x.order?.customer_name,
+                                ...(x.order?.guest_names ?? []),
+                            ),
                     );
 
                     if (tables.length === 0) {
@@ -177,10 +212,14 @@ export function TableMap({
                     }
 
                     return (
-                        <section key={area.id} aria-label={area.name}>
-                            <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-muted-foreground">
+                        <section
+                            key={area.id}
+                            aria-label={area.name}
+                            className="grid gap-2.5"
+                        >
+                            <h2 className="flex items-baseline gap-2 font-sans text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
                                 {area.name}
-                                <span className="text-xs font-normal">
+                                <span className="text-xs font-normal normal-case">
                                     {
                                         area.tables.filter(
                                             (x) => x.status !== 'empty',
@@ -189,7 +228,7 @@ export function TableMap({
                                     /{area.tables.length} {t('terisi')}
                                 </span>
                             </h2>
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2.5">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(min(100%,8.75rem),1fr))]">
                                 {tables.map((tb) => (
                                     <TableCard
                                         key={tb.id}
@@ -204,17 +243,33 @@ export function TableMap({
                 })}
             {all.length > 0 &&
                 !floor.some((a) =>
-                    a.tables.some((x) => only === 'all' || x.status === only),
+                    a.tables.some(
+                        (x) =>
+                            (only === 'all' || x.status === only) &&
+                            matchesQuery(
+                                query,
+                                x.name,
+                                x.order?.customer_name,
+                                ...(x.order?.guest_names ?? []),
+                            ),
+                    ),
                 ) && (
                     <p className="py-8 text-center text-sm text-muted-foreground">
-                        {t('Tidak ada meja dengan status ini.')}
+                        {searching
+                            ? t('Tidak ada meja atau nama yang cocok.')
+                            : t('Tidak ada meja dengan status ini.')}
                     </p>
                 )}
         </div>
     );
 }
 
-/** One table: empty ones stay quiet, busy ones show the money, who, how long, and what needs someone to act. */
+export { matchesQuery as matchesTableQuery };
+
+/**
+ * One table: the number first, one status badge (the most urgent thing), then who and how long, then the money.
+ * Empty tables stay quiet.
+ */
 function TableCard({
     tb,
     selected,
@@ -227,113 +282,131 @@ function TableCard({
     const st = STATUS[tb.status];
     const o = tb.order;
     const age = since(o?.opened_at);
-    const flags: { text: string; tone: string; pulse?: boolean }[] = [];
+    const guests =
+        o?.guest_names?.length
+            ? o.guest_names
+            : o?.customer_name
+              ? [o.customer_name]
+              : [];
+
+    // One badge for the most urgent state; anything else that needs action stays as a small extra badge below.
+    const urgent: { text: string; tone: string; pulse?: boolean }[] = [];
 
     if (tb.calling) {
-        flags.push({
+        urgent.push({
             text: t('Memanggil'),
-            tone: 'bg-amber-500 text-white',
-            pulse: true,
-        });
-    }
-
-    if (o && o.ready > 0) {
-        flags.push({
-            text: `${o.ready} ${t('siap diantar')}`,
-            tone: 'bg-emerald-600 text-white',
+            tone: 'bg-danger-soft text-danger',
             pulse: true,
         });
     }
 
     if (o && o.pending_qr > 0) {
-        flags.push({
+        urgent.push({
             text: t('Pesanan QR'),
-            tone: 'bg-violet-600 text-white',
+            tone: 'bg-success-soft text-success',
             pulse: true,
         });
     }
 
-    if (o?.bill_requested) {
-        flags.push({ text: t('Minta bill'), tone: 'bg-rose-600 text-white' });
+    if (o && o.ready > 0) {
+        urgent.push({
+            text: `${o.ready} ${t('siap diantar')}`,
+            tone: 'bg-success-soft text-success',
+            pulse: true,
+        });
     }
+
+    if (o?.bill_requested && tb.status !== 'awaiting_payment') {
+        urgent.push({
+            text: t('Minta bill'),
+            tone: 'bg-warning-soft text-warning',
+        });
+    }
+
+    const main = urgent[0] ?? { text: t(st.label), tone: st.badge };
+    const extra = urgent.slice(1);
 
     return (
         <button
             onClick={() => onSelect(tb)}
             aria-pressed={selected}
             className={cn(
-                'relative flex flex-col overflow-hidden rounded-xl border p-3 pl-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                o ? 'min-h-32' : 'min-h-20',
+                'relative flex min-h-[7.75rem] flex-col justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring',
                 st.card,
-                !o && 'border-dashed',
-                tb.calling && 'border-amber-500 ring-2 ring-amber-400/70',
-                selected && 'ring-2 ring-primary',
+                tb.calling && 'border-danger',
+                selected &&
+                    'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
             )}
         >
-            <span
-                aria-hidden
-                className={cn('absolute inset-y-0 left-0 w-1.5', st.stripe)}
-            />
-            <span className="flex items-start justify-between gap-1">
-                <span className="text-xl font-semibold tracking-tight">
+            <span className="flex flex-wrap items-start justify-between gap-2">
+                <span
+                    className={cn(
+                        'min-w-0 font-display text-3xl leading-none font-semibold tracking-tight break-words tabular-nums',
+                        !o && 'text-muted-foreground',
+                    )}
+                >
                     {tb.name}
                 </span>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Users className="size-3.5" aria-hidden />
-                    {tb.capacity}
+                <span className={cn(BADGE, 'max-w-full', main.tone)}>
+                    {'pulse' in main && main.pulse && (
+                        <BellRing
+                            className="size-3 animate-pulse"
+                            aria-hidden
+                        />
+                    )}
+                    {main.text}
                 </span>
             </span>
-            {o ? (
-                <>
-                    <span className="mt-1 text-lg font-semibold tabular-nums">
-                        {rupiah(o.grand_total)}
-                    </span>
-                    <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                        {o.customer_name && (
-                            <span className="max-w-full truncate font-medium text-foreground/80">
-                                {o.customer_name}
-                            </span>
-                        )}
-                        {o.items > 0 && (
-                            <span>
-                                {o.items} {t('item')}
-                            </span>
-                        )}
-                        {age && (
-                            <span className="flex items-center gap-1">
-                                <Clock className="size-3" aria-hidden />
-                                {age}
-                            </span>
-                        )}
-                    </span>
-                </>
-            ) : (
-                <span className="mt-auto text-xs text-muted-foreground">
-                    {t(st.label)}
-                    {!tb.qr_enabled && ' · QR off'}
-                </span>
-            )}
-            {flags.length > 0 && (
-                <span className="mt-2 flex flex-wrap gap-1">
-                    {flags.map((f) => (
-                        <span
-                            key={f.text}
-                            className={cn(
-                                'flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                                f.tone,
+            <span className="grid gap-0.5">
+                {o ? (
+                    <>
+                        <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
+                            {guests.length > 0 && (
+                                <span
+                                    className="max-w-full truncate font-medium text-foreground/80"
+                                    title={guests.join(', ')}
+                                >
+                                    {guests.join(' · ')}
+                                </span>
                             )}
-                        >
-                            {f.pulse && (
-                                <BellRing
-                                    className="size-3 animate-pulse"
-                                    aria-hidden
-                                />
+                            {o.items > 0 && (
+                                <span>
+                                    {o.items} {t('item')}
+                                </span>
                             )}
-                            {f.text}
+                            {age && (
+                                <span className="flex items-center gap-1">
+                                    <Clock className="size-3" aria-hidden />
+                                    {age}
+                                </span>
+                            )}
                         </span>
-                    ))}
-                </span>
-            )}
+                        <span className="text-[15px] font-semibold tabular-nums">
+                            {rupiah(o.grand_total)}
+                        </span>
+                    </>
+                ) : (
+                    <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
+                        <Users className="size-3.5" aria-hidden />
+                        {tb.capacity} {t('kursi')}
+                        {!tb.qr_enabled && ' · QR off'}
+                    </span>
+                )}
+                {(tb.grouped_with?.length ?? 0) > 0 && (
+                    <span className="text-[12px] font-medium text-foreground/70">
+                        {t('Gabung')} · {(tb.grouped_with ?? []).join(', ')}
+                    </span>
+                )}
+                {extra.length > 0 && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                        {extra.map((f) => (
+                            <span key={f.text} className={cn(BADGE, f.tone)}>
+                                {f.text}
+                            </span>
+                        ))}
+                    </span>
+                )}
+            </span>
         </button>
     );
 }

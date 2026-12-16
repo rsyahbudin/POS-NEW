@@ -1,13 +1,16 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import { PageHeader, Select } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { StockShare } from '@/components/pos/stock-share';
+import { SubNav, stockFloorTabs } from '@/components/pos/sub-nav';
 
 type Ingredient = {
     id: number;
@@ -35,15 +38,15 @@ type Props = {
 const STATUS: Record<string, { label: string; cls: string }> = {
     submitted: {
         label: 'Menunggu persetujuan',
-        cls: 'bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200 text-amber-900',
+        cls: 'bg-warning-soft text-warning',
     },
     approved: {
         label: 'Disetujui',
-        cls: 'bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 text-emerald-900',
+        cls: 'bg-success-soft text-success',
     },
     rejected: {
         label: 'Ditolak',
-        cls: 'bg-red-100 dark:bg-red-950/50 dark:text-red-200 text-red-900',
+        cls: 'bg-danger-soft text-danger',
     },
 };
 const num = (n: number) =>
@@ -57,6 +60,9 @@ export default function StockCount({
     history,
 }: Props) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [values, setValues] = useState<Record<number, string>>(
         Object.fromEntries(
             ingredients
@@ -200,13 +206,57 @@ export default function StockCount({
                             ? 'Hitung bahan di tempat, lalu isi jumlah sebenarnya. Angka sistem disembunyikan.'
                             : 'Hitung bahan di tempat, lalu isi jumlah sebenarnya.'
                     }
-                    actions={
-                        <Button asChild variant="outline" className="h-11">
-                            <Link href="/stock">Daftar stok</Link>
-                        </Button>
-                    }
                 />
+                <SubNav tabs={stockFloorTabs} />
                 <StockShare />
+                <section className="grid gap-3 rounded-[14px] border bg-card px-[18px] py-3.5">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                        {['Hitung', 'Review selisih', 'Kirim'].map(
+                            (label, n) => (
+                                <span
+                                    key={label}
+                                    className={cn(
+                                        'flex items-center gap-2 text-sm font-semibold',
+                                        n > 0 && 'text-muted-foreground',
+                                    )}
+                                >
+                                    <span
+                                        className={cn(
+                                            'grid size-7 place-items-center rounded-full text-xs font-bold',
+                                            n === 0
+                                                ? 'bg-primary text-primary-foreground'
+                                                : 'bg-secondary',
+                                        )}
+                                    >
+                                        {n + 1}
+                                    </span>
+                                    {label}
+                                </span>
+                            ),
+                        )}
+                        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+                            <b className="font-display text-lg text-foreground">
+                                {ingredients.length - empty}
+                            </b>{' '}
+                            dari {ingredients.length} bahan dihitung
+                        </span>
+                    </div>
+                    <div
+                        className="h-2 overflow-hidden rounded-full bg-muted"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={ingredients.length}
+                        aria-valuenow={ingredients.length - empty}
+                        aria-label="Progres opname"
+                    >
+                        <div
+                            className="h-full rounded-full bg-primary transition-[width]"
+                            style={{
+                                width: `${ingredients.length === 0 ? 0 : ((ingredients.length - empty) / ingredients.length) * 100}%`,
+                            }}
+                        />
+                    </div>
+                </section>
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}
@@ -228,17 +278,19 @@ export default function StockCount({
                     >
                         Belum diisi ({empty})
                     </Button>
-                    <Button
-                        variant="outline"
-                        className="h-11"
-                        onClick={() => setImporting(true)}
-                    >
-                        <FileSpreadsheet /> Isi dari Excel
-                    </Button>
+                    {canImport('count', perms) && (
+                        <Button
+                            variant="outline"
+                            className="h-11"
+                            onClick={() => setImporting(true)}
+                        >
+                            <FileSpreadsheet /> Impor Excel
+                        </Button>
+                    )}
                 </div>
-                <div className="overflow-x-auto rounded-2xl border bg-card">
+                <div className="overflow-x-auto rounded-[14px] border bg-card">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/60 text-left">
+                        <thead className="bg-secondary/60 text-left text-xs tracking-wider uppercase">
                             <tr>
                                 <th className="px-3 py-2 font-medium">
                                     <button
@@ -258,6 +310,11 @@ export default function StockCount({
                                         >
                                             Di sistem {arrow('system')}
                                         </button>
+                                    </th>
+                                )}
+                                {!blind && (
+                                    <th className="px-3 py-2 text-right font-medium">
+                                        Selisih
                                     </th>
                                 )}
                                 <th className="w-48 px-3 py-2 font-medium sm:w-56">
@@ -288,6 +345,34 @@ export default function StockCount({
                                             {i.system !== null
                                                 ? `${num(i.system)} ${i.unit}`
                                                 : '-'}
+                                        </td>
+                                    )}
+                                    {!blind && (
+                                        <td className="px-3 py-2 text-right">
+                                            {(() => {
+                                                const d = diffs.find(
+                                                    (x) => x.ing.id === i.id,
+                                                );
+                                                if (!d || d.diff === null) {
+                                                    return (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            Belum dihitung
+                                                        </span>
+                                                    );
+                                                }
+
+                                                return Math.abs(d.diff) <=
+                                                    0.0005 ? (
+                                                    <Badge variant="success">
+                                                        Cocok
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="warning">
+                                                        {d.diff > 0 ? '+' : ''}
+                                                        {num(d.diff)} {i.unit}
+                                                    </Badge>
+                                                );
+                                            })()}
                                         </td>
                                     )}
                                     <td className="p-2">
@@ -447,7 +532,7 @@ export default function StockCount({
                                                 'tabular-nums',
                                                 (d.diff ?? 0) < 0
                                                     ? 'text-destructive'
-                                                    : 'text-emerald-700 dark:text-emerald-400',
+                                                    : 'text-success',
                                             )}
                                         >
                                             {(d.diff ?? 0) > 0 ? '+' : ''}
@@ -489,7 +574,7 @@ export default function StockCount({
                 <ImportDialog
                     type="count"
                     onClose={() => setImporting(false)}
-                    onDone={() => window.location.reload()}
+                    onDone={() => router.reload()}
                 />
             )}
         </>

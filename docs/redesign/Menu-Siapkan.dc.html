@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Siapkan menu — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.f{height:44px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid #D5D9E0;font-size:16px;color:#0F1115;background:#FFFFFF;width:100%}
+.stp{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.stp i{width:26px;height:26px;border-radius:50%;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
+.t{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{padding:0 12px;height:56px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:40px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tfoot th,.t tfoot td{border-bottom:0;border-top:1px solid #E4E6EB;background:#FAFAFB}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Siapkan menu</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="menu" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<a href="Menu-Admin.dc.html" class="btn" aria-label="Kembali ke Menu">‹ Menu</a>
+<h1 class="h1" style="margin-right: auto">Siapkan menu</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span class="stp" style="color: #146C34"><i style="background: #E7F5EC">✓</i>Identitas</span>
+<span aria-hidden="true" style="width: 24px; height: 2px; background: #0F1115"></span>
+<span class="stp"><i style="background: #0F1115; color: #FFFFFF">2</i>Resep</span>
+<span aria-hidden="true" style="width: 24px; height: 2px; background: #D5D9E0"></span>
+<span class="stp" style="color: #5B616E"><i style="background: #E8EAEE; color: #4A505C">3</i>Harga</span>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<span style="display: flex; flex-direction: column; gap: 2px; margin-right: auto"><span style="font-size: 17px; font-weight: 700">Nasi Goreng Kampung</span><span class="k">Makanan · Stasiun Dapur · harga Rp32.000</span></span>
+<button class="btn">Ubah identitas</button>
+<button class="btn" aria-expanded="false">Detail lain: foto, SKU, varian, pilihan ＋</button>
+</section>
+<section class="card" style="overflow: hidden">
+<div style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Resep per porsi</h2><button class="btn">+ Tambah bahan</button></div>
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 40%">Bahan</th><th scope="col" style="width: 22%">Takaran</th><th scope="col" style="width: 20%; text-align: right">Harga bahan</th><th scope="col" style="width: 18%; text-align: right">Biaya</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 600">Beras</th><td><input class="f num" aria-label="Takaran beras" value="150 g"></td><td class="num" style="text-align: right; color: #4A505C">Rp13.000/kg</td><td class="num" style="text-align: right">Rp1.950</td></tr>
+<tr><th scope="row" style="font-weight: 600">Telur ayam</th><td><input class="f num" aria-label="Takaran telur" value="1 butir"></td><td class="num" style="text-align: right; color: #4A505C">Rp2.200/butir</td><td class="num" style="text-align: right">Rp2.200</td></tr>
+<tr><th scope="row" style="font-weight: 600">Bumbu dasar</th><td><input class="f num" aria-label="Takaran bumbu" value="30 g"></td><td class="num" style="text-align: right; color: #4A505C">Rp40.000/kg</td><td class="num" style="text-align: right">Rp1.200</td></tr>
+<tr><th scope="row" style="font-weight: 600">Cabai rawit</th><td><input class="f num" aria-label="Takaran cabai" value="10 g"></td><td class="num" style="text-align: right; color: #4A505C">Rp65.000/kg</td><td class="num" style="text-align: right">Rp650</td></tr>
+<tr><th scope="row" style="font-weight: 600">Minyak goreng</th><td><input class="f num" aria-label="Takaran minyak" value="20 ml"></td><td class="num" style="text-align: right; color: #4A505C">Rp18.000/L</td><td class="num" style="text-align: right">Rp360</td></tr>
+<tr><th scope="row" style="font-weight: 600">Kerupuk</th><td><input class="f num" aria-label="Takaran kerupuk" value="1 pcs"></td><td class="num" style="text-align: right; color: #4A505C">Rp500/pcs</td><td class="num" style="text-align: right">Rp500</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="font-weight: 700">HPP per porsi</th><td><br></td><td><br></td><td class="num" style="text-align: right; font-weight: 700">Rp6.860</td></tr></tfoot>
+</table>
+</div>
+<div style="padding: 12px 16px; border-top: 1px solid #F0F1F3; font-size: 13px; color: #5B616E">Ketik nama bahan yang belum ada untuk membuat bahan baru.</div>
+</section>
+</div>
+
+<aside class="card" style="flex: 1 1 300px; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Harga dan margin</h2>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span class="k">HPP</span><span class="num" style="font-weight: 600">Rp6.860</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px"><label class="k" for="fc">Target food cost</label><span style="display: flex; align-items: center; gap: 6px"><input id="fc" class="f num" value="30" style="width: 72px; text-align: right"><span>%</span></span></div>
+<div style="padding: 14px; border-radius: 12px; background: #EEF1FF; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; color: #2340D9; font-weight: 600">Harga disarankan</span>
+<span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; color: #1B32A8">Rp23.000</span>
+<span style="font-size: 12px; color: #2340D9">HPP ÷ 30%, dibulatkan ke Rp500</span>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span class="k">Harga jual sekarang</span><span class="num" style="font-weight: 600">Rp32.000</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span class="k">Food cost sekarang</span><span class="st" style="height: 24px; padding: 0 8px; border-radius: 6px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">21,4% · sehat</span></div>
+<button class="btn">Pakai sebagai harga jual</button>
+<a href="Menu-Admin.dc.html" class="btn pri" style="justify-content: center; height: 52px">Simpan &amp; lanjut ke harga</a>
+</aside>
+</div>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

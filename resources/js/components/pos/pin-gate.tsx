@@ -77,11 +77,11 @@ export function usePinGate() {
             description={pending?.message}
         >
             <p className="text-sm text-muted-foreground">{pending?.message}</p>
-            <div aria-live="polite" className="flex justify-center gap-2 py-2">
+            <div aria-live="polite" className="flex justify-center gap-3 py-2">
                 {Array.from({ length: 6 }).map((_, i) => (
                     <span
                         key={i}
-                        className={`size-4 rounded-full border ${i < pin.length ? 'border-primary bg-primary' : ''}`}
+                        className={`size-3.5 rounded-full border-2 ${i < pin.length ? 'border-foreground bg-foreground' : 'border-input'}`}
                     />
                 ))}
             </div>
@@ -104,7 +104,7 @@ export function usePinGate() {
                         key={k}
                         type="button"
                         variant="outline"
-                        className="h-12 text-lg"
+                        className="h-16 rounded-xl font-display text-2xl font-semibold"
                         onClick={() =>
                             setPin((p) =>
                                 k === 'C'
@@ -123,7 +123,7 @@ export function usePinGate() {
             </div>
             <Button
                 type="button"
-                className="h-12"
+                size="lg"
                 disabled={pin.length !== 6}
                 onClick={() => close(pin)}
             >

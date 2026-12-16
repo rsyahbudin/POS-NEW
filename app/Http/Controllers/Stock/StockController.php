@@ -71,6 +71,7 @@ class StockController extends Controller
             ])->all(),
             'canCount' => $user->can('count-stock'),
             'canBuy' => $user->can('record-purchase'),
+            'canWaste' => $user->can('record-waste'),
             'showValue' => $canSeeCost,
         ]);
     }
@@ -122,7 +123,7 @@ class StockController extends Controller
 
         return Inertia::render('stock/purchase', [
             'suppliers' => Supplier::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('name')->get(['id', 'name'])->all(),
-            'needsApproval' => ! $user->can('manage-inventory') && (bool) $this->settings->get('inventory.purchase_needs_approval', true),
+            'needsApproval' => false,
             'share' => $this->share($request),
             'canCreateIngredient' => $user->can('manage-inventory'),
             'canPayFromDrawer' => $user->can('pay-purchase-from-drawer') && app(ShiftResolver::class)->current() !== null,
@@ -147,7 +148,7 @@ class StockController extends Controller
         $outletId = $this->outlet->id();
         $data = $request->validate([
             'supplier' => 'nullable|string|max:80', 'supplier_id' => ['nullable', 'integer', Rule::exists('suppliers', 'id')->where('outlet_id', $outletId)], 'purchased_on' => 'required|date', 'note' => 'nullable|string|max:200',
-            'paid_from' => 'nullable|in:drawer,own', 'receipt' => 'nullable|image|max:8192',
+            'paid_from' => 'nullable|in:drawer,own', 'receipt' => 'nullable|image|max:15360',
             'items' => 'required|array|min:1|max:60',
             'items.*.ingredient_id' => ['required', 'integer', Rule::exists('ingredients', 'id')->where('outlet_id', $outletId)],
             'items.*.qty' => 'required|numeric|gt:0', 'items.*.unit' => 'nullable|string|max:20',

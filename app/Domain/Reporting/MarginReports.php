@@ -4,6 +4,7 @@ namespace App\Domain\Reporting;
 
 use App\Domain\Inventory\Models\Ingredient;
 use App\Domain\Settings\OutletContext;
+use App\Domain\Settings\SettingsRepository;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -14,12 +15,31 @@ use stdClass;
  * Profit per menu item: sales minus the ingredient cost (HPP) frozen on each order line.
  * Only paid orders count; comps and staff meals count as cost with no revenue. Order-level
  * discounts are not allocated to lines, so revenue here is before such discounts.
+ * The cost is the frozen HPP plus the waste / human-error cushion (Pengaturan > Stok & HPP), so the margin matches the price
+ * the recipe page suggests; stock and journals keep the plain cost.
  */
 class MarginReports
 {
     public const DIMENSIONS = ['product', 'category', 'day'];
 
-    public function __construct(private OutletContext $outlet) {}
+    public function __construct(private OutletContext $outlet, private SettingsRepository $settings) {}
+
+    /** Cushion on the ingredient cost, in percent. */
+    public function bufferPct(): int
+    {
+        return max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10)));
+    }
+
+    /** Same waste cushion as recipe pricing: HPP / (1 − waste%). */
+    private function withBuffer(int $cogs): int
+    {
+        $pct = $this->bufferPct();
+        if ($cogs <= 0 || $pct <= 0) {
+            return max(0, $cogs);
+        }
+
+        return (int) round($cogs / (1 - $pct / 100));
+    }
 
     private function base(string $from, string $to): Builder
     {
@@ -37,7 +57,7 @@ class MarginReports
     {
         $r = $this->base($from, $to)->selectRaw(self::REVENUE.' as revenue, COALESCE(SUM(order_items.cogs),0) as cogs, COALESCE(SUM(CASE WHEN order_items.inventory_consumed THEN 0 ELSE order_items.qty END),0) as uncosted')->sole();
         $revenue = (int) $r->revenue;
-        $cogs = (int) $r->cogs;
+        $cogs = $this->withBuffer((int) $r->cogs);
 
         return [
             'revenue' => $revenue, 'cogs' => $cogs, 'profit' => $revenue - $cogs,
@@ -65,7 +85,7 @@ class MarginReports
                 $row->label = (string) $r->label;
                 $row->qty = (int) $r->qty;
                 $row->revenue = (int) $r->revenue;
-                $row->cogs = (int) $r->cogs;
+                $row->cogs = $this->withBuffer((int) $r->cogs);
                 $row->profit = $row->revenue - $row->cogs;
                 $row->margin_pct = $row->revenue > 0 ? round($row->profit / $row->revenue * 100, 1) : 0.0;
                 $row->uncosted_qty = (int) $r->uncosted;

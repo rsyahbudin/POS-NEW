@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
  * @property string $qr_token
  * @property bool $qr_enabled
  * @property TableStatus $status
+ * @property string|null $group_id
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

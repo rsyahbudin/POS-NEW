@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
-import { Field, PageHeader, Select, Tabs } from '@/components/pos/ui';
+import { Field, PageHeader, Select } from '@/components/pos/ui';
+import { SubNav, settingsTabs } from '@/components/pos/sub-nav';
 import { ReceiptView } from '@/components/pos/receipt-view';
 import { Button } from '@/components/ui/button';
 import type { Receipt } from '@/types/pos';
@@ -68,28 +69,55 @@ export default function SettingsPage({ outlet, settings, catalog }: Props) {
                     title="Pengaturan"
                     subtitle="Opsi sistem yang jarang diubah. Diskon & promo serta metode bayar & pajak punya halaman sendiri di menu. Perubahan tercatat di audit log."
                 />
-                <Tabs
-                    value={tab}
-                    onChange={setTab}
-                    tabs={[
-                        { id: 'outlet', label: 'Outlet' },
-                        ...catalog.map((c) => ({ id: c.key, label: c.label })),
-                    ]}
-                />
-                {Object.values(errors ?? {})[0] && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {Object.values(errors)[0]}
-                    </p>
-                )}
-                {tab === 'outlet' && <OutletForm outlet={outlet} />}
-                {active && (
-                    <CatalogForm
-                        key={active.key}
-                        tab={active}
-                        settings={settings}
-                        outlet={outlet}
-                    />
-                )}
+                <SubNav tabs={settingsTabs} />
+                <div className="flex flex-col items-start gap-4 lg:flex-row lg:gap-6">
+                    <nav
+                        aria-label="Bagian pengaturan"
+                        className="flex w-full gap-1 overflow-x-auto rounded-[14px] border bg-card p-2 lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible"
+                    >
+                        {[
+                            { id: 'outlet', label: 'Outlet' },
+                            ...catalog.map((c) => ({
+                                id: c.key,
+                                label: c.label,
+                            })),
+                        ].map((t) => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                aria-current={tab === t.id ? 'page' : undefined}
+                                onClick={() => setTab(t.id)}
+                                className={cn(
+                                    'h-11 shrink-0 rounded-lg px-3 text-left text-sm font-semibold whitespace-nowrap',
+                                    tab === t.id
+                                        ? 'bg-accent text-accent-foreground'
+                                        : 'text-foreground/80 hover:bg-muted',
+                                )}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                    </nav>
+                    <div className="grid min-w-0 flex-1 gap-5">
+                        {Object.values(errors ?? {})[0] && (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {Object.values(errors)[0]}
+                            </p>
+                        )}
+                        {tab === 'outlet' && <OutletForm outlet={outlet} />}
+                        {active && (
+                            <CatalogForm
+                                key={active.key}
+                                tab={active}
+                                settings={settings}
+                                outlet={outlet}
+                            />
+                        )}
+                    </div>
+                </div>
             </div>
         </>
     );
@@ -105,7 +133,7 @@ function Card({
     children: ReactNode;
 }) {
     return (
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section className="min-w-0 overflow-hidden rounded-[14px] border bg-card">
             <h2 className="flex items-center gap-1.5 border-b px-4 py-3 font-semibold">
                 {title}
                 {info && <InfoTip label={`Info ${title}`}>{info}</InfoTip>}
@@ -181,11 +209,9 @@ function OutletForm({ outlet }: { outlet: Props['outlet'] }) {
                         hint="Juga dipakai sebagai ikon tab browser dan ikon di layar utama HP."
                     >
                         <ImagePicker
+                            spec="logo"
                             file={f.logo}
                             current={outlet.logo}
-                            recommend={{ w: 512, h: 512 }}
-                            maxMb={4}
-                            note="Disarankan persegi dengan latar polos. Otomatis diubah ke WebP, maks 800 px."
                             onChange={(logo) => setF({ ...f, logo })}
                         />
                     </Field>
@@ -198,11 +224,9 @@ function OutletForm({ outlet }: { outlet: Props['outlet'] }) {
                 <Wide>
                     <Field label="Banner">
                         <ImagePicker
-                            aspect="aspect-[7/3]"
+                            spec="banner"
                             file={f.banner}
                             current={f.remove_banner ? null : outlet.banner}
-                            recommend={{ w: 1400, h: 600 }}
-                            note="Gambar lebar, mis. foto interior atau promo. Otomatis diubah ke WebP, maks 1400 px."
                             onChange={(banner) =>
                                 setF({ ...f, banner, remove_banner: false })
                             }
@@ -445,9 +469,7 @@ function SaveBar({
             <span
                 className={cn(
                     'text-sm',
-                    dirty
-                        ? 'text-amber-700 dark:text-amber-400'
-                        : 'text-muted-foreground',
+                    dirty ? 'text-warning' : 'text-muted-foreground',
                 )}
             >
                 {dirty ? 'Ada perubahan belum disimpan' : 'Tidak ada perubahan'}
@@ -490,7 +512,7 @@ function CatalogForm({
         <div
             className={
                 tab.key === 'pos'
-                    ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,40rem)_380px]'
+                    ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,40rem)_minmax(16rem,380px)]'
                     : ''
             }
         >
@@ -498,7 +520,7 @@ function CatalogForm({
                 {tab.groups.map((g) => (
                     <section
                         key={g.title}
-                        className="overflow-hidden rounded-xl border bg-card"
+                        className="min-w-0 overflow-hidden rounded-[14px] border bg-card"
                     >
                         <h2 className="border-b px-4 py-3 font-semibold">
                             {g.title}
@@ -640,7 +662,7 @@ function NotificationTests() {
     };
 
     return (
-        <section className="grid gap-3 rounded-xl border bg-card p-4">
+        <section className="grid gap-3 rounded-[14px] border bg-card p-4">
             <h2 className="font-semibold">Uji pengiriman</h2>
             <InfoNote>
                 Simpan pengaturan di bawah dulu, lalu kirim pesan uji supaya

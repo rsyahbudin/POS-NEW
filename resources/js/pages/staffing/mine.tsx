@@ -5,7 +5,7 @@ import { FaceClock } from '@/components/pos/face-clock';
 import type { Action } from '@/components/pos/face-clock';
 import { Modal } from '@/components/pos/modal';
 import { MonthCalendar } from '@/components/pos/month-calendar';
-import { Field, PageHeader, Stat } from '@/components/pos/ui';
+import { Field, PageHeader, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, longshiftText, timeId } from '@/lib/format';
@@ -153,14 +153,14 @@ export default function Mine({
                     }
                 />
 
-                <section className="grid gap-1 rounded-2xl border bg-card p-5 text-center">
+                <section className="grid gap-1 rounded-[14px] border bg-card p-5 text-center">
                     {open_since ? (
                         <>
                             <p className="text-sm text-muted-foreground">
                                 Masuk pukul {timeId(open_since)}
                             </p>
-                            <p className="text-xl font-semibold">
-                                Sedang bekerja {since(open_since, now)}
+                            <p className="font-display text-3xl font-semibold tabular-nums">
+                                {since(open_since, now)}
                             </p>
                         </>
                     ) : (
@@ -169,7 +169,6 @@ export default function Mine({
                     {clock.allowed && clock.enrolled && (
                         <Button
                             className="mx-auto mt-3 h-14 w-full max-w-xs text-lg"
-                            variant={open_since ? 'outline' : 'default'}
                             onClick={() =>
                                 setClocking(open_since ? 'out' : 'in')
                             }
@@ -178,7 +177,7 @@ export default function Mine({
                         </Button>
                     )}
                     {clock.allowed && !clock.enrolled && (
-                        <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
+                        <p className="mt-2 text-sm text-warning">
                             Wajah Anda belum terdaftar. Minta manager
                             mendaftarkannya, lalu tombol absen muncul di sini.
                         </p>
@@ -195,7 +194,7 @@ export default function Mine({
                 {forgot.length > 0 && (
                     <section
                         role="alert"
-                        className="grid gap-2 rounded-xl border border-amber-600/40 bg-card p-4"
+                        className="grid gap-2 rounded-[14px] border border-warning/40 bg-card p-4"
                     >
                         <p className="font-medium">
                             Belum absen pulang:{' '}
@@ -222,7 +221,7 @@ export default function Mine({
                     </section>
                 )}
 
-                <section className="grid gap-2 rounded-xl border bg-card p-4">
+                <section className="grid gap-2 rounded-[14px] border bg-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-semibold">Lupa absen?</h2>
                         <Button
@@ -261,7 +260,7 @@ export default function Mine({
                                                 : `pulang ${q.clock_out}`}
                                         </span>
                                         <span
-                                            className={`rounded-full border px-2 py-0.5 text-xs ${q.status === 'approved' ? 'border-emerald-600/40 text-emerald-700 dark:text-emerald-400' : q.status === 'rejected' ? 'border-red-600/40 text-red-700 dark:text-red-400' : 'border-amber-600/40 text-amber-700 dark:text-amber-400'}`}
+                                            className={`rounded-full border px-2 py-0.5 text-xs ${q.status === 'approved' ? 'border-success/40 text-success' : q.status === 'rejected' ? 'border-danger/40 text-danger' : 'border-warning/40 text-warning'}`}
                                         >
                                             {q.status === 'approved'
                                                 ? 'Disetujui'
@@ -315,7 +314,7 @@ export default function Mine({
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat label="Hari hadir" value={totals.days} />
                     <Stat
                         label="Total jam kerja"
@@ -334,7 +333,7 @@ export default function Mine({
                         label="Longshift disetujui"
                         value={longshiftText(totals.long_hours, standard_hours)}
                     />
-                </div>
+                </StatGrid>
 
                 <MonthCalendar
                     month={month}
@@ -363,7 +362,7 @@ export default function Mine({
                                 {recs.map((r) => (
                                     <span
                                         key={r.id}
-                                        className={`rounded px-1 text-[10px] leading-tight font-medium sm:text-xs ${r.clock_out_at ? 'bg-emerald-600/15 text-emerald-800 dark:text-emerald-300' : 'bg-amber-600/15 text-amber-800 dark:text-amber-300'}`}
+                                        className={`rounded px-1 text-[10px] leading-tight font-medium sm:text-xs ${r.clock_out_at ? 'bg-emerald-600/15 text-success' : 'bg-amber-600/15 text-warning'}`}
                                     >
                                         {timeId(r.clock_in_at)}–
                                         {r.clock_out_at
@@ -372,17 +371,17 @@ export default function Mine({
                                     </span>
                                 ))}
                                 {recs.some((r) => (r.late ?? 0) > 0) && (
-                                    <span className="text-[10px] leading-tight text-amber-700 dark:text-amber-400">
+                                    <span className="text-[10px] leading-tight text-warning">
                                         Telat
                                     </span>
                                 )}
                                 {recs.some((r) => r.longshift) && (
-                                    <span className="text-[10px] leading-tight font-medium text-violet-700 dark:text-violet-300">
+                                    <span className="text-[10px] leading-tight font-medium text-info">
                                         Longshift
                                     </span>
                                 )}
                                 {missed && (
-                                    <span className="text-[10px] leading-tight text-red-700 dark:text-red-400">
+                                    <span className="text-[10px] leading-tight text-danger">
                                         Tidak hadir
                                     </span>
                                 )}
@@ -392,7 +391,7 @@ export default function Mine({
                 />
 
                 {picked && (
-                    <section className="grid gap-2 rounded-xl border bg-card p-4">
+                    <section className="grid gap-2 rounded-[14px] border bg-card p-4">
                         <h3 className="font-semibold">{dateId(picked)}</h3>
                         {(planned[picked] ?? []).map((p) => (
                             <p
@@ -444,13 +443,13 @@ export default function Mine({
                                         </p>
                                     )}
                                     {r.review_status === 'pending' && (
-                                        <p className="text-amber-700 dark:text-amber-400">
+                                        <p className="text-warning">
                                             Menunggu ditinjau MOD (tidak ada
                                             jadwal)
                                         </p>
                                     )}
                                     {lsLabel(r) && (
-                                        <p className="text-violet-700 dark:text-violet-300">
+                                        <p className="text-info">
                                             {lsLabel(r)}
                                         </p>
                                     )}

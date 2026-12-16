@@ -1,11 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { PageHeader, ResponsiveTable } from '@/components/pos/ui';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { dateId, rupiah } from '@/lib/format';
 import { StockShare } from '@/components/pos/stock-share';
+import { SubNav, stockFloorTabs } from '@/components/pos/sub-nav';
 
 type Ingredient = {
     id: number;
@@ -23,23 +24,25 @@ const num = (n: number) =>
 
 export default function StockList({
     ingredients,
-    canCount,
-    canBuy,
     showValue,
 }: {
     ingredients: Ingredient[];
-    canCount: boolean;
-    canBuy: boolean;
+    canCount?: boolean;
+    canBuy?: boolean;
+    canWaste?: boolean;
     showValue: boolean;
 }) {
     const [q, setQ] = useState('');
-    const [onlyLow, setOnlyLow] = useState(false);
+    const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+    const isOut = (i: Ingredient) => i.stock <= 0;
     const shown = ingredients.filter(
         (i) =>
             i.name.toLowerCase().includes(q.toLowerCase()) &&
-            (!onlyLow || i.low),
+            (filter === 'all' ||
+                (filter === 'out' ? isOut(i) : i.low && !isOut(i))),
     );
-    const lowCount = ingredients.filter((i) => i.low).length;
+    const outCount = ingredients.filter(isOut).length;
+    const lowCount = ingredients.filter((i) => i.low).length - outCount;
     const totalValue = ingredients.reduce((a, i) => a + (i.value ?? 0), 0);
 
     return (
@@ -49,29 +52,8 @@ export default function StockList({
                 <PageHeader
                     title="Daftar stok"
                     subtitle="Jumlah bahan yang tercatat saat ini."
-                    actions={
-                        <>
-                            {canBuy && lowCount > 0 && (
-                                <Button
-                                    asChild
-                                    variant="outline"
-                                    className="h-11"
-                                >
-                                    <Link href="/stock/purchase?menipis=1">
-                                        Belanjakan yang menipis ({lowCount})
-                                    </Link>
-                                </Button>
-                            )}
-                            {canCount && (
-                                <Button asChild className="h-11">
-                                    <Link href="/stock/count">
-                                        Mulai stok opname
-                                    </Link>
-                                </Button>
-                            )}
-                        </>
-                    }
                 />
+                <SubNav tabs={stockFloorTabs} />
                 <StockShare />
                 <div className="flex flex-wrap items-center gap-2">
                     <Input
@@ -80,15 +62,28 @@ export default function StockList({
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                     />
-                    <Button
-                        type="button"
-                        variant={onlyLow ? 'default' : 'outline'}
-                        className="h-11"
-                        aria-pressed={onlyLow}
-                        onClick={() => setOnlyLow((v) => !v)}
-                    >
-                        Menipis ({lowCount})
-                    </Button>
+                    {(
+                        [
+                            ['all', `Semua · ${ingredients.length}`],
+                            ['low', `Menipis · ${lowCount}`],
+                            ['out', `Habis · ${outCount}`],
+                        ] as const
+                    ).map(([k, label]) => (
+                        <button
+                            key={k}
+                            type="button"
+                            aria-pressed={filter === k}
+                            onClick={() => setFilter(k)}
+                            className={cn(
+                                'h-10 rounded-full border px-4 text-sm font-medium',
+                                filter === k
+                                    ? 'border-foreground bg-foreground text-background'
+                                    : 'bg-card text-foreground/80',
+                            )}
+                        >
+                            {label}
+                        </button>
+                    ))}
                 </div>
                 <ResponsiveTable
                     toolbar={false}
@@ -122,7 +117,7 @@ export default function StockList({
                             key="s"
                             className={cn(
                                 'font-semibold',
-                                i.low && 'text-destructive',
+                                i.low && 'text-danger',
                             )}
                         >
                             {num(i.stock)} {i.unit}
@@ -130,20 +125,18 @@ export default function StockList({
                         `${num(i.min_stock)} ${i.unit}`,
                         ...(showValue ? [rupiah(i.value ?? 0)] : []),
                         i.counted_at ? dateId(i.counted_at) : 'Belum pernah',
-                        i.low ? (
-                            <span
-                                key="l"
-                                className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900 dark:bg-red-950/50 dark:text-red-200"
-                            >
+                        isOut(i) ? (
+                            <Badge key="s2" variant="danger">
+                                Habis
+                            </Badge>
+                        ) : i.low ? (
+                            <Badge key="s2" variant="warning">
                                 Menipis
-                            </span>
+                            </Badge>
                         ) : (
-                            <span
-                                key="o"
-                                className="text-emerald-700 dark:text-emerald-400"
-                            >
-                                Cukup
-                            </span>
+                            <Badge key="s2" variant="success">
+                                Aman
+                            </Badge>
                         ),
                     ])}
                 />

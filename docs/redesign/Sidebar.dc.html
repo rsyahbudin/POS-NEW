@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Sidebar office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Menu office" style="width: 100%; box-sizing: border-box; padding: 18px 12px 24px; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 12px">
+<span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; background: #0F1115; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">K</span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">[Nama Outlet]</span><span style="font-size: 12px; color: #5B616E">Office</span></span>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 2px; margin-top: 6px">
+<button aria-expanded="{{g.open}}" style="height: 36px; padding: 0 10px; border: 0; background: transparent; display: flex; align-items: center; justify-content: space-between; font-family: Inter, sans-serif; font-size: 11px; font-weight: 600; color: #5B616E; letter-spacing: .06em; text-transform: uppercase; cursor: pointer">{{g.label}}<span aria-hidden="true" style="font-size: 14px">{{g.chev}}</span></button>
+<sc-if value="{{g.open}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="4">
+<sc-if value="{{i.on}}" hint-placeholder-val="{{ false }}"><a href="{{i.href}}" aria-current="page" style="height: 40px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; background: #EEF1FF; color: #2340D9; font-size: 14px; font-weight: 600; text-decoration: none">{{i.label}}</a></sc-if>
+<sc-if value="{{i.off}}" hint-placeholder-val="{{ true }}"><a href="{{i.href}}" style="height: 40px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; color: #3A3F4A; font-size: 14px; font-weight: 500; text-decoration: none">{{i.label}}</a></sc-if>
+</sc-for>
+</sc-if>
+</div>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"text","default":"menu"},"$preview":{"width":248,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'menu';
+    const G = [
+      { label: 'Harian', always: true, items: [['dashboard', 'Dashboard', 'Dashboard.dc.html'], ['kasir', 'Kasir', 'Main.dc.html'], ['dapur', 'Dapur', 'Dapur.dc.html'], ['shift', 'Shift & Kas', 'Shift-Ringkasan.dc.html'], ['absensi', 'Absensi', 'Rekap-Tim.dc.html']] },
+      { label: 'Menu, stok & aset', items: [['menu', 'Menu', 'Menu-Admin.dc.html'], ['stok', 'Stok & bahan', 'Stok-Bahan.dc.html'], ['resep', 'Resep & HPP', 'Resep-HPP.dc.html'], ['diskon', 'Diskon & promo', 'Diskon-Promo.dc.html'], ['pemasok', 'Pemasok', 'Pemasok.dc.html'], ['aset', 'Aset & alat', 'Aset.dc.html'], ['meja', 'Meja & QR', 'Meja-QR.dc.html']] },
+      { label: 'Laporan', items: [['penjualan', 'Penjualan', 'Lap-Penjualan.dc.html'], ['margin', 'Margin & HPP', 'Lap-Margin.dc.html'], ['kdapur', 'Kinerja dapur', 'Lap-Dapur.dc.html'], ['lbelanja', 'Belanja', 'Lap-Belanja.dc.html'], ['lwaste', 'Waste', 'Lap-Waste.dc.html'], ['pengecualian', 'Diskon / pembatalan / refund', 'Lap-Pengecualian.dc.html'], ['online', 'Pembayaran online', 'Pembayaran-Online.dc.html'], ['jejak', 'Jejak aktivitas', 'Jejak.dc.html']] },
+      { label: 'Keuangan', items: [['pengeluaran', 'Pengeluaran', 'Pengeluaran.dc.html'], ['pajak', 'Pembayaran & pajak', 'Pajak.dc.html'], ['akuntansi', 'Akuntansi', 'Akuntansi.dc.html'], ['tutup', 'Laporan harian', 'Tutup-Hari.dc.html']] },
+      { label: 'Pengaturan', items: [['pengaturan', 'Pengaturan', 'Pengaturan.dc.html'], ['printer', 'Printer', 'Printer.dc.html'], ['user', 'User', 'User.dc.html'], ['peran', 'Peran & akses', 'Peran.dc.html']] }
+    ];
+    return {
+      groups: G.map((g) => {
+        const open = !!g.always || g.items.some((i) => i[0] === a);
+        return {
+          label: g.label,
+          open: open,
+          chev: open ? '−' : '+',
+          items: g.items.map((i) => ({ label: i[1], href: i[2], on: i[0] === a, off: i[0] !== a }))
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Jadwal — Tablet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.tab{height:48px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:15px;font-weight:600}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+.btn{height:44px;padding:0 14px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.br{height:44px;padding:0 14px;border-radius:10px;border:1px solid #E4E6EB;background:#FFFFFF;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;color:#0F1115}
+.br.on{border:2px solid #0F1115;padding:0 13px}
+.sw{width:14px;height:14px;border-radius:4px}
+.p{background:#E8EEFF;color:#2340D9}.s{background:#FEF3C7;color:#8A4B08}.m{background:#EDE9FE;color:#5B21B6}
+.c{display:block;margin:3px 0;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;table-layout:fixed}
+.t th,.t td{padding:8px;border-bottom:1px solid #F0F1F3;border-right:1px solid #F0F1F3;text-align:left;vertical-align:top}
+.t thead th{height:44px;vertical-align:middle;font-size:12px;font-weight:600;color:#5B616E;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.t tr th:last-child,.t tr td:last-child{border-right:0}
+.e{display:block;height:28px;border:1px dashed #D5D9E0;border-radius:6px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="margin-left: auto; height: 44px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid #E4E6EB; display: flex; align-items: center; gap: 8px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #0F1115; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">AR</span><span style="font-size: 14px; font-weight: 600">Arif · MOD</span></span>
+</header>
+<div style="flex: 1; min-height: 0; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Absensi</h1>
+<div role="tablist" style="display: flex; gap: 28px; border-bottom: 1px solid #E4E6EB"><button role="tab" class="tab">Absensi saya</button><button role="tab" class="tab on">Jadwal</button><button role="tab" class="tab">Rekap tim</button><button role="tab" class="tab">Persetujuan · 3</button></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<button class="btn" aria-label="Minggu sebelumnya">‹</button><span style="font-size: 15px; font-weight: 700; padding: 0 6px">15–21 Des 2026</span><button class="btn" aria-label="Minggu berikutnya">›</button>
+<span style="width: 1px; height: 28px; background: #E4E6EB; margin: 0 6px"></span>
+<span style="font-size: 13px; font-weight: 600; color: #4A505C">Kuas</span>
+<button class="br on" aria-pressed="true"><span class="sw p" style="border: 1px solid #2340D9"></span>Pagi 08–16</button>
+<button class="br" aria-pressed="false"><span class="sw s" style="border: 1px solid #8A4B08"></span>Siang 12–20</button>
+<button class="br" aria-pressed="false"><span class="sw m" style="border: 1px solid #5B21B6"></span>Malam 16–23</button>
+<button class="br" aria-pressed="false">Hapus</button>
+<div style="margin-left: auto; display: flex; gap: 8px"><button class="btn">Isi Sen–Jum</button><button class="btn">Kosongkan</button><button class="btn">Unduh PDF</button></div>
+</div>
+<section style="flex: 1; min-height: 0; overflow: auto; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px">
+<table class="t">
+<thead><tr><th scope="col" style="width: 10%">Station</th><th scope="col" style="width: 12.85%">Sen 15</th><th scope="col" style="width: 12.85%">Sel 16</th><th scope="col" style="width: 12.85%">Rab 17</th><th scope="col" style="width: 12.85%">Kam 18</th><th scope="col" style="width: 12.85%">Jum 19</th><th scope="col" style="width: 12.85%">Sab 20</th><th scope="col" style="width: 12.9%">Min 21</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 700">Kasir</th><td><span class="c p">Rina</span><span class="c m">Dimas</span></td><td><span class="c p">Rina</span><span class="c m">Dimas</span></td><td><span class="c p">Rina</span><span class="c m">Dimas</span></td><td><span class="c p">Rina</span><span class="c m">Dimas</span></td><td><span class="c p">Rina</span><span class="c m">Dimas</span></td><td><span class="c p">Dimas</span><span class="c m">Rina</span></td><td><span class="e" aria-label="Kosong"></span></td></tr>
+<tr><th scope="row" style="font-weight: 700">Waiter</th><td><span class="c s">Sari</span></td><td><span class="c s">Sari</span></td><td><span class="c s">Sari</span></td><td><span class="c s">Yoga</span></td><td><span class="c s">Sari</span><span class="c m">Yoga</span></td><td><span class="c s">Sari</span><span class="c m">Yoga</span></td><td><span class="c s">Yoga</span></td></tr>
+<tr><th scope="row" style="font-weight: 700">Dapur</th><td><span class="c p">Budi</span><span class="c m">Eko</span></td><td><span class="c p">Budi</span><span class="c m">Eko</span></td><td><span class="c p">Eko</span></td><td><span class="c p">Budi</span><span class="c m">Eko</span></td><td><span class="c p">Budi</span><span class="c m">Eko</span></td><td><span class="c p">Budi</span><span class="c m">Eko</span></td><td><span class="c p">Eko</span></td></tr>
+<tr><th scope="row" style="font-weight: 700">Bar</th><td><span class="c s">Nina</span></td><td><span class="c s">Nina</span></td><td><span class="c s">Nina</span></td><td><span class="e" aria-label="Kosong"></span></td><td><span class="c s">Nina</span></td><td><span class="c s">Nina</span><span class="c m">Fajar</span></td><td><span class="c s">Fajar</span></td></tr>
+<tr><th scope="row" style="font-weight: 700">MOD</th><td><span class="c s">Arif</span></td><td><span class="c s">Arif</span></td><td><span class="c s">Arif</span></td><td><span class="c s">Arif</span></td><td><span class="c s">Arif</span></td><td><span class="c s">Arif</span></td><td><span class="e" aria-label="Kosong"></span></td></tr>
+</tbody>
+</table>
+</section>
+<span style="font-size: 13px; color: #5B616E">Ketuk sel untuk mengisi dengan kuas aktif. Owner &amp; manajemen tidak dijadwalkan di grid; absen mereka tetap tercatat.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

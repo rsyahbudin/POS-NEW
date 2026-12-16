@@ -3,6 +3,7 @@ import { FileSpreadsheet, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { MenuSetupWizard } from '@/components/pos/menu-setup-wizard';
 import { Modal } from '@/components/pos/modal';
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/components/pos/ui';
 import { FormSection } from '@/components/pos/form-section';
 import { useFeatures } from '@/hooks/use-features';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
@@ -45,6 +47,7 @@ type Product = {
     station_id: number | null;
     printer_ids: number[];
     base_price: number;
+    target_margin: number | null;
     is_available: boolean;
     is_active: boolean;
     is_favorite: boolean;
@@ -80,6 +83,7 @@ type Props = {
         name: string;
         sort: number;
         station_id: number | null;
+        target_margin: number | null;
         printer_ids: number[];
     }[];
     printers: { id: number; name: string }[];
@@ -90,7 +94,9 @@ type Props = {
     inventoryEnabled?: boolean;
     canRecipe?: boolean;
     canSetPrice?: boolean;
-    targetFoodCost?: number;
+    targetMargin?: number;
+    costBufferPct?: number;
+    paymentFeePct?: number;
     ingredients?: RecipeIngredient[];
 };
 
@@ -103,6 +109,7 @@ type Draft = {
     station_id: number | '';
     printer_ids: number[];
     base_price: number | '';
+    target_margin: number | '';
     stock_qty: number | '';
     is_available: boolean;
     is_favorite: boolean;
@@ -121,6 +128,7 @@ const blank = (cat?: number): Draft => ({
     station_id: '',
     printer_ids: [],
     base_price: '',
+    target_margin: '',
     stock_qty: '',
     is_available: true,
     is_favorite: false,
@@ -141,7 +149,9 @@ export default function MenuPage({
     inventoryEnabled = false,
     canRecipe = false,
     canSetPrice = false,
-    targetFoodCost = 35,
+    targetMargin = 65,
+    costBufferPct = 10,
+    paymentFeePct = 1,
     ingredients = [],
 }: Props) {
     const features = useFeatures();
@@ -160,17 +170,29 @@ export default function MenuPage({
             qty: number;
         }[];
     } | null>(null);
-    const [importing, setImporting] = useState(false);
+    const [importing, setImporting] = useState<'products' | 'menu-options' | null>(
+        null,
+    );
     const [group, setGroup] = useState<Group | null>(null);
     const errors = usePage().props.errors as Record<string, string>;
-    const [local, setLocal] = useState<Record<number, boolean>>({});
-    const [show, setShow] = useState<'all' | 'active' | 'inactive' | 'favorite'>(
-        'all',
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
     );
+    const [local, setLocal] = useState<Record<number, boolean>>({});
+    const [show, setShow] = useState<
+        'all' | 'active' | 'inactive' | 'favorite'
+    >('all');
     const [q, setQ] = useState('');
+    const [cat, setCat] = useState<number | 'noprice' | null>(null);
     const useWizard = inventoryEnabled && canRecipe;
     const shown = products.filter(
         (p) =>
+            (cat === null ||
+                (cat === 'noprice'
+                    ? !p.is_active &&
+                      p.base_price === 0 &&
+                      p.variants.every((v) => v.price === 0)
+                    : p.category_id === cat)) &&
             (show === 'all' ||
                 (show === 'favorite'
                     ? p.is_favorite
@@ -197,11 +219,12 @@ export default function MenuPage({
             | Component[]
         > = {
             name: draft.name,
-            sku: draft.sku || null,
             description: draft.description || null,
             category_id: draft.category_id,
             station_id: draft.station_id || null,
             base_price: draft.base_price === '' ? 0 : draft.base_price,
+            target_margin:
+                draft.target_margin === '' ? null : draft.target_margin,
             stock_qty: draft.stock_qty === '' ? null : draft.stock_qty,
             is_available: draft.is_available ? 1 : 0,
             is_favorite: draft.is_favorite ? 1 : 0,
@@ -245,13 +268,26 @@ export default function MenuPage({
                     actions={
                         tab === 'products' ? (
                             <>
-                                <Button
-                                    variant="outline"
-                                    className="h-11"
-                                    onClick={() => setImporting(true)}
-                                >
-                                    <FileSpreadsheet /> Impor Excel
-                                </Button>
+                                {canImport('products', perms) && (
+                                    <Button
+                                        variant="outline"
+                                        className="h-11"
+                                        onClick={() => setImporting('products')}
+                                    >
+                                        <FileSpreadsheet /> Impor Excel
+                                    </Button>
+                                )}
+                                {canImport('menu-options', perms) && (
+                                    <Button
+                                        variant="outline"
+                                        className="h-11"
+                                        onClick={() =>
+                                            setImporting('menu-options')
+                                        }
+                                    >
+                                        <FileSpreadsheet /> Impor varian & opsi
+                                    </Button>
+                                )}
                                 {useWizard ? (
                                     <>
                                         <Button
@@ -334,15 +370,45 @@ export default function MenuPage({
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Cari menu"
                             aria-label="Cari menu"
-                            className="h-11 min-w-48 flex-1 rounded-lg border bg-background px-3 text-sm"
+                            className="h-11 max-w-sm min-w-48 flex-1 rounded-[10px] border bg-card px-3 text-sm"
                         />
+                        {[
+                            { id: null, label: 'Semua' },
+                            ...categories.map((c) => ({
+                                id: c.id,
+                                label: c.name,
+                            })),
+                        ].map((c) => (
+                            <button
+                                key={String(c.id)}
+                                type="button"
+                                aria-pressed={cat === c.id}
+                                onClick={() => setCat(c.id)}
+                                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${cat === c.id ? 'border-foreground bg-foreground text-background' : 'bg-card text-foreground/80'}`}
+                            >
+                                {c.label}
+                            </button>
+                        ))}
+                        {products.some(waitingPrice) && (
+                            <button
+                                type="button"
+                                aria-pressed={cat === 'noprice'}
+                                onClick={() =>
+                                    setCat(cat === 'noprice' ? null : 'noprice')
+                                }
+                                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${cat === 'noprice' ? 'border-warning bg-warning-soft text-warning' : 'border-warning/40 text-warning'}`}
+                            >
+                                Belum ada harga ·{' '}
+                                {products.filter(waitingPrice).length}
+                            </button>
+                        )}
                         <select
                             value={show}
                             onChange={(e) =>
                                 setShow(e.target.value as typeof show)
                             }
                             aria-label="Tampilkan"
-                            className="h-11 rounded-lg border bg-background px-3 text-sm"
+                            className="h-11 rounded-[10px] border bg-card px-3 text-sm"
                         >
                             <option value="all">Semua</option>
                             <option value="active">Aktif</option>
@@ -355,14 +421,13 @@ export default function MenuPage({
                     <ResponsiveTable
                         headers={[
                             'Menu',
-                            'Kategori',
                             'SKU',
                             'Harga',
                             'Stok porsi',
                             'Status',
                             'Aksi',
                         ]}
-                        numeric={[3, 4]}
+                        numeric={[2, 3]}
                         empty="Belum ada menu."
                         rows={shown.map((p) => {
                             const on = local[p.id] ?? p.is_available;
@@ -383,17 +448,19 @@ export default function MenuPage({
                                         <span className="flex items-center gap-1.5 font-medium">
                                             {p.is_favorite && (
                                                 <Star
-                                                    className="size-3.5 shrink-0 fill-amber-400 text-amber-500"
+                                                    className="size-3.5 shrink-0 fill-amber-400 text-warning"
                                                     aria-label="Favorit"
                                                 />
                                             )}
                                             {p.name}
                                         </span>
-                                        {p.variants.length > 0 && (
-                                            <span className="block text-xs text-muted-foreground">
-                                                {p.variants.length} varian
-                                            </span>
-                                        )}
+                                        <span className="block text-xs text-muted-foreground">
+                                            {categories.find(
+                                                (c) => c.id === p.category_id,
+                                            )?.name ?? '-'}
+                                            {p.variants.length > 0 &&
+                                                ` · ${p.variants.length} varian`}
+                                        </span>
                                         {p.is_bundle && (
                                             <span className="block text-xs text-muted-foreground">
                                                 Paket · {p.components.length}{' '}
@@ -402,34 +469,30 @@ export default function MenuPage({
                                         )}
                                     </span>
                                 </span>,
-                                categories.find((c) => c.id === p.category_id)
-                                    ?.name ?? '-',
                                 p.sku ?? '-',
                                 rupiah(p.base_price),
                                 p.stock_qty ?? '∞',
                                 !p.is_active ? (
-                                    <span
+                                    <Badge
                                         key="n"
-                                        className="font-semibold text-muted-foreground"
+                                        variant={
+                                            waitingPrice(p)
+                                                ? 'warning'
+                                                : 'neutral'
+                                        }
                                     >
                                         {waitingPrice(p)
-                                            ? 'BELUM ADA HARGA'
-                                            : 'NONAKTIF'}
-                                    </span>
+                                            ? 'Belum ada harga'
+                                            : 'Nonaktif'}
+                                    </Badge>
                                 ) : on ? (
-                                    <span
-                                        key="s"
-                                        className="text-emerald-700 dark:text-emerald-400"
-                                    >
+                                    <Badge key="s" variant="success">
                                         Tersedia
-                                    </span>
+                                    </Badge>
                                 ) : (
-                                    <span
-                                        key="h"
-                                        className="font-semibold text-destructive"
-                                    >
-                                        HABIS
-                                    </span>
+                                    <Badge key="h" variant="danger">
+                                        Habis
+                                    </Badge>
                                 ),
                                 <span
                                     key="a"
@@ -479,7 +542,7 @@ export default function MenuPage({
                                         <Star
                                             className={
                                                 p.is_favorite
-                                                    ? 'fill-amber-400 text-amber-500'
+                                                    ? 'fill-amber-400 text-warning'
                                                     : ''
                                             }
                                         />
@@ -525,6 +588,8 @@ export default function MenuPage({
                                                 station_id: p.station_id ?? '',
                                                 printer_ids: p.printer_ids,
                                                 base_price: p.base_price,
+                                                target_margin:
+                                                    p.target_margin ?? '',
                                                 stock_qty: p.stock_qty ?? '',
                                                 is_available: p.is_available,
                                                 is_favorite: p.is_favorite,
@@ -568,6 +633,8 @@ export default function MenuPage({
                         stations={stations}
                         printers={printers}
                         showStations={features.stations}
+                        showMargin={inventoryEnabled && canSetPrice}
+                        globalMargin={targetMargin}
                     />
                 )}
                 {tab === 'stations' && features.stations && (
@@ -625,15 +692,40 @@ export default function MenuPage({
                         </Field>
                     </div>
 
+                    {inventoryEnabled && canSetPrice && (
+                        <Field
+                            label="Target margin (%)"
+                            hint={`Kosongkan untuk memakai margin kategori, atau margin umum ${targetMargin}%. Dipakai Resep & HPP untuk menyarankan harga.`}
+                        >
+                            <Input
+                                className="h-12"
+                                type="number"
+                                min={10}
+                                max={90}
+                                inputMode="numeric"
+                                placeholder={`${categories.find((c) => c.id === draft.category_id)?.target_margin ?? targetMargin}`}
+                                value={draft.target_margin}
+                                onChange={(e) =>
+                                    setDraft({
+                                        ...draft,
+                                        target_margin:
+                                            e.target.value === ''
+                                                ? ''
+                                                : Number(e.target.value),
+                                    })
+                                }
+                            />
+                        </Field>
+                    )}
+
                     <Field label="Foto menu">
                         <ImagePicker
+                            spec="product"
                             file={draft.image}
                             current={
                                 products.find((p) => p.id === draft.id)?.image
                             }
-                            recommend={{ w: 800, h: 800 }}
                             previewClass="max-w-40"
-                            note="Disarankan persegi. Otomatis diubah ke WebP, sisi terpanjang maks 800 px."
                             onChange={(image) => setDraft({ ...draft, image })}
                         />
                     </Field>
@@ -1052,7 +1144,6 @@ export default function MenuPage({
                         title="Pengaturan lanjutan"
                         hint="Deskripsi, kode, stok porsi, dan lainnya"
                         defaultOpen={
-                            !!draft.sku ||
                             draft.stock_qty !== '' ||
                             !!draft.description ||
                             !!draft.station_id ||
@@ -1071,16 +1162,15 @@ export default function MenuPage({
                             />
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
-                            <Field label="SKU / kode" error={errors?.sku}>
+                            <Field
+                                label="SKU / kode"
+                                hint="Dibuat otomatis, tidak bisa diubah"
+                            >
                                 <Input
-                                    className="h-11"
-                                    value={draft.sku}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            sku: e.target.value,
-                                        })
-                                    }
+                                    className="h-11 bg-muted"
+                                    value={draft.sku || 'Otomatis (MN-xxxx)'}
+                                    readOnly
+                                    disabled
                                 />
                             </Field>
                             <Field
@@ -1188,7 +1278,7 @@ export default function MenuPage({
                                     })
                                 }
                             />
-                            <Star className="size-4 fill-amber-400 text-amber-500" />
+                            <Star className="size-4 fill-amber-400 text-warning" />
                             Favorit (tampil di QR)
                         </label>
                     </div>
@@ -1411,8 +1501,8 @@ export default function MenuPage({
             )}
             {importing && (
                 <ImportDialog
-                    type="products"
-                    onClose={() => setImporting(false)}
+                    type={importing}
+                    onClose={() => setImporting(null)}
                     onDone={() => router.reload()}
                 />
             )}
@@ -1422,7 +1512,9 @@ export default function MenuPage({
                     onClose={() => setWizard(null)}
                     categories={categories}
                     ingredients={ingredients}
-                    targetFoodCost={targetFoodCost}
+                    targetMargin={targetMargin}
+                    costBufferPct={costBufferPct}
+                    paymentFeePct={paymentFeePct}
                     canSetPrice={canSetPrice}
                     start={wizard}
                 />

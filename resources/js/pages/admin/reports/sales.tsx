@@ -5,13 +5,8 @@ import {
     ColumnChart,
     LineChart,
 } from '@/components/pos/charts';
-import {
-    Field,
-    PageHeader,
-    ResponsiveTable,
-    Select,
-    Stat,
-} from '@/components/pos/ui';
+import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
+import { SubNav, salesReportTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -91,7 +86,8 @@ export default function SalesReport({
             <Head title="Laporan Penjualan" />
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
-                    title="Sales Recapitulation"
+                    title="Laporan penjualan"
+                    subtitle="Sales Recapitulation"
                     actions={
                         <>
                             {canReceipts && (
@@ -105,25 +101,26 @@ export default function SalesReport({
                                     </Link>
                                 </Button>
                             )}
-                            <Button asChild variant="outline" className="h-11">
+                            <Button asChild className="h-11">
                                 <a
                                     href={`/admin/reports/export?${qs({ format: 'xlsx' })}`}
                                 >
-                                    Sales Recapitulation (Excel)
+                                    Excel lengkap
                                 </a>
                             </Button>
                             <Button asChild variant="outline" className="h-11">
                                 <a
                                     href={`/admin/reports/export?${qs({ format: 'pdf' })}`}
                                 >
-                                    Sales Recapitulation (PDF)
+                                    PDF ringkas
                                 </a>
                             </Button>
                         </>
                     }
                 />
+                <SubNav tabs={salesReportTabs} />
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const d = new FormData(e.currentTarget);
@@ -150,43 +147,63 @@ export default function SalesReport({
                             defaultValue={filters.to}
                         />
                     </Field>
-                    <Field label="Kelompokkan">
-                        <Select
-                            name="dimension"
-                            defaultValue={filters.dimension}
-                        >
-                            {dimensions.map((d) => (
-                                <option key={d} value={d}>
-                                    {LABELS[d]}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                    <Button className="h-11" type="submit">
+                    <Button className="h-11" type="submit" variant="outline">
                         Tampilkan
                     </Button>
                 </form>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <Stat
-                        label="Net Sales"
-                        value={rupiah(summary.net_sales)}
-                        hint="Setelah diskon, tanpa pajak & service"
-                    />
-                    <Stat
-                        label="Gross Sales"
-                        value={rupiah(summary.gross_sales)}
-                    />
-                    <Stat label="Order" value={summary.orders} />
-                    <Stat
-                        label="Net Sales per order"
-                        value={rupiah(summary.average)}
-                    />
-                    <Stat
-                        label="Diskon diberikan"
-                        value={rupiah(summary.discounts)}
-                    />
-                </div>
-                <section className="rounded-xl border bg-card p-4">
+                <section className="grid grid-cols-2 overflow-hidden rounded-[14px] border bg-card lg:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))]">
+                    {(
+                        [
+                            ['Net Sales', rupiah(summary.net_sales), true],
+                            ['Gross Sales', rupiah(summary.gross_sales), false],
+                            ['Order', String(summary.orders), false],
+                            [
+                                'Net Sales per order',
+                                rupiah(summary.average),
+                                false,
+                            ],
+                            [
+                                'Diskon diberikan',
+                                rupiah(summary.discounts),
+                                false,
+                            ],
+                            ['Total diterima', rupiah(summary.net), false],
+                        ] as [string, string, boolean][]
+                    ).map(([k, v, dark]) => (
+                        <div
+                            key={k}
+                            className={`grid min-w-0 gap-1 px-4 py-3.5 ${dark ? 'bg-foreground text-background' : ''}`}
+                        >
+                            <span
+                                className={`text-sm leading-snug ${dark ? 'opacity-75' : 'text-muted-foreground'}`}
+                            >
+                                {k}
+                            </span>
+                            <b className="min-w-0 font-display text-xl font-semibold break-words tabular-nums">
+                                {v}
+                            </b>
+                        </div>
+                    ))}
+                </section>
+                <Tabs
+                    value={filters.dimension}
+                    onChange={(d) =>
+                        router.get(
+                            '/admin/reports/sales',
+                            {
+                                from: filters.from,
+                                to: filters.to,
+                                dimension: d,
+                            },
+                            { preserveState: true },
+                        )
+                    }
+                    tabs={dimensions.map((d) => ({
+                        id: d,
+                        label: LABELS[d] ?? d,
+                    }))}
+                />
+                <section className="rounded-[14px] border bg-card p-4">
                     <h2 className="mb-2 text-sm font-semibold">
                         Dari Gross Sales ke Total diterima
                     </h2>

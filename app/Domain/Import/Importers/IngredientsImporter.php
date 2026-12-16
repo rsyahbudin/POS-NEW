@@ -46,7 +46,7 @@ class IngredientsImporter extends Importer
     {
         return [
             '1. Isi satu baris per bahan. Kolom bertanda * wajib.',
-            '2. Satuan adalah satuan DASAR yang dipakai stok dan resep, dan hanya boleh g (gram), ml (mililiter), atau pcs (buah). Pilih dari daftar. Contoh: sirup = ml, gula = g, telur = pcs.',
+            '2. Satuan adalah satuan DASAR yang dipakai stok dan resep. Umumnya g (gram), ml (mililiter), atau pcs (buah). Satuan lain yang pendek (mis. ikat) boleh. Jangan pakai kg atau liter sebagai satuan dasar. Pilih dari daftar.',
             '3. Bahan yang sudah ada sudah terisi di sheet Data. Satuan dasar bahan yang sudah punya stok, riwayat, atau resep tidak bisa diubah.',
             '4. Kemasan beli (opsional): kemasan saat membeli, mis. "botol", dengan Isi kemasan dalam satuan dasar, mis. 750 (1 botol = 750 ml). Saat belanja atau opname orang boleh memilih "botol" dan sistem mengubahnya ke ml. Satu kemasan per baris; kemasan lain tambah di halaman Stok & Bahan.',
             '5. Untuk bahan BARU tulis di baris kosong paling bawah. Stok awal dan harga per satuan dasar hanya dipakai untuk bahan baru; stok bahan yang sudah ada diubah lewat Pembelian atau Stok opname.',
@@ -70,6 +70,15 @@ class IngredientsImporter extends Importer
         return ['unit' => array_column(Units::suggestions($outletId), 'key')];
     }
 
+    public function exampleRows(): array
+    {
+        return [
+            ['Gula', 'g', 'karung', 50000, 2000, 25000, 15],
+            ['Susu', 'ml', 'botol', 1000, 2000, 10000, 18],
+            ['Telur', 'pcs', '', '', 12, 30, 2500],
+        ];
+    }
+
     public function check(array $rows, ImportContext $ctx): array
     {
         $existing = $this->ingredients($ctx->outletId);
@@ -91,7 +100,7 @@ class IngredientsImporter extends Importer
             $error = match (true) {
                 $name === null => 'Nama bahan kosong.',
                 mb_strlen($name) > 80 => 'Nama bahan terlalu panjang.',
-                $unitRaw === null => 'Satuan kosong. Isi g, ml, pcs, atau satuan lain (mis. ikat).',
+                $unitRaw === null => 'Satuan kosong. Isi g, ml, pcs, atau satuan dasar lain (mis. ikat).',
                 $unit === null => "Satuan \"{$unitRaw}\" tidak valid. Mulai dengan huruf, maksimal 12 karakter. kg dan liter bukan satuan dasar: pakai g atau ml.",
                 $current !== null && $current->unit !== $unit => "Satuan dasar {$current->name} tidak bisa diubah dari {$current->unit} ke {$unit} lewat impor.",
                 $packName !== null && (mb_strlen($packName) > 20 || in_array(mb_strtolower($packName), ['g', 'ml', 'pcs', 'kg', 'l', 'liter', 'gram', 'mililiter', 'buah'], true)) => 'Nama kemasan tidak boleh sama dengan satuan dasar dan maksimal 20 huruf.',

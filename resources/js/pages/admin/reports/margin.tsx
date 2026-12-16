@@ -6,11 +6,13 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
 import { InfoNote } from '@/components/pos/info-tip';
+import { SubNav, salesReportTabs } from '@/components/pos/sub-nav';
 
 const LABELS: Record<string, string> = {
     product: 'Per produk',
@@ -53,6 +55,7 @@ type Props = {
     };
     rows: Row[];
     stock: Stock[];
+    costBufferPct: number;
     dimensions: string[];
 };
 
@@ -62,6 +65,7 @@ export default function MarginReport({
     summary,
     rows,
     stock,
+    costBufferPct,
     dimensions,
 }: Props) {
     const qs = (format: string) =>
@@ -76,7 +80,7 @@ export default function MarginReport({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Margin & HPP"
-                    subtitle="Penjualan dikurangi biaya bahan (HPP) yang tercatat saat menu terjual."
+                    subtitle={`Penjualan dikurangi biaya bahan (HPP) yang tercatat saat menu terjual${costBufferPct > 0 ? `, dengan cadangan waste ${costBufferPct}% (HPP ÷ (1 − ${costBufferPct}%))` : ''}.`}
                     actions={
                         <>
                             <Button asChild variant="outline" className="h-11">
@@ -96,6 +100,7 @@ export default function MarginReport({
                         </>
                     }
                 />
+                <SubNav tabs={salesReportTabs} />
                 {!enabled && (
                     <p
                         role="status"
@@ -113,7 +118,7 @@ export default function MarginReport({
                     </p>
                 )}
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(
@@ -158,14 +163,18 @@ export default function MarginReport({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat
                         label="Penjualan"
                         value={rupiah(summary.revenue)}
                         hint="Sebelum diskon order"
                     />
                     <Stat
-                        label="HPP (biaya bahan)"
+                        label={
+                            costBufferPct > 0
+                                ? `HPP (+${costBufferPct}%)`
+                                : 'HPP (biaya bahan)'
+                        }
                         value={rupiah(summary.cogs)}
                     />
                     <Stat label="Laba kotor" value={rupiah(summary.profit)} />
@@ -178,7 +187,7 @@ export default function MarginReport({
                                 : undefined
                         }
                     />
-                </div>
+                </StatGrid>
 
                 <ChartCard
                     title={`Laba kotor ${LABELS[filters.dimension].toLowerCase()}`}

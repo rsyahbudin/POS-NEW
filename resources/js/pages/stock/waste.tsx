@@ -10,9 +10,11 @@ import {
     Tabs,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
 import { InfoNote } from '@/components/pos/info-tip';
+import { SubNav, stockFloorTabs } from '@/components/pos/sub-nav';
 
 type Reason = { id: number; name: string; is_active: boolean };
 type Ingredient = {
@@ -82,6 +84,7 @@ export default function WastePage({
                     title="Bahan terbuang (waste)"
                     subtitle="Catat bahan atau menu yang terbuang beserta alasannya. Stok berkurang dan nilainya masuk laporan waste."
                 />
+                <SubNav tabs={stockFloorTabs} />
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}
@@ -97,7 +100,7 @@ export default function WastePage({
                 />
 
                 {tab === 'ingredient' ? (
-                    <section className="grid max-w-xl gap-3 rounded-xl border bg-card p-4">
+                    <section className="grid max-w-xl gap-3 rounded-[14px] border bg-card p-4">
                         <Field label="Bahan">
                             <Combobox
                                 aria-label="Bahan"
@@ -157,24 +160,31 @@ export default function WastePage({
                             </Field>
                         </div>
                         <Field label="Alasan">
-                            <Select
-                                value={ing.reason}
-                                onChange={(e) =>
-                                    setIng({
-                                        ...ing,
-                                        reason: e.target.value
-                                            ? Number(e.target.value)
-                                            : '',
-                                    })
-                                }
+                            <div
+                                role="radiogroup"
+                                aria-label="Alasan"
+                                className="flex flex-wrap gap-2"
                             >
-                                <option value="">Pilih alasan…</option>
                                 {active.map((r) => (
-                                    <option key={r.id} value={r.id}>
+                                    <button
+                                        key={r.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={ing.reason === r.id}
+                                        onClick={() =>
+                                            setIng({ ...ing, reason: r.id })
+                                        }
+                                        className={cn(
+                                            'h-11 rounded-xl border px-4 text-[15px] font-semibold',
+                                            ing.reason === r.id
+                                                ? 'border-primary bg-accent text-accent-foreground'
+                                                : 'bg-card text-foreground/80',
+                                        )}
+                                    >
                                         {r.name}
-                                    </option>
+                                    </button>
                                 ))}
-                            </Select>
+                            </div>
                         </Field>
                         <Field label="Catatan (opsional)">
                             <Input
@@ -219,7 +229,7 @@ export default function WastePage({
                         </Button>
                     </section>
                 ) : (
-                    <section className="grid max-w-xl gap-3 rounded-xl border bg-card p-4">
+                    <section className="grid max-w-xl gap-3 rounded-[14px] border bg-card p-4">
                         <InfoNote>
                             Untuk menu yang sudah jadi (salah buat, tumpah,
                             tidak jadi diambil). Bahan di resepnya ikut
@@ -285,24 +295,31 @@ export default function WastePage({
                             </Field>
                         </div>
                         <Field label="Alasan">
-                            <Select
-                                value={prod.reason}
-                                onChange={(e) =>
-                                    setProd({
-                                        ...prod,
-                                        reason: e.target.value
-                                            ? Number(e.target.value)
-                                            : '',
-                                    })
-                                }
+                            <div
+                                role="radiogroup"
+                                aria-label="Alasan"
+                                className="flex flex-wrap gap-2"
                             >
-                                <option value="">Pilih alasan…</option>
                                 {active.map((r) => (
-                                    <option key={r.id} value={r.id}>
+                                    <button
+                                        key={r.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={prod.reason === r.id}
+                                        onClick={() =>
+                                            setProd({ ...prod, reason: r.id })
+                                        }
+                                        className={cn(
+                                            'h-11 rounded-xl border px-4 text-[15px] font-semibold',
+                                            prod.reason === r.id
+                                                ? 'border-primary bg-accent text-accent-foreground'
+                                                : 'bg-card text-foreground/80',
+                                        )}
+                                    >
                                         {r.name}
-                                    </option>
+                                    </button>
                                 ))}
-                            </Select>
+                            </div>
                         </Field>
                         <Field label="Catatan (opsional)">
                             <Input
@@ -370,7 +387,7 @@ export default function WastePage({
                 </section>
 
                 {canManage && (
-                    <section className="grid max-w-xl gap-3 rounded-xl border bg-card p-4">
+                    <section className="grid max-w-xl gap-3 rounded-[14px] border bg-card p-4">
                         <h2 className="font-semibold">Alasan waste</h2>
                         <InfoNote>
                             Daftar ini yang dipilih staf. Alasan yang

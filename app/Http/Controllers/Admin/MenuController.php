@@ -7,6 +7,8 @@ use App\Domain\Catalog\Models\Modifier;
 use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\Station;
+use App\Domain\Catalog\PricingMargin;
+use App\Domain\Catalog\ProductSku;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
 use App\Domain\Inventory\Models\RecipeLine;
@@ -45,7 +47,7 @@ class MenuController extends Controller
         $canRecipe = (bool) $user?->can('manage-inventory');
 
         return Inertia::render('admin/menu', [
-            'categories' => Category::query()->where('outlet_id', $id)->with('printers:id')->orderBy('sort')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sort' => $c->sort, 'station_id' => $c->station_id, 'printer_ids' => $c->printers->pluck('id')->all()]),
+            'categories' => Category::query()->where('outlet_id', $id)->with('printers:id')->orderBy('sort')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sort' => $c->sort, 'station_id' => $c->station_id, 'target_margin' => $c->target_margin, 'printer_ids' => $c->printers->pluck('id')->all()]),
             'printers' => Printer::query()->where('outlet_id', $id)->forRole('ticket')->orderBy('id')->get(['id', 'name']),
             'stations' => Station::query()->where('outlet_id', $id)->orderBy('sort')->get(['id', 'name', 'is_active']),
             'products' => Product::query()->where('outlet_id', $id)->with(array_filter([
@@ -53,7 +55,7 @@ class MenuController extends Controller
                 $canRecipe ? 'recipeLines' : null,
             ]))->orderBy('category_id')->orderBy('sort')->get()->map(fn ($p) => [
                 'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'description' => $p->description, 'category_id' => $p->category_id, 'station_id' => $p->station_id,
-                'base_price' => $p->base_price, 'is_available' => $p->is_available, 'is_active' => $p->is_active, 'is_favorite' => $p->is_favorite, 'stock_qty' => $p->stock_qty, 'sort' => $p->sort,
+                'base_price' => $p->base_price, 'target_margin' => $p->target_margin, 'is_available' => $p->is_available, 'is_active' => $p->is_active, 'is_favorite' => $p->is_favorite, 'stock_qty' => $p->stock_qty, 'sort' => $p->sort,
                 'image' => MediaUrl::public($p->image_path),
                 'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price])->all(),
                 'modifier_group_ids' => $p->modifierGroups->pluck('id')->all(),
@@ -73,7 +75,9 @@ class MenuController extends Controller
             'inventoryEnabled' => $inventoryEnabled,
             'canRecipe' => $canRecipe,
             'canSetPrice' => (bool) $user?->canAny(['manage-menu', 'manage-pricing']),
-            'targetFoodCost' => max(10, min(90, (int) $this->settings->get('pricing.target_food_cost', 35))),
+            'targetMargin' => app(PricingMargin::class)->global(),
+            'costBufferPct' => max(0, min(50, (int) $this->settings->get('pricing.cost_buffer_pct', 10))),
+            'paymentFeePct' => max(0, min(10, (int) $this->settings->get('pricing.payment_fee_pct', 1))),
             'ingredients' => $inventoryEnabled && $canRecipe
                 ? Ingredient::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'unit', 'avg_cost'])->all()
                 : [],
@@ -82,7 +86,7 @@ class MenuController extends Controller
 
     public function saveCategory(Request $request, ?Category $category = null): RedirectResponse
     {
-        $data = $request->validate(['name' => 'required|string|max:60', 'sort' => 'nullable|integer|min:0', 'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $this->outlet->id())]]);
+        $data = $request->validate(['name' => 'required|string|max:60', 'sort' => 'nullable|integer|min:0', 'target_margin' => 'nullable|integer|between:10,90', 'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $this->outlet->id())]]);
         $category ? $category->update($data) : Category::create($data + ['outlet_id' => $this->outlet->id()]);
 
         return back()->with('success', 'Kategori disimpan.');
@@ -124,14 +128,14 @@ class MenuController extends Controller
             'name' => 'required|string|max:80',
             'category_id' => ['required', Rule::exists('categories', 'id')->where('outlet_id', $outletId)],
             'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $outletId)],
-            'sku' => ['nullable', 'string', 'max:40', Rule::unique('products', 'sku')->where('outlet_id', $outletId)->ignore($product?->id)],
             'description' => 'nullable|string|max:500',
             'base_price' => 'required|integer|min:0',
+            'target_margin' => 'nullable|integer|between:10,90',
             'stock_qty' => 'nullable|integer|min:0',
             'is_available' => 'boolean',
             'is_favorite' => 'boolean',
             'sort' => 'nullable|integer|min:0',
-            'image' => 'nullable|image|max:8192',
+            'image' => 'nullable|image|max:15360',
             'variants' => 'nullable|array', 'variants.*.name' => 'required|string|max:40', 'variants.*.price' => 'required|integer|min:0',
             'modifier_group_ids' => 'nullable|array', 'modifier_group_ids.*' => 'integer',
             'printer_ids' => 'nullable|array', 'printer_ids.*' => ['integer', Printer::existsFor($outletId, 'ticket')],
@@ -153,7 +157,7 @@ class MenuController extends Controller
         $priced = (int) $data['base_price'] > 0 || $bundle || array_sum(array_map(fn (array $v): int => (int) $v['price'], $data['variants'] ?? [])) > 0;
 
         $saved = DB::transaction(function () use ($request, $images, $product, $data, $outletId, $canBundle, $bundle, $parts, $priced) {
-            $fields = Arr::except($data, ['image', 'variants', 'modifier_group_ids', 'printer_ids', 'is_bundle', 'components']);
+            $fields = Arr::except($data, ['image', 'variants', 'modifier_group_ids', 'printer_ids', 'is_bundle', 'components', 'sku']);
             if ($canBundle) {
                 $fields['is_bundle'] = $bundle;
             }
@@ -162,7 +166,14 @@ class MenuController extends Controller
             }
 
             $oldPrice = $product?->base_price;
-            $product = $product ? tap($product)->update($fields) : Product::create($fields + ['outlet_id' => $outletId, 'is_active' => $priced]);
+            if ($product !== null) {
+                if ($product->sku === null || $product->sku === '') {
+                    $fields['sku'] = ProductSku::next($outletId);
+                }
+                $product->update($fields);
+            } else {
+                $product = Product::create($fields + ['outlet_id' => $outletId, 'sku' => ProductSku::next($outletId), 'is_active' => $priced]);
+            }
             if ($oldPrice !== null && $oldPrice !== $product->base_price) {
                 Audit::log('product.price_changed', $product, ['from' => $oldPrice, 'to' => $product->base_price]);
             }

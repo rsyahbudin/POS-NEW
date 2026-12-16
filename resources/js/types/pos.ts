@@ -74,6 +74,7 @@ export type Order = {
     status_label: string;
     table: { id: number; name: string; area: string | null } | null;
     customer_name: string | null;
+    customer_phone: string | null;
     call_number: string | null;
     cashier: string | null;
     bill_requested_by: string | null;
@@ -162,6 +163,10 @@ export type FloorTable = {
     status: 'empty' | 'occupied' | 'awaiting_payment';
     qr_enabled: boolean;
     calling?: boolean;
+    /** Shared party id when meja digabung (boleh sebelum ada bill). */
+    group_id?: string | null;
+    /** Other table names in the same party. */
+    grouped_with?: string[];
     order: {
         id: number;
         number: string;
@@ -169,6 +174,8 @@ export type FloorTable = {
         bill_requested: boolean;
         opened_at: string | null;
         customer_name: string | null;
+        /** Distinct guest names on this table (QR rounds + order name). */
+        guest_names: string[];
         /** Items still on the order, how many of them are ready to serve, and QR rounds waiting for the cashier. */
         items: number;
         ready: number;
@@ -189,6 +196,7 @@ export type PosState = {
     pending_qr: PendingQr[];
     recent_qr: {
         id: number;
+        order_id: number;
         table: string | null;
         customer_name: string | null;
     }[];

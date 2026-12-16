@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Shift — Uang laci</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.tab{height:48px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:15px;font-weight:600;cursor:pointer}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.seg{flex:1;height:44px;border:0;border-radius:9px;background:transparent;color:#4A505C;font-size:15px;font-weight:600}
+.seg.on{background:#FFFFFF;color:#0F1115;box-shadow:0 1px 2px rgba(15,17,21,.10)}
+.chip{height:44px;padding:0 14px;border-radius:999px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:500}
+.chip.on{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.lb{font-size:13px;font-weight:600;color:#2A2E36}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{padding:0 16px;height:56px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:42px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="margin-left: auto; height: 44px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid #E4E6EB; display: flex; align-items: center; gap: 8px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #0F1115; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">RN</span><span style="font-size: 14px; font-weight: 600">Rina · Kasir</span></span>
+</header>
+<div style="flex: 1; min-height: 0; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 12px"><h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Shift &amp; Kas</h1><span style="font-size: 14px; color: #5B616E">Kas seharusnya <span class="num" style="font-weight: 700; color: #0F1115">Rp1.842.000</span></span></div>
+<div role="tablist" style="display: flex; gap: 28px; border-bottom: 1px solid #E4E6EB"><button role="tab" class="tab">Ringkasan</button><button role="tab" class="tab on">Uang laci</button><button role="tab" class="tab">Tutup shift</button></div>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 16px">
+<section class="card" style="width: 460px; flex-shrink: 0; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div role="tablist" style="display: flex; gap: 4px; padding: 4px; background: #E8EAEE; border-radius: 12px"><button role="tab" class="seg on">Keluar (belanja)</button><button role="tab" class="seg">Kas masuk</button></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lb">Kategori</span><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="chip on">Bahan pasar</button><button class="chip">Gas &amp; galon</button><button class="chip">Ongkir</button></div><span style="font-size: 12px; color: #5B616E">Biaya lain hanya bisa dicatat manajer shift.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="nom">Nominal</label><div style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 2px solid #3355FF; display: flex; align-items: center; gap: 8px"><span style="color: #5B616E">Rp</span><input id="nom" value="45.000" class="num" style="flex: 1; min-width: 0; border: 0; outline: 0; font-size: 20px; font-weight: 600"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label class="lb" for="ket">Keterangan</label><input id="ket" value="Cabai &amp; bawang, Pasar Kosambi" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #D5D9E0; font-size: 16px"></div>
+<button style="height: 56px; border-radius: 12px; border: 1px dashed #A9B0BD; background: #FAFAFB; color: #2A2E36; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>Foto nota</button>
+<button style="margin-top: auto; height: 56px; border-radius: 12px; border: 0; background: #3355FF; color: #FFFFFF; font-size: 16px; font-weight: 700">Simpan · <span class="num">Rp45.000</span></button>
+</section>
+<section class="card" style="flex: 1; min-width: 0; overflow: hidden">
+<div style="padding: 16px; display: flex; justify-content: space-between"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Riwayat laci · shift ini</h2><span style="font-size: 13px; color: #5B616E">Belanja tunai hanya lewat sini agar laci tidak selisih</span></div>
+<table class="t">
+<thead><tr><th scope="col" style="width: 14%">Jam</th><th scope="col" style="width: 42%">Keterangan</th><th scope="col" style="width: 20%">Nota</th><th scope="col" style="width: 24%; text-align: right">Nominal</th></tr></thead>
+<tbody>
+<tr><td class="num">09:12</td><td><div style="display: flex; flex-direction: column"><span style="font-weight: 600">Bahan pasar</span><span style="font-size: 12px; color: #5B616E">Es batu 2 karung</span></div></td><td><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Ada foto</span></td><td class="num" style="text-align: right; color: #B42318">−Rp30.000</td></tr>
+<tr><td class="num">11:40</td><td><div style="display: flex; flex-direction: column"><span style="font-weight: 600">Gas &amp; galon</span><span style="font-size: 12px; color: #5B616E">Galon 4 buah</span></div></td><td><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #FEF3C7; color: #8A4B08; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Belum ada</span></td><td class="num" style="text-align: right; color: #B42318">−Rp40.000</td></tr>
+</tbody>
+</table>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

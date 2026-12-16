@@ -180,8 +180,12 @@ it('reports sales, cost and margin per product, category and day, with Excel and
 
     $d = BusinessDate::for();
     $manager = userWithRole('manager');
+    // 7200 HPP + 10% waste cushion as HPP/(1-0.1) = 8000
     $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension=product")->assertOk()
-        ->assertInertia(fn ($p) => $p->where('summary.cogs', 7200)->where('summary.revenue', 44000 + 38000)->where('summary.profit', 82000 - 7200)->where('summary.uncosted_qty', 1));
+        ->assertInertia(fn ($p) => $p->where('summary.cogs', 8000)->where('summary.revenue', 44000 + 38000)->where('summary.profit', 82000 - 8000)->where('summary.uncosted_qty', 1));
+    setting('pricing.cost_buffer_pct', 0);                                        // no cushion: the plain frozen HPP
+    $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension=product")->assertInertia(fn ($p) => $p->where('summary.cogs', 7200));
+    setting('pricing.cost_buffer_pct', 10);
     foreach (['category', 'day'] as $dim) {
         $this->actingAs($manager)->get("/admin/reports/margin?from={$d}&to={$d}&dimension={$dim}")->assertOk();
     }
@@ -190,14 +194,66 @@ it('reports sales, cost and margin per product, category and day, with Excel and
     $this->actingAs(userWithRole('cashier'))->get('/admin/reports/margin')->assertForbidden();
 });
 
-it('gives the recipe page the target food cost used to suggest selling prices, 35 percent unless set', function () {
+it('prices a menu item for its own margin, else its category margin, else the shop-wide one (65 percent unless set)', function () {
     $owner = userWithRole('owner');
-    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetFoodCost', 35));
+    $product = product('Americano');
+    $margin = fn () => $this->actingAs($owner)->get('/admin/recipes')->viewData('page')['props']['products'];
+    $of = fn () => collect($margin())->firstWhere('id', $product->id)['margin'];
 
-    setting('pricing.target_food_cost', 30);
-    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetFoodCost', 30));
-    setting('pricing.target_food_cost', 5);                                       // silly values stay inside 10 to 90
-    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetFoodCost', 10));
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetMargin', 65));
+    expect($of())->toBe(65);
+
+    setting('pricing.target_margin', 70);
+    expect($of())->toBe(70);
+    setting('pricing.target_margin', 5);                                          // silly values stay inside 10 to 90
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('targetMargin', 10));
+    setting('pricing.target_margin', 70);
+
+    $this->actingAs($owner)->put("/admin/categories/{$product->category_id}", ['name' => $product->category->name, 'target_margin' => 55])->assertSessionHasNoErrors();
+    expect($of())->toBe(55);
+
+    $this->actingAs($owner)->post("/admin/products/{$product->id}", ['name' => $product->name, 'category_id' => $product->category_id, 'base_price' => $product->base_price, 'target_margin' => 80])->assertSessionHasNoErrors();
+    expect($of())->toBe(80);
+
+    $this->actingAs($owner)->put("/admin/categories/{$product->category_id}", ['name' => $product->category->name, 'target_margin' => 5])->assertSessionHasErrors('target_margin');
+});
+
+it('moves the selling price to the price a new margin gives, using the cost with the waste cushion and the payment fee', function () {
+    $beans = ingredient('Biji kopi', 'g', 1000, 200);
+    $owner = userWithRole('owner');
+    $americano = product('Americano');
+    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}", ['lines' => [['ingredient_id' => $beans->id, 'qty' => 18]]])->assertSessionHasNoErrors();
+
+    // cost 18×200 = 3.600; HPP real = 3600/(1-0.10) = 4.000
+    // 50% margin + 1% QRIS → 4000/(1-0.51) ≈ 8.163 → CEILING 500 → 8.500
+    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}/margin", ['target_margin' => 50])->assertSessionHasNoErrors();
+    expect($americano->fresh()->base_price)->toBe(8500);
+
+    // shop-wide 65% + 1% → 4000/(1-0.66) ≈ 11.765 → 12.000
+    $this->actingAs($owner)->post("/admin/recipes/products/{$americano->id}/margin", ['target_margin' => null])->assertSessionHasNoErrors();
+    expect($americano->fresh()->base_price)->toBe(12000);
+});
+
+it('lets a user who may set prices change the margin of one menu item from the recipe page, and clears it with an empty value', function () {
+    $owner = userWithRole('owner');
+    $product = product('Americano');
+
+    $this->actingAs($owner)->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => 72])->assertSessionHasNoErrors();
+    expect($product->fresh()->target_margin)->toBe(72);
+    $this->actingAs($owner)->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => 5])->assertSessionHasErrors('target_margin');
+    $this->actingAs($owner)->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => null])->assertSessionHasNoErrors();
+    expect($product->fresh()->target_margin)->toBeNull();
+
+    $this->actingAs(userWithRole('cashier'))->post("/admin/recipes/products/{$product->id}/margin", ['target_margin' => 60])->assertForbidden();
+});
+
+it('gives the recipe page the waste cushion and payment fee for pricing, 10 and 1 percent unless set', function () {
+    $owner = userWithRole('owner');
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('costBufferPct', 10)->where('paymentFeePct', 1));
+
+    setting('pricing.cost_buffer_pct', 15);
+    setting('pricing.payment_fee_pct', 99);                                       // silly values stay inside 0 to 10
+    $this->actingAs($owner)->get('/admin/recipes')->assertInertia(fn ($p) => $p->where('costBufferPct', 15)->where('paymentFeePct', 10));
 });
 
 it('saves a new menu item without a price as not sold yet, and starts selling it with the suggested price', function () {
@@ -210,6 +266,7 @@ it('saves a new menu item without a price as not sold yet, and starts selling it
         ->assertSessionHas('product_id');
     $menu = Product::query()->where('name', 'Ayam Bakar')->firstOrFail();
     expect($menu->base_price)->toBe(0)->and($menu->is_active)->toBeFalse()
+        ->and($menu->sku)->toStartWith('MN-')
         ->and(session('product_id'))->toBe($menu->id);
 
     // wizard sequence: create without price → recipe → suggested price

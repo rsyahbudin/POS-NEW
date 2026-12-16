@@ -15,7 +15,7 @@ final class Accent
     public const PRESETS = [
         'blue' => [
             'label' => 'Biru',
-            'light' => ['primary' => '0.5 0.19 262', 'tint' => '0.955 0.022 262', 'ink' => '0.37 0.13 262', 'ring' => '0.6 0.16 262'],
+            'light' => ['primary' => '0.543 0.252 267', 'tint' => '0.96 0.019 276', 'ink' => '0.467 0.232 267', 'ring' => '0.6 0.16 262'],
             'dark' => ['primary' => '0.72 0.14 262', 'tint' => '0.3 0.05 262', 'ink' => '0.92 0.03 262', 'ring' => '0.6 0.14 262'],
         ],
         'green' => [

@@ -1,6 +1,10 @@
 import { ImagePlus, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+    IMAGE_SPECS,
+    type ImageSpecKey,
+} from '@/lib/image-specs';
 import { cn } from '@/lib/utils';
 
 type Size = { w: number; h: number };
@@ -13,22 +17,27 @@ const kb = (bytes: number) =>
 /**
  * A photo field that shows what will be used and how big it is: the current image or the one just picked,
  * its pixel size and file size, the size we recommend, and a warning when the picked photo is too small or too heavy.
+ *
+ * Pass `spec` (product | logo | banner | receipt) to fill recommend / maxMb / aspect / note from IMAGE_SPECS.
  */
 export function ImagePicker({
     file,
     onChange,
     current,
-    recommend,
-    maxMb = 8,
-    aspect = 'aspect-square',
+    spec,
+    recommend: recommendProp,
+    maxMb: maxMbProp,
+    aspect: aspectProp,
     previewClass = 'max-w-sm',
-    note,
+    note: noteProp,
     disabled,
 }: {
     file: File | null;
     onChange: (file: File | null) => void;
     /** URL of the image that is saved now. */
     current?: string | null;
+    /** Preset: product | logo | banner | receipt — fills size guide + max MB. */
+    spec?: ImageSpecKey;
     /** Recommended pixel size; a picked photo smaller than this is flagged. */
     recommend?: Size;
     maxMb?: number;
@@ -40,10 +49,17 @@ export function ImagePicker({
     note?: string;
     disabled?: boolean;
 }) {
+    const preset = spec ? IMAGE_SPECS[spec] : null;
+    const recommend = recommendProp ?? preset?.recommend;
+    const maxMb = maxMbProp ?? preset?.maxMb ?? IMAGE_SPECS.product.maxMb;
+    const aspect = aspectProp ?? preset?.aspect ?? 'aspect-square';
+    const note = noteProp ?? preset?.note;
+
     const id = useId();
     const [url, setUrl] = useState<string | null>(null);
     const [size, setSize] = useState<Size | null>(null);
     const [savedSize, setSavedSize] = useState<Size | null>(null);
+    const [rejectMsg, setRejectMsg] = useState<string | null>(null);
 
     useEffect(() => {
         if (!file) {
@@ -67,6 +83,19 @@ export function ImagePicker({
     const small =
         !!size && !!recommend && (size.w < recommend.w || size.h < recommend.h);
     const heavy = !!file && file.size > maxMb * 1024 * 1024;
+
+    const pick = (next: File | null) => {
+        setRejectMsg(null);
+        if (next && next.size > maxMb * 1024 * 1024) {
+            setRejectMsg(
+                `File ${kb(next.size)} melebihi batas ${maxMb} MB. Pilih gambar yang lebih kecil.`,
+            );
+            onChange(null);
+
+            return;
+        }
+        onChange(next);
+    };
 
     return (
         <div className="grid gap-2">
@@ -92,9 +121,18 @@ export function ImagePicker({
                         }}
                     />
                 ) : (
-                    <div className="flex size-full flex-col items-center justify-center gap-1 text-sm text-muted-foreground">
+                    <div className="flex size-full flex-col items-center justify-center gap-1 px-3 text-center text-sm text-muted-foreground">
                         <ImagePlus className="size-6" />
-                        Belum ada foto
+                        {recommend ? (
+                            <>
+                                <span className="font-medium text-foreground">
+                                    {recommend.w} × {recommend.h} px
+                                </span>
+                                <span>maks {maxMb} MB</span>
+                            </>
+                        ) : (
+                            <>Belum ada foto · maks {maxMb} MB</>
+                        )}
                     </div>
                 )}
             </div>
@@ -131,15 +169,17 @@ export function ImagePicker({
             </p>
             {note && <p className="text-xs text-muted-foreground">{note}</p>}
 
-            {(small || heavy) && (
+            {(rejectMsg || small || heavy) && (
                 <p
                     role="alert"
-                    className="flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-400"
+                    className="flex items-start gap-1.5 text-sm text-warning"
                 >
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                    {heavy
-                        ? `Ukuran file lebih dari ${maxMb} MB, akan ditolak.`
-                        : `Lebih kecil dari ukuran disarankan (${recommend?.w} × ${recommend?.h} px), bisa tampak buram.`}
+                    {rejectMsg
+                        ? rejectMsg
+                        : heavy
+                          ? `Ukuran file lebih dari ${maxMb} MB, akan ditolak.`
+                          : `Lebih kecil dari ukuran disarankan (${recommend?.w} × ${recommend?.h} px), bisa tampak buram.`}
                 </p>
             )}
 
@@ -161,7 +201,7 @@ export function ImagePicker({
                         type="button"
                         variant="ghost"
                         className="h-11"
-                        onClick={() => onChange(null)}
+                        onClick={() => pick(null)}
                     >
                         Batal pilih
                     </Button>
@@ -174,7 +214,7 @@ export function ImagePicker({
                 className="sr-only"
                 disabled={disabled}
                 onChange={(e) => {
-                    onChange(e.target.files?.[0] ?? null);
+                    pick(e.target.files?.[0] ?? null);
                     e.target.value = '';
                 }}
             />

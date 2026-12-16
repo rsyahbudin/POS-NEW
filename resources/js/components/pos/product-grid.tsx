@@ -1,5 +1,5 @@
 import { Search, Star, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ProductArt } from '@/components/pos/product-art';
 import { t } from '@/lang';
 import { rupiah } from '@/lib/format';
@@ -18,14 +18,11 @@ export function ProductGrid({
     soldOut,
     inCart,
     onPick,
-    focusSearch = false,
 }: {
     menu: Category[];
     soldOut: number[];
     inCart: Record<number, number>;
     onPick: (p: Product, opts?: { customize?: boolean }) => void;
-    /** When true (e.g. Menu tab just opened on a phone), focus the search field. */
-    focusSearch?: boolean;
 }) {
     const [cat, setCat] = useState<CatFilter>('all');
     const [q, setQ] = useState('');
@@ -37,6 +34,10 @@ export function ProductGrid({
         x: number;
         y: number;
     } | null>(null);
+    /** Skip the ghost click after a pointerup/long-press so we do not double-add. */
+    const skipClick = useRef(false);
+    /** Finger moved far enough that this press was a scroll, not a tap. */
+    const scrolled = useRef(false);
     const tintOf = useMemo(
         () => new Map(menu.map((c, i) => [c.id, i] as const)),
         [menu],
@@ -86,12 +87,6 @@ export function ProductGrid({
     // No photos at all: the monogram tiles only waste space, so show compact text tiles and fit more items per screen.
     const compact = !menu.some((c) => c.products.some((p) => p.image));
 
-    useEffect(() => {
-        if (focusSearch) {
-            searchRef.current?.focus();
-        }
-    }, [focusSearch]);
-
     const stopTimer = () => {
         if (hold.current?.timer) {
             window.clearTimeout(hold.current.timer);
@@ -101,15 +96,18 @@ export function ProductGrid({
 
     const startHold = (p: Product, x: number, y: number) => {
         stopTimer();
+        scrolled.current = false;
         hold.current = {
             id: p.id,
             long: false,
             x,
             y,
             timer: window.setTimeout(() => {
-                if (hold.current?.id === p.id) {
+                // Long-press opens customize; ignore if the finger already scrolled away.
+                if (hold.current?.id === p.id && !scrolled.current) {
                     hold.current.long = true;
                     hold.current.timer = null;
+                    skipClick.current = true;
                     onPick(p, { customize: true });
                 }
             }, 420),
@@ -124,37 +122,12 @@ export function ProductGrid({
     };
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 xl:flex-row xl:gap-4">
-            <div
-                role="tablist"
-                aria-label={t('Kategori')}
-                className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto pb-1 xl:w-40 xl:flex-col xl:gap-1 xl:overflow-x-visible xl:overflow-y-auto xl:pb-0"
-            >
-                {cats.map((c) => (
-                    <button
-                        key={c.id}
-                        role="tab"
-                        aria-selected={!searching && cat === c.id}
-                        disabled={searching}
-                        onClick={() => setCat(c.id)}
-                        className={cn(
-                            'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors xl:h-11 xl:rounded-lg xl:border-transparent xl:text-left',
-                            !searching && cat === c.id
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'bg-card hover:bg-muted xl:bg-transparent',
-                            searching && 'opacity-50',
-                        )}
-                    >
-                        {c.name}
-                    </button>
-                ))}
-            </div>
-
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="flex min-h-0 flex-1 flex-col gap-3">
                 <div className="sticky top-0 z-10 -mx-0 bg-background/95 pb-1 backdrop-blur-sm">
                     <div className="relative">
                         <Search
-                            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
                             aria-hidden
                         />
                         <input
@@ -163,7 +136,7 @@ export function ProductGrid({
                             enterKeyHint="search"
                             autoCapitalize="off"
                             autoCorrect="off"
-                            className="h-11 w-full rounded-lg border border-input bg-card pr-10 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                            className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm md:h-11 xl:h-[52px]"
                             placeholder={t('Cari nama / kode produk')}
                             aria-label={t('Cari produk')}
                             value={q}
@@ -211,8 +184,38 @@ export function ProductGrid({
                     )}
                 </div>
 
+                <div className="flex shrink-0 items-center gap-2">
+                    <div
+                        role="tablist"
+                        aria-label={t('Kategori')}
+                        className="flex min-w-0 flex-1 [scrollbar-width:none] gap-2 overflow-x-auto pb-1"
+                    >
+                        {cats.map((c) => (
+                            <button
+                                key={c.id}
+                                role="tab"
+                                aria-selected={!searching && cat === c.id}
+                                disabled={searching}
+                                onClick={() => setCat(c.id)}
+                                className={cn(
+                                    'h-11 shrink-0 rounded-full border px-[18px] text-sm font-medium whitespace-nowrap transition-colors md:h-9 md:px-3.5 xl:h-11 xl:px-[18px]',
+                                    !searching && cat === c.id
+                                        ? 'border-foreground bg-foreground text-background'
+                                        : 'bg-card text-secondary-foreground hover:bg-muted',
+                                    searching && 'opacity-50',
+                                )}
+                            >
+                                {c.name}
+                            </button>
+                        ))}
+                    </div>
+                    <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
+                        {t('Ketuk = tambah · Tahan = ubah pilihan')}
+                    </span>
+                </div>
+
                 <div
-                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]'} overflow-y-auto pb-24 md:pb-2`}
+                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 md:gap-2 xl:gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))]'} overflow-y-auto pb-24 md:pb-2`}
                 >
                     {products.map(({ p, tint }) => {
                         const out = !p.is_available || soldOut.includes(p.id);
@@ -224,54 +227,79 @@ export function ProductGrid({
                                 type="button"
                                 disabled={out}
                                 onClick={() => {
-                                    const h = hold.current;
-                                    hold.current = null;
-                                    // Long-press already opened the customize sheet.
-                                    if (h?.long) {
+                                    if (skipClick.current) {
+                                        skipClick.current = false;
+
                                         return;
                                     }
+                                    // Keyboard / accessibility when there was no pointer sequence.
                                     pick(p);
                                 }}
                                 onPointerDown={(e) => {
                                     if (out || e.button !== 0) {
                                         return;
                                     }
+                                    // Keep receiving release even if the finger slides a little.
+                                    e.currentTarget.setPointerCapture(
+                                        e.pointerId,
+                                    );
                                     startHold(p, e.clientX, e.clientY);
                                 }}
-                                onPointerUp={stopTimer}
-                                onPointerCancel={() => {
+                                onPointerUp={() => {
+                                    const h = hold.current;
                                     stopTimer();
                                     hold.current = null;
+                                    // Short tap → add (or open sheet). Ignore scroll drags and long-press.
+                                    if (
+                                        !h ||
+                                        h.long ||
+                                        h.id !== p.id ||
+                                        scrolled.current
+                                    ) {
+                                        scrolled.current = false;
+
+                                        return;
+                                    }
+                                    skipClick.current = true;
+                                    pick(p);
+                                }}
+                                onPointerCancel={() => {
+                                    stopTimer();
+                                    if (hold.current?.long) {
+                                        skipClick.current = true;
+                                    }
+                                    hold.current = null;
+                                    scrolled.current = false;
                                 }}
                                 onPointerMove={(e) => {
                                     const h = hold.current;
-                                    if (
-                                        h &&
-                                        (Math.abs(e.clientX - h.x) > 12 ||
-                                            Math.abs(e.clientY - h.y) > 12)
-                                    ) {
+                                    if (!h) {
+                                        return;
+                                    }
+                                    const dx = Math.abs(e.clientX - h.x);
+                                    const dy = Math.abs(e.clientY - h.y);
+                                    // Small jitter is still a tap; larger move cancels long-press and add.
+                                    if (dx > 28 || dy > 28) {
                                         stopTimer();
-                                        hold.current = null;
+                                        scrolled.current = true;
                                     }
                                 }}
                                 onContextMenu={(e) => {
                                     e.preventDefault();
                                     if (!out) {
                                         stopTimer();
-                                        hold.current = {
-                                            id: p.id,
-                                            long: true,
-                                            timer: null,
-                                            x: 0,
-                                            y: 0,
-                                        };
+                                        hold.current = null;
+                                        scrolled.current = false;
+                                        skipClick.current = true;
                                         onPick(p, { customize: true });
                                     }
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
+                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] touch-manipulation',
                                     n > 0 &&
-                                        'border-primary/60 ring-1 ring-primary/30',
+                                        'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
+                                    out &&
+                                        'cursor-not-allowed bg-muted text-secondary-foreground',
                                 )}
                             >
                                 {!compact && (
@@ -290,28 +318,28 @@ export function ProductGrid({
                                 )}
                                 <div
                                     className={cn(
-                                        'grid gap-1 p-2.5',
+                                        'grid gap-1 p-3',
                                         compact &&
-                                            'min-h-24 content-between p-3',
+                                            'min-h-[7.25rem] content-between p-3.5',
                                         compact && out && 'opacity-40',
                                     )}
                                 >
                                     <span
                                         className={cn(
-                                            'line-clamp-2 min-h-9 text-sm leading-[1.15rem] font-medium',
-                                            compact && 'text-base',
+                                            'line-clamp-2 min-h-9 text-sm leading-[1.15rem] font-semibold',
+                                            compact && 'text-[15px]',
                                         )}
                                     >
                                         {p.is_favorite && (
                                             <Star
-                                                className="mr-1 inline size-3.5 -translate-y-px fill-amber-400 text-amber-500"
+                                                className="mr-1 inline size-3.5 -translate-y-px fill-amber-400 text-warning"
                                                 aria-hidden
                                             />
                                         )}
                                         {p.name}
                                     </span>
-                                    <span className="flex items-end justify-between gap-1">
-                                        <span className="text-[15px] font-semibold tabular-nums">
+                                    <span className="flex min-w-0 items-end justify-between gap-1">
+                                        <span className="min-w-0 text-[15px] font-semibold break-words tabular-nums">
                                             {p.variants.length > 1
                                                 ? `${t('dari')} ${rupiah(Math.min(...p.variants.map((v) => v.price)))}`
                                                 : rupiah(p.price)}
@@ -324,18 +352,13 @@ export function ProductGrid({
                                     </span>
                                 </div>
                                 {n > 0 && (
-                                    <span className="absolute top-2 right-2 grid h-7 min-w-7 place-items-center rounded-full bg-primary px-1.5 text-sm font-semibold text-primary-foreground shadow">
+                                    <span className="absolute right-3 bottom-3 grid h-7 min-w-7 place-items-center rounded-full bg-primary px-2 text-[13px] font-bold text-primary-foreground tabular-nums">
                                         {n}
                                     </span>
                                 )}
                                 {out && (
-                                    <span className="absolute top-2 left-2 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    <span className="absolute right-3 bottom-3 rounded-md bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">
                                         {t('HABIS')}
-                                    </span>
-                                )}
-                                {!out && p.is_favorite && n === 0 && (
-                                    <span className="absolute top-2 left-2 rounded-md bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                        {t('Favorit')}
                                     </span>
                                 )}
                             </button>

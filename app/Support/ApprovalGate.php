@@ -46,12 +46,25 @@ class ApprovalGate
         return $approver;
     }
 
+    /** Reason label for test-print voids — always needs a manager (void) PIN so floor staff cannot mark junk as "Tes print". */
+    public const TEST_PRINT_REASON = 'Tes print';
+
+    public static function isTestPrintReason(?string $reason): bool
+    {
+        return strcasecmp(trim((string) $reason), self::TEST_PRINT_REASON) === 0;
+    }
+
     /**
      * Cancelling an unpaid order or item: staff with the cancel-order permission may do it (reason is mandatory and
      * reported). Pengaturan > Keamanan can require a manager PIN again.
+     * Reason "Tes print" always needs void permission / PIN manager.
      */
-    public function resolveCancel(User $actor, ?string $pin): User
+    public function resolveCancel(User $actor, ?string $pin, ?string $reason = null): User
     {
+        if (self::isTestPrintReason($reason)) {
+            return $this->resolve($actor, 'void', $pin);
+        }
+
         if ($actor->can('cancel-order') && ! (bool) app(SettingsRepository::class)->get('security.cancel_needs_pin', false)) {
             return $actor;
         }

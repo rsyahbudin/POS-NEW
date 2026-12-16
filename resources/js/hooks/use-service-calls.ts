@@ -4,6 +4,7 @@ import { useRealtime } from '@/hooks/use-realtime';
 import type { useSound } from '@/hooks/use-sound';
 import { t } from '@/lang';
 import { api } from '@/lib/api';
+import { staffAlert } from '@/lib/staff-alert';
 import type { ServiceCall } from '@/types/pos';
 
 /** A bell left unanswered rings again after this long, a few times. */
@@ -53,10 +54,9 @@ export function useServiceCalls(
                 last.current[c.id] = Date.now();
                 count.current[c.id] = 0;
                 sound.beep('call');
-                toast.warning(
-                    `${t('Meja')} ${c.table} ${t('memanggil')}: ${c.reason_label}`,
-                    { duration: 12000 },
-                );
+                const text = `${t('Meja')} ${c.table} ${t('memanggil')}: ${c.reason_label}`;
+                toast.warning(text, { duration: 12000 });
+                staffAlert(t('Panggilan meja'), text, `call-${c.id}`);
             }
         }
     }, [calls, sound]);
@@ -74,6 +74,11 @@ export function useServiceCalls(
                     last.current[c.id] = now;
                     count.current[c.id] = (count.current[c.id] ?? 0) + 1;
                     sound.beep('call');
+                    staffAlert(
+                        t('Panggilan meja'),
+                        `${t('Meja')} ${c.table} ${t('memanggil')}: ${c.reason_label}`,
+                        `call-${c.id}`,
+                    );
                 }
             }
         }, 1000);

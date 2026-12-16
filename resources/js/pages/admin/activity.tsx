@@ -1,10 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import {
-    Field,
-    PageHeader,
-    ResponsiveTable,
-    Select,
-} from '@/components/pos/ui';
+import { Field, PageHeader, Select } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -62,7 +58,7 @@ export default function ActivityPage({ filters, rows, users, groups }: Props) {
                     }
                 />
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const data = Object.fromEntries(
@@ -122,33 +118,56 @@ export default function ActivityPage({ filters, rows, users, groups }: Props) {
                 {rows.length >= 800 && (
                     <p
                         role="status"
-                        className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/50 dark:text-amber-200"
+                        className="rounded-lg bg-warning-soft p-3 text-sm text-warning"
                     >
                         Menampilkan 800 aktivitas terbaru. Persempit tanggal,
                         pelaku, atau kelompok untuk melihat yang lebih lama.
                     </p>
                 )}
 
-                <ResponsiveTable
-                    headers={['Waktu', 'Pelaku', 'Aksi', 'Kelompok', 'Detail']}
-                    empty="Belum ada aktivitas pada periode ini."
-                    rows={rows.map((r) => [
-                        <span
-                            key={r.id}
-                            className="whitespace-nowrap tabular-nums"
-                        >
-                            {r.at}
-                        </span>,
-                        <span key="a" className="font-medium">
-                            {r.actor}
-                        </span>,
-                        r.event,
-                        r.group,
-                        <span key="d" className="text-muted-foreground">
-                            {r.detail || '-'}
-                        </span>,
-                    ])}
-                />
+                {rows.length === 0 ? (
+                    <p className="rounded-[14px] border bg-card p-6 text-center text-sm text-muted-foreground">
+                        Belum ada aktivitas pada periode ini.
+                    </p>
+                ) : (
+                    <section className="divide-y overflow-hidden rounded-[14px] border bg-card">
+                        {rows.map((r) => (
+                            <div
+                                key={r.id}
+                                className="flex items-start gap-3 px-[18px] py-3.5"
+                            >
+                                <span className="w-28 shrink-0 pt-2 text-[13px] text-muted-foreground tabular-nums">
+                                    {r.at}
+                                </span>
+                                <span
+                                    aria-hidden
+                                    className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-xs font-bold text-background"
+                                >
+                                    {r.actor
+                                        .split(/\s+/)
+                                        .filter(Boolean)
+                                        .slice(0, 2)
+                                        .map((w) => w[0]?.toUpperCase())
+                                        .join('') || '?'}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <strong>{r.actor}</strong>
+                                        <span>{r.event}</span>
+                                        <Badge variant="neutral">
+                                            {r.group}
+                                        </Badge>
+                                    </div>
+                                    {r.detail && (
+                                        <p className="mt-0.5 text-[13px] break-words text-muted-foreground">
+                                            {r.detail}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </section>
+                )}
             </div>
         </>
     );

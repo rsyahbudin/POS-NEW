@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Copy, Plus, Printer } from 'lucide-react';
+import { Copy, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Modal } from '@/components/pos/modal';
 import {
@@ -8,11 +8,13 @@ import {
     ResponsiveTable,
     Select,
 } from '@/components/pos/ui';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { dateId, timeId } from '@/lib/format';
 import { Input } from '@/components/ui/input';
 import { InfoNote } from '@/components/pos/info-tip';
+import { SubNav, settingsTabs } from '@/components/pos/sub-nav';
 import { useFeatures } from '@/hooks/use-features';
 
 type PrinterRow = {
@@ -151,6 +153,7 @@ export default function PrintersPage({
                         </>
                     }
                 />
+                <SubNav tabs={settingsTabs} />
 
                 <InfoNote>
                     Belum ada printer di sini = struk dicetak langsung dari
@@ -160,64 +163,77 @@ export default function PrintersPage({
                     oleh jembatan cetak bila printernya punya alamat IP. Printer
                     Bluetooth waiter jangan didaftarkan di sini: pairing di
                     tablet masing-masing agar pre-bill keluar dari printer
-                    waiter yang menekannya.
+                    waiter yang menekannya. Tombol Cetak tes mengirim sampel
+                    sesuai role (tiket station / bill / struk) tanpa membuat
+                    order — pastikan jembatan atau Stasiun Cetak sedang
+                    menyala.
                 </InfoNote>
 
-                <ResponsiveTable
-                    headers={[
-                        'Printer',
-                        'Mencetak',
-                        ...(features.stations ? ['Station'] : []),
-                        'Koneksi',
-                        'Kertas',
-                        'Salinan',
-                        'Status',
-                        'Aksi',
-                    ]}
-                    numeric={[features.stations ? 5 : 4]}
-                    empty="Belum ada printer."
-                    rows={printers.map((p) => [
-                        <span key={p.id} className="font-medium">
-                            {p.name}
-                        </span>,
-                        p.roles.map(label).join(', '),
-                        ...(features.stations
-                            ? [
-                                  p.roles.includes('ticket')
-                                      ? stationName(p.station_id) ||
-                                        'Semua station'
-                                      : '-',
-                              ]
-                            : []),
-                        p.host ? `LAN ${p.host}:${p.port}` : 'Perangkat',
-                        `${p.paper_width} mm`,
-                        `${p.copies}×`,
-                        p.is_active ? (
-                            <span
-                                key="a"
-                                className="text-emerald-700 dark:text-emerald-400"
+                {printers.length === 0 ? (
+                    <p className="rounded-[14px] border bg-card p-6 text-center text-sm text-muted-foreground">
+                        Belum ada printer.
+                    </p>
+                ) : (
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.75rem),1fr))] gap-3">
+                        {printers.map((p) => (
+                            <div
+                                key={p.id}
+                                className="grid min-w-0 gap-2 rounded-[14px] border bg-card p-4"
                             >
-                                Aktif
-                            </span>
-                        ) : (
-                            <span key="n" className="text-muted-foreground">
-                                Nonaktif
-                            </span>
-                        ),
-                        <span key="e" className="flex justify-end">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-9"
-                                onClick={() => setForm({ ...p })}
-                            >
-                                Ubah
-                            </Button>
-                        </span>,
-                    ])}
-                />
+                                <div className="flex items-start justify-between gap-2">
+                                    <strong className="min-w-0 break-words">
+                                        {p.name} {p.paper_width} mm
+                                    </strong>
+                                    <Badge
+                                        variant={
+                                            p.is_active ? 'success' : 'neutral'
+                                        }
+                                    >
+                                        {p.is_active ? 'Aktif' : 'Nonaktif'}
+                                    </Badge>
+                                </div>
+                                <p className="text-[13px] text-muted-foreground">
+                                    {p.host
+                                        ? `LAN · ${p.host}:${p.port} · jembatan cetak`
+                                        : 'Perangkat · lewat Stasiun cetak'}
+                                    {` · ${p.copies}× salinan`}
+                                </p>
+                                <p className="text-[13px]">
+                                    Mencetak: {p.roles.map(label).join(', ')}
+                                    {features.stations &&
+                                        p.roles.includes('ticket') &&
+                                        ` · ${stationName(p.station_id) || 'Semua station'}`}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        variant="outline"
+                                        className="h-11 w-fit"
+                                        onClick={() => setForm({ ...p })}
+                                    >
+                                        Ubah
+                                    </Button>
+                                    {p.is_active && (
+                                        <Button
+                                            variant="outline"
+                                            className="h-11 w-fit"
+                                            onClick={() =>
+                                                router.post(
+                                                    `/admin/printers/${p.id}/test`,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            Cetak tes
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
 
-                <section className="grid gap-3 rounded-xl border bg-card p-4">
+                <section className="grid gap-3 rounded-[14px] border bg-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h2 className="font-semibold">
@@ -231,9 +247,7 @@ export default function PrintersPage({
                                 dan mengirimnya ke printer lewat IP.
                             </InfoNote>
                         </div>
-                        <span
-                            className={`rounded-full border px-3 py-1 text-sm font-medium ${bridge.online ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`}
-                        >
+                        <Badge variant={bridge.online ? 'success' : 'neutral'}>
                             {bridge.online
                                 ? 'Terhubung'
                                 : bridge.last_seen
@@ -241,7 +255,7 @@ export default function PrintersPage({
                                   : bridge.has_token
                                     ? 'Belum pernah terhubung'
                                     : 'Belum disiapkan'}
-                        </span>
+                        </Badge>
                     </div>
                     <ol className="grid list-decimal gap-1 pl-5 text-sm">
                         <li>

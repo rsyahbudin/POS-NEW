@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Send } from 'lucide-react';
 import { ChartCard, LineChart } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Stat } from '@/components/pos/ui';
+import { Field, PageHeader, ResponsiveTable, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah, timeId } from '@/lib/format';
@@ -68,7 +68,7 @@ export default function DailyReport({
                 />
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(
@@ -128,8 +128,9 @@ export default function DailyReport({
                     )}
                 </p>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat
+                        emphasis
                         label="Net Sales"
                         value={rupiah(preview.net_sales ?? preview.net)}
                         hint={`${preview.orders} order · total diterima ${rupiah(preview.net)}`}
@@ -143,11 +144,16 @@ export default function DailyReport({
                         label="Selisih kas"
                         value={rupiah(preview.cash_difference)}
                     />
-                </div>
-                <section className="rounded-xl border bg-card p-3 text-sm">
-                    <h2 className="mb-1 font-semibold">Per metode bayar</h2>
+                </StatGrid>
+                <section className="rounded-[14px] border bg-card p-[18px] text-sm">
+                    <h2 className="mb-2 font-display text-base font-semibold">
+                        Per metode bayar
+                    </h2>
                     {Object.entries(preview.by_method).map(([m, v]) => (
-                        <p key={m} className="flex justify-between">
+                        <p
+                            key={m}
+                            className="flex justify-between border-b py-2 last:border-0"
+                        >
                             <span>{m}</span>
                             <span className="tabular-nums">{rupiah(v)}</span>
                         </p>
@@ -162,7 +168,7 @@ export default function DailyReport({
                 {openShifts.length > 0 && (
                     <div
                         role="alert"
-                        className="rounded-xl border border-amber-500 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/50 dark:text-amber-200"
+                        className="rounded-xl border border-warning/40 bg-warning-soft p-3 text-sm text-warning"
                     >
                         Masih ada shift terbuka:{' '}
                         {openShifts
@@ -197,10 +203,7 @@ export default function DailyReport({
                             s.closed_at ? (
                                 timeId(s.closed_at)
                             ) : (
-                                <span
-                                    key={s.id}
-                                    className="text-amber-700 dark:text-amber-400"
-                                >
+                                <span key={s.id} className="text-warning">
                                     Masih terbuka
                                 </span>
                             ),

@@ -1,9 +1,11 @@
+import { Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BundleChoices } from '@/components/pos/bundle-choices';
 import { Modal } from '@/components/pos/modal';
 import { TextArea } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lang';
+import { cn } from '@/lib/utils';
 import {
     bundleExtra,
     bundleLabel,
@@ -144,29 +146,24 @@ function Body({
         <div className="grid gap-5">
             {product.variants.length > 0 && (
                 <fieldset className="grid gap-2">
-                    <legend className="mb-1 text-sm font-medium">
+                    <legend className="mb-1 text-[15px] font-bold">
                         {t('Varian')}
                     </legend>
                     <div className="grid grid-cols-2 gap-2">
                         {product.variants.map((v) => (
-                            <Button
+                            <OptionRow
                                 key={v.id}
-                                type="button"
-                                variant={
-                                    variantId === v.id ? 'default' : 'outline'
-                                }
-                                className="h-12 justify-between"
+                                kind="radio"
+                                on={variantId === v.id}
                                 disabled={!v.is_available}
                                 onClick={() => setVariantId(v.id)}
-                                aria-pressed={variantId === v.id}
-                            >
-                                <span>{v.name}</span>
-                                <span className="tabular-nums">
-                                    {v.is_available
+                                label={v.name}
+                                price={
+                                    v.is_available
                                         ? rupiah(v.price)
-                                        : t('Habis')}
-                                </span>
-                            </Button>
+                                        : t('Habis')
+                                }
+                            />
                         ))}
                     </div>
                 </fieldset>
@@ -182,13 +179,18 @@ function Body({
 
             {product.modifier_groups.map((g) => (
                 <fieldset key={g.id} className="grid gap-2">
-                    <legend className="mb-1 text-sm font-medium">
-                        {g.name}{' '}
-                        <span className="font-normal text-muted-foreground">
-                            · {g.required ? t('wajib') : t('opsional')} ·{' '}
+                    <legend className="mb-1 flex items-center gap-2 text-[15px] font-bold">
+                        {g.name}
+                        {g.required && (
+                            <span className="rounded-md bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">
+                                {t('WAJIB')}
+                            </span>
+                        )}
+                        <span className="text-[13px] font-normal text-muted-foreground">
+                            {g.required ? '' : `${t('opsional')} · `}
                             {g.min === g.max
                                 ? `pilih ${g.max}`
-                                : `${g.min}-${g.max}`}
+                                : `maks ${g.max}`}
                         </span>
                     </legend>
                     <div className="grid grid-cols-2 gap-2">
@@ -196,26 +198,21 @@ function Body({
                             const on = picked[g.id]?.includes(m.id) ?? false;
 
                             return (
-                                <Button
+                                <OptionRow
                                     key={m.id}
-                                    type="button"
-                                    variant={on ? 'default' : 'outline'}
-                                    className="h-12 justify-between"
+                                    kind={g.max === 1 ? 'radio' : 'check'}
+                                    on={on}
                                     disabled={!m.is_available}
                                     onClick={() => toggle(g.id, m.id, g.max)}
-                                    aria-pressed={on}
-                                >
-                                    <span>{m.name}</span>
-                                    {!m.is_available ? (
-                                        <span>{t('Habis')}</span>
-                                    ) : (
-                                        m.price_delta !== 0 && (
-                                            <span className="tabular-nums">
-                                                +{rupiah(m.price_delta)}
-                                            </span>
-                                        )
-                                    )}
-                                </Button>
+                                    label={m.name}
+                                    price={
+                                        !m.is_available
+                                            ? t('Habis')
+                                            : m.price_delta !== 0
+                                              ? `+${rupiah(m.price_delta)}`
+                                              : undefined
+                                    }
+                                />
                             );
                         })}
                     </div>
@@ -240,14 +237,14 @@ function Body({
                             type="button"
                             variant="outline"
                             size="icon"
-                            className="size-12"
+                            className="size-12 rounded-xl"
                             aria-label={t('Kurangi')}
                             onClick={() => setQty((q) => Math.max(1, q - 1))}
                         >
                             −
                         </Button>
                         <span
-                            className="w-9 text-center text-lg font-semibold tabular-nums"
+                            className="w-9 text-center text-xl font-bold tabular-nums"
                             aria-live="polite"
                         >
                             {qty}
@@ -256,7 +253,7 @@ function Body({
                             type="button"
                             variant="outline"
                             size="icon"
-                            className="size-12"
+                            className="size-12 rounded-xl"
                             aria-label={t('Tambah')}
                             onClick={() => setQty((q) => Math.min(99, q + 1))}
                         >
@@ -265,7 +262,7 @@ function Body({
                     </div>
                     <Button
                         type="button"
-                        className="h-12 flex-1 text-base"
+                        className="h-14 flex-1 rounded-xl text-base font-bold"
                         disabled={problems.length > 0}
                         onClick={submit}
                     >
@@ -274,5 +271,55 @@ function Body({
                 </div>
             </div>
         </div>
+    );
+}
+
+/** One choice in the pick-list: a round marker for "pick one", a square one for "pick several", price on the right. */
+function OptionRow({
+    kind,
+    on,
+    disabled,
+    onClick,
+    label,
+    price,
+}: {
+    kind: 'radio' | 'check';
+    on: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+    label: string;
+    price?: string;
+}) {
+    return (
+        <button
+            type="button"
+            role={kind === 'radio' ? 'radio' : 'checkbox'}
+            aria-checked={on}
+            disabled={disabled}
+            onClick={onClick}
+            className={cn(
+                'flex h-[52px] items-center gap-2.5 rounded-xl border px-3.5 text-left text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                on
+                    ? 'border-primary bg-accent font-semibold text-accent-foreground'
+                    : 'bg-card font-medium hover:bg-muted',
+            )}
+        >
+            <span
+                aria-hidden
+                className={cn(
+                    'grid size-[18px] shrink-0 place-items-center border-2',
+                    kind === 'radio' ? 'rounded-full' : 'rounded-[5px]',
+                    on
+                        ? kind === 'radio'
+                            ? 'border-[6px] border-primary'
+                            : 'border-primary bg-primary text-primary-foreground'
+                        : 'border-muted-foreground/60',
+                )}
+            >
+                {on && kind === 'check' && <Check className="size-3" />}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            {price && <span className="text-sm tabular-nums">{price}</span>}
+        </button>
     );
 }

@@ -8,6 +8,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -156,7 +157,7 @@ export default function Attendance({
                     </p>
                 )}
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         const d = new FormData(e.currentTarget);
@@ -229,8 +230,27 @@ export default function Attendance({
                     </Button>
                 </form>
 
+                <StatGrid>
+                    <Stat label="Sedang bekerja" value={on_duty.length} />
+                    <Stat
+                        label="Belum absen"
+                        value={absent.length}
+                        hint="Terjadwal tapi belum masuk"
+                    />
+                    <Stat
+                        label="Terlambat"
+                        value={`${late} kali`}
+                        hint={late ? `Total ${lateMin} menit` : undefined}
+                    />
+                    <Stat
+                        label="Belum pulang"
+                        value={open}
+                        hint={`${Math.round(hours * 10) / 10} jam kerja tercatat`}
+                    />
+                </StatGrid>
+
                 <div className="grid gap-3 lg:grid-cols-2">
-                    <section className="rounded-xl border bg-card p-4">
+                    <section className="rounded-[14px] border bg-card p-4">
                         <h2 className="mb-2 font-semibold">
                             Sedang bekerja ({on_duty.length})
                         </h2>
@@ -254,7 +274,7 @@ export default function Attendance({
                             </ul>
                         )}
                     </section>
-                    <section className="rounded-xl border bg-card p-4">
+                    <section className="rounded-[14px] border bg-card p-4">
                         <h2 className="mb-2 font-semibold">
                             Terjadwal tapi belum absen ({absent.length})
                         </h2>
@@ -270,7 +290,7 @@ export default function Attendance({
                                         className="flex justify-between gap-3"
                                     >
                                         <span>{a.name}</span>
-                                        <span className="text-red-700 dark:text-red-400">
+                                        <span className="text-danger">
                                             {a.shift} {a.starts_at} · telat{' '}
                                             {a.late} menit
                                         </span>
@@ -332,24 +352,6 @@ export default function Attendance({
                     />
                 </section>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <Stat label="Catatan" value={records.length} />
-                    <Stat
-                        label="Total jam kerja"
-                        value={`${Math.round(hours * 10) / 10} jam`}
-                    />
-                    <Stat
-                        label="Terlambat"
-                        value={`${late} kali`}
-                        hint={late ? `Total ${lateMin} menit` : undefined}
-                    />
-                    <Stat
-                        label="Belum pulang"
-                        value={open}
-                        hint="Mungkin lupa absen pulang"
-                    />
-                </div>
-
                 <h2 className="font-semibold">
                     Rincian
                     {filters.user_id && (
@@ -404,7 +406,7 @@ export default function Attendance({
                               : 'Manual',
                         <span key={`n${r.id}`} className="grid gap-0.5 text-xs">
                             {r.review_status === 'pending' && (
-                                <b className="text-amber-700 dark:text-amber-400">
+                                <b className="text-warning">
                                     Perlu ditinjau MOD
                                 </b>
                             )}

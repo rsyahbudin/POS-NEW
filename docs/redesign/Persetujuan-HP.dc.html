@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Persetujuan MOD — HP</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.c{padding:16px;border-radius:16px;background:#FFFFFF;border:1px solid #E4E6EB;display:flex;flex-direction:column;gap:10px}
+.st{align-self:flex-start;height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center}
+.q{margin:0;padding:10px 12px;border-radius:10px;background:#F5F6F8;font-size:14px;color:#2A2E36;line-height:1.45}
+.a{display:flex;gap:8px}
+.a button{flex:1;height:48px;border-radius:12px;font-size:15px;font-weight:700}
+.no{border:1px solid #F3C5C0;background:#FFFFFF;color:#B42318}
+.yes{border:0;background:#0F1115;color:#FFFFFF}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<header style="height: 56px; padding: 0 12px 0 4px; display: flex; align-items: center; gap: 4px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button aria-label="Layar kerja" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="font-size: 17px; font-weight: 700">Persetujuan</span>
+<span class="num" style="margin-left: 6px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #B42318; color: #FFFFFF; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">3</span>
+</header>
+<div style="position: absolute; top: 56px; left: 0; right: 0; bottom: 0; overflow: auto; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<article class="c">
+<span class="st" style="background: #FEF3C7; color: #8A4B08">Longshift</span>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px; font-weight: 700">Rina · Kasir</span><span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">+3j 52m</span></div>
+<span class="num" style="font-size: 13px; color: #5B616E">Jadwal 08:00–16:00 · nyata 07:52–19:52</span>
+<p class="q">“Kasir sore datang telat, saya pegang laci sampai serah terima.”</p>
+<div class="a"><button class="no">Tolak</button><button class="yes">Setujui</button></div>
+</article>
+<article class="c">
+<span class="st" style="background: #E8EEFF; color: #2340D9">Koreksi absen</span>
+<span style="font-size: 16px; font-weight: 700">Sari · Waiter</span>
+<span class="num" style="font-size: 13px; color: #5B616E">Jumat 12 Des · pulang kosong → 20:05</span>
+<p class="q">“Lupa absen pulang, HP mati.”</p>
+<div class="a"><button class="no">Tolak</button><button class="yes">Setujui</button></div>
+</article>
+<article class="c">
+<span class="st" style="background: #FDECEA; color: #B42318">Di luar jadwal</span>
+<span style="font-size: 16px; font-weight: 700">Yoga · Waiter</span>
+<span class="num" style="font-size: 13px; color: #5B616E">Senin 14 Des · masuk 17:10 · tidak dijadwalkan</span>
+<p class="q">“Menggantikan Nina yang izin sakit.”</p>
+<div class="a"><button class="no">Tolak</button><button class="yes">Setujui</button></div>
+</article>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -101,7 +101,7 @@ export default function ReceiptExportsPage({
                         </Button>
                     }
                 />
-                <section className="grid gap-3 rounded-xl border bg-card p-4">
+                <section className="grid gap-3 rounded-[14px] border bg-card p-4">
                     <div className="flex flex-wrap items-end gap-3">
                         <label className="grid gap-1 text-sm">
                             Bulan

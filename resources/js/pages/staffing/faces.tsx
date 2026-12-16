@@ -42,7 +42,7 @@ export default function Faces({
                     {people.map((p) => (
                         <div
                             key={p.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border bg-card p-3"
                         >
                             <p className="font-medium">
                                 {p.name}{' '}
@@ -52,7 +52,7 @@ export default function Faces({
                                     </span>
                                 )}
                                 <span
-                                    className={`ml-2 rounded-full border px-2 py-0.5 text-xs ${p.samples > 0 ? 'border-emerald-600/40 text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`}
+                                    className={`ml-2 rounded-full border px-2 py-0.5 text-xs ${p.samples > 0 ? 'border-success/40 text-success' : 'text-muted-foreground'}`}
                                 >
                                     {p.samples > 0
                                         ? 'Terdaftar'

@@ -5,6 +5,7 @@ import {
     useState,
     useSyncExternalStore,
 } from 'react';
+import { askStaffAlerts } from '@/lib/staff-alert';
 
 const STORE = 'pos.sound';
 
@@ -212,6 +213,7 @@ export function useSound() {
     }, []);
 
     const unlock = useCallback(() => {
+        askStaffAlerts();
         tryResume();
 
         // Also prime the <audio> path (iOS Safari): a silent-ish play inside the gesture.

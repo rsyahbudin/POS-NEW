@@ -387,7 +387,7 @@ export function PageHeader({
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div>
                 <div className="flex items-center gap-1.5">
-                    <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
                         {title}
                     </h1>
                     {subtitle && subtitle.length > 60 && (
@@ -405,23 +405,65 @@ export function PageHeader({
     );
 }
 
+/** KPI tiles: two columns on phones, then as many as fit without clipping money. */
+export function StatGrid({
+    children,
+    className,
+}: {
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div
+            className={cn(
+                'grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]',
+                className,
+            )}
+        >
+            {children}
+        </div>
+    );
+}
+
 export function Stat({
     label,
     value,
     hint,
+    emphasis,
 }: {
     label: string;
     value: ReactNode;
     hint?: ReactNode;
+    /** The one headline figure of a page (e.g. Net Sales): dark tile. */
+    emphasis?: boolean;
 }) {
     return (
-        <div className="min-w-0 rounded-xl border bg-card p-3.5 sm:p-4">
-            <p className="text-[13px] text-muted-foreground">{label}</p>
-            <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+        <div
+            className={cn(
+                'min-w-0 overflow-hidden rounded-[14px] border bg-card p-3.5 sm:p-4',
+                emphasis && 'border-foreground bg-foreground text-background',
+            )}
+        >
+            <p
+                className={cn(
+                    'text-[13px] leading-snug',
+                    emphasis ? 'opacity-75' : 'text-muted-foreground',
+                )}
+            >
+                {label}
+            </p>
+            <p className="mt-1 min-w-0 font-display text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl [&_.inline-flex]:max-w-full [&_.inline-flex]:flex-wrap">
                 {value}
             </p>
             {hint && (
-                <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+                <p
+                    className={cn(
+                        'mt-1 min-w-0 text-xs break-words',
+                        emphasis ? 'opacity-75' : 'text-muted-foreground',
+                    )}
+                >
+                    {hint}
+                </p>
             )}
         </div>
     );
@@ -710,7 +752,7 @@ export function ResponsiveTable({
                                             ? 'Urut naik'
                                             : 'Urut turun'
                                     }
-                                    className="grid size-10 shrink-0 place-items-center rounded-xl border bg-card"
+                                    className="grid size-10 shrink-0 place-items-center rounded-[14px] border bg-card"
                                     onClick={() =>
                                         setSort({
                                             col: sort.col,
@@ -759,9 +801,9 @@ export function ResponsiveTable({
                 </p>
             ) : (
                 <>
-                    <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
+                    <div className="hidden overflow-x-auto rounded-[14px] border bg-card md:block">
                         <table className="w-full text-sm">
-                            <thead className="border-b bg-muted/40">
+                            <thead className="border-b bg-secondary/60">
                                 <tr>
                                     {headers.map((h, i) => {
                                         const right =
@@ -780,7 +822,7 @@ export function ResponsiveTable({
                                                           : undefined
                                                 }
                                                 className={cn(
-                                                    'px-4 py-2.5 text-left text-xs font-medium text-muted-foreground',
+                                                    'px-5 py-3 text-left text-xs font-semibold tracking-wider text-muted-foreground uppercase',
                                                     right && 'text-right',
                                                 )}
                                             >
@@ -824,7 +866,9 @@ export function ResponsiveTable({
                                             <td
                                                 key={i}
                                                 className={cn(
-                                                    'px-4 py-3',
+                                                    'px-5 py-3.5',
+                                                    headers[i] === 'Aksi' &&
+                                                        'whitespace-nowrap [&>*]:flex-nowrap',
                                                     headers[i] === 'Aksi' &&
                                                         "[&_button[class*='border-input']]:border-transparent [&_button[class*='border-input']]:bg-transparent [&_button[class*='border-input']:hover]:bg-accent",
                                                     numeric.includes(i) &&
@@ -861,19 +905,19 @@ export function ResponsiveTable({
                         {order.map((r) => (
                             <div
                                 key={r}
-                                className="rounded-xl border bg-card p-3.5"
+                                className="min-w-0 rounded-[14px] border bg-card p-3.5"
                             >
-                                <p className="font-semibold">{rows[r][0]}</p>
+                                <p className="min-w-0 font-semibold break-words">{rows[r][0]}</p>
                                 <dl className="mt-1 grid gap-0.5 text-sm">
                                     {rows[r].slice(1).map((cell, i) => (
                                         <div
                                             key={i}
-                                            className="flex justify-between gap-3"
+                                            className="flex items-start justify-between gap-3"
                                         >
-                                            <dt className="text-muted-foreground">
+                                            <dt className="shrink-0 text-muted-foreground">
                                                 {headers[i + 1]}
                                             </dt>
-                                            <dd className="text-right tabular-nums">
+                                            <dd className="min-w-0 text-right break-words tabular-nums">
                                                 {cell}
                                             </dd>
                                         </div>
@@ -882,19 +926,19 @@ export function ResponsiveTable({
                             </div>
                         ))}
                         {footer && (
-                            <div className="rounded-xl border-2 bg-muted/40 p-3.5 font-semibold">
-                                <p>{footer[0]}</p>
+                            <div className="min-w-0 rounded-xl border-2 bg-muted/40 p-3.5 font-semibold">
+                                <p className="break-words">{footer[0]}</p>
                                 <dl className="mt-1 grid gap-0.5 text-sm">
                                     {footer.slice(1).map((cell, i) =>
                                         cell === '' || cell === null ? null : (
                                             <div
                                                 key={i}
-                                                className="flex justify-between gap-3"
+                                                className="flex items-start justify-between gap-3"
                                             >
-                                                <dt className="font-normal text-muted-foreground">
+                                                <dt className="shrink-0 font-normal text-muted-foreground">
                                                     {headers[i + 1]}
                                                 </dt>
-                                                <dd className="text-right tabular-nums">
+                                                <dd className="min-w-0 text-right break-words tabular-nums">
                                                     {cell}
                                                 </dd>
                                             </div>
@@ -931,9 +975,9 @@ export function Tabs<T extends string>({
                     aria-selected={value === tb.id}
                     onClick={() => onChange(tb.id)}
                     className={cn(
-                        '-mb-px h-11 shrink-0 border-b-2 px-3.5 text-sm font-medium transition-colors',
+                        '-mb-px h-12 shrink-0 border-b-2 px-3.5 text-[15px] font-semibold transition-colors',
                         value === tb.id
-                            ? 'border-primary text-foreground'
+                            ? 'border-foreground text-foreground'
                             : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                 >

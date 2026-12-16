@@ -1,31 +1,32 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
+    ChevronLeft,
     ChevronUp,
     Clock,
     Bike,
+    Search,
     ShoppingBag,
     UtensilsCrossed,
     Volume2,
     VolumeX,
     WifiOff,
+    X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AccountMenu } from '@/components/pos/account-menu';
+import { FloorPagesMenu } from '@/components/pos/floor-pages-menu';
 import { CallsBar } from '@/components/pos/calls-bar';
 import { IncomingBar, type Incoming } from '@/components/pos/incoming-bar';
 import { SoldOutDialog } from '@/components/pos/sold-out-dialog';
 import { DiscountDialog } from '@/components/pos/discount-dialog';
 import { HistoryDialog } from '@/components/pos/history-dialog';
 import { ModifierSheet } from '@/components/pos/modifier-sheet';
-import {
-    canQuickAdd,
-    flatModifierIds,
-    modifierLabels,
-} from '@/lib/modifiers';
+import { canQuickAdd, flatModifierIds, modifierLabels } from '@/lib/modifiers';
 import { OpenShiftDialog } from '@/components/pos/open-shift-dialog';
 import { Modal } from '@/components/pos/modal';
+import { GroupTablesDialog } from '@/components/pos/group-tables-dialog';
 import { MoveDialog } from '@/components/pos/move-dialog';
 import { OrderPanel } from '@/components/pos/order-panel';
 import type { PanelActions, PickState } from '@/components/pos/order-panel';
@@ -36,7 +37,11 @@ import { QrInbox } from '@/components/pos/qr-inbox';
 import { ReasonDialog } from '@/components/pos/reason-dialog';
 import { ReceiptView } from '@/components/pos/receipt-view';
 import { SplitDialog } from '@/components/pos/split-dialog';
-import { since, TableMap } from '@/components/pos/table-map';
+import {
+    matchesTableQuery,
+    since,
+    TableMap,
+} from '@/components/pos/table-map';
 import { Field, MoneyInput, Select } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,10 +55,12 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRealtime } from '@/hooks/use-realtime';
 import { useServiceCalls } from '@/hooks/use-service-calls';
+import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useSound } from '@/hooks/use-sound';
+import { staffAlert } from '@/lib/staff-alert';
 import { t } from '@/lang';
 import { api, ApiError } from '@/lib/api';
-import { rupiah } from '@/lib/format';
+import { rupiah, timeId, uuid } from '@/lib/format';
 import {
     bluetoothPrinterName,
     bluetoothSupported,
@@ -108,6 +115,7 @@ type Props = {
         confirm_qr: boolean;
         reprint_receipt: boolean;
         reprint_ticket: boolean;
+        group_tables: boolean;
     };
     settings: {
         discount_limit_percent: number;
@@ -127,6 +135,8 @@ type Ctx = {
     type: 'dine_in' | 'takeaway' | 'online';
     table: FloorTable | null;
     platform: string;
+    customer_name: string;
+    customer_phone: string;
 };
 
 type Dialog =
@@ -138,6 +148,7 @@ type Dialog =
     | { kind: 'void-order' }
     | { kind: 'refund'; payment: Payment }
     | { kind: 'move' }
+    | { kind: 'group-tables' }
     | { kind: 'allocate'; bill: Bill }
     | {
           kind: 'receipt';
@@ -166,6 +177,7 @@ export default function PosPage(props: Props) {
     const [order, setOrder] = useState<Order | null>(null);
     const [cart, setCart] = useState<CartLine[]>([]);
     const [view, setView] = useState<'tables' | 'menu'>('tables');
+    const [tableQuery, setTableQuery] = useState('');
     const [picking, setPicking] = useState<Product | null>(null);
     const [dialog, setDialog] = useState<Dialog>(null);
     const [inbox, setInbox] = useState(false);
@@ -195,12 +207,14 @@ export default function PosPage(props: Props) {
     };
     const [sending, setSending] = useState(false);
     const pin = usePinGate();
+    const brand = usePage().props.brand;
     const routing = usePage().props.print_routing as {
         receipt: boolean;
         bill: boolean;
         ticket: boolean;
     };
     const sound = useSound();
+    useKeepAwake();
     const serviceCalls = useServiceCalls(
         settings.outlet_id,
         'pos',
@@ -234,10 +248,14 @@ export default function PosPage(props: Props) {
             return;
         }
 
-        const id = window.setInterval(
-            () => sound.beep('order'),
-            Math.max(2, settings.repeat_seconds) * 1000,
-        );
+        const id = window.setInterval(() => {
+            sound.beep('order');
+            staffAlert(
+                t('Pesanan masih menunggu'),
+                t('Buka kasir untuk melihat pesanan yang belum dikonfirmasi.'),
+                'pos-waiting',
+            );
+        }, Math.max(2, settings.repeat_seconds) * 1000);
 
         return () => window.clearInterval(id);
     }, [
@@ -253,6 +271,7 @@ export default function PosPage(props: Props) {
             table: string | null,
             who: string | null,
             auto: boolean,
+            orderId?: number | null,
         ) => {
             if (seenQr.current.has(roundId)) {
                 return;
@@ -260,10 +279,12 @@ export default function PosPage(props: Props) {
 
             seenQr.current.add(roundId);
             sound.beep('order');
-            toast(
-                `${auto ? t('Pesanan QR masuk dapur') : t('Pesanan QR baru')}: ${table ?? ''} · ${who ?? ''}`,
-                { duration: 10000 },
-            );
+            const title = auto
+                ? t('Pesanan QR masuk dapur')
+                : t('Pesanan QR baru');
+            const text = `${title}: ${table ?? ''} · ${who ?? ''}`;
+            toast(text, { duration: 10000 });
+            staffAlert(title, `${table ?? ''} · ${who ?? ''}`, `qr-${roundId}`);
 
             // Auto-confirmed orders need no action, so the inbox stays closed; they stay on the bar until acknowledged.
             if (!auto) {
@@ -273,6 +294,7 @@ export default function PosPage(props: Props) {
                     id: `qr-${roundId}`,
                     kind: 'order',
                     text: `${t('Pesanan masuk dapur')}: ${table ?? ''} · ${who ?? ''}`,
+                    orderId: orderId ?? undefined,
                 });
             }
         },
@@ -287,13 +309,16 @@ export default function PosPage(props: Props) {
         }
     }, []);
 
-    const reloadOrder = useCallback(async (id: number) => {
+    const reloadOrder = useCallback(async (id: number): Promise<Order | null> => {
         try {
-            setOrder(
-                (await api<{ order: Order }>('GET', `/pos/orders/${id}`)).order,
-            );
+            const o = (
+                await api<{ order: Order }>('GET', `/pos/orders/${id}`)
+            ).order;
+            setOrder(o);
+
+            return o;
         } catch {
-            // ignore
+            return null;
         }
     }, []);
 
@@ -344,21 +369,34 @@ export default function PosPage(props: Props) {
                     p.tableName ?? null,
                     p.customerName ?? null,
                     !!p.autoConfirmed,
+                    p.orderId,
                 );
             }
 
             if (event === 'OnlinePaymentReceived') {
                 sound.beep('order');
+                const text = `${t('Pembayaran QRIS masuk')}: ${p.tableName ?? ''} · ${rupiah(p.amount ?? 0)}`;
+                staffAlert(
+                    t('Pembayaran QRIS masuk'),
+                    `${p.tableName ?? ''} · ${rupiah(p.amount ?? 0)}`,
+                    `pay-${p.orderId}`,
+                );
                 addIncoming({
                     id: `pay-${p.orderId}-${p.amount}-${Date.now()}`,
                     kind: 'payment',
-                    text: `${t('Pembayaran QRIS masuk')}: ${p.tableName ?? ''} · ${rupiah(p.amount ?? 0)}`,
+                    text,
+                    orderId: p.orderId,
                 });
             }
 
             if (event === 'OrderItemStatusChanged' && p.status === 'ready') {
                 sound.beep('ready');
                 toast.success(p.label || t('Item siap diantar'));
+                staffAlert(
+                    t('Item siap diantar'),
+                    p.label || t('Ada item yang siap diantar.'),
+                    `ready-${p.orderId ?? 'item'}`,
+                );
             }
         },
         refresh,
@@ -367,10 +405,10 @@ export default function PosPage(props: Props) {
     // Fallback when the WebSocket is down: new rounds show up in the polled state.
     useEffect(() => {
         state.pending_qr.forEach((r) =>
-            notifyQr(r.id, r.table, r.customer_name, false),
+            notifyQr(r.id, r.table, r.customer_name, false, r.order_id),
         );
         state.recent_qr.forEach((r) =>
-            notifyQr(r.id, r.table, r.customer_name, true),
+            notifyQr(r.id, r.table, r.customer_name, true, r.order_id),
         );
     }, [state.pending_qr, state.recent_qr, notifyQr]);
 
@@ -398,6 +436,11 @@ export default function PosPage(props: Props) {
                     alertCount.current[r.id] =
                         (alertCount.current[r.id] ?? 0) + 1;
                     sound.beep('alert');
+                    staffAlert(
+                        t('QR belum dikonfirmasi'),
+                        `${r.table ?? ''} · ${r.customer_name}`,
+                        `qr-wait-${r.id}`,
+                    );
 
                     if ((alertCount.current[r.id] ?? 0) <= 1) {
                         toast.warning(
@@ -420,9 +463,16 @@ export default function PosPage(props: Props) {
     const soldOut = state.sold_out;
 
     const selectTable = (tb: FloorTable) => {
-        setCtx({ type: 'dine_in', table: tb, platform: '' });
+        setCtx({
+            type: 'dine_in',
+            table: tb,
+            platform: '',
+            customer_name: '',
+            customer_phone: '',
+        });
         setCart([]);
         setOrder(null);
+        setTableQuery('');
 
         if (tb.order) {
             void reloadOrder(tb.order.id);
@@ -431,19 +481,47 @@ export default function PosPage(props: Props) {
         setView('menu');
     };
 
+    const openTakeaways = useMemo(
+        () =>
+            state.takeaway_orders.filter((o) =>
+                matchesTableQuery(
+                    tableQuery,
+                    o.customer_name,
+                    o.call_number,
+                    o.platform,
+                    o.number,
+                ),
+            ),
+        [state.takeaway_orders, tableQuery],
+    );
+
     const openTakeaway = (
         type: 'takeaway' | 'online' | 'dine_in',
         platform = '',
     ) => {
-        setCtx({ type, table: null, platform });
+        setCtx({
+            type,
+            table: null,
+            platform,
+            customer_name: '',
+            customer_phone: '',
+        });
         setCart([]);
         setOrder(null);
+        setTableQuery('');
         setView('menu');
     };
 
     const openExisting = async (id: number) => {
-        await reloadOrder(id);
-        setCtx({ type: 'takeaway', table: null, platform: '' });
+        setTableQuery('');
+        const o = await reloadOrder(id);
+        setCtx({
+            type: o?.type ?? 'takeaway',
+            table: null,
+            platform: o?.platform ?? '',
+            customer_name: o?.customer_name ?? '',
+            customer_phone: o?.customer_phone ?? '',
+        });
         setView('menu');
     };
 
@@ -465,7 +543,7 @@ export default function PosPage(props: Props) {
         const modifierIds = flatModifierIds(p.modifier_groups);
         const names = modifierLabels(p.modifier_groups, modifierIds);
         addLine({
-            key: crypto.randomUUID(),
+            key: uuid(),
             product: p,
             variantId: null,
             modifierIds,
@@ -514,6 +592,8 @@ export default function PosPage(props: Props) {
                 order_id: order?.id ?? null,
                 counter: ctx.type === 'dine_in' && !ctx.table,
                 platform: ctx.platform || null,
+                customer_name: ctx.customer_name.trim() || null,
+                customer_phone: ctx.customer_phone.trim() || null,
                 items: cart.map((l) => ({
                     product_id: l.product.id,
                     variant_id: l.variantId,
@@ -965,6 +1045,29 @@ export default function PosPage(props: Props) {
             cart={cart}
             can={can}
             actions={actions}
+            guest={
+                ctx &&
+                (ctx.type === 'takeaway' ||
+                    ctx.type === 'online' ||
+                    (ctx.type === 'dine_in' && !ctx.table))
+                    ? {
+                          name: ctx.customer_name,
+                          phone: ctx.customer_phone,
+                          show: true,
+                      }
+                    : undefined
+            }
+            onGuestChange={(next) =>
+                setCtx((c) =>
+                    c
+                        ? {
+                              ...c,
+                              customer_name: next.name,
+                              customer_phone: next.phone,
+                          }
+                        : c,
+                )
+            }
         />
     );
 
@@ -972,29 +1075,77 @@ export default function PosPage(props: Props) {
         <>
             <Head title="Kasir" />
             <div className="flex h-dvh flex-col bg-background">
-                <header className="flex items-center gap-2 border-b bg-card px-3 py-2">
-                    <Link href="/" className="shrink-0 text-base font-semibold">
-                        POS
-                    </Link>
+                <header className="flex min-h-16 flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:min-h-12 md:gap-1.5 md:px-3 md:py-1.5 xl:min-h-16 xl:gap-2 xl:px-5 xl:py-2">
+                    {view === 'menu' && (ctx || order) ? (
+                        <button
+                            type="button"
+                            onClick={() => setView('tables')}
+                            className="flex h-11 shrink-0 items-center gap-0.5 rounded-[10px] border bg-card px-2.5 pr-3.5 text-sm font-semibold md:h-10 xl:h-11"
+                            aria-label={t('Kembali ke meja')}
+                        >
+                            <ChevronLeft className="size-5" aria-hidden />
+                            {t('Meja')}
+                        </button>
+                    ) : null}
+                    <div className="flex min-w-0 shrink-0 flex-col leading-tight">
+                        {isMobile && view === 'menu' && (ctx || order) ? (
+                            <>
+                                <span className="font-display text-lg font-semibold">
+                                    {title}
+                                </span>
+                                <span className="truncate text-xs text-muted-foreground">
+                                    {order?.customer_name ||
+                                        order?.number ||
+                                        brand.name}
+                                </span>
+                            </>
+                        ) : (
+                            <Link
+                                href="/"
+                                className="flex flex-col leading-tight"
+                            >
+                                <span className="font-display text-lg font-semibold">
+                                    {t('Kasir')}
+                                </span>
+                                <span className="hidden max-w-40 truncate text-xs text-muted-foreground sm:block">
+                                    {brand.name}
+                                </span>
+                            </Link>
+                        )}
+                    </div>
                     {(props.shift || can.pay) && (
                         <span
                             className={cn(
-                                'min-w-0 truncate rounded-md px-2 py-0.5 text-xs',
+                                'flex h-7 min-w-0 items-center gap-1.5 truncate rounded-full px-2.5 text-xs font-semibold sm:ml-3',
                                 props.shift
-                                    ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
-                                    : 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200',
+                                    ? 'bg-success-soft text-success'
+                                    : 'bg-warning-soft text-warning',
                             )}
                         >
-                            <span className="hidden sm:inline">
+                            <span
+                                aria-hidden
+                                className={cn(
+                                    'size-1.5 shrink-0 rounded-full',
+                                    props.shift ? 'bg-success' : 'bg-warning',
+                                )}
+                            />
+                            <span className="hidden xl:inline">
                                 {props.shift
-                                    ? props.shift.mine || !props.shift.owner
-                                        ? t('Shift terbuka')
-                                        : `${t('Shift terbuka')} · ${props.shift.owner}`
+                                    ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}${
+                                          !props.shift.mine && props.shift.owner
+                                              ? ` · ${props.shift.owner}`
+                                              : ''
+                                      }`
                                     : t('Shift belum dibuka')}
+                            </span>
+                            <span className="hidden sm:inline xl:hidden">
+                                {props.shift
+                                    ? t('Shift buka')
+                                    : t('Belum buka')}
                             </span>
                             <span className="sm:hidden">
                                 {props.shift
-                                    ? t('Shift buka')
+                                    ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}`
                                     : t('Belum buka')}
                             </span>
                         </span>
@@ -1003,7 +1154,7 @@ export default function PosPage(props: Props) {
                         <span
                             role="status"
                             aria-label="Offline"
-                            className="flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs text-red-900 dark:bg-red-950/50 dark:text-red-200"
+                            className="flex h-7 items-center gap-1 rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger"
                         >
                             <WifiOff className="size-3" />{' '}
                             <span className="hidden min-[400px]:inline">
@@ -1011,18 +1162,18 @@ export default function PosPage(props: Props) {
                             </span>
                         </span>
                     )}
-                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                    <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
                         {can.confirm_qr && (
                             <Button
                                 type="button"
                                 variant={pendingCount ? 'default' : 'outline'}
                                 size="sm"
-                                className="relative h-11"
+                                className="relative h-11 md:h-10 xl:h-11"
                                 onClick={() => setInbox(true)}
                                 aria-label={`${t('Pesanan QR')}: ${pendingCount}`}
                             >
                                 <Bell />{' '}
-                                <span className="hidden sm:inline">QR</span>
+                                <span className="hidden xl:inline">QR</span>
                                 {pendingCount > 0 && (
                                     <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-red-600 text-[11px] text-white">
                                         {pendingCount}
@@ -1035,7 +1186,7 @@ export default function PosPage(props: Props) {
                             type="button"
                             variant="outline"
                             size="icon"
-                            className="size-11"
+                            className="size-11 md:size-10 xl:size-11"
                             aria-label={
                                 sound.prefs.muted
                                     ? t('Nyalakan bunyi')
@@ -1056,17 +1207,20 @@ export default function PosPage(props: Props) {
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="hidden h-11 sm:inline-flex"
+                                className="hidden h-11 sm:inline-flex md:h-10 xl:h-11"
                                 onClick={() => setDialog({ kind: 'soldout' })}
                             >
-                                {t('Stok & Habis')}
+                                <span className="xl:hidden">{t('Stok')}</span>
+                                <span className="hidden xl:inline">
+                                    {t('Stok & Habis')}
+                                </span>
                             </Button>
                         )}
                         <Button
                             asChild
                             variant="outline"
                             size="sm"
-                            className="h-11"
+                            className="h-11 md:h-10 xl:h-11"
                         >
                             <Link
                                 href="/shift"
@@ -1076,9 +1230,10 @@ export default function PosPage(props: Props) {
                                 title={t('Kas masuk/keluar dan tutup shift')}
                             >
                                 <Clock />{' '}
-                                <span className="hidden sm:inline">Shift</span>
+                                <span className="hidden xl:inline">Shift</span>
                             </Link>
                         </Button>
+                        <FloorPagesMenu />
                         <AccountMenu
                             onHistory={() => setDialog({ kind: 'history' })}
                             onPrinter={() => setDialog({ kind: 'printer' })}
@@ -1103,16 +1258,20 @@ export default function PosPage(props: Props) {
                     onAck={(id) =>
                         setIncoming((list) => list.filter((i) => i.id !== id))
                     }
+                    onView={(orderId) => {
+                        void openExisting(orderId);
+                        setView('menu');
+                    }}
                 />
 
                 {sound.hintVisible && (
                     <div
                         role="status"
-                        className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-2 rounded-xl bg-sky-100 px-3 py-2 text-sm text-sky-950 shadow-lg md:bottom-3 dark:bg-sky-950/50 dark:text-sky-200"
+                        className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-2 rounded-xl bg-info-soft px-3 py-2 text-sm text-info shadow-lg md:bottom-3"
                     >
                         <span>
                             {t(
-                                'Bunyi notifikasi belum aktif. Ketuk di mana saja atau tombol ini.',
+                                'Bunyi belum aktif. Ketuk tombol ini supaya bunyi nyala, layar tidak mati sendiri, dan notifikasi tetap muncul jika perangkat terkunci.',
                             )}
                         </span>
                         <Button
@@ -1141,7 +1300,7 @@ export default function PosPage(props: Props) {
                 {!props.shift && can.pay && (
                     <div
                         role="alert"
-                        className="flex items-center justify-between gap-2 bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950/50 dark:text-amber-200"
+                        className="flex items-center justify-between gap-2 bg-warning-soft px-3 py-2 text-sm font-medium text-warning"
                     >
                         <span>
                             {t('Buka shift untuk menerima pembayaran.')}
@@ -1165,14 +1324,14 @@ export default function PosPage(props: Props) {
 
                 {state.ready_items.length > 0 && (
                     <div
-                        className="flex gap-2 overflow-x-auto bg-emerald-50 px-3 py-1.5 text-xs text-emerald-950 dark:bg-emerald-950/50 dark:text-emerald-200"
+                        className="flex gap-2 overflow-x-auto bg-success-soft px-3 py-1.5 text-xs text-success"
                         role="status"
                         aria-label={t('Item siap diantar')}
                     >
                         {state.ready_items.map((i) => (
                             <span
                                 key={i.id}
-                                className="shrink-0 rounded-full bg-emerald-200 px-2 py-1 dark:bg-emerald-900/60"
+                                className="shrink-0 rounded-full bg-card px-2.5 py-1 font-medium"
                             >
                                 {i.table}: {i.qty}× {i.name}
                             </span>
@@ -1180,11 +1339,11 @@ export default function PosPage(props: Props) {
                     </div>
                 )}
 
-                <main className="grid min-h-0 flex-1 gap-3 p-3 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_380px]">
+                <main className="grid min-h-0 flex-1 gap-4 p-3 md:grid-cols-[minmax(0,1fr)_272px] md:gap-3 md:p-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:p-5 2xl:grid-cols-[minmax(0,1fr)_392px]">
                     <div className="flex min-h-0 flex-col gap-3">
                         <div
                             role="tablist"
-                            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
+                            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 md:hidden"
                         >
                             {(
                                 [
@@ -1198,7 +1357,7 @@ export default function PosPage(props: Props) {
                                     aria-selected={view === id}
                                     type="button"
                                     onClick={() => setView(id)}
-                                    className={`h-11 rounded-lg text-sm font-medium transition-colors ${view === id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground active:bg-card/60'}`}
+                                    className={`h-11 rounded-[9px] text-sm font-semibold transition-colors ${view === id ? 'bg-card text-foreground shadow-sm' : 'text-secondary-foreground active:bg-card/60'}`}
                                 >
                                     {label}
                                 </button>
@@ -1207,47 +1366,104 @@ export default function PosPage(props: Props) {
 
                         {view === 'tables' ? (
                             <div className="min-h-0 flex-1 overflow-y-auto">
-                                <div className="mb-4 grid grid-cols-3 gap-2">
-                                    {(
-                                        [
-                                            [
-                                                'Takeaway',
-                                                ShoppingBag,
-                                                () => openTakeaway('takeaway'),
-                                            ],
-                                            [
-                                                t('Dine-in bayar dulu'),
-                                                UtensilsCrossed,
-                                                () => openTakeaway('dine_in'),
-                                            ],
-                                            [
-                                                'Online / Ojol',
-                                                Bike,
-                                                () =>
+                                <div className="mb-4 flex flex-wrap items-center gap-3">
+                                    <h1 className="font-display text-[26px] font-semibold">
+                                        {t('Meja')}
+                                    </h1>
+                                    <div className="ml-auto flex flex-wrap gap-2">
+                                        {can.group_tables && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="h-[52px] rounded-xl px-5 text-[15px] font-semibold"
+                                                onClick={() =>
                                                     setDialog({
-                                                        kind: 'online',
-                                                    }),
-                                            ],
-                                        ] as const
-                                    ).map(([label, Icon, run]) => (
+                                                        kind: 'group-tables',
+                                                    })
+                                                }
+                                            >
+                                                {t('Gabung meja')}
+                                            </Button>
+                                        )}
                                         <Button
-                                            key={label}
                                             type="button"
                                             variant="outline"
-                                            className="h-auto min-h-14 flex-col gap-1 px-1 py-2 text-center text-xs whitespace-normal sm:flex-row sm:text-sm"
-                                            onClick={run}
+                                            className="h-[52px] rounded-xl px-5 text-[15px] font-semibold"
+                                            onClick={() =>
+                                                setDialog({ kind: 'online' })
+                                            }
                                         >
-                                            <Icon /> {label}
+                                            <Bike /> Online / Ojol
                                         </Button>
-                                    ))}
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="h-[52px] rounded-xl px-5 text-[15px] font-semibold"
+                                            onClick={() =>
+                                                openTakeaway('dine_in')
+                                            }
+                                        >
+                                            <UtensilsCrossed />{' '}
+                                            {t('Dine-in bayar dulu')}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            className="h-[52px] rounded-xl px-5 text-[15px] font-bold"
+                                            onClick={() =>
+                                                openTakeaway('takeaway')
+                                            }
+                                        >
+                                            <ShoppingBag />{' '}
+                                            {t('Takeaway baru')}
+                                        </Button>
+                                    </div>
                                 </div>
-                                {state.takeaway_orders.length > 0 && (
+                                <div className="relative mb-4">
+                                    <Search
+                                        className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+                                        aria-hidden
+                                    />
+                                    <input
+                                        type="search"
+                                        enterKeyHint="search"
+                                        autoCapitalize="off"
+                                        autoCorrect="off"
+                                        className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                                        placeholder={t(
+                                            'Cari nama tamu / nomor meja',
+                                        )}
+                                        aria-label={t(
+                                            'Cari nama tamu atau meja',
+                                        )}
+                                        value={tableQuery}
+                                        onChange={(e) =>
+                                            setTableQuery(e.target.value)
+                                        }
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Escape') {
+                                                setTableQuery('');
+                                                e.currentTarget.blur();
+                                            }
+                                        }}
+                                    />
+                                    {tableQuery.trim() !== '' && (
+                                        <button
+                                            type="button"
+                                            className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            aria-label={t('Hapus pencarian')}
+                                            onClick={() => setTableQuery('')}
+                                        >
+                                            <X className="size-4" />
+                                        </button>
+                                    )}
+                                </div>
+                                {openTakeaways.length > 0 && (
                                     <div className="mb-4">
                                         <h2 className="mb-2 text-sm font-medium text-muted-foreground">
                                             {t('Order terbuka (tanpa meja)')}
                                         </h2>
                                         <div className="flex flex-wrap gap-2">
-                                            {state.takeaway_orders.map((o) => (
+                                            {openTakeaways.map((o) => (
                                                 <Button
                                                     key={o.id}
                                                     type="button"
@@ -1285,13 +1501,13 @@ export default function PosPage(props: Props) {
                                     floor={state.floor}
                                     selectedId={ctx?.table?.id ?? null}
                                     onSelect={selectTable}
+                                    query={tableQuery}
                                 />
                             </div>
                         ) : (
                             <ProductGrid
                                 menu={menu}
                                 soldOut={soldOut}
-                                focusSearch={view === 'menu' && isMobile}
                                 inCart={cart.reduce<Record<number, number>>(
                                     (m, l) => {
                                         m[l.product.id] =
@@ -1316,7 +1532,8 @@ export default function PosPage(props: Props) {
                             type="button"
                             className={cn(
                                 'h-14 w-full justify-between text-base shadow-lg transition-transform',
-                                cartBump && 'scale-[1.02] ring-2 ring-primary/40',
+                                cartBump &&
+                                    'scale-[1.02] ring-2 ring-primary/40',
                             )}
                             onClick={() => setSheet(true)}
                         >
@@ -1389,8 +1606,21 @@ export default function PosPage(props: Props) {
                         order.bills.find((b) => b.id === dialog.bill.id) ?? null
                     }
                     methods={paymentMethods}
+                    shift={props.shift}
+                    onSplit={() => setDialog({ kind: 'split' })}
+                    onDiscount={() =>
+                        setDialog({ kind: 'discount', item: null })
+                    }
+                    onPartial={() => {
+                        setDialog(null);
+                        setPickOn(true);
+                        setPickQty({});
+                        setSheet(
+                            window.matchMedia('(max-width: 767px)').matches,
+                        );
+                    }}
                     onClose={() => setDialog(null)}
-                    onPaid={async (res, bill) => {
+                    onPaid={async (res, bill, opts) => {
                         apply(res.order);
                         const done = res.order.bills.find(
                             (b) => b.id === bill.id,
@@ -1404,13 +1634,14 @@ export default function PosPage(props: Props) {
                             );
                         }
 
-                        if (done) {
+                        if (done && opts.print) {
                             await showReceipt(done, false);
                         }
 
                         if (res.order.status === 'paid') {
                             setCtx(null);
                             setOrder(null);
+                            setView('tables');
                         }
                     }}
                 />
@@ -1457,8 +1688,18 @@ export default function PosPage(props: Props) {
                     onDone={(o, m) => {
                         apply(o, m);
                         setDialog(null);
-                        setCtx(null);
-                        setOrder(null);
+                        void refresh();
+                    }}
+                />
+            )}
+            {dialog?.kind === 'group-tables' && (
+                <GroupTablesDialog
+                    floor={state.floor}
+                    onClose={() => setDialog(null)}
+                    onDone={(floor, message) => {
+                        setState((s) => ({ ...s, floor }));
+                        toast.success(message);
+                        setDialog(null);
                     }}
                 />
             )}
@@ -1466,10 +1707,13 @@ export default function PosPage(props: Props) {
             {dialog?.kind === 'void-item' && (
                 <ReasonDialog
                     title={`Batalkan ${dialog.item.name}`}
-                    description={t('Item dibatalkan dan tercatat di laporan.')}
+                    description={t(
+                        'Item dibatalkan dan tercatat di laporan. Tes print butuh PIN manager.',
+                    )}
                     confirmLabel="Batalkan"
                     destructive
                     quick={[
+                        ...(can.void ? ['Tes print'] : []),
                         'Salah input',
                         'Pelanggan batal',
                         'Stok habis',
@@ -1520,11 +1764,12 @@ export default function PosPage(props: Props) {
                 <ReasonDialog
                     title={`Batalkan ${order.number}`}
                     description={t(
-                        'Order belum dibayar akan dibatalkan (tetap tercatat).',
+                        'Order belum dibayar akan dibatalkan (tetap tercatat). Tes print butuh PIN manager.',
                     )}
                     confirmLabel={t('Batalkan order')}
                     destructive
                     quick={[
+                        ...(can.void ? ['Tes print'] : []),
                         'Salah input',
                         'Pelanggan batal',
                         'Stok habis',
@@ -1642,12 +1887,24 @@ export default function PosPage(props: Props) {
                                 type="button"
                                 variant="outline"
                                 className="h-12"
-                                onClick={() =>
+                                onClick={() => {
+                                    const text = encodeURIComponent(
+                                        `${t('Struk')} ${dialog.receipt.order_number}: ${dialog.receipt.public_url}`,
+                                    );
+                                    const digits = (
+                                        order?.customer_phone ?? ''
+                                    ).replace(/\D/g, '');
+                                    const wa =
+                                        digits.length >= 9
+                                            ? digits.replace(/^0/, '62')
+                                            : '';
                                     window.open(
-                                        `https://wa.me/?text=${encodeURIComponent(`${t('Struk')} ${dialog.receipt.order_number}: ${dialog.receipt.public_url}`)}`,
+                                        wa
+                                            ? `https://wa.me/${wa}?text=${text}`
+                                            : `https://wa.me/?text=${text}`,
                                         '_blank',
-                                    )
-                                }
+                                    );
+                                }}
                             >
                                 WhatsApp
                             </Button>

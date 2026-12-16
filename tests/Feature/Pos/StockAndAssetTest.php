@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Asset\AssetDepreciation;
 use App\Domain\Asset\Models\Asset;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
@@ -98,9 +99,9 @@ it('lists staff counts for the manager to review', function () {
 
 it('keeps an equipment register: add, change, log service, and see value and attention counts', function () {
     $manager = userWithRole('manager');
-    $this->actingAs($manager)->post('/assets', ['name' => 'Mesin espresso', 'category' => 'Mesin kopi', 'quantity' => 1, 'purchase_price' => 15000000, 'condition' => 'good', 'location' => 'Bar'])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/assets', ['name' => 'Grinder', 'quantity' => 2, 'purchase_price' => 2000000, 'condition' => 'good'])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/assets', ['name' => 'Kulkas lama', 'quantity' => 1, 'purchase_price' => 3000000, 'condition' => 'retired'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/assets', ['name' => 'Mesin espresso', 'category' => 'Mesin kopi', 'quantity' => 1, 'purchase_price' => 15000000, 'purchased_on' => now()->subYear()->toDateString(), 'condition' => 'good', 'location' => 'Bar'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/assets', ['name' => 'Grinder', 'category' => 'Grinder', 'quantity' => 2, 'purchase_price' => 2000000, 'condition' => 'good'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/assets', ['name' => 'Kulkas lama', 'category' => 'Kulkas & freezer', 'quantity' => 1, 'purchase_price' => 3000000, 'condition' => 'retired'])->assertSessionHasNoErrors();
     $machine = Asset::query()->where('name', 'Mesin espresso')->first();
     expect($machine->code)->toBe('AST-0001');
 
@@ -108,9 +109,38 @@ it('keeps an equipment register: add, change, log service, and see value and att
     $this->actingAs($manager)->post("/assets/{$machine->id}/logs", ['type' => 'move', 'happened_on' => '2026-10-21', 'location' => 'Gudang'])->assertSessionHasNoErrors();
     expect($machine->fresh()->condition)->toBe('needs_service')->and($machine->fresh()->location)->toBe('Gudang')->and($machine->logs()->count())->toBe(2);
 
-    $this->actingAs($manager)->get('/assets')->assertInertia(fn ($p) => $p->component('assets/index')->where('summary.items', 3)->where('summary.value', 15000000 + 4000000)->where('summary.attention', 1)->where('can.manage', true)->has('assets', 3));
+    // Mesin kopi = 5 thn; 1 tahun → akum 20% dari 15jt = 3jt → nilai buku 12jt. Grinder tanpa tgl beli = penuh.
+    $this->actingAs($manager)->get('/assets')->assertInertia(fn ($p) => $p
+        ->component('assets/index')
+        ->where('summary.items', 3)
+        ->where('summary.value', 15000000 + 4000000)
+        ->where('summary.book_value', 12000000 + 4000000)
+        ->where('summary.attention', 1)
+        ->where('can.manage', true)
+        ->has('assets', 3)
+        ->where('assets.0.useful_life_years', 5)
+        ->where('assets.0.useful_life_label', '5 tahun · 20%/tahun')
+        ->has('categoryDefaults')
+        ->has('defaultLife'));
 
-    $this->actingAs($manager)->put("/assets/{$machine->id}", ['name' => 'Mesin espresso 2 group', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->put('/assets/category-lives', [
+        'default_life_amount' => 5,
+        'default_life_unit' => 'year',
+        'default_rate_mode' => 'percent',
+        'default_rate_amount' => 20,
+        'categories' => [
+            ['name' => 'Mesin kopi', 'life_amount' => 24, 'life_unit' => 'month', 'rate_mode' => 'percent', 'rate_amount' => 5],
+            ['name' => 'Grinder', 'life_amount' => 5, 'life_unit' => 'year', 'rate_mode' => 'nominal', 'rate_amount' => 400_000],
+            ['name' => 'Kulkas & freezer', 'life_amount' => 5, 'life_unit' => 'year', 'rate_mode' => 'percent', 'rate_amount' => 20],
+        ],
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->get('/assets')->assertInertia(fn ($p) => $p
+        ->where('defaultLife.life_amount', 5)
+        ->where('defaultLife.rate_mode', 'percent')
+        ->where('assets', fn ($rows) => collect($rows)->contains(fn ($a) => $a['name'] === 'Mesin espresso' && $a['useful_life_label'] === '24 bulan · 5%/bulan' && $a['useful_life_months'] === 24)
+            && collect($rows)->contains(fn ($a) => $a['name'] === 'Grinder' && $a['useful_life_label'] === '5 tahun · Rp 400.000/tahun')));
+
+    $this->actingAs($manager)->put("/assets/{$machine->id}", ['name' => 'Mesin espresso 2 group', 'category' => 'Mesin kopi', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
     expect($machine->fresh()->name)->toBe('Mesin espresso 2 group');
     $this->actingAs($manager)->get('/assets/export?format=xlsx')->assertOk();
     $this->actingAs($manager)->get('/assets/export?format=pdf')->assertOk();
@@ -128,11 +158,13 @@ it('lets staff look at the equipment list but not change it', function () {
     $this->actingAs($cashier)->post("/assets/{$asset->id}/logs", ['type' => 'note', 'happened_on' => '2026-10-20'])->assertForbidden();
 });
 
-it('rejects a duplicate asset code and an unknown condition', function () {
+it('auto-assigns asset codes, accepts new categories, and rejects unknown conditions', function () {
     $manager = userWithRole('manager');
-    $this->actingAs($manager)->post('/assets', ['name' => 'A', 'code' => 'K-1', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/assets', ['name' => 'B', 'code' => 'K-1', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasErrors('code');
-    $this->actingAs($manager)->post('/assets', ['name' => 'C', 'quantity' => 1, 'condition' => 'weird'])->assertSessionHasErrors('condition');
+    $this->actingAs($manager)->post('/assets', ['name' => 'A', 'category' => 'Mesin kopi', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
+    expect(Asset::query()->where('name', 'A')->value('code'))->toBe('AST-0001');
+    $this->actingAs($manager)->post('/assets', ['name' => 'B', 'category' => 'Alat barista', 'quantity' => 1, 'condition' => 'good'])->assertSessionHasNoErrors();
+    expect(AssetDepreciation::categoryNames())->toContain('Alat barista');
+    $this->actingAs($manager)->post('/assets', ['name' => 'C', 'category' => 'Mesin kopi', 'quantity' => 1, 'condition' => 'weird'])->assertSessionHasErrors('condition');
 });
 
 // ---------------------------------------------------------------- staff shopping
@@ -146,52 +178,49 @@ function shopper(): User
     return userWithRole('cashier');
 }
 
-it('lets a shopping employee record purchases, but stock and cost move only after a manager approves', function () {
+it('lets a shopping employee record purchases and applies stock and cost immediately', function () {
     $beans = stockItem('Biji kopi', 1000, 50);
     $shopper = shopper();
     $payload = ['purchased_on' => '2026-10-21', 'supplier' => 'Pasar', 'items' => [['ingredient_id' => $beans->id, 'qty' => 1000, 'unit_cost' => 70]]];
 
     $this->actingAs($shopper)->post('/stock/purchase', $payload)->assertSessionHasNoErrors();
     $purchase = Purchase::query()->first();
-    expect($purchase->status)->toBe('pending')->and($purchase->total)->toBe(70000)->and($beans->fresh()->stock)->toBe(1000.0)->and($beans->fresh()->avg_cost)->toBe(50.0);
-    expect(StockMovement::query()->where('type', 'purchase')->count())->toBe(0);
-
-    $this->actingAs($shopper)->post("/admin/inventory/purchases/{$purchase->id}/approve")->assertForbidden();
-    $this->actingAs(userWithRole('manager'))->post("/admin/inventory/purchases/{$purchase->id}/approve")->assertSessionHasNoErrors();
-    expect($purchase->fresh()->status)->toBe('approved')->and($beans->fresh()->stock)->toBe(2000.0)->and($beans->fresh()->avg_cost)->toBe(60.0);
-    $this->actingAs(userWithRole('manager'))->post("/admin/inventory/purchases/{$purchase->id}/approve")->assertSessionHas('error'); // not twice
+    expect($purchase->status)->toBe('approved')->and($purchase->total)->toBe(70000)
+        ->and($beans->fresh()->stock)->toBe(2000.0)->and($beans->fresh()->avg_cost)->toBe(60.0);
+    expect(StockMovement::query()->where('type', 'purchase')->count())->toBe(1);
 });
 
-it('keeps stock untouched when a manager rejects the shopping', function () {
+it('still lets a manager reject a leftover pending purchase without touching stock', function () {
     $beans = stockItem('Biji kopi', 1000, 50);
-    $shopper = shopper();
-    $this->actingAs($shopper)->post('/stock/purchase', ['purchased_on' => '2026-10-21', 'items' => [['ingredient_id' => $beans->id, 'qty' => 5, 'unit_cost' => 99999]]])->assertSessionHasNoErrors();
-    $purchase = Purchase::query()->first();
+    $purchase = Purchase::create([
+        'outlet_id' => $beans->outlet_id, 'purchased_on' => '2026-10-21', 'user_id' => shopper()->id, 'status' => 'pending', 'total' => 0,
+    ]);
+    $purchase->items()->create(['ingredient_id' => $beans->id, 'qty' => 5, 'unit_cost' => 99999, 'total' => 499995]);
 
     $this->actingAs(userWithRole('manager'))->post("/admin/inventory/purchases/{$purchase->id}/reject", ['reason' => 'harga tidak wajar'])->assertSessionHasNoErrors();
     expect($purchase->fresh()->status)->toBe('rejected')->and($beans->fresh()->stock)->toBe(1000.0)->and($beans->fresh()->avg_cost)->toBe(50.0);
 });
 
-it('applies staff shopping at once when approval is switched off, and managers always apply directly', function () {
+it('applies staff and manager shopping at once', function () {
     $beans = stockItem('Biji kopi', 0, 0);
-    setting('inventory.purchase_needs_approval', false);
     $this->actingAs(shopper())->post('/stock/purchase', ['purchased_on' => '2026-10-21', 'items' => [['ingredient_id' => $beans->id, 'qty' => 10, 'unit_cost' => 5]]])->assertSessionHasNoErrors();
     expect($beans->fresh()->stock)->toBe(10.0);
 
-    setting('inventory.purchase_needs_approval', true);
     $this->actingAs(userWithRole('manager'))->post('/stock/purchase', ['purchased_on' => '2026-10-21', 'items' => [['ingredient_id' => $beans->id, 'qty' => 10, 'unit_cost' => 5]]])->assertSessionHasNoErrors();
     expect($beans->fresh()->stock)->toBe(20.0);
 });
 
-it('does not let anyone approve their own entry, except the owner', function () {
+it('does not let anyone approve their own stock count, except the owner', function () {
     $beans = stockItem('Biji kopi', 100, 10);
     $user = shopper();
-    $user->givePermissionTo('manage-inventory'); // can review, but this one is their own
+    $user->givePermissionTo('manage-inventory');
 
-    $purchase = app(InventoryService::class)->submitPurchase((int) $beans->outlet_id, ['purchased_on' => '2026-10-21', 'items' => [['ingredient_id' => $beans->id, 'qty' => 5, 'unit_cost' => 10]]], userWithRole('waiter'));
-    $purchase->update(['user_id' => $user->id]);
+    $purchase = Purchase::create([
+        'outlet_id' => $beans->outlet_id, 'purchased_on' => '2026-10-21', 'user_id' => $user->id, 'status' => 'pending', 'total' => 50,
+    ]);
+    $purchase->items()->create(['ingredient_id' => $beans->id, 'qty' => 5, 'unit_cost' => 10, 'total' => 50]);
     expect(fn () => app(InventoryService::class)->approvePurchase($purchase, $user))->toThrow(OrderException::class, 'orang lain');
-    app(InventoryService::class)->approvePurchase($purchase, userWithRole('owner')); // owner may
+    app(InventoryService::class)->approvePurchase($purchase, userWithRole('owner'));
 
     $count = StockCount::create(['outlet_id' => $beans->outlet_id, 'user_id' => $user->id, 'status' => 'submitted']);
     $count->lines()->create(['ingredient_id' => $beans->id, 'counted' => 90, 'system_qty' => 100]);
@@ -203,20 +232,22 @@ it('keeps costs and the shopping screen away from staff without the permission',
     $waiter = userWithRole('waiter');
     $this->actingAs($waiter)->get('/stock/purchase')->assertForbidden();
     $this->actingAs($waiter)->post('/stock/purchase', ['purchased_on' => '2026-10-21', 'items' => []])->assertForbidden();
-    $this->actingAs(shopper())->get('/stock/purchase')->assertOk()->assertInertia(fn ($p) => $p->component('stock/purchase')->where('needsApproval', true)->missing('ingredients.0.avg_cost'));
+    $this->actingAs(shopper())->get('/stock/purchase')->assertOk()->assertInertia(fn ($p) => $p->component('stock/purchase')->where('needsApproval', false)->missing('ingredients.0.avg_cost'));
     $this->actingAs(shopper())->get('/admin/inventory')->assertForbidden();
 });
 
 it('lets shopping staff import a purchase list but not create ingredients through it', function () {
-    stockItem('Gula', 10, 5);
+    $gula = stockItem('Gula', 10, 5);
     $shopper = shopper();
-    $file = sheetFile([['Bahan *', 'Satuan', 'Jumlah *', 'Harga per satuan', 'Total harga'], ['Gula', 'g', '1.000', '', '15.000'], ['Teh', 'g', '10', '2', '']]);
+    $file = sheetFile([['Bahan *', 'Satuan', 'Jumlah *', 'Total harga *', 'Pemasok'], ['Gula', 'g', '1.000', '15.000', 'Toko A'], ['Teh', 'g', '10', '20', '']]);
 
     $preview = previewOf($this, 'purchase', $file, $shopper)->assertOk()->json();
     expect($preview['summary'])->toMatchArray(['ok' => 1, 'error' => 1]);
-    $this->actingAs($shopper)->postJson('/import/purchase/apply', ['rows' => $preview['payload'], 'extra' => ['purchased_on' => '2026-10-21']])->assertOk()->assertJsonPath('message', fn ($m) => str_contains($m, 'disetujui manager'));
+    $this->actingAs($shopper)->postJson('/import/purchase/apply', ['rows' => $preview['payload'], 'extra' => ['purchased_on' => '2026-10-21']])->assertOk()->assertJsonPath('message', fn ($m) => str_contains($m, 'Pembelian dicatat'));
     $purchase = Purchase::query()->first();
-    expect($purchase->status)->toBe('pending')->and($purchase->total)->toBe(15000)->and(Ingredient::query()->where('name', 'Teh')->exists())->toBeFalse();
+    expect($purchase->status)->toBe('approved')->and($purchase->total)->toBe(15000)
+        ->and($gula->fresh()->stock)->toBe(1010.0)
+        ->and(Ingredient::query()->where('name', 'Teh')->exists())->toBeFalse();
     $this->actingAs(userWithRole('waiter'))->get('/import/purchase/template')->assertForbidden();
 });
 
@@ -261,9 +292,7 @@ it('pays a purchase from the drawer: one cash-out in the open shift, no second j
     $this->actingAs($shopper)->post('/stock/purchase', $body)->assertSessionHasNoErrors();
     $purchase = Purchase::query()->firstOrFail();
     $move = $shift->movements()->firstOrFail();
-    expect($purchase->paid_from)->toBe('drawer')->and($purchase->cash_movement_id)->toBe($move->id)->and($move->direction)->toBe('out')->and($move->amount)->toBe(1000)->and($purchase->status)->toBe('pending');
-
-    $this->actingAs(userWithRole('manager'))->post("/admin/inventory/purchases/{$purchase->id}/approve")->assertSessionHasNoErrors();
+    expect($purchase->paid_from)->toBe('drawer')->and($purchase->cash_movement_id)->toBe($move->id)->and($move->direction)->toBe('out')->and($move->amount)->toBe(1000)->and($purchase->status)->toBe('approved');
     expect($beans->fresh()->stock)->toBe(10.0)->and($shift->movements()->count())->toBe(1);
 });
 

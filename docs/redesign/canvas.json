@@ -1,0 +1,761 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Kasir · Tablet",
+      "is_interactive": true
+    },
+    {
+      "file": "Meja.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Peta meja · Tablet",
+      "is_interactive": true
+    },
+    {
+      "file": "Bayar.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Bayar · Tablet",
+      "is_interactive": true
+    },
+    {
+      "file": "Dapur.dc.html",
+      "x": 0,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Dapur (KDS) · Tablet"
+    },
+    {
+      "file": "Shift.dc.html",
+      "x": 1360,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Tutup shift · Tablet"
+    },
+    {
+      "file": "Login.dc.html",
+      "x": 2720,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Login PIN · Tablet",
+      "is_interactive": true
+    },
+    {
+      "file": "Kasir-HP.dc.html",
+      "x": 0,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "Kasir · HP",
+      "is_interactive": true
+    },
+    {
+      "file": "Kasir-HP-Pesanan.dc.html",
+      "x": 470,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "Kasir · HP · Pesanan",
+      "is_interactive": true
+    },
+    {
+      "file": "QR-Menu.dc.html",
+      "x": 940,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "Menu QR · Customer"
+    },
+    {
+      "file": "Dashboard.dc.html",
+      "x": 0,
+      "y": 3524,
+      "w": 1440,
+      "h": 1240,
+      "title": "Dashboard · Office",
+      "expand": "fill"
+    },
+    {
+      "file": "Fondasi.dc.html",
+      "x": 1520,
+      "y": 3524,
+      "w": 1280,
+      "h": 900,
+      "title": "Fondasi visual"
+    },
+    {
+      "file": "Kasir-Modifier.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Pilihan menu (modifier & paket)",
+      "page": "kasir"
+    },
+    {
+      "file": "Kasir-PIN.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "PIN manager · Batalkan item",
+      "page": "kasir"
+    },
+    {
+      "file": "Kasir-Shift-Tutup.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Shift belum dibuka",
+      "page": "kasir"
+    },
+    {
+      "file": "Bayar-QRIS.dc.html",
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Bayar QRIS · Tablet",
+      "page": "kasir"
+    },
+    {
+      "file": "Bayar-Split.dc.html",
+      "x": 0,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Split bill · Tablet",
+      "page": "kasir"
+    },
+    {
+      "file": "Pindah-Meja.dc.html",
+      "x": 1360,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Pindah / gabung meja",
+      "page": "kasir"
+    },
+    {
+      "file": "Login-Email.dc.html",
+      "x": 2720,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Login owner / manager",
+      "page": "kasir"
+    },
+    {
+      "file": "QR-Modifier.dc.html",
+      "x": 0,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "QR · Pilihan menu",
+      "page": "kasir"
+    },
+    {
+      "file": "QR-Keranjang.dc.html",
+      "x": 470,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "QR · Keranjang",
+      "page": "kasir"
+    },
+    {
+      "file": "QR-Bayar.dc.html",
+      "x": 940,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "QR · Bayar QRIS",
+      "page": "kasir"
+    },
+    {
+      "file": "QR-Status.dc.html",
+      "x": 1410,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "QR · Status & review",
+      "page": "kasir"
+    },
+    {
+      "file": "Struk.dc.html",
+      "x": 1880,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "Struk digital",
+      "page": "kasir"
+    },
+    {
+      "file": "Kasir-HP-Bayar.dc.html",
+      "x": 2350,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "Kasir · HP · Bayar",
+      "page": "kasir"
+    },
+    {
+      "file": "Shift-Ringkasan.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Shift · Ringkasan",
+      "page": "lantai"
+    },
+    {
+      "file": "Shift-Laci.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Shift · Uang laci",
+      "page": "lantai"
+    },
+    {
+      "file": "Stok-Daftar.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Daftar stok",
+      "page": "lantai"
+    },
+    {
+      "file": "Belanja-Pilih.dc.html",
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Belanja · 1 Pilih bahan",
+      "page": "lantai"
+    },
+    {
+      "file": "Belanja-HP.dc.html",
+      "x": 5440,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Belanja · HP",
+      "page": "lantai"
+    },
+    {
+      "file": "Belanja-Detail.dc.html",
+      "x": 0,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Belanja · 2 Harga & nota",
+      "page": "lantai"
+    },
+    {
+      "file": "Opname.dc.html",
+      "x": 1360,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Stok opname",
+      "page": "lantai"
+    },
+    {
+      "file": "Waste.dc.html",
+      "x": 2720,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Bahan terbuang",
+      "page": "lantai"
+    },
+    {
+      "file": "Stasiun-Cetak.dc.html",
+      "x": 4080,
+      "y": 1160,
+      "w": 1280,
+      "h": 800,
+      "title": "Stasiun cetak",
+      "page": "lantai"
+    },
+    {
+      "file": "Jadwal.dc.html",
+      "x": 0,
+      "y": 2320,
+      "w": 1280,
+      "h": 800,
+      "title": "Jadwal",
+      "page": "lantai"
+    },
+    {
+      "file": "Rekap-Tim.dc.html",
+      "x": 1360,
+      "y": 2320,
+      "w": 1280,
+      "h": 800,
+      "title": "Rekap tim",
+      "page": "lantai"
+    },
+    {
+      "file": "Kiosk.dc.html",
+      "x": 2720,
+      "y": 2320,
+      "w": 1280,
+      "h": 800,
+      "title": "Kiosk absensi",
+      "page": "lantai"
+    },
+    {
+      "file": "Absensi-HP.dc.html",
+      "x": 4080,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "Absensi saya · HP",
+      "page": "lantai"
+    },
+    {
+      "file": "Persetujuan-HP.dc.html",
+      "x": 4550,
+      "y": 2320,
+      "w": 390,
+      "h": 844,
+      "title": "Persetujuan MOD · HP",
+      "page": "lantai"
+    },
+    {
+      "file": "Sidebar.dc.html",
+      "x": 6080,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "title": "Komponen · Sidebar office",
+      "page": "office"
+    },
+    {
+      "file": "Menu-Admin.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Menu",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Menu-Siapkan.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Siapkan menu (wizard)",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Stok-Bahan.dc.html",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Stok & bahan",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Resep-HPP.dc.html",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Resep & HPP",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Diskon-Promo.dc.html",
+      "x": 0,
+      "y": 1120,
+      "w": 1440,
+      "h": 1000,
+      "title": "Diskon & promo",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Pemasok.dc.html",
+      "x": 1520,
+      "y": 1120,
+      "w": 1440,
+      "h": 1000,
+      "title": "Pemasok",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Aset.dc.html",
+      "x": 3040,
+      "y": 1120,
+      "w": 1440,
+      "h": 1000,
+      "title": "Aset & alat",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Meja-QR.dc.html",
+      "x": 4560,
+      "y": 1120,
+      "w": 1440,
+      "h": 1000,
+      "title": "Meja & QR",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Lap-Penjualan.dc.html",
+      "x": 0,
+      "y": 2600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Laporan penjualan",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Lap-Margin.dc.html",
+      "x": 1520,
+      "y": 2600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Margin & HPP",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Lap-Dapur.dc.html",
+      "x": 3040,
+      "y": 2600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Kinerja dapur",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Lap-Belanja.dc.html",
+      "x": 4560,
+      "y": 2600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Laporan belanja",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Lap-Waste.dc.html",
+      "x": 0,
+      "y": 3720,
+      "w": 1440,
+      "h": 1000,
+      "title": "Laporan waste",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Lap-Pengecualian.dc.html",
+      "x": 1520,
+      "y": 3720,
+      "w": 1440,
+      "h": 1000,
+      "title": "Diskon / pembatalan / refund",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Pembayaran-Online.dc.html",
+      "x": 3040,
+      "y": 3720,
+      "w": 1440,
+      "h": 1000,
+      "title": "Pembayaran online",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Jejak.dc.html",
+      "x": 4560,
+      "y": 3720,
+      "w": 1440,
+      "h": 1000,
+      "title": "Jejak aktivitas",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Pengeluaran.dc.html",
+      "x": 0,
+      "y": 5200,
+      "w": 1440,
+      "h": 1000,
+      "title": "Pengeluaran",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Pajak.dc.html",
+      "x": 1520,
+      "y": 5200,
+      "w": 1440,
+      "h": 1000,
+      "title": "Pembayaran & pajak",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Akuntansi.dc.html",
+      "x": 3040,
+      "y": 5200,
+      "w": 1440,
+      "h": 1000,
+      "title": "Akuntansi",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Tutup-Hari.dc.html",
+      "x": 4560,
+      "y": 5200,
+      "w": 1440,
+      "h": 1000,
+      "title": "Laporan harian / tutup hari",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Pengaturan.dc.html",
+      "x": 0,
+      "y": 6320,
+      "w": 1440,
+      "h": 1000,
+      "title": "Pengaturan",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Printer.dc.html",
+      "x": 1520,
+      "y": 6320,
+      "w": 1440,
+      "h": 1000,
+      "title": "Printer",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "User.dc.html",
+      "x": 3040,
+      "y": 6320,
+      "w": 1440,
+      "h": 1000,
+      "title": "User",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Peran.dc.html",
+      "x": 4560,
+      "y": 6320,
+      "w": 1440,
+      "h": 1000,
+      "title": "Peran & akses",
+      "expand": "fill",
+      "page": "office"
+    },
+    {
+      "file": "Keadaan.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Keadaan wajib",
+      "page": "keadaan"
+    },
+    {
+      "file": "Komponen.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Komponen",
+      "page": "keadaan"
+    },
+    {
+      "file": "Office-HP.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Office · HP (tabel → kartu)",
+      "page": "keadaan"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "row1",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Lantai · Tablet kasir",
+      "kind": "title1"
+    },
+    {
+      "id": "row2",
+      "x": 0,
+      "y": 900,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Lantai · Dapur, shift, login",
+      "kind": "title1"
+    },
+    {
+      "id": "row3",
+      "x": 0,
+      "y": 2060,
+      "w": 240,
+      "maxW": 1330,
+      "text": "HP · Kasir & menu QR",
+      "kind": "title1"
+    },
+    {
+      "id": "row4",
+      "x": 0,
+      "y": 3264,
+      "w": 240,
+      "maxW": 2800,
+      "text": "Office · Dashboard & fondasi",
+      "kind": "title1"
+    },
+    {
+      "id": "k1",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 5360,
+      "text": "Kasir · dialog & keadaan",
+      "kind": "title1",
+      "page": "kasir"
+    },
+    {
+      "id": "k2",
+      "x": 0,
+      "y": 2060,
+      "w": 240,
+      "maxW": 2740,
+      "text": "HP · Customer QR, struk & bayar",
+      "kind": "title1",
+      "page": "kasir"
+    },
+    {
+      "id": "l1",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 5830,
+      "text": "Shift, stok & cetak",
+      "kind": "title1",
+      "page": "lantai"
+    },
+    {
+      "id": "l2",
+      "x": 0,
+      "y": 2060,
+      "w": 240,
+      "maxW": 4940,
+      "text": "Absensi & jadwal",
+      "kind": "title1",
+      "page": "lantai"
+    },
+    {
+      "id": "o1",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 6328,
+      "text": "Menu, stok & aset",
+      "kind": "title1",
+      "page": "office"
+    },
+    {
+      "id": "o2",
+      "x": 0,
+      "y": 2340,
+      "w": 240,
+      "maxW": 6000,
+      "text": "Laporan",
+      "kind": "title1",
+      "page": "office"
+    },
+    {
+      "id": "o3",
+      "x": 0,
+      "y": 4940,
+      "w": 240,
+      "maxW": 6000,
+      "text": "Keuangan & pengaturan",
+      "kind": "title1",
+      "page": "office"
+    },
+    {
+      "id": "d1",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 3110,
+      "text": "Keadaan & komponen",
+      "kind": "title1",
+      "page": "keadaan"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "utama",
+      "name": "Utama (P0)"
+    },
+    {
+      "id": "kasir",
+      "name": "Kasir lanjutan & QR"
+    },
+    {
+      "id": "lantai",
+      "name": "Lantai"
+    },
+    {
+      "id": "office",
+      "name": "Office"
+    },
+    {
+      "id": "keadaan",
+      "name": "Keadaan & komponen"
+    }
+  ]
+}

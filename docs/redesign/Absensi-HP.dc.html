@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Absensi saya — HP</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.d{height:40px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-variant-numeric:tabular-nums}
+.d i{width:6px;height:6px;border-radius:50%}
+.ok i{background:#15803D}.lt i{background:#D9A400}.ab i{background:#B42318}.of{color:#5B616E;background:#F0F1F3}
+.td{background:#0F1115;color:#FFFFFF}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<header style="height: 56px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button aria-label="Layar kerja" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="font-size: 17px; font-weight: 700">Absensi saya</span>
+</header>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<section style="padding: 18px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E4E6EB; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="height: 26px; padding: 0 10px; border-radius: 999px; background: #E7F5EC; color: #146C34; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #15803D"></span>Sedang bekerja</span><span style="font-size: 13px; color: #5B616E">Waiter</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 600">5j 42m</span><span class="num" style="font-size: 14px; color: #4A505C">Masuk 11:58 · jadwal Siang 12:00–20:00</span></div>
+<span style="font-size: 13px; color: #146C34; display: flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>Di area kafe · 32 m</span>
+<button style="height: 56px; border-radius: 12px; border: 0; background: #3355FF; color: #FFFFFF; font-size: 16px; font-weight: 700">Absen pulang</button>
+</section>
+<section style="padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E4E6EB; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">Desember 2026</span><span style="font-size: 13px; color: #5B616E"><span class="num">11</span> hadir · <span class="num">1</span> telat</span></div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 11px; font-weight: 600; color: #5B616E; text-align: center"><span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span><span>M</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<span class="d ok">1<i></i></span><span class="d ok">2<i></i></span><span class="d lt">3<i></i></span><span class="d ok">4<i></i></span><span class="d ok">5<i></i></span><span class="d of">6</span><span class="d of">7</span>
+<span class="d ok">8<i></i></span><span class="d ok">9<i></i></span><span class="d ok">10<i></i></span><span class="d ok">11<i></i></span><span class="d ok">12<i></i></span><span class="d of">13</span><span class="d td">14</span>
+<span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span>
+</div>
+<div style="display: flex; gap: 12px; font-size: 12px; color: #4A505C"><span style="display: flex; align-items: center; gap: 4px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #15803D"></span>Hadir</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #D9A400"></span>Telat</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #B42318"></span>Tidak hadir</span><span>Abu = libur</span></div>
+</section>
+<button style="height: 52px; border-radius: 12px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #0F1115; font-size: 15px; font-weight: 600">Ajukan koreksi absen</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Customer — QRIS lunas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2340D9}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.c{padding:16px;border-radius:16px;background:#FFFFFF;border:1px solid #E4E6EB;display:flex;flex-direction:column;gap:12px}
+.tk{display:flex;align-items:center;gap:6px}
+.tk span.b{flex:1;height:4px;border-radius:999px}
+.lab{display:flex;justify-content:space-between;font-size:12px;color:#5B616E}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<div style="padding: 28px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+<div role="status" style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 8px 0 4px">
+<span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; background: #15803D; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600">Pembayaran berhasil</span>
+<span class="num" style="font-size: 15px; color: #4A505C">Rp89.100 · QRIS · 12:31</span>
+</div>
+
+<section class="c">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">Pesanan · Meja 7</span><span style="height: 24px; padding: 0 8px; border-radius: 6px; background: #FEF3C7; color: #8A4B08; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center">Sedang dibuat</span></div>
+<div class="tk" aria-hidden="true"><span class="b" style="background: #15803D"></span><span class="b" style="background: #D9A400"></span><span class="b" style="background: #D5D9E0"></span></div>
+<div class="lab"><span>Diterima</span><span>Dibuat</span><span>Siap diantar</span></div>
+<span style="font-size: 13px; color: #4A505C">2× Es Kopi Susu, 1× Nasi Goreng Kampung · a.n. Andi</span>
+</section>
+
+<a href="Struk.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none">Lihat struk digital</a>
+
+<section style="padding: 18px; border-radius: 16px; background: #0F1115; color: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 16px; font-weight: 700">Suka dengan pesanannya?</span>
+<span style="font-size: 14px; color: #C9CED6; line-height: 1.5">Ulasan di Google membantu kami. Hanya 30 detik.</span>
+<div style="display: flex; gap: 8px"><a href="#" style="flex: 1; height: 48px; border-radius: 12px; background: #FFFFFF; color: #0F1115; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Tulis ulasan</a><button style="height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3A3F4A; background: transparent; color: #E3E6EB; font-size: 14px; font-weight: 600">Nanti</button></div>
+</section>
+</div>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 20px; display: flex; gap: 8px">
+<button style="flex: 1; height: 52px; border-radius: 14px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #0F1115; font-size: 15px; font-weight: 600">Panggil waiter</button>
+<a href="Cust-Menu.dc.html" style="flex: 1; height: 52px; border-radius: 14px; background: #0F1115; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">Pesan lagi</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

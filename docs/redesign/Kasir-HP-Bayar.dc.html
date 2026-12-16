@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kasir — HP — Bayar</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.seg{flex:1;height:44px;border:0;border-radius:9px;background:transparent;color:#4A505C;font-size:15px;font-weight:600}
+.seg.on{background:#FFFFFF;color:#0F1115;box-shadow:0 1px 2px rgba(15,17,21,.10)}
+.cash{height:48px;border-radius:12px;border:1px solid #E4E6EB;background:#FFFFFF;color:#0F1115;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.cash.on{border-color:#3355FF;background:#EEF1FF;color:#2340D9}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; inset: 0"><div style="height: 56px; background: #FFFFFF"></div></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(15,17,21,.48)"></div>
+<section role="dialog" aria-modal="true" aria-label="Bayar Meja 4" style="position: absolute; left: 0; right: 0; bottom: 0; height: 680px; background: #FFFFFF; border-radius: 16px 16px 0 0; display: flex; flex-direction: column">
+<div style="padding: 10px 0 4px; display: flex; justify-content: center"><span style="width: 40px; height: 5px; border-radius: 999px; background: #D5D9E0"></span></div>
+<div style="padding: 6px 20px 14px; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #E4E6EB">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 700">Bayar · Meja 4</span><span style="font-size: 13px; color: #5B616E">6 item</span></span>
+<span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600">Rp127.600</span>
+</div>
+<div style="flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div role="tablist" style="display: flex; gap: 4px; padding: 4px; background: #E8EAEE; border-radius: 12px"><button role="tab" class="seg on">Tunai</button><button role="tab" class="seg">QRIS</button><button role="tab" class="seg">Transfer</button></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="tr" style="font-size: 13px; font-weight: 600; color: #4A505C">Uang diterima</label>
+<div style="height: 60px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 2px solid #3355FF; display: flex; align-items: center; gap: 8px"><span style="color: #5B616E; font-size: 17px">Rp</span><input id="tr" value="150.000" inputmode="numeric" class="num" style="flex: 1; min-width: 0; border: 0; outline: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><button class="cash">Uang pas</button><button class="cash">Rp130.000</button><button class="cash on">Rp150.000</button><button class="cash">Rp200.000</button></div>
+<div style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; background: #E7F5EC; display: flex; align-items: center; justify-content: space-between"><span style="font-weight: 600; color: #146C34">Kembalian</span><span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; color: #146C34">Rp22.400</span></div>
+<div style="display: flex; gap: 8px"><button style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: #F0F1F3; color: #2A2E36; font-size: 14px; font-weight: 600">Split bill</button><button style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: #F0F1F3; color: #2A2E36; font-size: 14px; font-weight: 600">Bayar sebagian</button></div>
+</div>
+<div style="padding: 12px 20px 24px; border-top: 1px solid #E4E6EB">
+<button style="width: 100%; height: 56px; border-radius: 12px; border: 0; background: #3355FF; color: #FFFFFF; font-size: 16px; font-weight: 700">Selesai &amp; cetak struk</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

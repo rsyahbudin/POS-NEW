@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tutup shift — Tablet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px}
+.t th,.t td{border-bottom:1px solid #F0F1F3;padding:0 20px;height:52px;text-align:left}
+.t thead th{height:44px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;background:#FAFAFB;border-bottom:1px solid #E4E6EB}
+.t tfoot td,.t tfoot th{border-bottom:0;border-top:1px solid #E4E6EB;background:#FAFAFB}
+.st{width:44px;height:40px;border-radius:9px;border:1px solid #E4E6EB;background:#FFFFFF;color:#0F1115;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.tab{height:48px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:transparent;color:#5B616E;font-size:15px;font-weight:600;cursor:pointer}
+.tab.on{color:#0F1115;border-bottom-color:#0F1115}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 8px">
+<button aria-label="Notifikasi" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: #2A2E36; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
+<button aria-label="Menu akun" style="height: 44px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid #E4E6EB; background: #FFFFFF; display: flex; align-items: center; gap: 8px; cursor: pointer"><span style="width: 34px; height: 34px; border-radius: 50%; background: #0F1115; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">RN</span><span style="font-size: 14px; font-weight: 600; color: #0F1115">Rina · Kasir</span></button>
+</div>
+</header>
+
+<div style="flex: 1; min-height: 0; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 12px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Shift &amp; Kas</h1>
+<span style="font-size: 14px; color: #5B616E">Rina · dibuka 08:00 · 11 jam 52 mnt</span>
+</div>
+<div role="tablist" style="display: flex; gap: 28px; border-bottom: 1px solid #E4E6EB">
+<button role="tab" class="tab">Ringkasan</button>
+<button role="tab" class="tab">Uang laci</button>
+<button role="tab" class="tab on">Tutup shift</button>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 16px">
+
+<section style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 52px; flex-shrink: 0; padding: 0 20px; display: flex; align-items: center; justify-content: space-between">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Hitung pecahan di laci</h2>
+<span style="font-size: 13px; color: #5B616E">Tersimpan otomatis</span>
+</div>
+<table class="t">
+<thead>
+<tr><th scope="col" style="width: 34%">Pecahan</th><th scope="col" style="width: 36%">Jumlah</th><th scope="col" style="width: 30%; text-align: right">Subtotal</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row" class="num" style="font-weight: 600">Rp100.000</th><td><div style="display: flex; align-items: center; gap: 10px"><button class="st" aria-label="Kurangi">−</button><span class="num" style="width: 36px; text-align: center; font-weight: 700; font-size: 16px">12</span><button class="st" aria-label="Tambah">+</button></div></td><td class="num" style="text-align: right">Rp1.200.000</td></tr>
+<tr><th scope="row" class="num" style="font-weight: 600">Rp50.000</th><td><div style="display: flex; align-items: center; gap: 10px"><button class="st" aria-label="Kurangi">−</button><span class="num" style="width: 36px; text-align: center; font-weight: 700; font-size: 16px">8</span><button class="st" aria-label="Tambah">+</button></div></td><td class="num" style="text-align: right">Rp400.000</td></tr>
+<tr><th scope="row" class="num" style="font-weight: 600">Rp20.000</th><td><div style="display: flex; align-items: center; gap: 10px"><button class="st" aria-label="Kurangi">−</button><span class="num" style="width: 36px; text-align: center; font-weight: 700; font-size: 16px">7</span><button class="st" aria-label="Tambah">+</button></div></td><td class="num" style="text-align: right">Rp140.000</td></tr>
+<tr><th scope="row" class="num" style="font-weight: 600">Rp10.000</th><td><div style="display: flex; align-items: center; gap: 10px"><button class="st" aria-label="Kurangi">−</button><span class="num" style="width: 36px; text-align: center; font-weight: 700; font-size: 16px">6</span><button class="st" aria-label="Tambah">+</button></div></td><td class="num" style="text-align: right">Rp60.000</td></tr>
+<tr><th scope="row" class="num" style="font-weight: 600">Rp5.000</th><td><div style="display: flex; align-items: center; gap: 10px"><button class="st" aria-label="Kurangi">−</button><span class="num" style="width: 36px; text-align: center; font-weight: 700; font-size: 16px">5</span><button class="st" aria-label="Tambah">+</button></div></td><td class="num" style="text-align: right">Rp25.000</td></tr>
+<tr><th scope="row" class="num" style="font-weight: 600">Rp2.000</th><td><div style="display: flex; align-items: center; gap: 10px"><button class="st" aria-label="Kurangi">−</button><span class="num" style="width: 36px; text-align: center; font-weight: 700; font-size: 16px">4</span><button class="st" aria-label="Tambah">+</button></div></td><td class="num" style="text-align: right">Rp8.000</td></tr>
+<tr><th scope="row" class="num" style="font-weight: 600">Rp1.000</th><td><div style="display: flex; align-items: center; gap: 10px"><button class="st" aria-label="Kurangi">−</button><span class="num" style="width: 36px; text-align: center; font-weight: 700; font-size: 16px">2</span><button class="st" aria-label="Tambah">+</button></div></td><td class="num" style="text-align: right">Rp2.000</td></tr>
+<tr><th scope="row" style="font-weight: 600">Koin</th><td><div style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: #5B616E">Total koin</div></td><td class="num" style="text-align: right">Rp2.000</td></tr>
+</tbody>
+<tfoot>
+<tr><th scope="row" style="font-weight: 700">Dihitung</th><td><br></td><td class="num" style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Rp1.837.000</td></tr>
+</tfoot>
+</table>
+</section>
+
+<aside style="width: 440px; flex-shrink: 0; background: #FFFFFF; border: 1px solid #E4E6EB; border-radius: 14px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; color: #5B616E">Kas seharusnya</span>
+<span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 38px; font-weight: 600; line-height: 1.05">Rp1.842.000</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4A505C">
+<div style="display: flex; justify-content: space-between"><span>Modal awal</span><span class="num">Rp300.000</span></div>
+<div style="display: flex; justify-content: space-between"><span>Tunai masuk</span><span class="num">+Rp1.612.000</span></div>
+<div style="display: flex; justify-content: space-between"><span>Keluar dari laci</span><span class="num">−Rp70.000</span></div>
+</div>
+<div style="height: 1px; background: #E4E6EB"></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>Dihitung</span><span class="num" style="font-weight: 600">Rp1.837.000</span></div>
+<div style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; background: #FDECEA; display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 15px; font-weight: 600; color: #B42318">Selisih kurang</span>
+<span class="num" style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; color: #B42318">−Rp5.000</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="alasan" style="font-size: 13px; font-weight: 600; color: #2A2E36">Alasan selisih <span style="color: #B42318">(wajib)</span></label>
+<textarea id="alasan" rows="2" placeholder="Mis. kembalian salah ke meja 3" style="box-sizing: border-box; width: 100%; height: 72px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #B42318; font-size: 16px; resize: none; outline: 0; color: #0F1115"></textarea>
+<span style="font-size: 13px; color: #B42318">Isi alasan sebelum menutup shift.</span>
+</div>
+<button disabled="" style="margin-top: auto; height: 56px; border-radius: 12px; border: 0; background: #E4E6EB; color: #5B616E; font-size: 16px; font-weight: 700; cursor: not-allowed">Tutup shift</button>
+</aside>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -7,6 +7,8 @@ use App\Domain\Ordering\Actions\SubmitQrOrderAction;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Enums\RoundStatus;
 use App\Domain\Ordering\Exceptions\OrderException;
+use App\Domain\Ordering\Models\OrderRound;
+use App\Http\Presenters\MenuPresenter;
 
 function qr(Table $table, ?array $items = null, string $name = 'Dina')
 {
@@ -28,6 +30,25 @@ it('lands a QR order as pending and keeps it away from the kitchen', function ()
 
 it('requires a call name', function () {
     expect(fn () => qr(Table::query()->first(), name: '  '))->toThrow(OrderException::class, 'Nama');
+});
+
+it('accepts an optional guest phone on QR order', function () {
+    $table = Table::query()->first();
+    $round = app(SubmitQrOrderAction::class)->handle($table->qr_token, [
+        'customer_name' => 'Rani',
+        'customer_phone' => '081234567890',
+        'items' => [['product_id' => product('Americano')->id, 'qty' => 1]],
+    ]);
+
+    expect($round->order->customer_phone)->toBe('081234567890');
+
+    $this->postJson("/m/{$table->qr_token}/order", [
+        'customer_name' => 'Budi',
+        'customer_phone' => '',
+        'items' => [['product_id' => product('Americano')->id, 'qty' => 1]],
+    ])->assertCreated();
+
+    expect($round->order->fresh()->customer_phone)->toBe('081234567890');
 });
 
 it('does not trust client prices: server rebuilds them', function () {
@@ -62,6 +83,23 @@ it('adds a confirmed QR round to the table order that is already open', function
 
     app(ConfirmRoundAction::class)->handle($round, userWithRole('cashier'));
     expect($order->fresh()->rounds()->count())->toBe(2)->and($order->fresh()->subtotal)->toBe(88000);
+});
+
+it('lists every guest name on a table for the floor search', function () {
+    $table = Table::query()->first();
+    qr($table, name: 'Rani');
+    qr($table, name: 'Budi');
+    app(ConfirmRoundAction::class)->handle(
+        OrderRound::query()->where('customer_name', 'Rani')->first(),
+        userWithRole('cashier'),
+    );
+
+    $card = collect(MenuPresenter::floor($table->outlet_id))
+        ->flatMap(fn ($a) => $a['tables'])
+        ->firstWhere('id', $table->id);
+
+    expect($card['order']['guest_names'])->toEqualCanonicalizing(['Rani', 'Budi'])
+        ->and($card['order']['customer_name'])->toBe('Rani');
 });
 
 it('rejects with a mandatory reason and cancels an order that only had that round', function () {

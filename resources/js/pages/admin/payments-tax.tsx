@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Field, PageHeader, Select } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/pos/switch';
 import { InfoNote } from '@/components/pos/info-tip';
 
 type Acc = { id: number; code: string; name: string };
@@ -48,14 +49,23 @@ export default function PaymentsTaxPage({
                         {Object.values(errors)[0]}
                     </p>
                 )}
-                <section className="grid gap-2">
-                    <h2 className="text-lg font-semibold">Metode bayar</h2>
-                    <Methods methods={paymentMethods} accounts={cashAccounts} />
-                </section>
-                <section className="grid gap-2">
-                    <h2 className="text-lg font-semibold">Pajak & biaya</h2>
-                    <Taxes rules={taxRules} />
-                </section>
+                <div className="grid items-start gap-6 xl:grid-cols-2">
+                    <section className="grid gap-2">
+                        <h2 className="text-base font-semibold">
+                            Metode bayar
+                        </h2>
+                        <Methods
+                            methods={paymentMethods}
+                            accounts={cashAccounts}
+                        />
+                    </section>
+                    <section className="grid gap-2">
+                        <h2 className="text-base font-semibold">
+                            Pajak & service
+                        </h2>
+                        <Taxes rules={taxRules} />
+                    </section>
+                </div>
             </div>
         </>
     );
@@ -69,11 +79,11 @@ function Methods({ methods, accounts }: { methods: PM[]; accounts: Acc[] }) {
     });
 
     return (
-        <div className="grid max-w-2xl gap-3">
+        <div className="grid gap-3">
             {methods.map((m) => (
                 <MethodRow key={m.id} m={m} accounts={accounts} />
             ))}
-            <section className="grid gap-2 rounded-xl border bg-card p-3">
+            <section className="grid gap-2 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Metode baru</h3>
                 <Input
                     className="h-11"
@@ -132,7 +142,7 @@ function MethodRow({ m, accounts }: { m: PM; accounts: Acc[] }) {
     const [f, setF] = useState(m);
 
     return (
-        <div className="grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[1fr_140px_1fr_auto]">
+        <div className="grid gap-2 rounded-[14px] border bg-card p-3 sm:grid-cols-2">
             <Input
                 className="h-11"
                 value={f.name}
@@ -161,18 +171,12 @@ function MethodRow({ m, accounts }: { m: PM; accounts: Acc[] }) {
                     </option>
                 ))}
             </Select>
-            <div className="flex items-center gap-2">
-                <label className="flex items-center gap-1 text-sm">
-                    <input
-                        type="checkbox"
-                        className="size-5"
-                        checked={f.is_active}
-                        onChange={(e) =>
-                            setF({ ...f, is_active: e.target.checked })
-                        }
-                    />
-                    Aktif
-                </label>
+            <div className="flex items-center gap-3 sm:col-span-2">
+                <Switch
+                    label={`Aktif: ${f.name}`}
+                    checked={f.is_active}
+                    onChange={(v) => setF({ ...f, is_active: v })}
+                />
                 <Button
                     variant="outline"
                     className="h-11"
@@ -201,7 +205,7 @@ function Taxes({ rules }: { rules: Tax[] }) {
     });
 
     return (
-        <div className="grid max-w-3xl gap-3">
+        <div className="grid gap-3">
             <InfoNote>
                 Urutan default: Subtotal → Diskon → Service Charge → Pajak.
                 Tarif dalam basis poin (1000 = 10%). Semua nonaktif saat
@@ -210,7 +214,7 @@ function Taxes({ rules }: { rules: Tax[] }) {
             {rules.map((r) => (
                 <TaxRow key={r.id} r={r} />
             ))}
-            <section className="grid gap-2 rounded-xl border bg-card p-3">
+            <section className="grid gap-2 rounded-[14px] border bg-card p-3">
                 <h3 className="font-medium">Komponen baru</h3>
                 <Input
                     className="h-11"
@@ -239,8 +243,8 @@ function TaxRow({ r }: { r: Tax }) {
     const [f, setF] = useState(r);
 
     return (
-        <div className="grid gap-2 rounded-xl border bg-card p-3">
-            <div className="grid gap-2 sm:grid-cols-4">
+        <div className="grid gap-2 rounded-[14px] border bg-card p-3">
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <Field label="Nama">
                     <Input
                         className="h-11"
@@ -280,7 +284,7 @@ function TaxRow({ r }: { r: Tax }) {
             </div>
             <div className="flex flex-wrap items-center gap-4">
                 <Select
-                    className="w-64"
+                    className="w-full sm:w-64"
                     value={f.base}
                     onChange={(e) => setF({ ...f, base: e.target.value })}
                     aria-label="Basis"
@@ -303,17 +307,14 @@ function TaxRow({ r }: { r: Tax }) {
                     />
                     Sudah termasuk di harga
                 </label>
-                <label className="flex items-center gap-1 text-sm">
-                    <input
-                        type="checkbox"
-                        className="size-5"
+                <span className="flex items-center gap-2 text-sm">
+                    <Switch
+                        label={`Aktif: ${f.name}`}
                         checked={f.is_active}
-                        onChange={(e) =>
-                            setF({ ...f, is_active: e.target.checked })
-                        }
+                        onChange={(v) => setF({ ...f, is_active: v })}
                     />
                     Aktif
-                </label>
+                </span>
                 <Button
                     className="h-11"
                     onClick={() =>

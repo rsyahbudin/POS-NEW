@@ -31,7 +31,7 @@ class VoidItemAction
         if (trim($reason) === '') {
             throw new OrderException('Alasan pembatalan wajib diisi.');
         }
-        $approver = $this->gate->resolveCancel($actor, $pin);
+        $approver = $this->gate->resolveCancel($actor, $pin, $reason);
 
         return DB::transaction(function () use ($item, $actor, $approver, $reason) {
             $order = Order::query()->lockForUpdate()->findOrFail($item->order_id);

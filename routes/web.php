@@ -31,6 +31,7 @@ use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\QzTrayController;
 use App\Http\Controllers\Pos\ServiceCallController;
 use App\Http\Controllers\Pos\SoldOutController;
+use App\Http\Controllers\Pos\TablePartyController;
 use App\Http\Controllers\Pos\TodayController;
 use App\Http\Controllers\Print\PrintBridgeController;
 use App\Http\Controllers\Print\PrintStationController;
@@ -119,6 +120,8 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::get('bills/{bill}/receipt', [ReceiptController::class, 'data'])->name('bills.receipt');
         Route::post('bills/{bill}/reprint', [ReceiptController::class, 'reprint'])->name('bills.reprint');
 
+        Route::post('tables/group', [TablePartyController::class, 'group'])->name('tables.group');
+        Route::post('tables/{table}/ungroup', [TablePartyController::class, 'ungroup'])->name('tables.ungroup');
         Route::post('tables/{table}/qr', [FloorController::class, 'toggleQr'])->name('tables.qr');
         Route::get('calls', [ServiceCallController::class, 'index'])->middleware('permission:handle-calls')->name('calls');
         Route::post('calls/{call}/done', [ServiceCallController::class, 'done'])->middleware('permission:handle-calls')->name('calls.done');
@@ -246,11 +249,16 @@ Route::middleware(['auth', 'staff'])->group(function () {
     // Equipment register
     Route::get('assets', [AssetController::class, 'index'])->middleware('permission:view-assets')->name('assets.index');
     Route::get('assets/export', [AssetController::class, 'export'])->middleware('permission:view-assets')->name('assets.export');
+    Route::post('assets/depreciation', [AssetController::class, 'postDepreciation'])
+        ->middleware('permission:manage-assets|manage-accounting')
+        ->name('assets.depreciation');
     Route::middleware('permission:manage-assets')->prefix('assets')->name('assets.')->group(function () {
         Route::post('/', [AssetController::class, 'store'])->name('store');
+        Route::put('category-lives', [AssetController::class, 'saveCategoryLives'])->name('category-lives');
         Route::put('{asset}', [AssetController::class, 'update'])->name('update');
         Route::delete('{asset}', [AssetController::class, 'destroy'])->name('destroy');
         Route::post('{asset}/logs', [AssetController::class, 'log'])->name('log');
+        Route::post('{asset}/quantity', [AssetController::class, 'adjustQuantity'])->name('quantity');
     });
 
     // Kitchen display
@@ -325,6 +333,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('recipes', [RecipeController::class, 'index'])->name('recipes');
             Route::post('recipes/products/{product}', [RecipeController::class, 'saveProduct'])->name('recipes.product');
             Route::post('recipes/products/{product}/price', [RecipeController::class, 'applyPrice'])->name('recipes.price');
+            Route::post('recipes/products/{product}/margin', [RecipeController::class, 'saveMargin'])->name('recipes.margin');
             Route::post('recipes/modifiers/{modifier}', [RecipeController::class, 'saveModifier'])->name('recipes.modifier');
         });
 
@@ -362,6 +371,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::put('printers/{printer}', [PrinterController::class, 'update'])->name('printers.update');
             Route::delete('printers/{printer}', [PrinterController::class, 'destroy'])->name('printers.destroy');
             Route::post('printers/jobs/{job}/retry', [PrinterController::class, 'retryJob'])->name('printers.jobs.retry');
+            Route::post('printers/{printer}/test', [PrinterController::class, 'test'])->name('printers.test');
             Route::post('printers/bridge-token', [PrinterController::class, 'bridgeToken'])->name('printers.bridge-token');
         });
 

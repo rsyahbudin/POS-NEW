@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Diskon / pembatalan / refund — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.y{background:#FEF3C7;color:#8A4B08}.r{background:#FDECEA;color:#B42318}.b{background:#E8EEFF;color:#2340D9}.n{background:#F0F1F3;color:#4A505C}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.tb{padding:14px 16px;display:flex;flex-direction:column;gap:4px;text-align:left;border:0;background:transparent;border-bottom:2px solid transparent;cursor:pointer;color:#0F1115}
+.tb.on{border-bottom-color:#0F1115}
+.tb b{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.t{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{padding:0 14px;height:58px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:42px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Diskon / pembatalan / refund</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="pengecualian" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Diskon, pembatalan &amp; refund</h1><span class="k">Untuk melihat kebocoran · 8–14 Des</span></div>
+<button class="btn">8–14 Des ▾</button><button class="btn">Semua staf ▾</button><button class="btn">Excel</button>
+</div>
+<section class="card" role="tablist" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); overflow: hidden">
+<button role="tab" class="tb on"><span class="k">Diskon</span><b>Rp2.418.000</b><span style="font-size: 12px; color: #5B616E">96 order</span></button>
+<button role="tab" class="tb"><span class="k">Pembatalan</span><b>Rp384.000</b><span style="font-size: 12px; color: #5B616E">14 item</span></button>
+<button role="tab" class="tb"><span class="k">Refund</span><b>Rp646.000</b><span style="font-size: 12px; color: #5B616E">5 order</span></button>
+<button role="tab" class="tb"><span class="k">Komplimen</span><b>Rp210.000</b><span style="font-size: 12px; color: #5B616E">8 item</span></button>
+</section>
+<section class="card" style="overflow: hidden">
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 12%">Waktu</th><th scope="col" style="width: 12%">Order</th><th scope="col" style="width: 18%">Diskon</th><th scope="col" style="width: 12%; text-align: right">Nominal</th><th scope="col" style="width: 12%">Kasir</th><th scope="col" style="width: 14%">Disetujui</th><th scope="col" style="width: 20%">Alasan</th></tr></thead>
+<tbody>
+<tr><td class="num">14 Des 19:02</td><td>Meja 9</td><td><span class="st b">Owner 20%</span></td><td class="num" style="text-align: right">Rp63.600</td><td>Rina</td><td>Dewi (PIN)</td><td>Tamu tetap</td></tr>
+<tr><td class="num">14 Des 15:10</td><td>A-0198</td><td><span class="st n">Staff 10%</span></td><td class="num" style="text-align: right">Rp4.200</td><td>Dimas</td><td style="color: #5B616E">Dalam batas</td><td>Makan staf</td></tr>
+<tr><td class="num">13 Des 21:40</td><td>Meja 2</td><td><span class="st y">Manual 35%</span></td><td class="num" style="text-align: right">Rp71.400</td><td>Dimas</td><td>Arif (PIN)</td><td>Komplain lama saji</td></tr>
+<tr><td class="num">13 Des 20:05</td><td>A-0171</td><td><span class="st n">Staff 10%</span></td><td class="num" style="text-align: right">Rp3.800</td><td>Dimas</td><td style="color: #5B616E">Dalam batas</td><td>—</td></tr>
+<tr><td class="num">12 Des 13:22</td><td>Meja 6</td><td><span class="st r">Manual 50%</span></td><td class="num" style="text-align: right">Rp88.000</td><td>Rina</td><td>Dewi (PIN)</td><td>Salah antar pesanan</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

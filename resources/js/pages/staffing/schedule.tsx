@@ -39,11 +39,11 @@ type Props = {
 };
 
 const TONES = [
-    'border-sky-600/50 text-sky-700 dark:text-sky-300',
-    'border-amber-600/50 text-amber-700 dark:text-amber-300',
-    'border-violet-600/50 text-violet-700 dark:text-violet-300',
-    'border-emerald-600/50 text-emerald-700 dark:text-emerald-300',
-    'border-rose-600/50 text-rose-700 dark:text-rose-300',
+    'border-info/40 text-info',
+    'border-warning/40 text-warning',
+    'border-info/40 text-info',
+    'border-success/40 text-success',
+    'border-danger/40 text-danger',
 ];
 const tone = (id: number) => TONES[id % TONES.length];
 const shiftWeek = (w: string, by: number) => {
@@ -327,7 +327,7 @@ export default function Schedule({
                 )}
 
                 {active.length > 0 && can.manage && (
-                    <section className="grid gap-3 rounded-xl border bg-card p-3">
+                    <section className="grid gap-3 rounded-[14px] border bg-card p-3">
                         <div className="flex items-baseline justify-between gap-2">
                             <h2 className="font-semibold">Isi cepat</h2>
                             {brush && (
@@ -405,7 +405,7 @@ export default function Schedule({
                 )}
 
                 {mine && mine.shifts && Object.keys(mine.shifts).length > 0 && (
-                    <section className="rounded-xl border bg-card p-4">
+                    <section className="rounded-[14px] border bg-card p-4">
                         <h2 className="mb-2 font-semibold">Jadwal saya</h2>
                         <ul className="grid gap-1 text-sm">
                             {days.map((d) => (
@@ -434,7 +434,7 @@ export default function Schedule({
                     </section>
                 )}
 
-                <div className="overflow-x-auto rounded-xl border bg-card">
+                <div className="overflow-x-auto rounded-[14px] border bg-card">
                     <table className="w-full min-w-[900px] border-collapse text-sm">
                         <thead>
                             <tr className="border-b text-left">
@@ -470,7 +470,7 @@ export default function Schedule({
                                             return (
                                                 <td
                                                     key={d}
-                                                    className={`px-3 py-2 text-xs ${coverage[d] && g.key !== 'none' && n === 0 ? 'font-medium text-red-700 dark:text-red-400' : 'text-muted-foreground'}`}
+                                                    className={`px-3 py-2 text-xs ${coverage[d] && g.key !== 'none' && n === 0 ? 'font-medium text-danger' : 'text-muted-foreground'}`}
                                                 >
                                                     {coverage[d] &&
                                                     g.key !== 'none'

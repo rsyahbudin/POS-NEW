@@ -44,12 +44,23 @@ class RecipesImporter extends Importer
     public function notes(): array
     {
         return [
-            '1. Satu baris = satu bahan untuk SATU porsi menu. Menu dengan beberapa bahan ditulis di beberapa baris.',
-            '2. Menu yang sudah punya resep sudah terisi. Menu tanpa resep muncul satu baris dengan kolom Bahan dan Jumlah kosong: isi saja.',
-            '3. Menu yang tercantum di file ini resepnya DIGANTI penuh oleh isi file. Menu yang tidak ada di file tidak berubah.',
-            '4. Varian: isi nama varian (mis. Large) bila bahan itu hanya dipakai untuk varian tersebut. Kosong = semua varian.',
-            '5. Jumlah memakai satuan dasar bahan (mis. sirup = ml). Kolom Satuan boleh dikosongkan; kalau diisi harus satuan yang ditentukan untuk bahan itu (mis. ml, atau l untuk liter) dan akan diubah ke satuan dasar. Satuan di luar daftar ditolak.',
-            '6. Bahan BARU: tulis namanya dan satuan dasar (g, ml, atau pcs); bahan dibuat otomatis (stok 0).',
+            '1. Satu baris = satu bahan untuk SATU porsi. Menu dengan 3 bahan = 3 baris nama menu sama. Lihat sheet Contoh.',
+            '2. Sheet Data: menu beresep sudah terisi. Menu tanpa resep = 1 baris kosong di kolom Bahan/Jumlah — isi saja baris itu.',
+            '3. Hanya menu yang punya baris Bahan+Jumlah di file yang diganti resepnya (penuh). Baris kosong dilewati. Menu yang tidak ada di file tidak berubah. Cukup sertakan menu yang mau diubah.',
+            '4. Varian: isi nama varian (mis. Large) bila bahan hanya untuk varian itu. Kosong = semua varian / tanpa varian.',
+            '5. Jumlah dalam satuan dasar (sirup = ml, kopi = g). Satuan boleh kosong (pakai satuan bahan). Boleh tulis l / kg — diubah ke ml / g. Satuan lain harus kemasan yang sudah ada di bahan itu.',
+            '6. Bahan BARU: tulis nama + satuan dasar g / ml / pcs — dibuat otomatis (stok 0). Menu harus sudah ada di Daftar menu (impor menu dulu bila belum).',
+        ];
+    }
+
+    public function exampleRows(): array
+    {
+        return [
+            ['Es Kopi Susu', '', 'Biji kopi', 'g', 18],
+            ['Es Kopi Susu', '', 'Susu', 'ml', 150],
+            ['Es Kopi Susu', '', 'Sirup vanila', 'ml', 10],
+            ['Americano', 'Large', 'Biji kopi', 'g', 22],
+            ['Americano', 'Large', 'Air', 'ml', 250],
         ];
     }
 
@@ -76,9 +87,12 @@ class RecipesImporter extends Importer
 
     public function lists(int $outletId): array
     {
+        $units = collect(Units::suggestions($outletId))->pluck('key')->all();
+
         return [
             'product' => Product::query()->where('outlet_id', $outletId)->orderBy('name')->pluck('name')->all(),
             'ingredient' => $this->ingredients($outletId)->pluck('name')->sort()->values()->all(),
+            'unit' => array_values(array_unique([...$units, 'kg', 'l'])),
         ];
     }
 

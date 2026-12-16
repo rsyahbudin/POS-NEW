@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Aset &amp; alat — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.chip{height:40px;padding:0 14px;border-radius:999px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:500;white-space:nowrap}
+.chip.on{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.g{background:#E7F5EC;color:#146C34}.y{background:#FEF3C7;color:#8A4B08}.r{background:#FDECEA;color:#B42318}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.t{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{padding:0 16px;height:58px;border-bottom:1px solid #F0F1F3;text-align:left}
+.t thead th{height:42px;font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #E4E6EB;background:#FAFAFB}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Aset &amp; alat</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="aset" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Aset &amp; alat</h1><span class="k">24 aset · 2 perlu servis bulan ini</span></div>
+<button class="btn pri">+ Aset</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="chip on">Semua</button><button class="chip">Bar</button><button class="chip">Dapur</button><button class="chip">Ruang makan</button><button class="chip">Perlu servis · 2</button></div>
+<section class="card" style="overflow: hidden">
+<div style="overflow-x: auto">
+<table class="t">
+<thead><tr><th scope="col" style="width: 28%">Aset</th><th scope="col" style="width: 14%">Lokasi</th><th scope="col" style="width: 16%">Kondisi</th><th scope="col" style="width: 20%">Servis terakhir</th><th scope="col" style="width: 22%">Berikutnya</th></tr></thead>
+<tbody>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Mesin espresso 2 group</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Dibeli Mar 2024</span></div></th><td>Bar</td><td><span class="st y">Perlu servis</span></td><td>12 Sep · ganti gasket</td><td><span class="st r">Lewat 3 hari</span></td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Grinder kopi</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Dibeli Mar 2024</span></div></th><td>Bar</td><td><span class="st g">Baik</span></td><td>2 Nov · kalibrasi</td><td>2 Feb 2027</td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Kulkas 2 pintu</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Dibeli Jan 2024</span></div></th><td>Dapur</td><td><span class="st g">Baik</span></td><td>20 Okt · cuci kondensor</td><td>20 Jan 2027</td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Kompor 2 tungku</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">Dibeli Jan 2024</span></div></th><td>Dapur</td><td><span class="st y">Perlu servis</span></td><td>—</td><td>Minggu ini</td></tr>
+<tr><th scope="row"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">AC ruang makan</span><span style="font-size: 12px; font-weight: 400; color: #5B616E">2 unit</span></div></th><td>Ruang makan</td><td><span class="st g">Baik</span></td><td>1 Des · cuci</td><td>1 Mar 2027</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

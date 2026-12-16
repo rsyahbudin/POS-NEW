@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Belanja — Pilih bahan</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.chip{height:44px;padding:0 16px;border-radius:999px;border:1px solid #E4E6EB;background:#FFFFFF;color:#2A2E36;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+.chip.on{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.it{height:76px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid #E4E6EB;background:#FFFFFF;display:flex;align-items:center;gap:12px;text-align:left;color:#0F1115;cursor:pointer}
+.it.on{border-color:#3355FF;background:#EEF1FF}
+.cb{width:22px;height:22px;border-radius:6px;border:2px solid #A9B0BD;box-sizing:border-box;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.it.on .cb{background:#3355FF;border-color:#3355FF}
+.st{height:22px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:700;display:inline-flex;align-items:center}
+.stp{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.stp i{width:26px;height:26px;border-radius:50%;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 64px; flex-shrink: 0; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB">
+<button style="height: 44px; padding: 0 14px 0 8px; border-radius: 10px; border: 1px solid #E4E6EB; background: #FFFFFF; color: #0F1115; display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Layar kerja</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Belanja bahan</span>
+<div style="display: flex; align-items: center; gap: 14px; margin-left: 12px">
+<span class="stp"><i style="background: #0F1115; color: #FFFFFF">1</i>Pilih bahan</span>
+<span aria-hidden="true" style="width: 32px; height: 2px; background: #D5D9E0"></span>
+<span class="stp" style="color: #5B616E"><i style="background: #E8EAEE; color: #4A505C">2</i>Harga &amp; nota</span>
+</div>
+<span style="margin-left: auto; font-size: 13px; color: #5B616E">Draf tersimpan di perangkat ini</span>
+</header>
+<div style="flex: 1; min-height: 0; display: flex">
+<section style="flex: 1; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 8px; align-items: center">
+<button class="chip on">Menipis · 3</button>
+<button class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Ulangi belanja terakhir</button>
+<label style="flex: 1; height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #E4E6EB; background: #FFFFFF; display: flex; align-items: center; gap: 10px; color: #5B616E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg><input aria-label="Cari bahan" placeholder="Cari atau ketik bahan baru…" style="flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; background: transparent"></label>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<button class="it on" role="checkbox" aria-checked="true"><span class="cb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Kentang beku</span><span style="font-size: 12px; color: #5B616E">Sisa 1,2 kg</span></span><span class="st" style="background: #FEF3C7; color: #8A4B08">MENIPIS</span></button>
+<button class="it on" role="checkbox" aria-checked="true"><span class="cb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Cabai rawit</span><span style="font-size: 12px; color: #5B616E">Sisa 0,3 kg</span></span><span class="st" style="background: #FEF3C7; color: #8A4B08">MENIPIS</span></button>
+<button class="it on" role="checkbox" aria-checked="true"><span class="cb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Pisang kepok</span><span style="font-size: 12px; color: #5B616E">Sisa 2 sisir</span></span><span class="st" style="background: #FEF3C7; color: #8A4B08">MENIPIS</span></button>
+<button class="it on" role="checkbox" aria-checked="true"><span class="cb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Mie telur</span><span style="font-size: 12px; color: #5B616E">Sisa 0 pcs</span></span><span class="st" style="background: #FDECEA; color: #B42318">HABIS</span></button>
+<button class="it" role="checkbox" aria-checked="false"><span class="cb"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Beras</span><span style="font-size: 12px; color: #5B616E">Sisa 18,5 kg</span></span></button>
+<button class="it" role="checkbox" aria-checked="false"><span class="cb"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Telur ayam</span><span style="font-size: 12px; color: #5B616E">Sisa 42 butir</span></span></button>
+<button class="it" role="checkbox" aria-checked="false"><span class="cb"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Minyak goreng</span><span style="font-size: 12px; color: #5B616E">Sisa 6 L</span></span></button>
+<button class="it" role="checkbox" aria-checked="false"><span class="cb"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">Roti tawar tebal</span><span style="font-size: 12px; color: #5B616E">Sisa 14 lembar</span></span></button>
+<button class="it" style="border-style: dashed; justify-content: center; color: #2340D9; font-size: 15px; font-weight: 600">+ Buat bahan baru</button>
+</div>
+</section>
+<aside style="width: 360px; flex-shrink: 0; background: #FFFFFF; border-left: 1px solid #E4E6EB; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 16px; font-weight: 700">4 bahan dipilih</span>
+<div style="display: flex; flex-direction: column; font-size: 14px">
+<span style="padding: 10px 0; border-bottom: 1px solid #F0F1F3">Kentang beku</span>
+<span style="padding: 10px 0; border-bottom: 1px solid #F0F1F3">Cabai rawit</span>
+<span style="padding: 10px 0; border-bottom: 1px solid #F0F1F3">Pisang kepok</span>
+<span style="padding: 10px 0">Mie telur</span>
+</div>
+<span style="font-size: 13px; color: #5B616E; line-height: 1.5">Harga, jumlah, dan pemasok diisi di langkah berikutnya.</span>
+<a href="Belanja-Detail.dc.html" style="margin-top: auto; height: 56px; border-radius: 12px; background: #3355FF; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">Lanjut ke harga</a>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

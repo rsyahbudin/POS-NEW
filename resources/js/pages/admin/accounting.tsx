@@ -9,6 +9,7 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
     Tabs,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
@@ -163,7 +164,7 @@ export default function Accounting(p: Props) {
                 />
 
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(
@@ -239,7 +240,7 @@ export default function Accounting(p: Props) {
 
                 {tab === 'pl' && (
                     <>
-                        <div className="grid grid-cols-3 gap-3">
+                        <StatGrid>
                             <Stat
                                 label="Pendapatan"
                                 value={rupiah(p.profitLoss.total_revenue)}
@@ -252,7 +253,7 @@ export default function Accounting(p: Props) {
                                 label="Laba bersih"
                                 value={rupiah(p.profitLoss.net_profit)}
                             />
-                        </div>
+                        </StatGrid>
                         <div className="grid gap-4 lg:grid-cols-2">
                             <ChartCard title="Pendapatan vs beban">
                                 <PairedBars
@@ -303,7 +304,7 @@ export default function Accounting(p: Props) {
                 )}
                 {tab === 'bs' && (
                     <>
-                        <div className="grid grid-cols-2 gap-3">
+                        <StatGrid>
                             <Stat
                                 label="Total aset"
                                 value={rupiah(p.balanceSheet.total_assets)}
@@ -320,7 +321,7 @@ export default function Accounting(p: Props) {
                                         : 'TIDAK SEIMBANG'
                                 }
                             />
-                        </div>
+                        </StatGrid>
                         <ResponsiveTable
                             sortable={false}
                             toolbar={false}
@@ -442,18 +443,18 @@ function Journals({
             {journals.map((j) => (
                 <div
                     key={j.id}
-                    className="rounded-xl border bg-card p-3 text-sm"
+                    className="rounded-[14px] border bg-card p-3 text-sm"
                 >
                     <div className="flex items-start justify-between gap-2">
                         <p className="font-medium">
                             #{j.id} · {dateId(j.date)} · {j.memo}
                             {j.is_manual && (
-                                <span className="ml-1 rounded bg-amber-200 px-1 text-xs dark:bg-amber-900/60">
+                                <span className="ml-1 rounded bg-warning-soft px-1 text-xs">
                                     manual
                                 </span>
                             )}
                             {j.reversed_by && (
-                                <span className="ml-1 rounded bg-red-200 px-1 text-xs dark:bg-red-900/60">
+                                <span className="ml-1 rounded bg-danger-soft px-1 text-xs">
                                     dibalik
                                 </span>
                             )}
@@ -535,7 +536,7 @@ function Coa({
                 ])}
             />
             {canManage && (
-                <section className="grid max-w-xl gap-2 rounded-xl border bg-card p-3">
+                <section className="grid max-w-xl gap-2 rounded-[14px] border bg-card p-3">
                     <h3 className="font-medium">
                         Akun baru (mis. rekening bank QRIS)
                     </h3>
@@ -601,7 +602,7 @@ function Manual({
     const c = lines.reduce((s, l) => s + (l.credit || 0), 0);
 
     return (
-        <section className="grid max-w-3xl gap-3 rounded-xl border bg-card p-4">
+        <section className="grid max-w-3xl gap-3 rounded-[14px] border bg-card p-4">
             <InfoNote>
                 Untuk koreksi dan saldo awal go-live (jurnal pembuka terhadap
                 Modal Pemilik). Jurnal yang diposting tidak bisa diedit, hanya
@@ -628,7 +629,7 @@ function Manual({
             {lines.map((l, i) => (
                 <div
                     key={i}
-                    className="grid grid-cols-[1fr_110px_110px_44px] gap-2"
+                    className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto]"
                 >
                     <Select
                         value={l.account_id}
@@ -720,9 +721,7 @@ function Manual({
             </Button>
             <p
                 className={
-                    d === c && d > 0
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-destructive'
+                    d === c && d > 0 ? 'text-success' : 'text-destructive'
                 }
                 aria-live="polite"
             >

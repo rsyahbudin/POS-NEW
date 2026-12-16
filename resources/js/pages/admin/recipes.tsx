@@ -2,8 +2,10 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import { Advice, PriceCard } from '@/components/pos/price-card';
+import { bufferedCost, realizedMarginPct } from '@/lib/pricing';
 import {
     RecipeLines,
     recipeCost,
@@ -11,11 +13,8 @@ import {
     type RecipeLine,
     type RecipeVariant,
 } from '@/components/pos/recipe-lines';
-import {
-    PageHeader,
-    ResponsiveTable,
-    Tabs,
-} from '@/components/pos/ui';
+import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
+import { SubNav, inventoryOfficeTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -28,6 +27,9 @@ type Product = {
     price: number;
     is_active: boolean;
     cost: number;
+    margin: number;
+    margin_own: number | null;
+    margin_default: number;
     variants: RecipeVariant[];
     lines: { variant_id: number | null; ingredient_id: number; qty: number }[];
 };
@@ -38,27 +40,41 @@ type Modifier = {
     lines: { ingredient_id: number; qty: number }[];
 };
 
-const pct = (price: number, cost: number) =>
-    price > 0 ? `${(((price - cost) / price) * 100).toFixed(0)}%` : '-';
+/** What the list shows for a menu item: its own price and cost, or for one with variants the cheapest variant ("dari"). */
+const headline = (p: Product) => {
+    const v = [...p.variants].sort((a, b) => a.price - b.price)[0];
+
+    return v
+        ? { price: v.price, cost: v.cost ?? p.cost, from: true }
+        : { price: p.price, cost: p.cost, from: false };
+};
 
 export default function RecipesPage({
     enabled,
-    targetFoodCost,
+    targetMargin,
+    costBufferPct,
+    paymentFeePct,
     canSetPrice,
     ingredients,
     products,
     modifiers,
 }: {
     enabled: boolean;
-    targetFoodCost: number;
+    targetMargin: number;
+    costBufferPct: number;
+    paymentFeePct: number;
     canSetPrice: boolean;
     ingredients: Ingredient[];
     products: Product[];
     modifiers: Modifier[];
 }) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const [tab, setTab] = useState<'menu' | 'modifier'>('menu');
     const [q, setQ] = useState('');
+    const [filter, setFilter] = useState<'all' | 'below' | 'none'>('all');
     const [importing, setImporting] = useState(false);
     const [edit, setEdit] = useState<{
         kind: 'product' | 'modifier';
@@ -67,10 +83,83 @@ export default function RecipesPage({
         variants: RecipeVariant[];
         lines: RecipeLine[];
         price: number;
+        /** The menu item's own target margin ('' = follow category / shop-wide) and the one it falls back to. */
+        margin?: number | '';
+        inherited?: number;
     } | null>(null);
-    const shown = products.filter((p) =>
-        p.name.toLowerCase().includes(q.toLowerCase()),
-    );
+    /** Actual margin after HPP real and QRIS — compare to target, not (harga − HPP) / harga. */
+    const marginOf = (p: Product) => {
+        const h = headline(p);
+        if (!(h.price > 0 && p.lines.length > 0)) {
+            return null;
+        }
+
+        return realizedMarginPct(
+            h.price,
+            bufferedCost(h.cost, costBufferPct),
+            paymentFeePct,
+        );
+    };
+    const belowTarget = products.filter((p) => {
+        const m = marginOf(p);
+        return m !== null && m < p.margin;
+    }).length;
+    const noRecipe = products.filter((p) => p.lines.length === 0).length;
+    const avgMargin = (() => {
+        const vals = products
+            .map(marginOf)
+            .filter((m): m is number => m !== null);
+        if (vals.length === 0) {
+            return null;
+        }
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+    })();
+    const shown = products.filter((p) => {
+        if (!p.name.toLowerCase().includes(q.toLowerCase())) {
+            return false;
+        }
+        if (filter === 'none') {
+            return p.lines.length === 0;
+        }
+        if (filter === 'below') {
+            const m = marginOf(p);
+            return m !== null && m < p.margin;
+        }
+        return true;
+    });
+    const marginBadge = (p: Product) => {
+        if (p.lines.length === 0) {
+            return (
+                <span className="inline-flex h-6 items-center rounded-md bg-muted px-2 text-xs font-semibold text-secondary-foreground">
+                    Belum ada resep
+                </span>
+            );
+        }
+        const m = marginOf(p);
+        if (m === null) {
+            return '-';
+        }
+        const label = `${m.toFixed(0)}%`;
+        if (m < p.margin - 5) {
+            return (
+                <span className="inline-flex h-6 items-center rounded-md bg-danger-soft px-2 text-xs font-semibold text-danger">
+                    {label} · di bawah target
+                </span>
+            );
+        }
+        if (m < p.margin) {
+            return (
+                <span className="inline-flex h-6 items-center rounded-md bg-warning-soft px-2 text-xs font-semibold text-warning">
+                    {label} · sedikit di bawah
+                </span>
+            );
+        }
+        return (
+            <span className="inline-flex h-6 items-center rounded-md bg-success-soft px-2 text-xs font-semibold text-success">
+                {label} · sehat
+            </span>
+        );
+    };
 
     const applyPrice = (
         productId: number,
@@ -113,10 +202,7 @@ export default function RecipesPage({
         router.post(
             url,
             {
-                lines: recipePayload(
-                    edit.lines,
-                    edit.kind === 'product',
-                ),
+                lines: recipePayload(edit.lines, edit.kind === 'product'),
             },
             {
                 preserveScroll: true,
@@ -135,24 +221,20 @@ export default function RecipesPage({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Resep & HPP"
-                    subtitle="Bahan tiap porsi seperti resep masak. HPP dan harga disarankan dihitung di bawah."
+                    subtitle={`Target margin ${targetMargin}% · HPP pakai rata-rata bergerak${costBufferPct > 0 ? ` + buffer ${costBufferPct}%` : ''}`}
                     actions={
-                        <>
+                        canImport('recipes', perms) ? (
                             <Button
                                 variant="outline"
                                 className="h-11"
                                 onClick={() => setImporting(true)}
                             >
-                                <FileSpreadsheet /> Impor resep (Excel)
+                                <FileSpreadsheet /> Impor Excel
                             </Button>
-                            <Button asChild variant="outline" className="h-11">
-                                <Link href="/admin/inventory">
-                                    Stok & bahan
-                                </Link>
-                            </Button>
-                        </>
+                        ) : undefined
                     }
                 />
+                <SubNav tabs={inventoryOfficeTabs} />
                 {!enabled && (
                     <p
                         role="status"
@@ -174,6 +256,40 @@ export default function RecipesPage({
                         {Object.values(errors)[0]}
                     </p>
                 )}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="min-w-0 rounded-[14px] border bg-card p-4">
+                        <p className="text-sm leading-snug text-muted-foreground">
+                            Rata-rata margin (setelah QRIS)
+                        </p>
+                        <p className="font-display text-[26px] font-semibold tabular-nums">
+                            {avgMargin === null
+                                ? '—'
+                                : `${avgMargin.toFixed(1)}%`}
+                        </p>
+                    </div>
+                    <div className="min-w-0 rounded-[14px] border bg-card p-4">
+                        <p className="text-sm leading-snug text-muted-foreground">
+                            Di bawah target
+                        </p>
+                        <p
+                            className={`font-display text-[26px] font-semibold tabular-nums ${belowTarget > 0 ? 'text-danger' : ''}`}
+                        >
+                            {belowTarget} menu
+                        </p>
+                    </div>
+                    <div className="min-w-0 rounded-[14px] border bg-card p-4">
+                        <p className="text-sm leading-snug text-muted-foreground">
+                            Belum punya resep
+                        </p>
+                        <p
+                            className={`font-display text-[26px] font-semibold tabular-nums ${noRecipe > 0 ? 'text-warning' : ''}`}
+                        >
+                            {noRecipe} menu
+                        </p>
+                    </div>
+                </div>
+
                 <Tabs
                     value={tab}
                     onChange={setTab}
@@ -185,12 +301,31 @@ export default function RecipesPage({
 
                 {tab === 'menu' && (
                     <>
-                        <Input
-                            className="h-11 max-w-sm"
-                            placeholder="Cari menu…"
-                            value={q}
-                            onChange={(e) => setQ(e.target.value)}
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Input
+                                className="h-11 max-w-sm"
+                                placeholder="Cari menu…"
+                                value={q}
+                                onChange={(e) => setQ(e.target.value)}
+                            />
+                            {(
+                                [
+                                    ['all', 'Semua'],
+                                    ['below', 'Di bawah target'],
+                                    ['none', 'Belum ada resep'],
+                                ] as const
+                            ).map(([id, label]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    aria-pressed={filter === id}
+                                    onClick={() => setFilter(id)}
+                                    className={`h-11 rounded-full border px-[18px] text-sm font-medium ${filter === id ? 'border-foreground bg-foreground text-background' : 'bg-card hover:bg-muted'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                         <ResponsiveTable
                             toolbar={false}
                             headers={[
@@ -198,65 +333,70 @@ export default function RecipesPage({
                                 'Kategori',
                                 'Harga',
                                 'HPP',
-                                'Margin',
+                                'Margin stlh QRIS',
                                 'Harga disarankan',
                                 'Aksi',
                             ]}
-                            numeric={[2, 3, 4, 5]}
+                            numeric={[2, 3, 5]}
                             empty="Tidak ada menu."
-                            rows={shown.map((p) => [
-                                <span key={p.id} className="font-medium">
-                                    {p.name}
-                                </span>,
-                                p.category,
-                                rupiah(p.price),
-                                p.lines.length === 0 ? (
-                                    <span
-                                        key="n"
-                                        className="text-amber-700 dark:text-amber-400"
-                                    >
-                                        Belum ada resep
-                                    </span>
-                                ) : (
-                                    rupiah(p.cost)
-                                ),
-                                p.lines.length === 0 ? (
-                                    '-'
-                                ) : (
-                                    <b key="m">{pct(p.price, p.cost)}</b>
-                                ),
-                                p.lines.length === 0 ? (
-                                    '-'
-                                ) : (
-                                    <Advice
-                                        key="s"
-                                        price={p.price}
-                                        cost={p.cost}
-                                        target={targetFoodCost}
-                                    />
-                                ),
-                                <span key="a" className="flex justify-end">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-9"
-                                        onClick={() =>
-                                            setEdit({
-                                                kind: 'product',
-                                                id: p.id,
-                                                title: p.name,
-                                                variants: p.variants,
-                                                lines: p.lines.map((l) => ({
-                                                    ...l,
-                                                })),
-                                                price: p.price,
-                                            })
-                                        }
-                                    >
-                                        Atur resep
-                                    </Button>
-                                </span>,
-                            ])}
+                            rows={shown.map((p) => {
+                                const h = headline(p);
+
+                                return [
+                                    <span key={p.id} className="font-medium">
+                                        {p.name}
+                                    </span>,
+                                    p.category,
+                                    h.from
+                                        ? `dari ${rupiah(h.price)}`
+                                        : rupiah(h.price),
+                                    p.lines.length === 0 ? (
+                                        <span key="n" className="text-warning">
+                                            —
+                                        </span>
+                                    ) : (
+                                        rupiah(
+                                            bufferedCost(h.cost, costBufferPct),
+                                        )
+                                    ),
+                                    <span key="m">{marginBadge(p)}</span>,
+                                    p.lines.length === 0 ? (
+                                        '-'
+                                    ) : (
+                                        <Advice
+                                            key="s"
+                                            price={h.price}
+                                            cost={h.cost}
+                                            margin={p.margin}
+                                            buffer={costBufferPct}
+                                            fee={paymentFeePct}
+                                        />
+                                    ),
+                                    <span key="a" className="flex justify-end">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-9"
+                                            onClick={() =>
+                                                setEdit({
+                                                    kind: 'product',
+                                                    id: p.id,
+                                                    title: p.name,
+                                                    variants: p.variants,
+                                                    lines: p.lines.map((l) => ({
+                                                        ...l,
+                                                    })),
+                                                    price: p.price,
+                                                    margin: p.margin_own ?? '',
+                                                    inherited: p.margin_default,
+                                                })
+                                            }
+                                        >
+                                            Atur resep
+                                        </Button>
+                                    </span>,
+                                ];
+                            })}
                         />
                     </>
                 )}
@@ -331,6 +471,73 @@ export default function RecipesPage({
                         variants={edit.variants}
                         showVariants={edit.kind === 'product'}
                     />
+                    {edit.kind === 'product' && canSetPrice && (
+                        <Field
+                            label="Target margin (%)"
+                            hint={`Mengubah margin langsung mengubah harga jual menu ini menjadi harga hasil hitungan di bawah. Kosongkan untuk memakai margin kategori atau umum (${edit.inherited ?? targetMargin}%).`}
+                        >
+                            <Input
+                                className="h-12 max-w-40"
+                                type="number"
+                                min={10}
+                                max={90}
+                                inputMode="numeric"
+                                placeholder={`${edit.inherited ?? targetMargin}`}
+                                value={edit.margin ?? ''}
+                                onChange={(e) =>
+                                    setEdit({
+                                        ...edit,
+                                        margin:
+                                            e.target.value === ''
+                                                ? ''
+                                                : Number(e.target.value),
+                                    })
+                                }
+                                onBlur={() => {
+                                    const v =
+                                        edit.margin === '' ||
+                                        edit.margin === undefined
+                                            ? null
+                                            : edit.margin;
+                                    const own =
+                                        products.find((x) => x.id === edit.id)
+                                            ?.margin_own ?? null;
+                                    if (
+                                        v !== own &&
+                                        (v === null || (v >= 10 && v <= 90))
+                                    ) {
+                                        router.post(
+                                            `/admin/recipes/products/${edit.id}/margin`,
+                                            { target_margin: v },
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: (page) => {
+                                                    const fresh = (
+                                                        page.props
+                                                            .products as Product[]
+                                                    ).find(
+                                                        (x) => x.id === edit.id,
+                                                    );
+                                                    if (fresh) {
+                                                        setEdit((e) =>
+                                                            e
+                                                                ? {
+                                                                      ...e,
+                                                                      price: fresh.price,
+                                                                      variants:
+                                                                          fresh.variants,
+                                                                  }
+                                                                : e,
+                                                        );
+                                                    }
+                                                },
+                                            },
+                                        );
+                                    }
+                                }}
+                            />
+                        </Field>
+                    )}
                     {edit.kind === 'product' && (
                         <div className="grid gap-2">
                             {(edit.variants.length === 0
@@ -366,7 +573,14 @@ export default function RecipesPage({
                                     title={r.name}
                                     price={r.price}
                                     cost={r.cost}
-                                    target={targetFoodCost}
+                                    margin={
+                                        edit.margin === '' ||
+                                        edit.margin === undefined
+                                            ? (edit.inherited ?? targetMargin)
+                                            : edit.margin
+                                    }
+                                    buffer={costBufferPct}
+                                    fee={paymentFeePct}
                                     onApply={
                                         canSetPrice
                                             ? (rec) =>

@@ -6,7 +6,9 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
 } from '@/components/pos/ui';
+import { SubNav, stockReportTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
@@ -89,8 +91,9 @@ export default function WasteReport({
                         </>
                     }
                 />
+                <SubNav tabs={stockReportTabs} />
                 <form
-                    className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
+                    className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(
@@ -138,7 +141,7 @@ export default function WasteReport({
                     </Button>
                 </form>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatGrid>
                     <Stat label="Nilai terbuang" value={rupiah(summary.cost)} />
                     <Stat label="Kejadian" value={summary.entries} />
                     <Stat
@@ -151,7 +154,7 @@ export default function WasteReport({
                         value={summary.top_reason ?? '-'}
                         hint="Menurut nilai"
                     />
-                </div>
+                </StatGrid>
 
                 <ChartCard
                     title={`Nilai terbuang ${LABELS[filters.dimension].toLowerCase()}`}

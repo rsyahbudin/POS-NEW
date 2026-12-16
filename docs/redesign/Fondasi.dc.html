@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Fondasi visual</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input{font-family:inherit}
+.box{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;height:340px;overflow:hidden}
+.lbl{font-size:12px;font-weight:600;color:#5B616E;letter-spacing:.06em;text-transform:uppercase}
+.sw{display:flex;align-items:center;gap:10px;font-size:13px}
+.sw i{width:36px;height:36px;border-radius:9px;border:1px solid #E4E6EB;flex-shrink:0}
+.st{height:26px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; box-sizing: border-box; padding: 48px; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 600">Fondasi visual</h1>
+<span style="font-size: 15px; color: #5B616E">Netral dingin, satu aksen, status selalu warna + teks.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+
+<section class="box">
+<span class="lbl">Warna</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="sw"><i style="background: #F5F6F8"></i><span>Latar<br><span style="color: #5B616E">#F5F6F8</span></span></div>
+<div class="sw"><i style="background: #FFFFFF"></i><span>Permukaan<br><span style="color: #5B616E">#FFFFFF</span></span></div>
+<div class="sw"><i style="background: #E4E6EB"></i><span>Garis<br><span style="color: #5B616E">#E4E6EB</span></span></div>
+<div class="sw"><i style="background: #5B616E"></i><span>Teks sekunder<br><span style="color: #5B616E">#5B616E</span></span></div>
+<div class="sw"><i style="background: #0F1115"></i><span>Tinta<br><span style="color: #5B616E">#0F1115</span></span></div>
+<div class="sw"><i style="background: #3355FF; border-color: #3355FF"></i><span>Aksen<br><span style="color: #5B616E">#3355FF</span></span></div>
+</div>
+<span style="font-size: 13px; color: #4A505C; line-height: 1.5">Aksen hanya untuk satu aksi utama dan pilihan aktif. KDS memakai versi gelap (#0E1013).</span>
+</section>
+
+<section class="box">
+<span class="lbl">Status</span>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #4A505C">
+<div style="display: flex; align-items: center; gap: 10px"><span class="st" style="background: #E7F5EC; color: #146C34">Siap · Lunas</span>beres, QR masuk</div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="st" style="background: #FEF3C7; color: #8A4B08">Dibuat · Menunggu</span>sedang diproses</div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="st" style="background: #FDECEA; color: #B42318">Habis · Selisih</span>perlu tindakan</div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="st" style="background: #E8EEFF; color: #2340D9">Terisi · Info</span>keadaan netral aktif</div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="st" style="background: #F0F1F3; color: #4A505C">Kosong · Nonaktif</span>tidak ada aktivitas</div>
+</div>
+<span style="font-size: 13px; color: #4A505C; line-height: 1.5">Semua pasangan teks/latar ≥ 4,5:1.</span>
+</section>
+
+<section class="box">
+<span class="lbl">Tipografi</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums">Rp127.600</span>
+<span style="font-size: 13px; color: #5B616E; margin-top: -8px">Space Grotesk 600 · angka &amp; judul</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">Meja 4</span>
+<span style="font-size: 16px">Inter 16 · isi &amp; input di HP</span>
+<span style="font-size: 14px; color: #4A505C">Inter 14 · label, baris tabel</span>
+<span class="lbl" style="margin-top: 0">Inter 12 · label kecil</span>
+<span style="font-size: 13px; color: #4A505C">Angka memakai tabular-nums agar kolom rapi.</span>
+</section>
+
+<section class="box">
+<span class="lbl">Tombol</span>
+<button style="height: 56px; border-radius: 12px; border: 0; background: #3355FF; color: #FFFFFF; font-size: 16px; font-weight: 700">Utama · 56</button>
+<div style="display: flex; gap: 10px">
+<button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #0F1115; font-size: 14px; font-weight: 600">Outline</button>
+<button style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: #F0F1F3; color: #2A2E36; font-size: 14px; font-weight: 600">Ghost</button>
+</div>
+<button style="height: 44px; border-radius: 10px; border: 1px solid #F3C5C0; background: #FFFFFF; color: #B42318; font-size: 14px; font-weight: 600">Batalkan item</button>
+<button disabled="" style="height: 44px; border-radius: 10px; border: 0; background: #E4E6EB; color: #5B616E; font-size: 14px; font-weight: 600">Nonaktif</button>
+<span style="font-size: 13px; color: #4A505C">Satu tombol aksen per layar. Target sentuh ≥ 44 px.</span>
+</section>
+
+<section class="box">
+<span class="lbl">Input</span>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="f1" style="font-size: 13px; font-weight: 600; color: #2A2E36">Nama bahan</label>
+<input id="f1" placeholder="Ketik untuk cari…" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #D5D9E0; font-size: 16px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="f2" style="font-size: 13px; font-weight: 600; color: #2A2E36">Harga</label>
+<div style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 2px solid #3355FF; display: flex; align-items: center; gap: 8px"><span style="color: #5B616E">Rp</span><input id="f2" value="22.000" style="flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; font-variant-numeric: tabular-nums"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="f3" style="font-size: 13px; font-weight: 600; color: #2A2E36">Alasan</label>
+<input id="f3" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1.5px solid #B42318; font-size: 16px">
+<span style="font-size: 13px; color: #B42318">Wajib diisi.</span>
+</div>
+</section>
+
+<section class="box">
+<span class="lbl">Responsif</span>
+<div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.45">
+<div style="display: flex; gap: 12px"><span style="width: 88px; flex-shrink: 0; font-weight: 700">HP</span><span style="color: #4A505C">360–767 px. Satu kolom, tab Meja/Menu, total melayang, keranjang &amp; bayar sebagai bottom sheet.</span></div>
+<div style="display: flex; gap: 12px"><span style="width: 88px; flex-shrink: 0; font-weight: 700">Tablet</span><span style="color: #4A505C">768–1279 px. Dua kolom: menu kiri, panel pesanan tetap di kanan (360–392 px). Dialog di tengah.</span></div>
+<div style="display: flex; gap: 12px"><span style="width: 88px; flex-shrink: 0; font-weight: 700">Desktop</span><span style="color: #4A505C">≥ 1280 px. Office dengan sidebar, konten maks 1400 px. Tabel jadi kartu di HP.</span></div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

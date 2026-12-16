@@ -59,7 +59,7 @@ export function ReasonDialog({
             <Button
                 type="button"
                 variant={destructive ? 'destructive' : 'default'}
-                className="h-12"
+                size="lg"
                 disabled={busy || reason.trim() === ''}
                 onClick={async () => {
                     setBusy(true);

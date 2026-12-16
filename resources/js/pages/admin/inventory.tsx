@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
 import {
     PurchaseLines,
@@ -16,10 +17,12 @@ import {
     ResponsiveTable,
     Select,
     Stat,
+    StatGrid,
     Tabs,
 } from '@/components/pos/ui';
 import { NewIngredientDialog } from '@/components/pos/new-ingredient';
 import { StationChips } from '@/components/pos/station-chips';
+import { SubNav, inventoryOfficeTabs } from '@/components/pos/sub-nav';
 import { useFeatures } from '@/hooks/use-features';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -118,6 +121,9 @@ export default function InventoryPage({
     wasteReasons,
 }: Props) {
     const errors = usePage().props.errors as Record<string, string>;
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
     const features = useFeatures();
     const [tab, setTab] = useState<
         'stock' | 'purchases' | 'counts' | 'history'
@@ -177,9 +183,6 @@ export default function InventoryPage({
                     actions={
                         <>
                             <Button asChild variant="outline" className="h-11">
-                                <Link href="/admin/recipes">Resep & HPP</Link>
-                            </Button>
-                            <Button asChild variant="outline" className="h-11">
                                 <Link href="/admin/reports/purchases">
                                     Laporan belanja
                                 </Link>
@@ -203,6 +206,7 @@ export default function InventoryPage({
                         </>
                     }
                 />
+                <SubNav tabs={inventoryOfficeTabs} />
                 {!enabled && (
                     <p
                         role="status"
@@ -225,7 +229,7 @@ export default function InventoryPage({
                     </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <StatGrid>
                     <Stat label="Jumlah bahan" value={ingredients.length} />
                     <Stat
                         label="Nilai stok"
@@ -242,7 +246,7 @@ export default function InventoryPage({
                                 .join(', ') || 'Aman'
                         }
                     />
-                </div>
+                </StatGrid>
 
                 <Tabs
                     value={tab}
@@ -271,13 +275,15 @@ export default function InventoryPage({
                 {tab === 'stock' && (
                     <>
                         <div className="flex flex-wrap gap-2">
-                            <Button
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setImporting('ingredients')}
-                            >
-                                <FileSpreadsheet /> Impor bahan (Excel)
-                            </Button>
+                            {canImport('ingredients', perms) && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setImporting('ingredients')}
+                                >
+                                    <FileSpreadsheet /> Impor Excel
+                                </Button>
+                            )}
                             <Button
                                 variant="outline"
                                 className="h-11"
@@ -295,7 +301,7 @@ export default function InventoryPage({
                                 'Aksi',
                             ]}
                             numeric={[1, 2, 3]}
-                            empty="Belum ada bahan. Tambahkan bahan lalu isi resep di menu Resep & HPP."
+                            empty="Belum ada bahan. Tambahkan bahan lalu isi resep di tab Resep & HPP."
                             rows={ingredients.map((i) => [
                                 <span key={i.id} className="font-medium">
                                     {i.name}
@@ -382,15 +388,17 @@ export default function InventoryPage({
 
                 {tab === 'purchases' && (
                     <>
-                        <div>
-                            <Button
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setImporting('purchase')}
-                            >
-                                <FileSpreadsheet /> Impor pembelian (Excel)
-                            </Button>
-                        </div>
+                        {canImport('purchase', perms) && (
+                            <div>
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setImporting('purchase')}
+                                >
+                                    <FileSpreadsheet /> Impor Excel
+                                </Button>
+                            </div>
+                        )}
                         <ResponsiveTable
                             headers={[
                                 'Tanggal',
@@ -464,10 +472,7 @@ export default function InventoryPage({
                                             : ''}
                                     </span>
                                 ) : (
-                                    <span
-                                        key="o"
-                                        className="text-emerald-700 dark:text-emerald-400"
-                                    >
+                                    <span key="o" className="text-success">
                                         Masuk stok
                                     </span>
                                 ),
@@ -481,7 +486,7 @@ export default function InventoryPage({
                         {counts.map((c) => (
                             <li
                                 key={c.id}
-                                className="grid gap-2 rounded-xl border bg-card p-3"
+                                className="grid gap-2 rounded-[14px] border bg-card p-3"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="font-semibold">
@@ -490,10 +495,10 @@ export default function InventoryPage({
                                     <span
                                         className={
                                             c.status === 'submitted'
-                                                ? 'rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
+                                                ? 'rounded bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning'
                                                 : c.status === 'approved'
-                                                  ? 'rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
-                                                  : 'rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-900 dark:bg-red-950/50 dark:text-red-200'
+                                                  ? 'rounded bg-success-soft px-2 py-0.5 text-xs font-medium text-success'
+                                                  : 'rounded bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger'
                                         }
                                     >
                                         {c.status === 'submitted'
@@ -723,7 +728,7 @@ export default function InventoryPage({
                         {edit.packs.map((pk, idx) => (
                             <div
                                 key={idx}
-                                className="grid grid-cols-[1fr_8rem_auto] items-center gap-2"
+                                className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]"
                             >
                                 <Input
                                     className="h-11"

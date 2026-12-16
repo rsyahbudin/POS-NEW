@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $outlet_id
  * @property string $name
  * @property int|null $station_id
+ * @property int|null $target_margin
  * @property int $sort
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

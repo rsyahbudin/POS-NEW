@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Lock, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Field, PageHeader } from '@/components/pos/ui';
+import { SubNav, accessTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -93,6 +94,7 @@ export default function RolesPage({
                     title="Peran & hak akses"
                     subtitle="Atur fitur apa saja yang boleh diakses tiap peran. Perubahan langsung berlaku di login berikutnya dan tercatat di audit log."
                 />
+                <SubNav tabs={accessTabs} />
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}
@@ -101,7 +103,7 @@ export default function RolesPage({
 
                 <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
                     <aside
-                        className="grid content-start gap-2"
+                        className="grid content-start gap-0.5 rounded-[14px] border bg-card p-2"
                         aria-label="Daftar peran"
                     >
                         {roles.map((r) => (
@@ -110,10 +112,10 @@ export default function RolesPage({
                                 onClick={() => setActiveId(r.id)}
                                 aria-pressed={r.id === active.id}
                                 className={cn(
-                                    'flex items-center justify-between rounded-xl border p-3 text-left',
+                                    'flex min-h-12 items-center justify-between rounded-lg px-3 py-2 text-left',
                                     r.id === active.id
-                                        ? 'border-primary bg-primary/5'
-                                        : 'bg-card',
+                                        ? 'bg-accent text-accent-foreground'
+                                        : 'hover:bg-muted',
                                 )}
                             >
                                 <span>
@@ -137,7 +139,7 @@ export default function RolesPage({
                                 )}
                             </button>
                         ))}
-                        <div className="grid gap-2 rounded-xl border bg-card p-3">
+                        <div className="mt-2 grid gap-2 border-t p-2 pt-3">
                             <Field label="Peran baru">
                                 <Input
                                     className="h-11"
@@ -173,7 +175,7 @@ export default function RolesPage({
                             <h2 className="text-lg font-semibold">
                                 {active.label}
                             </h2>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 {!active.built_in && (
                                     <Button
                                         variant="ghost"
@@ -233,7 +235,7 @@ export default function RolesPage({
                         )}
 
                         {!active.locked && (
-                            <label className="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-3">
+                            <label className="flex cursor-pointer items-start gap-3 rounded-[14px] border bg-card p-3">
                                 <input
                                     type="checkbox"
                                     className="mt-0.5 size-5 shrink-0"
@@ -268,7 +270,7 @@ export default function RolesPage({
                             return (
                                 <fieldset
                                     key={g.key}
-                                    className="rounded-xl border bg-card p-3"
+                                    className="rounded-[14px] border bg-card p-3"
                                 >
                                     <legend className="px-1 text-sm font-semibold">
                                         {g.label}

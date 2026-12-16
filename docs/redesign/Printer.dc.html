@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Printer — Office</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3355FF}a:hover{color:#2340D9}
+button,input,select,textarea{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mb{display:none}
+@media (max-width:767px){.sb{display:none}.mb{display:flex}}
+.card{background:#FFFFFF;border:1px solid #E4E6EB;border-radius:14px;box-sizing:border-box}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #D5D9E0;background:#FFFFFF;color:#0F1115;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.pri{background:#3355FF;border-color:#3355FF;color:#FFFFFF}
+.btn.ink{background:#0F1115;border-color:#0F1115;color:#FFFFFF}
+.st{height:24px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.g{background:#E7F5EC;color:#146C34}.r{background:#FDECEA;color:#B42318}.b{background:#E8EEFF;color:#2340D9}.n{background:#F0F1F3;color:#4A505C}
+.k{font-size:14px;color:#5B616E}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.pc{padding:18px;display:flex;flex-direction:column;gap:12px}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100vh; background: #F5F6F8; font-family: Inter, sans-serif; color: #0F1115; display: flex; flex-wrap: wrap; align-items: flex-start">
+<div class="mb" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 8px; align-items: center; gap: 6px; background: #FFFFFF; border-bottom: 1px solid #E4E6EB"><button aria-label="Buka menu" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: #0F1115"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button><span style="font-size: 16px; font-weight: 700">Printer</span></div>
+<div class="sb" style="flex: 1 1 240px; align-self: stretch; background: #FFFFFF; border-right: 1px solid #E4E6EB"><dc-import name="Sidebar" active="printer" hint-size="100%,800px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 32px) 40px">
+<div style="max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 4px"><h1 class="h1">Printer</h1><span class="k">Satu printer bisa punya beberapa peran</span></div>
+<button class="btn pri">+ Printer</button>
+</div>
+<section class="card" style="padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 280px"><span style="display: flex; align-items: center; gap: 8px"><strong>Jembatan cetak</strong><span class="st g"><span style="width: 6px; height: 6px; border-radius: 50%; background: #15803D"></span>Terhubung</span></span><span class="k" style="font-size: 13px">Skrip Node di jaringan kafe untuk printer LAN · sinyal terakhir 2 detik lalu</span></span>
+<span class="num" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #F5F6F8">token ••••••••7f2a</span>
+<button class="btn">Buat token baru</button>
+</section>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+<div class="card pc"><div style="display: flex; justify-content: space-between; align-items: center"><strong>Kasir 58 mm</strong><span class="st g">Siap</span></div><span class="k" style="font-size: 13px">Bluetooth · lewat Stasiun cetak (tablet kasir)</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="st b">Struk</span><span class="st b">Pre-bill</span></div><div style="display: flex; gap: 8px"><button class="btn">Cetak uji</button><button class="btn">Ubah</button></div></div>
+<div class="card pc"><div style="display: flex; justify-content: space-between; align-items: center"><strong>Dapur 80 mm</strong><span class="st g">Siap</span></div><span class="k num" style="font-size: 13px">LAN · 192.168.1.50 · jembatan cetak</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="st b">Tiket dapur</span></div><div style="display: flex; gap: 8px"><button class="btn">Cetak uji</button><button class="btn">Ubah</button></div></div>
+<div class="card pc" style="border-color: #F3C5C0"><div style="display: flex; justify-content: space-between; align-items: center"><strong>Bar 80 mm</strong><span class="st r">Tidak merespons</span></div><span class="k num" style="font-size: 13px">LAN · 192.168.1.51 · jembatan cetak</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="st b">Tiket bar</span><span class="st b">Struk cadangan</span></div><span style="font-size: 13px; color: #B42318">3 job gagal sejak 19:30</span><div style="display: flex; gap: 8px"><button class="btn ink">Cetak ulang yang gagal</button><button class="btn">Ubah</button></div></div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

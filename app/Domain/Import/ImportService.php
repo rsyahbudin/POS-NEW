@@ -5,6 +5,7 @@ namespace App\Domain\Import;
 use App\Domain\Import\Importers\AssetsImporter;
 use App\Domain\Import\Importers\CountImporter;
 use App\Domain\Import\Importers\IngredientsImporter;
+use App\Domain\Import\Importers\MenuOptionsImporter;
 use App\Domain\Import\Importers\ProductsImporter;
 use App\Domain\Import\Importers\PurchaseImporter;
 use App\Domain\Import\Importers\RecipesImporter;
@@ -18,7 +19,7 @@ class ImportService
     /** @return array<string, Importer> */
     public function importers(): array
     {
-        $all = [new IngredientsImporter, new PurchaseImporter, new CountImporter, new RecipesImporter, new ProductsImporter, new AssetsImporter, new SuppliersImporter];
+        $all = [new IngredientsImporter, new PurchaseImporter, new CountImporter, new RecipesImporter, new ProductsImporter, new MenuOptionsImporter, new AssetsImporter, new SuppliersImporter];
 
         return collect($all)->keyBy(fn (Importer $i) => $i->key())->all();
     }

@@ -130,10 +130,10 @@ export function OrderPanel({
             aria-label={t('Pesanan')}
             className="flex h-full min-h-0 flex-col rounded-[14px] border bg-card"
         >
-            <header className="flex items-start justify-between gap-2 border-b px-4 py-3">
+            <header className="flex items-start justify-between gap-2 border-b px-4 py-3 md:px-3 md:py-2 xl:px-4 xl:py-3">
                 <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-[22px] leading-tight font-semibold">
+                        <h2 className="font-display text-[22px] leading-tight font-semibold md:text-lg xl:text-[22px]">
                             {title}
                         </h2>
                         {order && (
@@ -181,7 +181,7 @@ export function OrderPanel({
                 )}
             </header>
 
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 md:space-y-3 md:p-3 xl:space-y-4 xl:p-4">
                 {guest?.show && onGuestChange && editable && (
                     <div className="grid gap-2 sm:grid-cols-2">
                         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
@@ -364,51 +364,6 @@ export function OrderPanel({
                                             !i.comp_type && (
                                                 <PickRow item={i} pick={pick} />
                                             )}
-                                        {editable &&
-                                            !pick?.active &&
-                                            [
-                                                'new',
-                                                'preparing',
-                                                'ready',
-                                            ].includes(i.status) && (
-                                                <div className="mt-1 hidden flex-wrap gap-1 md:flex">
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-8 px-2 text-xs md:h-9"
-                                                        onClick={() =>
-                                                            actions.voidItem(i)
-                                                        }
-                                                    >
-                                                        {t('Batalkan')}
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-8 px-2 text-xs md:h-9"
-                                                        onClick={() =>
-                                                            actions.discount(i)
-                                                        }
-                                                    >
-                                                        {t('Diskon')}
-                                                    </Button>
-                                                    {!i.comp_type && (
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="h-8 px-2 text-xs md:h-9"
-                                                            onClick={() =>
-                                                                actions.comp(i)
-                                                            }
-                                                        >
-                                                            {t('Komplimen')}
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            )}
                                     </li>
                                 ))}
                         </ul>
@@ -558,7 +513,7 @@ export function OrderPanel({
                 )}
             </div>
 
-            <footer className="grid gap-2 border-t p-3 md:p-4">
+            <footer className="grid gap-2 border-t p-3 md:gap-1.5 md:p-2.5 xl:gap-2 xl:p-4">
                 {order && liveItems.length > 0 && (
                     <dl className="grid gap-0.5 text-sm">
                         <Row
@@ -608,7 +563,7 @@ export function OrderPanel({
                                 value={rupiah(order.rounding)}
                             />
                         )}
-                        <div className="mt-1 flex items-baseline justify-between border-t pt-2 font-display text-xl font-semibold tracking-tight md:text-[28px]">
+                        <div className="mt-1 flex items-baseline justify-between border-t pt-2 font-display text-xl font-semibold tracking-tight md:mt-0.5 md:pt-1.5 md:text-lg xl:mt-1 xl:pt-2 xl:text-[28px]">
                             <dt>{t('Total')}</dt>
                             <dd className="tabular-nums">
                                 {rupiah(order.grand_total)}
@@ -631,7 +586,7 @@ export function OrderPanel({
                         </p>
                         <Button
                             type="button"
-                            className="h-14 rounded-xl text-base font-bold"
+                            className="h-14 rounded-xl text-base font-bold md:h-10 md:rounded-lg md:text-sm xl:h-14 xl:rounded-xl xl:text-base"
                             disabled={actions.sending}
                             onClick={actions.send}
                         >
@@ -645,7 +600,7 @@ export function OrderPanel({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="h-12 rounded-xl border-primary text-primary"
+                                className="h-12 rounded-xl border-primary text-primary md:h-10 md:rounded-lg md:text-sm xl:h-12 xl:rounded-xl xl:text-base"
                                 disabled={actions.sending}
                                 onClick={actions.sendAndPay}
                             >
@@ -655,7 +610,7 @@ export function OrderPanel({
                         <Button
                             type="button"
                             variant="ghost"
-                            className="h-11"
+                            className="h-11 md:h-9 xl:h-11"
                             onClick={actions.clear}
                         >
                             {t('Kosongkan keranjang')}
@@ -679,7 +634,7 @@ export function OrderPanel({
                                         <Button
                                             key={b.id}
                                             type="button"
-                                            className="h-14 rounded-xl text-base font-bold"
+                                            className="h-14 rounded-xl text-base font-bold md:h-10 md:rounded-lg md:text-sm xl:h-14 xl:rounded-xl xl:text-base"
                                             disabled={!!unallocated}
                                             onClick={() => actions.pay(b)}
                                         >
@@ -692,7 +647,7 @@ export function OrderPanel({
                             {can.pay && order.grand_total === 0 && (
                                 <Button
                                     type="button"
-                                    className="h-12"
+                                    className="h-12 md:h-10 xl:h-12"
                                     onClick={actions.closeZero}
                                 >
                                     {t('Tutup order (Rp0)')}
@@ -702,7 +657,7 @@ export function OrderPanel({
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    className="h-10 shrink-0 px-3 md:h-11"
+                                    className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                     onClick={actions.billRequest}
                                 >
                                     {t('Pre-bill')}
@@ -711,7 +666,7 @@ export function OrderPanel({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="h-10 shrink-0 px-3 md:h-11"
+                                        className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                         onClick={() => actions.discount(null)}
                                     >
                                         {t('Diskon')}
@@ -721,7 +676,7 @@ export function OrderPanel({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="h-10 shrink-0 px-3 md:h-11"
+                                        className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                         onClick={actions.split}
                                     >
                                         {t('Split bill')}
@@ -731,7 +686,7 @@ export function OrderPanel({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="h-10 shrink-0 px-3 md:h-11"
+                                        className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                         onClick={actions.move}
                                     >
                                         {t('Pindah / gabung')}
@@ -749,7 +704,7 @@ export function OrderPanel({
                                                 key={b.id}
                                                 type="button"
                                                 variant="outline"
-                                                className="h-10 shrink-0 px-3 md:h-11"
+                                                className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                                 onClick={() =>
                                                     actions.allocate(b)
                                                 }
@@ -760,7 +715,7 @@ export function OrderPanel({
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="h-10 shrink-0 px-3 text-destructive md:h-11"
+                                    className="h-10 shrink-0 px-3 text-destructive md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                     onClick={actions.voidOrder}
                                 >
                                     {t('Batalkan order')}
@@ -776,7 +731,7 @@ export function OrderPanel({
                                 key={b.id}
                                 type="button"
                                 variant="outline"
-                                className="h-11"
+                                className="h-11 md:h-9 xl:h-11"
                                 onClick={() => actions.reprint(b)}
                             >
                                 {t('Cetak ulang struk')} {b.label ?? ''}
@@ -789,7 +744,7 @@ export function OrderPanel({
     );
 }
 
-/** Phone: Void / Diskon / Komplimen behind one button so each order line stays a single, readable row. */
+/** Void / Diskon / Komplimen behind one button so each order line stays compact. */
 function ItemMenu({
     item: i,
     actions,
@@ -804,7 +759,7 @@ function ItemMenu({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="-mt-1 -mr-1 size-10 shrink-0 text-muted-foreground md:hidden"
+                    className="-mt-1 -mr-1 size-10 shrink-0 text-muted-foreground md:size-9 xl:size-10"
                     aria-label={`${t('Aksi')} ${i.name}`}
                 >
                     <MoreVertical />
@@ -812,21 +767,21 @@ function ItemMenu({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-40">
                 <DropdownMenuItem
-                    className="h-11 text-base"
+                    className="h-11 text-base md:h-9 md:text-sm xl:h-11 xl:text-base"
                     onSelect={() => actions.discount(i)}
                 >
                     {t('Diskon')}
                 </DropdownMenuItem>
                 {!i.comp_type && (
                     <DropdownMenuItem
-                        className="h-11 text-base"
+                        className="h-11 text-base md:h-9 md:text-sm xl:h-11 xl:text-base"
                         onSelect={() => actions.comp(i)}
                     >
                         {t('Komplimen')}
                     </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
-                    className="h-11 text-base text-destructive focus:text-destructive"
+                    className="h-11 text-base text-destructive focus:text-destructive md:h-9 md:text-sm xl:h-11 xl:text-base"
                     onSelect={() => actions.voidItem(i)}
                 >
                     {t('Batalkan')}
@@ -870,7 +825,7 @@ function CartRow({
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="size-10"
+                    className="size-10 md:size-9 xl:size-10"
                     aria-label={t('Kurangi')}
                     onClick={() => actions.setQty(l.key, -1)}
                 >
@@ -886,7 +841,7 @@ function CartRow({
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="size-10"
+                    className="size-10 md:size-9 xl:size-10"
                     aria-label={t('Tambah')}
                     onClick={() => actions.setQty(l.key, 1)}
                 >
@@ -905,7 +860,7 @@ function CartRow({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="ml-auto size-10 text-muted-foreground"
+                    className="ml-auto size-10 text-muted-foreground md:size-9 xl:size-10"
                     aria-label={t('Hapus')}
                     onClick={() => actions.remove(l.key)}
                 >
@@ -1048,7 +1003,7 @@ function PickSummary({ pick }: { pick: PickState }) {
             )}
             <Button
                 type="button"
-                className="h-14 rounded-xl text-base font-bold"
+                className="h-14 rounded-xl text-base font-bold md:h-10 md:rounded-lg md:text-sm xl:h-14 xl:rounded-xl xl:text-base"
                 disabled={count === 0 || pick.busy || !p}
                 onClick={pick.submit}
             >
@@ -1059,7 +1014,7 @@ function PickSummary({ pick }: { pick: PickState }) {
             <Button
                 type="button"
                 variant="ghost"
-                className="h-11"
+                className="h-11 md:h-9 xl:h-11"
                 onClick={pick.toggle}
             >
                 {t('Batal')}

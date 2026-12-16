@@ -55,7 +55,9 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRealtime } from '@/hooks/use-realtime';
 import { useServiceCalls } from '@/hooks/use-service-calls';
+import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useSound } from '@/hooks/use-sound';
+import { staffAlert } from '@/lib/staff-alert';
 import { t } from '@/lang';
 import { api, ApiError } from '@/lib/api';
 import { rupiah, timeId, uuid } from '@/lib/format';
@@ -212,6 +214,7 @@ export default function PosPage(props: Props) {
         ticket: boolean;
     };
     const sound = useSound();
+    useKeepAwake();
     const serviceCalls = useServiceCalls(
         settings.outlet_id,
         'pos',
@@ -245,10 +248,14 @@ export default function PosPage(props: Props) {
             return;
         }
 
-        const id = window.setInterval(
-            () => sound.beep('order'),
-            Math.max(2, settings.repeat_seconds) * 1000,
-        );
+        const id = window.setInterval(() => {
+            sound.beep('order');
+            staffAlert(
+                t('Pesanan masih menunggu'),
+                t('Buka kasir untuk melihat pesanan yang belum dikonfirmasi.'),
+                'pos-waiting',
+            );
+        }, Math.max(2, settings.repeat_seconds) * 1000);
 
         return () => window.clearInterval(id);
     }, [
@@ -272,10 +279,12 @@ export default function PosPage(props: Props) {
 
             seenQr.current.add(roundId);
             sound.beep('order');
-            toast(
-                `${auto ? t('Pesanan QR masuk dapur') : t('Pesanan QR baru')}: ${table ?? ''} · ${who ?? ''}`,
-                { duration: 10000 },
-            );
+            const title = auto
+                ? t('Pesanan QR masuk dapur')
+                : t('Pesanan QR baru');
+            const text = `${title}: ${table ?? ''} · ${who ?? ''}`;
+            toast(text, { duration: 10000 });
+            staffAlert(title, `${table ?? ''} · ${who ?? ''}`, `qr-${roundId}`);
 
             // Auto-confirmed orders need no action, so the inbox stays closed; they stay on the bar until acknowledged.
             if (!auto) {
@@ -366,10 +375,16 @@ export default function PosPage(props: Props) {
 
             if (event === 'OnlinePaymentReceived') {
                 sound.beep('order');
+                const text = `${t('Pembayaran QRIS masuk')}: ${p.tableName ?? ''} · ${rupiah(p.amount ?? 0)}`;
+                staffAlert(
+                    t('Pembayaran QRIS masuk'),
+                    `${p.tableName ?? ''} · ${rupiah(p.amount ?? 0)}`,
+                    `pay-${p.orderId}`,
+                );
                 addIncoming({
                     id: `pay-${p.orderId}-${p.amount}-${Date.now()}`,
                     kind: 'payment',
-                    text: `${t('Pembayaran QRIS masuk')}: ${p.tableName ?? ''} · ${rupiah(p.amount ?? 0)}`,
+                    text,
                     orderId: p.orderId,
                 });
             }
@@ -377,6 +392,11 @@ export default function PosPage(props: Props) {
             if (event === 'OrderItemStatusChanged' && p.status === 'ready') {
                 sound.beep('ready');
                 toast.success(p.label || t('Item siap diantar'));
+                staffAlert(
+                    t('Item siap diantar'),
+                    p.label || t('Ada item yang siap diantar.'),
+                    `ready-${p.orderId ?? 'item'}`,
+                );
             }
         },
         refresh,
@@ -416,6 +436,11 @@ export default function PosPage(props: Props) {
                     alertCount.current[r.id] =
                         (alertCount.current[r.id] ?? 0) + 1;
                     sound.beep('alert');
+                    staffAlert(
+                        t('QR belum dikonfirmasi'),
+                        `${r.table ?? ''} · ${r.customer_name}`,
+                        `qr-wait-${r.id}`,
+                    );
 
                     if ((alertCount.current[r.id] ?? 0) <= 1) {
                         toast.warning(
@@ -1050,12 +1075,12 @@ export default function PosPage(props: Props) {
         <>
             <Head title="Kasir" />
             <div className="flex h-dvh flex-col bg-background">
-                <header className="flex min-h-16 flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:px-5">
+                <header className="flex min-h-16 flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:min-h-12 md:gap-1.5 md:px-3 md:py-1.5 xl:min-h-16 xl:gap-2 xl:px-5 xl:py-2">
                     {view === 'menu' && (ctx || order) ? (
                         <button
                             type="button"
                             onClick={() => setView('tables')}
-                            className="flex h-11 shrink-0 items-center gap-0.5 rounded-[10px] border bg-card px-2.5 pr-3.5 text-sm font-semibold"
+                            className="flex h-11 shrink-0 items-center gap-0.5 rounded-[10px] border bg-card px-2.5 pr-3.5 text-sm font-semibold md:h-10 xl:h-11"
                             aria-label={t('Kembali ke meja')}
                         >
                             <ChevronLeft className="size-5" aria-hidden />
@@ -1104,7 +1129,7 @@ export default function PosPage(props: Props) {
                                     props.shift ? 'bg-success' : 'bg-warning',
                                 )}
                             />
-                            <span className="hidden sm:inline">
+                            <span className="hidden xl:inline">
                                 {props.shift
                                     ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}${
                                           !props.shift.mine && props.shift.owner
@@ -1112,6 +1137,11 @@ export default function PosPage(props: Props) {
                                               : ''
                                       }`
                                     : t('Shift belum dibuka')}
+                            </span>
+                            <span className="hidden sm:inline xl:hidden">
+                                {props.shift
+                                    ? t('Shift buka')
+                                    : t('Belum buka')}
                             </span>
                             <span className="sm:hidden">
                                 {props.shift
@@ -1138,12 +1168,12 @@ export default function PosPage(props: Props) {
                                 type="button"
                                 variant={pendingCount ? 'default' : 'outline'}
                                 size="sm"
-                                className="relative h-11"
+                                className="relative h-11 md:h-10 xl:h-11"
                                 onClick={() => setInbox(true)}
                                 aria-label={`${t('Pesanan QR')}: ${pendingCount}`}
                             >
                                 <Bell />{' '}
-                                <span className="hidden sm:inline">QR</span>
+                                <span className="hidden xl:inline">QR</span>
                                 {pendingCount > 0 && (
                                     <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-red-600 text-[11px] text-white">
                                         {pendingCount}
@@ -1156,7 +1186,7 @@ export default function PosPage(props: Props) {
                             type="button"
                             variant="outline"
                             size="icon"
-                            className="size-11"
+                            className="size-11 md:size-10 xl:size-11"
                             aria-label={
                                 sound.prefs.muted
                                     ? t('Nyalakan bunyi')
@@ -1177,17 +1207,20 @@ export default function PosPage(props: Props) {
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="hidden h-11 sm:inline-flex"
+                                className="hidden h-11 sm:inline-flex md:h-10 xl:h-11"
                                 onClick={() => setDialog({ kind: 'soldout' })}
                             >
-                                {t('Stok & Habis')}
+                                <span className="xl:hidden">{t('Stok')}</span>
+                                <span className="hidden xl:inline">
+                                    {t('Stok & Habis')}
+                                </span>
                             </Button>
                         )}
                         <Button
                             asChild
                             variant="outline"
                             size="sm"
-                            className="h-11"
+                            className="h-11 md:h-10 xl:h-11"
                         >
                             <Link
                                 href="/shift"
@@ -1197,7 +1230,7 @@ export default function PosPage(props: Props) {
                                 title={t('Kas masuk/keluar dan tutup shift')}
                             >
                                 <Clock />{' '}
-                                <span className="hidden sm:inline">Shift</span>
+                                <span className="hidden xl:inline">Shift</span>
                             </Link>
                         </Button>
                         <FloorPagesMenu />
@@ -1238,7 +1271,7 @@ export default function PosPage(props: Props) {
                     >
                         <span>
                             {t(
-                                'Bunyi notifikasi belum aktif. Ketuk di mana saja atau tombol ini.',
+                                'Bunyi belum aktif. Ketuk tombol ini supaya bunyi nyala, layar tidak mati sendiri, dan notifikasi tetap muncul jika perangkat terkunci.',
                             )}
                         </span>
                         <Button
@@ -1306,7 +1339,7 @@ export default function PosPage(props: Props) {
                     </div>
                 )}
 
-                <main className="grid min-h-0 flex-1 gap-4 p-3 md:grid-cols-[minmax(0,1fr)_360px] md:p-5 lg:grid-cols-[minmax(0,1fr)_392px]">
+                <main className="grid min-h-0 flex-1 gap-4 p-3 md:grid-cols-[minmax(0,1fr)_272px] md:gap-3 md:p-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:p-5 2xl:grid-cols-[minmax(0,1fr)_392px]">
                     <div className="flex min-h-0 flex-col gap-3">
                         <div
                             role="tablist"

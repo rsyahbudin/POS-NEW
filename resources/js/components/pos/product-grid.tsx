@@ -136,7 +136,7 @@ export function ProductGrid({
                             enterKeyHint="search"
                             autoCapitalize="off"
                             autoCorrect="off"
-                            className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                            className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm md:h-11 xl:h-[52px]"
                             placeholder={t('Cari nama / kode produk')}
                             aria-label={t('Cari produk')}
                             value={q}
@@ -198,7 +198,7 @@ export function ProductGrid({
                                 disabled={searching}
                                 onClick={() => setCat(c.id)}
                                 className={cn(
-                                    'h-11 shrink-0 rounded-full border px-[18px] text-sm font-medium whitespace-nowrap transition-colors',
+                                    'h-11 shrink-0 rounded-full border px-[18px] text-sm font-medium whitespace-nowrap transition-colors md:h-9 md:px-3.5 xl:h-11 xl:px-[18px]',
                                     !searching && cat === c.id
                                         ? 'border-foreground bg-foreground text-background'
                                         : 'bg-card text-secondary-foreground hover:bg-muted',
@@ -215,7 +215,7 @@ export function ProductGrid({
                 </div>
 
                 <div
-                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))]'} overflow-y-auto pb-24 md:pb-2`}
+                    className={`grid min-h-0 flex-1 auto-rows-min gap-3 md:gap-2 xl:gap-3 ${compact ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))]'} overflow-y-auto pb-24 md:pb-2`}
                 >
                     {products.map(({ p, tint }) => {
                         const out = !p.is_available || soldOut.includes(p.id);

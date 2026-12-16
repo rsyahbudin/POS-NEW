@@ -15,7 +15,9 @@ import { Button } from '@/components/ui/button';
 import { CallsBar } from '@/components/pos/calls-bar';
 import { useRealtime } from '@/hooks/use-realtime';
 import { useServiceCalls } from '@/hooks/use-service-calls';
+import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useSound } from '@/hooks/use-sound';
+import { staffAlert } from '@/lib/staff-alert';
 import type { ServiceCall } from '@/types/pos';
 import { t } from '@/lang';
 import { api, ApiError } from '@/lib/api';
@@ -97,6 +99,7 @@ export default function KdsPage({
         }
     });
     const sound = useSound();
+    useKeepAwake();
     const serviceCalls = useServiceCalls(
         outletId,
         'kitchen',
@@ -167,10 +170,14 @@ export default function KdsPage({
             return;
         }
 
-        const id = window.setInterval(
-            () => sound.beep('order'),
-            repeatSeconds * 1000,
-        );
+        const id = window.setInterval(() => {
+            sound.beep('order');
+            staffAlert(
+                t('Pesanan dapur belum dimulai'),
+                t('Buka layar dapur untuk melihat tiket baru.'),
+                'kds-waiting',
+            );
+        }, repeatSeconds * 1000);
 
         return () => window.clearInterval(id);
     }, [keepRinging, waiting, repeatSeconds, sound]);
@@ -193,6 +200,11 @@ export default function KdsPage({
 
             if (fresh.length > 0) {
                 sound.beep('order');
+                staffAlert(
+                    t('Pesanan dapur baru'),
+                    fresh.map((f) => f.label).join(', '),
+                    `kds-${fresh.map((f) => f.round_id).join('-')}`,
+                );
 
                 for (const f of fresh) {
                     seen.current.add(f.round_id);
@@ -407,7 +419,7 @@ export default function KdsPage({
                     >
                         <span>
                             {t(
-                                'Bunyi notifikasi belum aktif. Ketuk di mana saja atau tombol ini.',
+                                'Bunyi belum aktif. Ketuk tombol ini supaya bunyi nyala, layar tidak mati sendiri, dan notifikasi tetap muncul jika perangkat terkunci.',
                             )}
                         </span>
                         <Button

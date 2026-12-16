@@ -71,11 +71,11 @@ export function FloorPagesMenu() {
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-11 shrink-0 gap-2 rounded-[10px] px-3 text-sm font-semibold"
+                    className="h-11 shrink-0 gap-2 rounded-[10px] px-3 text-sm font-semibold md:h-10 xl:h-11"
                     aria-label={t('Halaman')}
                 >
                     <LayoutGrid className="size-5" />
-                    <span className="hidden sm:inline">{t('Halaman')}</span>
+                    <span className="hidden xl:inline">{t('Halaman')}</span>
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

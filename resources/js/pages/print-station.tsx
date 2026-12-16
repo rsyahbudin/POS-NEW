@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Field, PageHeader, Select } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useRealtime } from '@/hooks/use-realtime';
 import { kitchenEscPos, receiptEscPos } from '@/lib/escpos';
 import type { PaperWidth, TicketData } from '@/lib/escpos';
@@ -190,19 +191,7 @@ export default function PrintStation({
         return () => window.clearInterval(id);
     }, [serve]);
 
-    // Keep the screen on while this page is the print station.
-    useEffect(() => {
-        let lock: { release: () => Promise<void> } | null = null;
-        const w = navigator as unknown as {
-            wakeLock?: { request: (t: 'screen') => Promise<typeof lock> };
-        };
-        w.wakeLock
-            ?.request('screen')
-            .then((l) => (lock = l))
-            .catch(() => undefined);
-
-        return () => void lock?.release();
-    }, []);
+    useKeepAwake();
 
     /** One realistic sample per role (tiket / bill / struk) — no order created. */
     const test = async (p: PrinterRow) => {

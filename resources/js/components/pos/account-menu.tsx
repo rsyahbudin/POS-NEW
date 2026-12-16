@@ -55,7 +55,7 @@ export function AccountMenu({
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-11 shrink-0 gap-2 rounded-full pr-3 pl-1 text-sm font-semibold max-sm:size-11 max-sm:p-0"
+                    className="h-11 shrink-0 gap-2 rounded-full pr-3 pl-1 text-sm font-semibold max-sm:size-11 max-sm:p-0 md:h-10 xl:h-11"
                     aria-label={`${t('Akun')} ${user.name}`}
                 >
                     <span className="grid size-[34px] place-items-center rounded-full bg-foreground text-xs font-bold text-background">

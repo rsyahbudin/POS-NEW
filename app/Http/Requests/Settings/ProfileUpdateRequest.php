@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -18,5 +19,13 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return $this->profileRules((int) $this->user()?->id);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'username' => User::normalizeUsername($this->input('username')),
+            'email' => User::blankToNull($this->input('email')),
+        ]);
     }
 }

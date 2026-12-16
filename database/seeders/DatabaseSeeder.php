@@ -22,17 +22,20 @@ class DatabaseSeeder extends Seeder
         $outlet = app(SetupOutletAction::class)->handle('Kafe Contoh', 'Jl. Contoh No. 1, Jakarta');
 
         foreach ([
-            ['owner', 'Owner', 'owner@pos.test', '111111'],
-            ['manager', 'Manager', 'manager@pos.test', '222222'],
-            ['cashier', 'Kasir', 'kasir@pos.test', '333333'],
-            ['waiter', 'Waiter', 'waiter@pos.test', '444444'],
-            ['kitchen', 'Dapur', 'dapur@pos.test', '555555'],
-            ['mod', 'MOD', 'mod@pos.test', '666666'],
-        ] as [$role, $name, $email, $pin]) {
-            $user = User::firstOrCreate(['email' => $email], [
-                'name' => $name, 'password' => Hash::make('password'), 'outlet_id' => $outlet->id,
+            ['owner', 'Owner', 'owner', 'owner@pos.test', '111111'],
+            ['manager', 'Manager', 'manager', 'manager@pos.test', '222222'],
+            ['cashier', 'Kasir', 'kasir', 'kasir@pos.test', '333333'],
+            ['waiter', 'Waiter', 'waiter', 'waiter@pos.test', '444444'],
+            ['kitchen', 'Dapur', 'dapur', 'dapur@pos.test', '555555'],
+            ['mod', 'MOD', 'mod', 'mod@pos.test', '666666'],
+        ] as [$role, $name, $username, $email, $pin]) {
+            $user = User::firstOrCreate(['username' => $username], [
+                'name' => $name, 'email' => $email, 'password' => Hash::make('password'), 'outlet_id' => $outlet->id,
                 'pin_hash' => Hash::make($pin), 'email_verified_at' => now(),
             ]);
+            if ($user->username !== $username) {
+                $user->forceFill(['username' => $username])->save();
+            }
             $user->syncRoles([$role]);
         }
 

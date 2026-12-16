@@ -23,7 +23,7 @@ class EnsureStaffAccess
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'Akun dinonaktifkan.']);
+            return redirect()->route('login')->withErrors(['username' => 'Akun dinonaktifkan.']);
         }
 
         if ($user && (bool) $this->settings->get('security.require_owner_2fa', false) && $user->hasRole('owner') && ! $user->two_factor_confirmed_at

@@ -256,7 +256,7 @@ export default function RolesPage({
                                         dengan PIN 6 digit masing-masing (PIN
                                         tiap orang berbeda, diatur di menu
                                         User). Matikan untuk peran kantor yang
-                                        memakai email + password.
+                                        memakai username + password.
                                     </span>
                                 </span>
                             </label>

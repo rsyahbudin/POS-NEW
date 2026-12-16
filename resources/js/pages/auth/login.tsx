@@ -24,8 +24,8 @@ export default function Login({
     canResetPassword,
     pinLogin = false,
 }: Props) {
-    const [mode, setMode] = useState<'pin' | 'email'>(
-        pinLogin ? 'pin' : 'email',
+    const [mode, setMode] = useState<'pin' | 'password'>(
+        pinLogin ? 'pin' : 'password',
     );
 
     return (
@@ -50,9 +50,9 @@ export default function Login({
                     <button
                         type="button"
                         className="mx-auto text-sm font-medium text-primary underline-offset-4 hover:underline"
-                        onClick={() => setMode('email')}
+                        onClick={() => setMode('password')}
                     >
-                        Owner / manager? Masuk dengan email
+                        Owner / manager? Masuk dengan username
                     </button>
                 </div>
             ) : (
@@ -60,7 +60,7 @@ export default function Login({
                     <PasskeyVerify
                         label="Masuk dengan passkey"
                         loadingLabel="Memeriksa..."
-                        separator="Atau masuk dengan email"
+                        separator="Atau masuk dengan username"
                     />
                     <Form
                         {...store.form()}
@@ -70,19 +70,21 @@ export default function Login({
                         {({ processing, errors }) => (
                             <>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="email">Email</Label>
+                                    <Label htmlFor="username">Username</Label>
                                     <Input
-                                        id="email"
-                                        type="email"
-                                        name="email"
+                                        id="username"
+                                        type="text"
+                                        name="username"
                                         required
                                         autoFocus
                                         tabIndex={1}
-                                        autoComplete="email"
-                                        placeholder="nama@email.com"
+                                        autoComplete="username"
+                                        autoCapitalize="none"
+                                        spellCheck={false}
+                                        placeholder="username"
                                         className="h-12 text-base"
                                     />
-                                    <InputError message={errors.email} />
+                                    <InputError message={errors.username} />
                                 </div>
 
                                 <div className="grid gap-2">

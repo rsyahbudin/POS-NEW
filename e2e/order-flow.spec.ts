@@ -20,7 +20,7 @@ test('QR order -> KDS -> bayar -> struk', async ({
     const narrow = viewport.width < 768;
 
     // --- kasir membuka shift
-    await login(page, 'kasir@pos.test');
+    await login(page, 'kasir');
     await page.goto('/shift');
     await page.getByRole('textbox').first().fill('100000');
     await page.getByRole('button', { name: 'Buka shift' }).click();
@@ -61,7 +61,7 @@ test('QR order -> KDS -> bayar -> struk', async ({
         viewport,
         testInfo.project.use.isMobile ?? false,
     );
-    await login(kitchen, 'dapur@pos.test');
+    await login(kitchen, 'dapur');
     await kitchen.goto('/kds');
     await expectNoHorizontalScroll(kitchen);
     const item = kitchen.getByRole('button', { name: /1 Americano/ });

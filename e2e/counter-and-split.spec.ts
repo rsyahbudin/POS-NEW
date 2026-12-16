@@ -31,7 +31,7 @@ test('walk-in: order and pay in one go', async ({
     resetDatabase();
     const narrow = (testInfo.project.use.viewport?.width ?? 1280) < 768;
 
-    await login(page, 'kasir@pos.test');
+    await login(page, 'kasir');
     await page.goto('/shift');
     await page.getByRole('textbox').first().fill('0');
     await page.getByRole('button', { name: 'Buka shift' }).click();
@@ -62,7 +62,7 @@ test('pay only the selected items, then the rest', async ({
     seedCashierOrder();
     const narrow = (testInfo.project.use.viewport?.width ?? 1280) < 768;
 
-    await login(page, 'kasir@pos.test');
+    await login(page, 'kasir');
     await page.goto('/pos');
     await page.getByRole('button', { name: /^I-1/ }).click();
     if (narrow) {

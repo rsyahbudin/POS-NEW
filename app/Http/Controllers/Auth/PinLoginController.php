@@ -13,7 +13,7 @@ use Spatie\Permission\Models\Role;
 
 /**
  * Floor staff sign in with their own 6-digit PIN (unique per person, see UserController).
- * Only roles with "Login dengan PIN" on (Peran & Akses) may do this; office roles keep email + password.
+ * Only roles with "Login dengan PIN" on (Peran & Akses) may do this; office roles keep username + password.
  */
 class PinLoginController extends Controller
 {

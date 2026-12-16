@@ -19,7 +19,8 @@ import { Input } from '@/components/ui/input';
 type U = {
     id: number;
     name: string;
-    email: string;
+    username: string;
+    email: string | null;
     is_active: boolean;
     role: string | null;
     has_pin: boolean;
@@ -45,6 +46,7 @@ export default function UsersPage({
     const [form, setForm] = useState<{
         id?: number;
         name: string;
+        username: string;
         email: string;
         role: string;
         password: string;
@@ -71,6 +73,7 @@ export default function UsersPage({
                             onClick={() =>
                                 setForm({
                                     name: '',
+                                    username: '',
                                     email: '',
                                     role: 'cashier',
                                     password: '',
@@ -92,7 +95,7 @@ export default function UsersPage({
                 <ResponsiveTable
                     headers={[
                         'Nama',
-                        'Email',
+                        'Username',
                         'Peran',
                         'PIN',
                         ...(face ? ['Wajah'] : []),
@@ -119,8 +122,11 @@ export default function UsersPage({
                             </span>
                             {u.name}
                         </span>,
-                        <span key="e" className="text-muted-foreground">
-                            {u.email}
+                        <span key="e" className="grid text-muted-foreground">
+                            <span>{u.username}</span>
+                            {u.email && (
+                                <span className="text-xs">{u.email}</span>
+                            )}
                         </span>,
                         <Badge
                             key="r"
@@ -177,7 +183,8 @@ export default function UsersPage({
                                     setForm({
                                         id: u.id,
                                         name: u.name,
-                                        email: u.email,
+                                        username: u.username,
+                                        email: u.email ?? '',
                                         role: u.role ?? 'cashier',
                                         password: '',
                                         pin: '',
@@ -292,7 +299,28 @@ export default function UsersPage({
                             }
                         />
                     </Field>
-                    <Field label="Email">
+                    <Field
+                        label="Username"
+                        hint="Dipakai owner dan manager untuk masuk. Huruf kecil, angka, titik, atau strip."
+                    >
+                        <Input
+                            className="h-11"
+                            value={form.username}
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            autoComplete="off"
+                            onChange={(e) =>
+                                setForm({
+                                    ...form,
+                                    username: e.target.value.toLowerCase(),
+                                })
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Email (opsional)"
+                        hint="Hanya untuk tautan lupa password. Boleh dikosongkan."
+                    >
                         <Input
                             className="h-11"
                             type="email"

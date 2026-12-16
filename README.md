@@ -24,18 +24,18 @@ composer run dev                               # server, queue/Horizon, Reverb, 
 
 Akun demo (password `password`; PIN manager 6 digit untuk void/diskon di atas batas):
 
-| Peran   | Email            | PIN    |
-| ------- | ---------------- | ------ |
-| Owner   | owner@pos.test   | 111111 |
-| Manager | manager@pos.test | 222222 |
-| Kasir   | kasir@pos.test   | 333333 |
-| Waiter  | waiter@pos.test  | —      |
-| Dapur   | dapur@pos.test   | —      |
+| Peran   | Username | PIN    |
+| ------- | -------- | ------ |
+| Owner   | owner    | 111111 |
+| Manager | manager  | 222222 |
+| Kasir   | kasir    | 333333 |
+| Waiter  | waiter   | —      |
+| Dapur   | dapur    | —      |
 
 Hak akses tiap peran bisa diubah owner di `/admin/roles` (Peran & Akses), tanpa ubah kode.
 Setelah login: `/pos` (kasir), `/kds` (dapur; opsional, aktifkan di Pengaturan > Dapur — laporan `Kinerja Dapur` menghitung menit tunggu/buat per item), `/shift`, `/dashboard`, `/admin/*` (back office).
 QR meja: `/m/{token}` (token dicetak lewat Admin › Meja & QR › PDF).
-Ganti password demo sebelum produksi. Login: owner/manager memakai email + password; staf (kasir, waiter, dapur) cukup PIN 6 digit masing-masing (diatur di menu User; peran yang boleh PIN diatur di Pengaturan > Keamanan). 2FA owner opsional (Pengaturan > Keamanan).
+Ganti password demo sebelum produksi. Login: owner/manager memakai username + password; email akun opsional dan hanya dipakai untuk reset password. Staf (kasir, waiter, dapur) cukup PIN 6 digit masing-masing (diatur di menu User; peran yang boleh PIN diatur di Pengaturan > Keamanan). 2FA owner opsional (Pengaturan > Keamanan).
 
 ## Test & kualitas
 

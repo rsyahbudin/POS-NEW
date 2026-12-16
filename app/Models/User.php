@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -19,7 +21,8 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * @property int $id
  * @property string $name
- * @property string $email
+ * @property string $username
+ * @property string|null $email
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -34,7 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'outlet_id', 'pin_hash', 'is_active'])]
+#[Fillable(['name', 'username', 'email', 'password', 'outlet_id', 'pin_hash', 'is_active'])]
 #[Hidden(['password', 'pin_hash', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -51,6 +54,47 @@ class User extends Authenticatable implements PasskeyUser
     public function stations(): BelongsToMany
     {
         return $this->belongsToMany(Station::class, 'station_user');
+    }
+
+    public static function normalizeUsername(?string $username): string
+    {
+        return Str::lower(trim((string) $username));
+    }
+
+    public static function blankToNull(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+
+    /** @return list<mixed> */
+    public static function usernameRules(?int $ignoreId = null): array
+    {
+        return [
+            'required', 'string', 'min:3', 'max:40', 'regex:/^[a-z0-9][a-z0-9._-]*$/',
+            Rule::unique('users', 'username')->ignore($ignoreId),
+        ];
+    }
+
+    /** @return list<mixed> */
+    public static function optionalEmailRules(?int $ignoreId = null): array
+    {
+        return [
+            'nullable', 'string', 'email', 'max:255',
+            Rule::unique('users', 'email')->ignore($ignoreId),
+        ];
+    }
+
+    public static function usernameFromEmail(string $email): string
+    {
+        $local = Str::lower(Str::before($email, '@'));
+        $clean = preg_replace('/[^a-z0-9._-]+/', '', $local) ?? '';
+        $clean = ltrim($clean, '._-');
+
+        $username = $clean !== '' ? Str::limit($clean, 40, '') : 'owner';
+
+        return strlen($username) >= 3 ? $username : str_pad($username, 3, '0');
     }
 
     /**

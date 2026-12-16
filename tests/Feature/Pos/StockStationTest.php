@@ -70,7 +70,7 @@ it('saves the stations of an ingredient and of a user', function () {
     expect($sugar->fresh()->stations->pluck('id')->all())->toBe([$bar->id]);
 
     $staff = userWithRole('cashier');
-    $this->actingAs($owner)->put("/admin/users/{$staff->id}", ['name' => $staff->name, 'email' => $staff->email, 'role' => 'cashier', 'station_ids' => [$bar->id]])->assertSessionHasNoErrors();
+    $this->actingAs($owner)->put("/admin/users/{$staff->id}", ['name' => $staff->name, 'username' => $staff->username, 'email' => $staff->email, 'role' => 'cashier', 'station_ids' => [$bar->id]])->assertSessionHasNoErrors();
     expect($staff->fresh()->stations->pluck('id')->all())->toBe([$bar->id]);
 });
 

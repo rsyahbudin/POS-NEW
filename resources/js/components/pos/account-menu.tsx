@@ -76,7 +76,8 @@ export function AccountMenu({
                         {user.name}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
-                        {user.email}
+                        {user.username}
+                        {user.email ? ` · ${user.email}` : ''}
                     </p>
                 </DropdownMenuLabel>
                 {hasExtras && <DropdownMenuSeparator />}

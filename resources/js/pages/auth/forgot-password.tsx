@@ -66,5 +66,5 @@ export default function ForgotPassword({ status }: { status?: string }) {
 ForgotPassword.layout = {
     title: 'Lupa password',
     description:
-        'Masukkan email, kami kirim tautan untuk membuat password baru.',
+        'Kalau akun punya email, masukkan emailnya. Tanpa email, minta owner reset password di menu User.',
 };

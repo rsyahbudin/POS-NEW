@@ -103,12 +103,12 @@ Hal yang perlu diperhatikan:
 
 ```bash
 php artisan migrate --force      # buat semua tabel (JANGAN pakai migrate:fresh atau db:seed di server)
-php artisan pos:install          # tanya nama kafe, alamat, dan nama/email/password owner
+php artisan pos:install          # tanya nama kafe, alamat, serta nama/username/password owner; email opsional
 ```
 
 `pos:install` menyiapkan peran dan izin, outlet beserta bagan akun, metode bayar, dan satu akun owner dengan
 password pilihanmu (minimal 10 karakter). Tidak ada menu contoh, pengguna contoh, atau password bawaan.
-`db:seed` hanya untuk komputer pengembangan: ia membuat akun `owner@pos.test` dengan password `password`
+`db:seed` hanya untuk komputer pengembangan: ia membuat akun owner dengan username `owner` dan password `password`
 dan PIN `111111`.
 Perintah ini menolak berjalan jika sudah ada pengguna.
 

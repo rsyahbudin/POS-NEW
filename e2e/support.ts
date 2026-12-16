@@ -30,10 +30,10 @@ export function resetDatabase(): { token: string } {
     return { token };
 }
 
-export async function login(page: Page, email: string): Promise<void> {
+export async function login(page: Page, username: string): Promise<void> {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Masuk dengan email/ }).click();
-    await page.getByPlaceholder('nama@email.com').fill(email);
+    await page.getByRole('button', { name: /Masuk dengan username/ }).click();
+    await page.getByPlaceholder('username').fill(username);
     await page.getByPlaceholder('Password').fill('password');
     await page.getByRole('button', { name: 'Masuk', exact: true }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));

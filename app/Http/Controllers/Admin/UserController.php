@@ -31,9 +31,9 @@ class UserController extends Controller
         return Inertia::render('admin/users', [
             'face' => $face,
             'stations' => Station::query()->where('outlet_id', $outlet->id())->where('is_active', true)->orderBy('sort')->get(['id', 'name']),
-            'users' => User::query()->where('email', '!=', OnlineActor::EMAIL)->with('stations:id')->orderBy('name')->get()->map(fn (User $u) => [
+            'users' => User::query()->where(fn ($q) => $q->whereNull('email')->orWhere('email', '!=', OnlineActor::EMAIL))->with('stations:id')->orderBy('name')->get()->map(fn (User $u) => [
                 'pin_login' => $u->roles()->where('allow_pin_login', true)->exists(),
-                'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'is_active' => $u->is_active, 'face_samples' => (int) ($samples[$u->id] ?? 0),
+                'id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'is_active' => $u->is_active, 'face_samples' => (int) ($samples[$u->id] ?? 0),
                 'station_ids' => $u->stations->pluck('id')->all(), 'role' => $u->getRoleNames()->first(), 'has_pin' => $u->pin_hash !== null, 'has_2fa' => $u->two_factor_confirmed_at !== null,
             ]),
             'roles' => Role::query()->orderBy('id')->pluck('name')->map(fn (string $n) => ['name' => $n, 'label' => PermissionCatalog::BUILT_IN[$n] ?? $n])->all(),
@@ -42,8 +42,9 @@ class UserController extends Controller
 
     public function store(Request $request, OutletContext $outlet): RedirectResponse
     {
+        $this->normalizeAccount($request);
         $data = $request->validate([
-            'name' => 'required|string|max:80', 'email' => 'required|email|unique:users,email',
+            'name' => 'required|string|max:80', 'username' => User::usernameRules(), 'email' => User::optionalEmailRules(),
             'password' => ['required', 'string', 'min:8'], 'role' => ['required', Rule::exists('roles', 'name')],
             'pin' => 'nullable|digits:6', 'station_ids' => 'nullable|array', 'station_ids.*' => ['integer', Rule::exists('stations', 'id')->where('outlet_id', $outlet->id())],
         ]);
@@ -51,8 +52,8 @@ class UserController extends Controller
         $this->guardPinUnique($data['pin'] ?? null);
 
         $user = User::create([
-            'name' => $data['name'], 'email' => $data['email'], 'password' => $data['password'], 'outlet_id' => $outlet->id(),
-            'pin_hash' => isset($data['pin']) ? Hash::make($data['pin']) : null, 'email_verified_at' => now(),
+            'name' => $data['name'], 'username' => $data['username'], 'email' => $data['email'] ?? null, 'password' => $data['password'], 'outlet_id' => $outlet->id(),
+            'pin_hash' => isset($data['pin']) ? Hash::make($data['pin']) : null, 'email_verified_at' => isset($data['email']) ? now() : null,
         ]);
         $user->syncRoles([$data['role']]);
         $user->stations()->sync($data['station_ids'] ?? []);
@@ -63,14 +64,21 @@ class UserController extends Controller
 
     public function update(Request $request, User $user, OutletContext $outlet): RedirectResponse
     {
+        $this->normalizeAccount($request);
         $data = $request->validate([
-            'name' => 'required|string|max:80', 'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
+            'name' => 'required|string|max:80', 'username' => User::usernameRules($user->id), 'email' => User::optionalEmailRules($user->id),
             'role' => ['required', Rule::exists('roles', 'name')],
             'station_ids' => 'nullable|array', 'station_ids.*' => ['integer', Rule::exists('stations', 'id')->where('outlet_id', $outlet->id())],
         ]);
         $this->guardRoleAssignment($request, $data['role']);
 
-        $user->update(['name' => $data['name'], 'email' => $data['email']]);
+        $email = $data['email'] ?? null;
+        $user->update([
+            'name' => $data['name'],
+            'username' => $data['username'],
+            'email' => $email,
+            'email_verified_at' => $email === null ? null : ($user->email === $email ? $user->email_verified_at : now()),
+        ]);
         if ($request->has('station_ids')) {
             $user->stations()->sync($data['station_ids'] ?? []);
         }
@@ -110,6 +118,14 @@ class UserController extends Controller
         Audit::log('user.pin_set', $user);
 
         return back()->with('success', 'PIN disimpan.');
+    }
+
+    private function normalizeAccount(Request $request): void
+    {
+        $request->merge([
+            'username' => User::normalizeUsername($request->input('username')),
+            'email' => User::blankToNull($request->input('email')),
+        ]);
     }
 
     private function guardRoleAssignment(Request $request, string $role): void

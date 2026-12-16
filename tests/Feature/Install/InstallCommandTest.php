@@ -11,7 +11,7 @@ it('sets up a fresh installation with one owner, no sample data and no default p
     $this->artisan('pos:install', ['--outlet' => 'Kopi Tetangga', '--address' => 'Jl. Mawar 3', '--name' => 'Budi', '--email' => 'budi@kopitetangga.id', '--password' => 'rahasia-panjang-123'])->assertSuccessful();
 
     $owner = User::query()->sole();
-    expect($owner->email)->toBe('budi@kopitetangga.id')->and($owner->hasRole('owner'))->toBeTrue()->and(Hash::check('rahasia-panjang-123', $owner->password))->toBeTrue()
+    expect($owner->username)->toBe('budi')->and($owner->email)->toBe('budi@kopitetangga.id')->and($owner->hasRole('owner'))->toBeTrue()->and(Hash::check('rahasia-panjang-123', $owner->password))->toBeTrue()
         ->and(Hash::check('password', $owner->password))->toBeFalse()->and($owner->pin_hash)->toBeNull();
     expect(Outlet::query()->sole()->name)->toBe('Kopi Tetangga')->and(PaymentMethod::query()->where('name', 'Tunai')->exists())->toBeTrue();
     expect(Product::query()->count())->toBe(0)->and(Role::query()->whereIn('name', ['manager', 'cashier', 'waiter', 'kitchen'])->count())->toBe(4);

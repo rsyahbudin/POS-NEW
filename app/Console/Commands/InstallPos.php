@@ -19,7 +19,7 @@ use function Laravel\Prompts\text;
  */
 class InstallPos extends Command
 {
-    protected $signature = 'pos:install {--outlet= : Nama kafe} {--address= : Alamat} {--name= : Nama owner} {--email= : Email owner} {--password= : Password owner (kosongkan agar ditanya)}';
+    protected $signature = 'pos:install {--outlet= : Nama kafe} {--address= : Alamat} {--name= : Nama owner} {--username= : Username owner} {--email= : Email owner (opsional)} {--password= : Password owner (kosongkan agar ditanya)}';
 
     protected $description = 'Siapkan instalasi baru: peran, outlet, dan satu akun owner (tanpa data contoh)';
 
@@ -41,11 +41,14 @@ class InstallPos extends Command
         $outlet = $opt('outlet') ?? text('Nama kafe', required: true, validate: ['string', 'max:80']);
         $address = $opt('address') ?? ($guided ? text('Alamat (boleh kosong)') : null);
         $name = $opt('name') ?? text('Nama owner', required: true, validate: ['string', 'max:80']);
-        $email = $opt('email') ?? text('Email owner (dipakai untuk login)', required: true);
+        $email = $opt('email') ?? ($guided ? text('Email owner (opsional)', validate: ['nullable', 'email']) : null);
+        $email = User::blankToNull(is_string($email) ? $email : null);
+        $username = $opt('username') ?? ($guided ? text('Username owner (dipakai untuk login)', required: true) : null);
+        $username = User::normalizeUsername($username ?? ($email ? User::usernameFromEmail($email) : ''));
         $password = $opt('password') ?? password('Password owner (minimal 10 karakter)', required: true);
 
-        $v = Validator::make(['email' => $email, 'password' => $password, 'outlet' => $outlet, 'name' => $name], [
-            'email' => 'required|email', 'password' => 'required|string|min:10|max:100', 'outlet' => 'required|string|max:80', 'name' => 'required|string|max:80',
+        $v = Validator::make(['username' => $username, 'email' => $email, 'password' => $password, 'outlet' => $outlet, 'name' => $name], [
+            'username' => User::usernameRules(), 'email' => User::optionalEmailRules(), 'password' => 'required|string|min:10|max:100', 'outlet' => 'required|string|max:80', 'name' => 'required|string|max:80',
         ]);
         if ($v->fails()) {
             foreach ($v->errors()->all() as $message) {
@@ -59,11 +62,11 @@ class InstallPos extends Command
         $setup = app(SetupOutletAction::class)->handle($outlet, $address ?: null);
 
         $owner = User::query()->create([
-            'name' => $name, 'email' => $email, 'password' => Hash::make($password), 'outlet_id' => $setup->id, 'email_verified_at' => now(),
+            'name' => $name, 'username' => $username, 'email' => $email, 'password' => Hash::make($password), 'outlet_id' => $setup->id, 'email_verified_at' => $email ? now() : null,
         ]);
         $owner->syncRoles(['owner']);
 
-        $this->info("Selesai. Outlet \"{$outlet}\" dan akun owner {$email} sudah dibuat.");
+        $this->info("Selesai. Outlet \"{$outlet}\" dan akun owner {$username} sudah dibuat.");
         $this->line('Langkah berikutnya: login, isi menu, meja, dan printer, lalu tambah staf di halaman User.');
 
         return self::SUCCESS;

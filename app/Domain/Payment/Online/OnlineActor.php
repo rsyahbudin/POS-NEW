@@ -15,7 +15,7 @@ class OnlineActor
     public static function user(): User
     {
         return User::query()->where('email', self::EMAIL)->first() ?? User::create([
-            'name' => 'Pembayaran Online', 'email' => self::EMAIL, 'password' => Hash::make(Str::random(48)),
+            'name' => 'Pembayaran Online', 'username' => 'online', 'email' => self::EMAIL, 'password' => Hash::make(Str::random(48)),
             'outlet_id' => app(OutletContext::class)->id(), 'is_active' => false,
         ]);
     }

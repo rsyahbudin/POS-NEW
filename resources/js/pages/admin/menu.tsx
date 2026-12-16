@@ -219,7 +219,6 @@ export default function MenuPage({
             | Component[]
         > = {
             name: draft.name,
-            sku: draft.sku || null,
             description: draft.description || null,
             category_id: draft.category_id,
             station_id: draft.station_id || null,
@@ -1145,7 +1144,6 @@ export default function MenuPage({
                         title="Pengaturan lanjutan"
                         hint="Deskripsi, kode, stok porsi, dan lainnya"
                         defaultOpen={
-                            !!draft.sku ||
                             draft.stock_qty !== '' ||
                             !!draft.description ||
                             !!draft.station_id ||
@@ -1164,16 +1162,15 @@ export default function MenuPage({
                             />
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
-                            <Field label="SKU / kode" error={errors?.sku}>
+                            <Field
+                                label="SKU / kode"
+                                hint="Dibuat otomatis, tidak bisa diubah"
+                            >
                                 <Input
-                                    className="h-11"
-                                    value={draft.sku}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            sku: e.target.value,
-                                        })
-                                    }
+                                    className="h-11 bg-muted"
+                                    value={draft.sku || 'Otomatis (MN-xxxx)'}
+                                    readOnly
+                                    disabled
                                 />
                             </Field>
                             <Field

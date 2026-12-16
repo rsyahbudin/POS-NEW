@@ -119,7 +119,6 @@ export function MenuSetupWizard({
             modifier_group_ids: [],
             printer_ids: [],
             components: [],
-            sku: null,
             description: null,
             station_id: null,
             stock_qty: null,

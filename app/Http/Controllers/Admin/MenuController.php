@@ -8,6 +8,7 @@ use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\Station;
 use App\Domain\Catalog\PricingMargin;
+use App\Domain\Catalog\ProductSku;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
 use App\Domain\Inventory\Models\RecipeLine;
@@ -127,7 +128,6 @@ class MenuController extends Controller
             'name' => 'required|string|max:80',
             'category_id' => ['required', Rule::exists('categories', 'id')->where('outlet_id', $outletId)],
             'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $outletId)],
-            'sku' => ['nullable', 'string', 'max:40', Rule::unique('products', 'sku')->where('outlet_id', $outletId)->ignore($product?->id)],
             'description' => 'nullable|string|max:500',
             'base_price' => 'required|integer|min:0',
             'target_margin' => 'nullable|integer|between:10,90',
@@ -157,7 +157,7 @@ class MenuController extends Controller
         $priced = (int) $data['base_price'] > 0 || $bundle || array_sum(array_map(fn (array $v): int => (int) $v['price'], $data['variants'] ?? [])) > 0;
 
         $saved = DB::transaction(function () use ($request, $images, $product, $data, $outletId, $canBundle, $bundle, $parts, $priced) {
-            $fields = Arr::except($data, ['image', 'variants', 'modifier_group_ids', 'printer_ids', 'is_bundle', 'components']);
+            $fields = Arr::except($data, ['image', 'variants', 'modifier_group_ids', 'printer_ids', 'is_bundle', 'components', 'sku']);
             if ($canBundle) {
                 $fields['is_bundle'] = $bundle;
             }
@@ -166,7 +166,14 @@ class MenuController extends Controller
             }
 
             $oldPrice = $product?->base_price;
-            $product = $product ? tap($product)->update($fields) : Product::create($fields + ['outlet_id' => $outletId, 'is_active' => $priced]);
+            if ($product !== null) {
+                if ($product->sku === null || $product->sku === '') {
+                    $fields['sku'] = ProductSku::next($outletId);
+                }
+                $product->update($fields);
+            } else {
+                $product = Product::create($fields + ['outlet_id' => $outletId, 'sku' => ProductSku::next($outletId), 'is_active' => $priced]);
+            }
             if ($oldPrice !== null && $oldPrice !== $product->base_price) {
                 Audit::log('product.price_changed', $product, ['from' => $oldPrice, 'to' => $product->base_price]);
             }

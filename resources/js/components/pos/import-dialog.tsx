@@ -56,6 +56,9 @@ export function ImportDialog({
     onDone: () => void;
 }) {
     const fileRef = useRef<HTMLInputElement>(null);
+    const photoRef = useRef<HTMLInputElement>(null);
+    const [excel, setExcel] = useState<File | null>(null);
+    const [photos, setPhotos] = useState<File | null>(null);
     const [info, setInfo] = useState<Info | null>(null);
     const [infoBusy, setInfoBusy] = useState(true);
     const [extra, setExtra] = useState<Record<string, string>>({});
@@ -82,15 +85,23 @@ export function ImportDialog({
             .finally(() => setInfoBusy(false));
     }, [type]);
 
-    const upload = async (file: File) => {
+    const upload = async (
+        file: File,
+        photoZip: File | null = photos,
+        keepOnFail = false,
+    ) => {
         setBusy(true);
         setError('');
         setPreview(null);
         setFileName(file.name);
+        setExcel(file);
 
         try {
             const body = new FormData();
             body.append('file', file);
+            if (type === 'products' && photoZip) {
+                body.append('photos', photoZip);
+            }
             const res = await fetch(`/import/${type}/preview`, {
                 method: 'POST',
                 body,
@@ -114,9 +125,11 @@ export function ImportDialog({
             setPreview(data as Preview);
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Gagal membaca file.');
-            setFileName('');
-            if (fileRef.current) {
-                fileRef.current.value = '';
+            if (!keepOnFail) {
+                setFileName('');
+                if (fileRef.current) {
+                    fileRef.current.value = '';
+                }
             }
         } finally {
             setBusy(false);
@@ -131,16 +144,50 @@ export function ImportDialog({
         setBusy(true);
 
         try {
-            const res = await api<{ message: string }>(
-                'POST',
-                `/import/${type}/apply`,
-                { rows: preview.payload, extra },
-            );
+            let res: { message: string };
+
+            if (type === 'products' && photos) {
+                const body = new FormData();
+                body.append('rows', JSON.stringify(preview.payload));
+                body.append('extra', JSON.stringify(extra));
+                body.append('photos', photos);
+                const raw = await fetch(`/import/${type}/apply`, {
+                    method: 'POST',
+                    body,
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-XSRF-TOKEN': xsrf(),
+                    },
+                });
+                const data = await raw.json().catch(() => ({}));
+
+                if (!raw.ok) {
+                    throw new Error(
+                        data.message ??
+                            Object.values(data.errors ?? {}).flat()[0] ??
+                            'Gagal mengimpor.',
+                    );
+                }
+
+                res = data as { message: string };
+            } else {
+                res = await api<{ message: string }>(
+                    'POST',
+                    `/import/${type}/apply`,
+                    { rows: preview.payload, extra },
+                );
+            }
             toast.success(res.message);
             onDone();
             onClose();
         } catch (e) {
-            setError(e instanceof ApiError ? e.message : 'Gagal mengimpor.');
+            setError(
+                e instanceof ApiError || e instanceof Error
+                    ? e.message
+                    : 'Gagal mengimpor.',
+            );
         } finally {
             setBusy(false);
         }
@@ -163,7 +210,11 @@ export function ImportDialog({
             open
             onClose={onClose}
             title={info?.title ? `Impor ${info.title}` : 'Impor Excel'}
-            description="Unduh template, isi di Excel, unggah, lalu periksa pratinjau sebelum disimpan."
+            description={
+                type === 'products'
+                    ? 'Unduh template, isi di Excel, unggah foto dalam ZIP bila perlu, lalu periksa pratinjau sebelum disimpan.'
+                    : 'Unduh template, isi di Excel, unggah, lalu periksa pratinjau sebelum disimpan.'
+            }
             className="sm:max-w-4xl"
         >
             <ol className="grid grid-cols-3 gap-2">
@@ -254,6 +305,33 @@ export function ImportDialog({
                 </Field>
                 {fileName && (
                     <p className="text-xs text-muted-foreground">{fileName}</p>
+                )}
+                {type === 'products' && (
+                    <Field label="ZIP foto (opsional)">
+                        <input
+                            ref={photoRef}
+                            type="file"
+                            accept=".zip,application/zip"
+                            disabled={busy || infoBusy}
+                            onChange={(e) => {
+                                const zip = e.target.files?.[0] ?? null;
+                                setPhotos(zip);
+
+                                if (excel) {
+                                    void upload(excel, zip, true);
+                                }
+                            }}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Isi nama file di kolom Foto, atau beri nama file
+                            sama dengan SKU atau nama menu. JPG, PNG, atau WEBP.
+                        </p>
+                        {photos && (
+                            <p className="text-xs text-muted-foreground">
+                                {photos.name}
+                            </p>
+                        )}
+                    </Field>
                 )}
             </div>
 

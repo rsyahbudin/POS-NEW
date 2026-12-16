@@ -17,6 +17,8 @@ use App\Domain\Inventory\Models\Supplier;
 use App\Domain\Settings\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use ZipArchive;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -47,6 +49,29 @@ function ing(string $name, string $unit = 'g', float $stock = 0, float $cost = 0
 function previewOf($test, string $type, UploadedFile $file, $user)
 {
     return $test->actingAs($user)->postJson("/import/{$type}/preview", ['file' => $file]);
+}
+
+function jpegBytes(): string
+{
+    $img = imagecreatetruecolor(48, 32);
+    ob_start();
+    imagejpeg($img, null, 80);
+
+    return (string) ob_get_clean();
+}
+
+/** @param  array<string, string>  $files  filename => image bytes */
+function photoZip(array $files): UploadedFile
+{
+    $path = tempnam(sys_get_temp_dir(), 'foto').'.zip';
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::CREATE);
+    foreach ($files as $name => $bytes) {
+        $zip->addFromString($name, $bytes);
+    }
+    $zip->close();
+
+    return new UploadedFile($path, 'foto.zip', 'application/zip', null, true);
 }
 
 // ---------------------------------------------------------------- reading numbers
@@ -254,34 +279,82 @@ it('imports variants and sambal options for an existing menu, replacing variants
 
 // ---------------------------------------------------------------- products
 
-it('updates prices in bulk, adds new menu items and categories, and protects SKUs', function () {
+it('updates prices in bulk, adds new menu items and categories, and assigns automatic SKUs', function () {
     $americano = product('Americano');
+    $oldSku = $americano->sku;
     $nasi = product('Nasi Goreng');
-    $nasi->update(['sku' => 'MK-002']);
     $manager = userWithRole('manager');
 
     $file = sheetFile([
-        ['Menu *', 'Kategori *', 'Harga *', 'SKU', 'Stok porsi', 'Deskripsi', 'Tersedia'],
-        ['Americano', 'Kopi', '25.000', '', '', '', ''],            // price update by name
-        ['Mie Goreng', 'Makanan Baru', '30000', 'MK-050', '10', 'Pedas', 'ya'],  // new item + new category
-        ['Kentang', 'Makanan', '15000', 'MK-002', '', '', ''],     // SKU belongs to Nasi Goreng, different name => updates that item
-        ['Roti', 'Makanan', 'abc', '', '', '', ''],                // error
+        ['Menu *', 'Kategori *', 'Harga *', 'Stok porsi', 'Deskripsi', 'Tersedia'],
+        ['Americano', 'Kopi', '25.000', '', '', ''],            // price update by name
+        ['Mie Goreng', 'Makanan Baru', '30000', '10', 'Pedas', 'ya'],  // new item + new category
+        ['Kentang', 'Makanan', '15000', '', '', ''],           // new name = new menu
+        ['Roti', 'Makanan', 'abc', '', '', ''],                // error
     ]);
     $preview = previewOf($this, 'products', $file, $manager)->assertOk()->json();
-    expect($preview['summary'])->toMatchArray(['total' => 4, 'new' => 1, 'update' => 2, 'error' => 1]);
+    expect($preview['summary'])->toMatchArray(['total' => 4, 'new' => 2, 'update' => 1, 'error' => 1]);
+    expect(collect($preview['columns'])->pluck('key')->all())->not->toContain('sku');
 
     $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $preview['payload']])->assertOk();
-    expect($americano->fresh()->base_price)->toBe(25000);
+    expect($americano->fresh()->base_price)->toBe(25000)->and($americano->fresh()->sku)->toBe($oldSku);
     $mie = Product::query()->where('name', 'Mie Goreng')->first();
-    expect($mie->base_price)->toBe(30000)->and($mie->stock_qty)->toBe(10)->and(Category::query()->whereKey($mie->category_id)->value('name'))->toBe('Makanan Baru');
-    expect($nasi->fresh()->name)->toBe('Kentang')->and($nasi->fresh()->base_price)->toBe(15000);
+    expect($mie->base_price)->toBe(30000)->and($mie->stock_qty)->toBe(10)->and($mie->sku)->toStartWith('MN-')
+        ->and(Category::query()->whereKey($mie->category_id)->value('name'))->toBe('Makanan Baru');
+    expect($nasi->fresh()->name)->toBe('Nasi Goreng')->and(Product::query()->where('name', 'Kentang')->value('sku'))->toStartWith('MN-');
 });
 
-it('rejects a SKU used by another menu item', function () {
-    product('Americano')->update(['sku' => 'KP-002']);
-    $file = sheetFile([['Menu *', 'Kategori *', 'Harga *', 'SKU'], ['Menu Baru', 'Kopi', '1000', 'KP-002']]);
+it('imports menu photos from a ZIP, by file name or by SKU, and leaves unmatched photos alone', function () {
+    Storage::fake('public');
+    $americano = product('Americano');
+    $americano->update(['sku' => 'KP-002', 'image_path' => 'products/lama.webp']);
+    $nasi = product('Nasi Goreng');
+    $manager = userWithRole('manager');
+
+    $file = sheetFile([
+        ['Menu *', 'Kategori *', 'Harga *', 'Foto'],
+        ['Americano', 'Kopi', '22000', 'latte.jpg'],
+        ['Nasi Goreng', 'Makanan', '38000', ''],
+        ['Es Teh', 'Minuman', '12000', 'tidak-ada.jpg'],
+    ]);
+    $zip = photoZip(['latte.jpg' => jpegBytes(), 'MK-002.png' => jpegBytes()]);
+
+    $preview = $this->actingAs($manager)->post('/import/products/preview', ['file' => $file, 'photos' => $zip], ['Accept' => 'application/json'])->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 3, 'update' => 2, 'new' => 0, 'error' => 1]);
+    expect($preview['rows'][0]['message'])->toBe('Foto: latte.jpg');
+    expect($preview['rows'][1]['cells']['photo'])->toBe('MK-002.png');
+
+    $nasiImage = $nasi->fresh()->image_path;
+    $this->actingAs($manager)->post('/import/products/apply', [
+        'rows' => json_encode($preview['payload']),
+        'photos' => photoZip(['latte.jpg' => jpegBytes(), 'MK-002.png' => jpegBytes()]),
+    ], ['Accept' => 'application/json'])->assertOk();
+
+    expect($americano->fresh()->image_path)->toEndWith('.webp')->not->toBe('products/lama.webp');
+    Storage::disk('public')->assertExists($americano->fresh()->image_path);
+    expect($nasi->fresh()->image_path)->toEndWith('.webp')->not->toBe($nasiImage);
+    expect(Product::query()->where('name', 'Es Teh')->exists())->toBeFalse();
+
+    $kept = $americano->fresh()->image_path;
+    $again = sheetFile([['Menu *', 'Kategori *', 'Harga *'], ['Americano', 'Kopi', '23000']]);
+    $payload = previewOf($this, 'products', $again, $manager)->assertOk()->json('payload');
+    $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $payload])->assertOk();
+    expect($americano->fresh()->image_path)->toBe($kept);
+});
+
+it('rejects a photo name when the ZIP was not uploaded', function () {
+    $file = sheetFile([['Menu *', 'Kategori *', 'Harga *', 'Foto'], ['Americano', 'Kopi', '22000', 'kopi.jpg']]);
     $preview = previewOf($this, 'products', $file, userWithRole('manager'))->assertOk()->json();
-    expect($preview['summary']['update'])->toBe(1); // same SKU = same item (renamed)
+    expect($preview['summary']['error'])->toBe(1)->and($preview['rows'][0]['message'])->toContain('ZIP foto');
+});
+
+it('keeps an existing SKU when a menu item is imported again', function () {
+    $americano = product('Americano');
+    $sku = $americano->sku;
+    $file = sheetFile([['Menu *', 'Kategori *', 'Harga *'], ['Americano', 'Kopi', '22000']]);
+    $payload = previewOf($this, 'products', $file, userWithRole('manager'))->assertOk()->json('payload');
+    $this->actingAs(userWithRole('manager'))->postJson('/import/products/apply', ['rows' => $payload])->assertOk();
+    expect($americano->fresh()->sku)->toBe($sku);
 });
 
 // ---------------------------------------------------------------- assets

@@ -266,6 +266,7 @@ it('saves a new menu item without a price as not sold yet, and starts selling it
         ->assertSessionHas('product_id');
     $menu = Product::query()->where('name', 'Ayam Bakar')->firstOrFail();
     expect($menu->base_price)->toBe(0)->and($menu->is_active)->toBeFalse()
+        ->and($menu->sku)->toStartWith('MN-')
         ->and(session('product_id'))->toBe($menu->id);
 
     // wizard sequence: create without price → recipe → suggested price

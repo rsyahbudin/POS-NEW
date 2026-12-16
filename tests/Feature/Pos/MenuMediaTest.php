@@ -41,7 +41,8 @@ it('rejects non-image uploads and keeps the old photo when no new file is sent',
 
     $this->actingAs($manager)->post("/admin/products/{$p->id}", productForm(['image' => UploadedFile::fake()->image('a.png', 400, 400)]));
     $path = $p->fresh()->image_path;
-    $this->actingAs($manager)->post("/admin/products/{$p->id}", productForm(['name' => 'Americano Baru']));
+    $this->actingAs($manager)->post("/admin/products/{$p->id}", productForm(['name' => 'Americano Baru', 'sku' => 'HACK-01']));
+    expect($p->fresh()->sku)->toBe('KP-002');
     expect($p->fresh()->image_path)->toBe($path)->and($p->fresh()->name)->toBe('Americano Baru');
 });
 

@@ -3,7 +3,6 @@
 namespace App\Domain\Expense\Actions;
 
 use App\Domain\Accounting\Actions\PostJournalAction;
-use App\Domain\Accounting\Enums\AccountType;
 use App\Domain\Accounting\Exceptions\AccountingException;
 use App\Domain\Accounting\Models\Account;
 use App\Domain\Expense\Models\Expense;
@@ -26,7 +25,10 @@ class RecordExpenseAction
         return DB::transaction(function () use ($user, $date, $categoryId, $amount, $sourceAccountId, $note, $receiptPath) {
             $outletId = $this->outlet->id();
             $category = ExpenseCategory::query()->where('outlet_id', $outletId)->findOrFail($categoryId);
-            $source = Account::query()->where('outlet_id', $outletId)->where('type', AccountType::Asset->value)->findOrFail($sourceAccountId);
+            $source = Account::query()->where('outlet_id', $outletId)->spendable()->find($sourceAccountId);
+            if (! $source) {
+                throw new AccountingException('Pilih rekening atau kas yang memang dipakai membayar.');
+            }
 
             $expense = Expense::create([
                 'outlet_id' => $outletId, 'date' => $date, 'category_id' => $category->id, 'amount' => $amount,

@@ -5,14 +5,16 @@ namespace App\Domain\Staffing;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Staffing\Models\Attendance;
 use App\Domain\Staffing\Models\WorkSchedule;
+use App\Domain\Staffing\Models\WorkShiftType;
 use App\Models\User;
 use App\Support\PermissionCatalog;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * When a clock-in or clock-out does not match the schedule the person must give a reason on the spot. The back office is
- * not scheduled, so it is exempt. A clock-in with no schedule at all also waits for the manager on duty to look at it.
+ * Clock-in and clock-out are written as they happen. The only clock-in that asks for a reason is one later than the
+ * late grace of the chosen shift. The back office is exempt. Early arrival, early leaving, leaving after the shift,
+ * and a day with no schedule do not add a flag.
  */
 class AttendanceRules
 {
@@ -34,46 +36,59 @@ class AttendanceRules
     }
 
     /**
-     * What is off about this clock-in or clock-out, or null when it fits the schedule.
+     * Shift to preselect at clock-in: the scheduled shift that fits this moment, otherwise the next one still ahead.
+     */
+    public function defaultShift(User $user, CarbonInterface $now): ?WorkShiftType
+    {
+        $shifts = WorkSchedule::query()->where('user_id', $user->id)->whereDate('work_date', $now->toDateString())->with('type')->get()
+            ->map(fn (WorkSchedule $w) => $w->type)->filter()->unique('id')->sortBy(fn (WorkShiftType $t) => $t->startMinute())->values();
+        if ($shifts->isEmpty()) {
+            return null;
+        }
+        $minutes = (int) $now->format('G') * 60 + (int) $now->format('i');
+        $covering = $shifts->first(fn (WorkShiftType $t) => $minutes >= $t->startMinute() - $this->earlyGrace() && $minutes <= $t->endMinute());
+
+        return $covering
+            ?? $shifts->first(fn (WorkShiftType $t) => $t->startMinute() >= $minutes)
+            ?? $shifts->first();
+    }
+
+    /**
+     * Shift ids on this person's schedule for a day. Clock-in may still pick another shift.
+     *
+     * @return list<int>
+     */
+    public function scheduledShiftIds(User $user, CarbonInterface $day): array
+    {
+        return WorkSchedule::query()->where('user_id', $user->id)->whereDate('work_date', $day->toDateString())
+            ->pluck('work_shift_type_id')->unique()->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /**
+     * The only deviation kept is a late clock-in. Minutes are counted from the start of the chosen shift.
      *
      * @param  'in'|'out'  $action
      * @return array{flag: string, text: string, review: bool}|null
      */
-    public function deviation(User $user, string $action, CarbonInterface $now, ?Attendance $open): ?array
+    public function deviation(User $user, string $action, CarbonInterface $now, ?Attendance $open, ?WorkShiftType $chosen = null): ?array
     {
-        if (PermissionCatalog::shellFor($user) === 'office') {
+        if ($action !== 'in' || PermissionCatalog::shellFor($user) === 'office') {
             return null;
         }
-        $day = CarbonImmutable::parse($action === 'out' && $open !== null ? $open->work_date->toDateString() : $now->toDateString());
-        $shifts = WorkSchedule::query()->where('user_id', $user->id)->whereDate('work_date', $day)->with('type')->get()->map(fn (WorkSchedule $w) => $w->type)->unique('id');
+        $day = CarbonImmutable::parse($now->toDateString());
+        $shift = $chosen;
+        if ($shift === null) {
+            $shift = WorkSchedule::query()->where('user_id', $user->id)->whereDate('work_date', $day)->with('type')->get()
+                ->map(fn (WorkSchedule $w) => $w->type)->filter()->sortBy(fn (WorkShiftType $t) => $t->startMinute())->first();
+        }
+        if ($shift === null) {
+            return null;
+        }
         $minutes = intdiv($now->getTimestamp() - $day->startOfDay()->getTimestamp(), 60);
-
-        if ($shifts->isEmpty()) {
-            if ($action === 'out' && $open?->in_flag === 'unscheduled') {
-                return null;     // the reason was given when clocking in
-            }
-
-            return ['flag' => 'unscheduled', 'text' => 'Tidak ada jadwal shift untuk Anda pada hari ini.', 'review' => true];
-        }
-        if ($action === 'in') {
-            $start = (int) $shifts->min(fn ($t) => $t->startMinute());
-            $delta = $minutes - $start;
-            if ($delta > $this->lateGrace()) {
-                return ['flag' => 'late', 'text' => "Masuk {$delta} menit setelah jam mulai shift (".self::clock($start).').', 'review' => false];
-            }
-            if ($delta < -$this->earlyGrace()) {
-                return ['flag' => 'early', 'text' => 'Masuk '.abs($delta).' menit sebelum shift mulai ('.self::clock($start).').', 'review' => false];
-            }
-
-            return null;
-        }
-        $end = (int) $shifts->max(fn ($t) => $t->endMinute());
-        $delta = $minutes - $end;
-        if ($delta > $this->outGrace()) {
-            return ['flag' => 'overstay', 'text' => "Pulang {$delta} menit setelah shift berakhir (".self::clock($end).'). Jam lebih dari jadwal baru diakui bila disetujui MOD.', 'review' => false];
-        }
-        if ($delta < -$this->outGrace()) {
-            return ['flag' => 'early_out', 'text' => 'Pulang '.abs($delta).' menit sebelum shift berakhir ('.self::clock($end).').', 'review' => false];
+        $start = $shift->startMinute();
+        $delta = $minutes - $start;
+        if ($delta > $this->lateGrace()) {
+            return ['flag' => 'late', 'text' => "Masuk {$delta} menit setelah jam mulai {$shift->name} (".self::clock($start).').', 'review' => false];
         }
 
         return null;

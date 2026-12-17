@@ -33,9 +33,8 @@ type Props = {
         account_id: number;
         allow_drawer: boolean;
     }[];
-    expenseAccounts: { id: number; code: string; name: string }[];
     canManageCategories: boolean;
-    sources: { id: number; code: string; name: string }[];
+    sources: { id: number; name: string }[];
     today: string;
 };
 
@@ -43,7 +42,6 @@ export default function ExpensesPage({
     filters,
     expenses,
     categories,
-    expenseAccounts,
     canManageCategories,
     sources,
     today,
@@ -145,7 +143,10 @@ export default function ExpensesPage({
                                 onChange={(v) => setF({ ...f, amount: v })}
                             />
                         </Field>
-                        <Field label="Sumber dana">
+                        <Field
+                            label="Dibayar dari"
+                            hint="Rekening atau kas yang uangnya keluar. Belanja dari laci dicatat kasir di Shift."
+                        >
                             <Select
                                 value={f.source_account_id}
                                 onChange={(e) =>
@@ -202,7 +203,7 @@ export default function ExpensesPage({
                             )
                         }
                     >
-                        Simpan & jurnalkan
+                        Simpan
                     </Button>
                 </section>
 
@@ -278,10 +279,7 @@ export default function ExpensesPage({
                 />
 
                 {canManageCategories && (
-                    <CategoryManager
-                        categories={categories}
-                        accounts={expenseAccounts}
-                    />
+                    <CategoryManager categories={categories} />
                 )}
             </div>
         </>
@@ -291,20 +289,16 @@ export default function ExpensesPage({
 /** Which costs staff may pay out of the cash drawer, and the categories themselves. */
 function CategoryManager({
     categories,
-    accounts,
 }: {
     categories: Props['categories'];
-    accounts: Props['expenseAccounts'];
 }) {
     const [name, setName] = useState('');
-    const [account, setAccount] = useState<number | ''>(accounts[0]?.id ?? '');
     const save = (
-        c: { id?: number; name: string; account_id: number },
+        c: { id?: number; name: string },
         allow: boolean,
     ) => {
         const body = {
             name: c.name,
-            account_id: c.account_id,
             allow_drawer: allow ? 1 : 0,
         };
         const opts = { preserveScroll: true };
@@ -324,11 +318,12 @@ function CategoryManager({
             <div className="flex items-center gap-1.5">
                 <h2 className="font-semibold">Kategori beban</h2>
                 <InfoTip label="Info kategori beban">
-                    Tiap kategori terhubung ke satu akun beban. Nyalakan
-                    &quot;Boleh dari laci kas&quot; hanya untuk keperluan yang
-                    wajar dibayar staf dari uang laci, seperti belanja bahan
-                    atau galon. Gaji, sewa, dan listrik sebaiknya tetap mati:
-                    dibayar lewat rekening di halaman ini.
+                    Kategori ini yang dipilih saat mencatat pengeluaran.
+                    Nyalakan &quot;Boleh dari laci kas&quot; hanya untuk
+                    keperluan yang wajar dibayar staf dari uang laci, seperti
+                    belanja bahan atau galon. Gaji, sewa, dan listrik
+                    sebaiknya tetap mati: dibayar lewat rekening di halaman
+                    ini.
                 </InfoTip>
             </div>
             <ul className="divide-y">
@@ -354,40 +349,23 @@ function CategoryManager({
                 ))}
             </ul>
             <form
-                className="grid gap-2 border-t pt-3 sm:grid-cols-[1fr_1fr_auto]"
+                className="grid gap-2 border-t pt-3 sm:grid-cols-[1fr_auto]"
                 onSubmit={(e) => {
                     e.preventDefault();
 
-                    if (name.trim() && account !== '') {
-                        save(
-                            { name: name.trim(), account_id: Number(account) },
-                            false,
-                        );
+                    if (name.trim()) {
+                        save({ name: name.trim() }, false);
                     }
                 }}
             >
                 <Input
                     className="h-11"
-                    placeholder="Kategori baru"
+                    placeholder="Kategori baru, mis. Transport"
                     aria-label="Kategori baru"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                 />
-                <Select
-                    aria-label="Akun beban"
-                    value={account}
-                    onChange={(e) => setAccount(Number(e.target.value))}
-                >
-                    {accounts.map((a) => (
-                        <option key={a.id} value={a.id}>
-                            {a.code} · {a.name}
-                        </option>
-                    ))}
-                </Select>
-                <Button
-                    className="h-11"
-                    disabled={!name.trim() || account === ''}
-                >
+                <Button className="h-11" disabled={!name.trim()}>
                     Tambah
                 </Button>
             </form>

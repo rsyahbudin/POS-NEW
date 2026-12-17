@@ -12,6 +12,7 @@ import {
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ShiftMismatch } from '@/components/pos/face-clock';
 import { dateId, longshiftText, timeId } from '@/lib/format';
 import { StaffingTabs } from '@/components/pos/section-tabs';
 
@@ -23,10 +24,13 @@ type Rec = {
     clock_in_at: string;
     clock_out_at: string | null;
     method_in: string;
+    shift: string | null;
+    shift_id: number | null;
     note: string | null;
     hours: number | null;
     late: number | null;
     role: string | null;
+    claim_hours: number;
     longshift: { hours: number; approved_hours: number; status: string } | null;
     in_reason: string | null;
     out_reason: string | null;
@@ -52,6 +56,8 @@ type Props = {
     on_duty: { name: string; since: string }[];
     absent: { name: string; shift: string; starts_at: string; late: number }[];
     people: { id: number; name: string }[];
+    shifts: { id: number; name: string; starts_at: string; ends_at: string }[];
+    schedules: Record<string, Record<string, number[]>>;
     grace: number;
     standard_hours: number;
 };
@@ -85,6 +91,8 @@ export default function Attendance({
     on_duty,
     absent,
     people,
+    shifts,
+    schedules,
     grace,
     standard_hours,
 }: Props) {
@@ -99,8 +107,10 @@ export default function Attendance({
         date: string;
         clock_in: string;
         clock_out: string;
+        shift_id: number | '';
         note: string;
     } | null>(null);
+    const firstShift = shifts[0]?.id ?? '';
     const open = records.filter((r) => !r.clock_out_at).length;
     const late = records.filter((r) => (r.late ?? 0) > 0).length;
     const lateMin = summary.reduce((sum, p) => sum + p.late_minutes, 0);
@@ -142,6 +152,7 @@ export default function Attendance({
                                         date: filters.to,
                                         clock_in: '08:00',
                                         clock_out: '',
+                                        shift_id: firstShift,
                                         note: '',
                                     })
                                 }
@@ -374,18 +385,21 @@ export default function Attendance({
                     headers={[
                         'Tanggal',
                         'Nama',
+                        'Shift',
                         'Masuk',
                         'Pulang',
                         'Jam',
                         'Terlambat',
+                        'Longshift',
                         'Sumber',
                         'Catatan',
                         '',
                     ]}
-                    numeric={[4]}
+                    numeric={[5]}
                     rows={records.map((r) => [
                         dateId(r.work_date),
                         r.name,
+                        r.shift ?? '-',
                         timeId(r.clock_in_at),
                         r.clock_out_at
                             ? timeId(r.clock_out_at)
@@ -398,30 +412,24 @@ export default function Attendance({
                               : 'Tepat waktu',
                         r.longshift
                             ? `+${r.longshift.hours}j ${r.longshift.status === 'approved' ? `disetujui ${r.longshift.approved_hours}j` : r.longshift.status === 'rejected' ? 'ditolak' : 'menunggu MOD'}`
-                            : '-',
+                            : r.claim_hours >= 1
+                              ? `${r.claim_hours}j belum diajukan`
+                              : '-',
                         r.method_in === 'face'
                             ? 'Wajah'
                             : r.method_in === 'button'
                               ? 'Tombol'
                               : 'Manual',
                         <span key={`n${r.id}`} className="grid gap-0.5 text-xs">
-                            {r.review_status === 'pending' && (
-                                <b className="text-warning">
-                                    Perlu ditinjau MOD
-                                </b>
-                            )}
-                            {r.in_reason && <span>Masuk: {r.in_reason}</span>}
-                            {r.out_reason && (
-                                <span>Pulang: {r.out_reason}</span>
+                            {(r.late ?? 0) > 0 && r.in_reason && (
+                                <span>Terlambat: {r.in_reason}</span>
                             )}
                             {r.note && (
                                 <span className="text-muted-foreground">
                                     {r.note}
                                 </span>
                             )}
-                            {!r.review_status &&
-                                !r.in_reason &&
-                                !r.out_reason &&
+                            {!((r.late ?? 0) > 0 && r.in_reason) &&
                                 !r.note &&
                                 '-'}
                         </span>,
@@ -437,6 +445,7 @@ export default function Attendance({
                                         date: r.work_date,
                                         clock_in: hm(r.clock_in_at),
                                         clock_out: hm(r.clock_out_at),
+                                        shift_id: r.shift_id ?? firstShift,
                                         note: r.note ?? '',
                                     })
                                 }
@@ -498,6 +507,31 @@ export default function Attendance({
                             }
                         />
                     </Field>
+                    <Field label="Shift">
+                        <Select
+                            value={form.shift_id}
+                            onChange={(e) =>
+                                setForm({
+                                    ...form,
+                                    shift_id: Number(e.target.value),
+                                })
+                            }
+                        >
+                            {shifts.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name} · {s.starts_at}–{s.ends_at}
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
+                    <ShiftMismatch
+                        shiftId={form.shift_id}
+                        scheduledIds={
+                            schedules[String(form.user_id)]?.[form.date] ?? []
+                        }
+                        shifts={shifts}
+                        when="tanggal itu"
+                    />
                     <div className="grid grid-cols-2 gap-2">
                         <Field label="Masuk">
                             <Input
@@ -542,7 +576,10 @@ export default function Attendance({
                     <Button
                         className="h-12"
                         disabled={
-                            !form.user_id || !form.clock_in || !form.note.trim()
+                            !form.user_id ||
+                            !form.clock_in ||
+                            !form.shift_id ||
+                            !form.note.trim()
                         }
                         onClick={() => {
                             const body = {
@@ -550,6 +587,7 @@ export default function Attendance({
                                 date: form.date,
                                 clock_in: form.clock_in,
                                 clock_out: form.clock_out || null,
+                                work_shift_type_id: form.shift_id,
                                 note: form.note,
                             };
                             const o = {

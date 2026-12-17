@@ -124,6 +124,30 @@ it('lets the owner choose which categories staff may pay from the drawer', funct
 
     $this->actingAs($owner)->put("/admin/expense-categories/{$salary->id}", ['name' => 'Gaji', 'account_id' => $salary->account_id, 'allow_drawer' => 1])->assertSessionHasNoErrors();
     expect($salary->fresh()->allow_drawer)->toBeTrue();
-    $this->actingAs($owner)->get('/admin/expenses')->assertInertia(fn ($p) => $p->where('canManageCategories', true)->has('expenseAccounts'));
+    $this->actingAs($owner)->get('/admin/expenses')->assertInertia(fn ($p) => $p->where('canManageCategories', true)
+        ->where('sources', fn ($rows) => collect($rows)->pluck('name')->contains('Bank — QRIS')
+            && ! collect($rows)->pluck('name')->contains('Persediaan Bahan')
+            && ! collect($rows)->pluck('name')->contains('Aset Tetap — Peralatan')));
     $this->actingAs(userWithRole('manager'))->get('/admin/expenses')->assertInertia(fn ($p) => $p->where('canManageCategories', false));
+});
+
+it('creates an expense category from its name alone', function () {
+    $this->actingAs(userWithRole('owner'))->post('/admin/expense-categories', ['name' => 'Transport'])->assertRedirect()->assertSessionHasNoErrors();
+
+    $category = ExpenseCategory::query()->where('name', 'Transport')->firstOrFail();
+    $account = Account::query()->findOrFail($category->account_id);
+    expect($account->name)->toBe('Beban Transport')->and($account->type->value)->toBe('expense')->and($account->is_system)->toBeFalse();
+});
+
+it('refuses to pay an expense from stock or equipment accounts', function () {
+    $inventory = SystemAccount::InventoryAsset->resolve();
+
+    $this->actingAs(userWithRole('manager'))->from('/admin/expenses')->post('/admin/expenses', [
+        'date' => now()->toDateString(),
+        'category_id' => galon()->id,
+        'amount' => 5000,
+        'source_account_id' => $inventory->id,
+    ])->assertRedirect('/admin/expenses')->assertSessionHasErrors('source_account_id');
+
+    expect(Expense::query()->count())->toBe(0);
 });

@@ -5,6 +5,7 @@ namespace App\Domain\Staffing;
 use App\Domain\Notification\Notifier;
 use App\Domain\Staffing\Models\Attendance;
 use App\Domain\Staffing\Models\WorkSchedule;
+use App\Domain\Staffing\Models\WorkShiftType;
 use App\Models\User;
 use App\Support\Audit;
 use Carbon\CarbonInterface;
@@ -52,7 +53,7 @@ class AttendanceService
      * @param  array{lat: float|null, lng: float|null, distance: int|null}|null  $geo  where the kiosk was, kept with the record
      * @return array{status: 'unknown'}|array{status: 'wait', user: User, retry_after: int}|array{status: 'mismatch'|'ambiguous'|'not_enrolled', user: User}|array{status: 'in'|'out'|'repeat'|'already_in'|'not_in', attendance: Attendance|null, user: User}
      */
-    public function scan(int $outletId, int $userId, array $descriptor, string $action, ?CarbonInterface $now = null, ?array $geo = null): array
+    public function scan(int $outletId, int $userId, array $descriptor, string $action, ?CarbonInterface $now = null, ?array $geo = null, ?int $shiftId = null): array
     {
         $now ??= now();
         $user = User::query()->where('outlet_id', $outletId)->where('is_active', true)->find($userId);
@@ -90,10 +91,10 @@ class AttendanceService
         Cache::forget($key);
         Cache::forget($lastKey);
 
-        $r = $this->book($outletId, $user, $action, $now, $geo, $hit['distance'], null);
+        $r = $this->book($outletId, $user, $action, $now, $geo, $hit['distance'], null, $shiftId);
         if ($r['status'] === 'need_reason') {
             $ticket = Str::random(40);
-            Cache::put("attendance.ticket.{$ticket}", ['outlet' => $outletId, 'user' => $user->id, 'action' => $action, 'geo' => $geo, 'distance' => $hit['distance']], now()->addMinutes(self::TICKET_MINUTES));
+            Cache::put("attendance.ticket.{$ticket}", ['outlet' => $outletId, 'user' => $user->id, 'action' => $action, 'geo' => $geo, 'distance' => $hit['distance'], 'shift' => $r['shift_id'] ?? $shiftId], now()->addMinutes(self::TICKET_MINUTES));
             $r['ticket'] = $ticket;
         }
 
@@ -118,7 +119,7 @@ class AttendanceService
             return ['status' => 'expired'];
         }
 
-        return $this->book($outletId, $user, $data['action'] === 'out' ? 'out' : 'in', $now, is_array($data['geo']) ? ['lat' => isset($data['geo']['lat']) ? (float) $data['geo']['lat'] : null, 'lng' => isset($data['geo']['lng']) ? (float) $data['geo']['lng'] : null, 'distance' => isset($data['geo']['distance']) ? (int) $data['geo']['distance'] : null] : null, isset($data['distance']) ? (float) $data['distance'] : null, trim($reason));
+        return $this->book($outletId, $user, $data['action'] === 'out' ? 'out' : 'in', $now, is_array($data['geo']) ? ['lat' => isset($data['geo']['lat']) ? (float) $data['geo']['lat'] : null, 'lng' => isset($data['geo']['lng']) ? (float) $data['geo']['lng'] : null, 'distance' => isset($data['geo']['distance']) ? (int) $data['geo']['distance'] : null] : null, isset($data['distance']) ? (float) $data['distance'] : null, trim($reason), isset($data['shift']) ? (int) $data['shift'] : null);
     }
 
     /**
@@ -128,11 +129,13 @@ class AttendanceService
      * @param  array{lat: float|null, lng: float|null, distance: int|null}|null  $geo
      * @return array<string, mixed>
      */
-    private function book(int $outletId, User $user, string $action, CarbonInterface $now, ?array $geo, ?float $distance, ?string $reason): array
+    private function book(int $outletId, User $user, string $action, CarbonInterface $now, ?array $geo, ?float $distance, ?string $reason, ?int $shiftId): array
     {
-        return DB::transaction(function () use ($outletId, $user, $action, $now, $geo, $distance, $reason) {
+        return DB::transaction(function () use ($outletId, $user, $action, $now, $geo, $distance, $reason, $shiftId) {
             $latest = Attendance::query()->where('outlet_id', $outletId)->where('user_id', $user->id)->lockForUpdate()->latest('clock_in_at')->first();
-            $open = $latest !== null && $latest->clock_out_at === null && $latest->clock_in_at->diffInHours($now, true) < self::STALE_HOURS ? $latest : null;
+            $recentOpen = $latest !== null && $latest->clock_out_at === null && $latest->clock_in_at->diffInHours($now, true) < self::STALE_HOURS ? $latest : null;
+            // A previous day whose shift has ended is a forgotten clock-out. Clock-in starts today and leaves that record open for a correction request.
+            $open = $recentOpen !== null && ! $this->forgottenClockOut($recentOpen, $now) ? $recentOpen : null;
 
             if ($latest !== null) {
                 $last = $latest->clock_out_at ?? $latest->clock_in_at;
@@ -141,28 +144,29 @@ class AttendanceService
                     return ['status' => 'repeat', 'attendance' => $latest, 'user' => $user];
                 }
             }
-            if ($action === 'out' && $open === null) {
+            if ($action === 'out' && $recentOpen === null) {
                 return ['status' => 'not_in', 'attendance' => $latest, 'user' => $user];
             }
             if ($action === 'in' && $open !== null) {
                 return ['status' => 'already_in', 'attendance' => $open, 'user' => $user];
             }
 
-            $dev = $this->rules->deviation($user, $action === 'out' ? 'out' : 'in', $now, $open);
+            $shift = $this->shiftFor($outletId, $user, $action, $action === 'out' ? $recentOpen : $open, $shiftId, $now);
+            $dev = $this->rules->deviation($user, $action === 'out' ? 'out' : 'in', $now, $open, $shift);
             if ($dev !== null && ($reason === null || mb_strlen($reason) < 5)) {
-                return ['status' => 'need_reason', 'user' => $user, 'flag' => $dev['flag'], 'text' => $dev['text']];
+                return ['status' => 'need_reason', 'user' => $user, 'flag' => $dev['flag'], 'text' => $dev['text'], 'shift_id' => $shift?->id];
             }
             $note = $dev === null ? [] : [$action === 'in' ? 'in_flag' : 'out_flag' => $dev['flag'], $action === 'in' ? 'in_reason' : 'out_reason' => mb_substr((string) $reason, 0, 200)];
             $review = $dev !== null && $dev['review'];
 
             if ($action === 'out') {
-                $open->update($note + ['clock_out_at' => $now, 'method_out' => 'face', 'out_geo_distance_m' => $geo['distance'] ?? null] + ($review && $open->review_status === null ? ['review_status' => 'pending'] : []));
-                $this->longshift->syncAttendanceDay($outletId, $user->id, $open->work_date);
-                $record = $open;
+                $recentOpen->update($note + ['clock_out_at' => $now, 'method_out' => 'face', 'out_geo_distance_m' => $geo['distance'] ?? null] + ($review && $recentOpen->review_status === null ? ['review_status' => 'pending'] : []));
+                $this->longshift->syncAttendanceDay($outletId, $user->id, $recentOpen->work_date);
+                $record = $recentOpen;
             } else {
-                // an older open record is a forgotten clock-out: it stays open for the manager to correct, and a new day starts
+                // a forgotten clock-out stays open so the person can file the real leaving time, and a new day starts
                 $record = Attendance::create($note + [
-                    'outlet_id' => $outletId, 'user_id' => $user->id, 'work_date' => $now->toDateString(), 'clock_in_at' => $now, 'method_in' => 'face', 'distance' => $distance,
+                    'outlet_id' => $outletId, 'user_id' => $user->id, 'work_date' => $now->toDateString(), 'work_shift_type_id' => $shift?->id, 'clock_in_at' => $now, 'method_in' => 'face', 'distance' => $distance,
                     'lat' => $geo['lat'] ?? null, 'lng' => $geo['lng'] ?? null, 'geo_distance_m' => $geo['distance'] ?? null, 'review_status' => $review ? 'pending' : null,
                 ]);
             }
@@ -206,12 +210,61 @@ class AttendanceService
     }
 
     /**
+     * An open record the person can no longer be treated as still working: older than the stale window, or from a previous
+     * work date whose shift has already ended. The person files the real clock-out; a new clock-in may start.
+     */
+    public function forgottenClockOut(Attendance $a, ?CarbonInterface $now = null): bool
+    {
+        $now ??= now();
+        if ($a->clock_out_at !== null) {
+            return false;
+        }
+        if ($a->clock_in_at->diffInHours($now, true) >= self::STALE_HOURS) {
+            return true;
+        }
+        if ($a->work_date->toDateString() >= $now->toDateString()) {
+            return false;
+        }
+        $end = $this->shiftEndAt($a);
+
+        return $end !== null && $now->greaterThan($end);
+    }
+
+    /** The open record that still means the person is at work. A forgotten previous day is left out. */
+    public function currentOpen(int $userId, ?CarbonInterface $now = null): ?Attendance
+    {
+        $now ??= now();
+        $open = Attendance::query()->where('user_id', $userId)->whereNull('clock_out_at')->latest('clock_in_at')->first();
+        if ($open === null || $this->forgottenClockOut($open, $now) || $open->clock_in_at->diffInHours($now, true) >= self::STALE_HOURS) {
+            return null;
+        }
+
+        return $open;
+    }
+
+    private function shiftEndAt(Attendance $a): ?\Carbon\CarbonImmutable
+    {
+        $day = \Carbon\CarbonImmutable::parse($a->work_date->toDateString())->startOfDay();
+        $chosen = $a->type ?? ($a->work_shift_type_id ? WorkShiftType::query()->find($a->work_shift_type_id) : null);
+        if ($chosen !== null) {
+            return $day->addMinutes($chosen->endMinute());
+        }
+        $scheduled = WorkSchedule::query()->where('user_id', $a->user_id)->whereDate('work_date', $a->work_date)->with('type')->get()
+            ->map(fn (WorkSchedule $s) => $s->type?->endMinute())->filter()->max();
+        if ($scheduled !== null) {
+            return $day->addMinutes((int) $scheduled);
+        }
+
+        return \Carbon\CarbonImmutable::parse($a->clock_in_at)->addMinutes($this->longshift->standardMinutes());
+    }
+
+    /**
      * Minutes late against the first shift planned that day (0 when on time or within the grace, null when nothing was planned).
      */
     public function lateMinutes(Attendance $a, int $graceMinutes): ?int
     {
-        $first = WorkSchedule::query()->where('user_id', $a->user_id)->whereDate('work_date', $a->work_date)->with('type')->get()
-            ->map(fn (WorkSchedule $s) => $s->type->startMinute())->min();
+        $first = $a->type?->startMinute() ?? WorkSchedule::query()->where('user_id', $a->user_id)->whereDate('work_date', $a->work_date)->with('type')->get()
+            ->map(fn (WorkSchedule $s) => $s->type?->startMinute())->filter()->min();
         if ($first === null) {
             return null;
         }
@@ -219,5 +272,18 @@ class AttendanceService
         $late = $in - $first;
 
         return $late > $graceMinutes ? $late : 0;
+    }
+
+    /** Clock-in uses the shift the person picked, or the scheduled default. Clock-out keeps the shift stored at clock-in. */
+    private function shiftFor(int $outletId, User $user, string $action, ?Attendance $open, ?int $shiftId, CarbonInterface $now): ?WorkShiftType
+    {
+        if ($action === 'out') {
+            return $open?->type ?? ($open?->work_shift_type_id ? WorkShiftType::query()->find($open->work_shift_type_id) : null);
+        }
+        if ($shiftId !== null) {
+            return WorkShiftType::query()->where('outlet_id', $outletId)->where('is_active', true)->whereKey($shiftId)->first();
+        }
+
+        return $this->rules->defaultShift($user, $now);
     }
 }

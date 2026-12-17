@@ -30,8 +30,8 @@ class LongshiftController extends Controller
             'filters' => compact('from', 'to'),
             'pending' => $this->rows(LongshiftApproval::query()->where('status', 'pending')->orderBy('work_date')),
             'decided' => $this->rows(LongshiftApproval::query()->where('status', '!=', 'pending')->whereBetween('work_date', [$from, $to])->orderByDesc('work_date')),
-            'requests' => AttendanceRequest::query()->where('outlet_id', $this->outlet->id())->where('status', 'pending')->with('user:id,name')->oldest()->get()->map(fn (AttendanceRequest $q) => [
-                'id' => $q->id, 'name' => $q->user->name ?? '-', 'work_date' => $q->work_date->toDateString(), 'kind' => $q->kind, 'clock_in' => $q->clock_in === null ? null : substr($q->clock_in, 0, 5),
+            'requests' => AttendanceRequest::query()->where('outlet_id', $this->outlet->id())->where('status', 'pending')->with(['user:id,name', 'type:id,name'])->oldest()->get()->map(fn (AttendanceRequest $q) => [
+                'id' => $q->id, 'name' => $q->user->name ?? '-', 'work_date' => $q->work_date->toDateString(), 'kind' => $q->kind, 'shift' => $q->type?->name, 'clock_in' => $q->clock_in === null ? null : substr($q->clock_in, 0, 5),
                 'clock_out' => $q->clock_out === null ? null : substr($q->clock_out, 0, 5), 'reason' => $q->reason, 'filed' => $q->created_at?->toIso8601String(),
             ])->all(),
             'reviews' => Attendance::query()->where('outlet_id', $this->outlet->id())->where('review_status', 'pending')->with('user:id,name')->oldest('clock_in_at')->get()->map(fn (Attendance $a) => [

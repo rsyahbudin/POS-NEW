@@ -26,7 +26,8 @@ type Req = {
     id: number;
     name: string;
     work_date: string;
-    kind: 'missing_out' | 'both';
+    kind: 'missing_out' | 'both' | 'shift';
+    shift: string | null;
     clock_in: string | null;
     clock_out: string | null;
     reason: string;
@@ -82,7 +83,7 @@ export default function Longshift({
                 <StaffingTabs />
                 <PageHeader
                     title="Persetujuan"
-                    subtitle={`Koreksi absen, absen di luar jadwal, dan longshift (jam kerja nyata melebihi jadwal hari itu, atau melebihi ${standard_hours} jam bila tidak ada jadwal, per jam penuh). Dua shift terjadwal dalam sehari bukan longshift. Yang disetujui masuk laporan HR.`}
+                    subtitle={`Koreksi absen lupa masuk atau pulang, dan pengajuan longshift. Longshift dihitung per jam penuh dari jam akhir shift yang dipilih saat absen masuk. Absen pulang tidak membuat longshift sendiri. Yang disetujui masuk laporan HR.`}
                     actions={
                         <>
                             <Button asChild variant="outline" className="h-11">
@@ -126,7 +127,10 @@ export default function Longshift({
                                     <p className="text-sm">
                                         {q.kind === 'both'
                                             ? `Lupa masuk dan pulang: masuk ${q.clock_in}, pulang ${q.clock_out}`
-                                            : `Lupa absen pulang: pulang ${q.clock_out}`}
+                                            : q.kind === 'shift'
+                                              ? 'Salah pilih shift'
+                                              : `Lupa absen pulang: pulang ${q.clock_out}`}
+                                        {q.shift ? ` · ${q.shift}` : ''}
                                     </p>
                                     <p className="text-sm text-muted-foreground">
                                         Alasan: {q.reason}

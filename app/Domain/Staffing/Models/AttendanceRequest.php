@@ -14,7 +14,8 @@ use Illuminate\Support\Carbon;
  * @property int $outlet_id
  * @property int $user_id
  * @property Carbon $work_date
- * @property string $kind missing_in, missing_out or both
+ * @property string $kind missing_out, both or shift
+ * @property int|null $work_shift_type_id
  * @property string|null $clock_in HH:MM[:SS]
  * @property string|null $clock_out HH:MM[:SS]
  * @property string $reason
@@ -44,5 +45,11 @@ class AttendanceRequest extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /** @return BelongsTo<WorkShiftType, $this> */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(WorkShiftType::class, 'work_shift_type_id');
     }
 }

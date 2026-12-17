@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Accounting\SystemAccount;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Notification\Jobs\DeliverMessageJob;
@@ -138,7 +139,9 @@ class SettingsController extends Controller
         $id = $this->outlet->id();
         $data = $request->validate([
             'name' => 'required|string|max:60', 'type' => 'required|in:cash,qris,transfer',
-            'account_id' => ['required', Rule::exists('accounts', 'id')->where('outlet_id', $id)->where('type', 'asset')],
+            'account_id' => ['required', Rule::exists('accounts', 'id')->where('outlet_id', $id)->where('type', 'asset')->where('is_active', true)->where(function ($q) {
+                $q->whereNull('system_key')->orWhereIn('system_key', [SystemAccount::CashDrawer->value, SystemAccount::PurchasePayment->value]);
+            })],
             'is_active' => 'boolean',
         ]);
         $method ? $method->update($data) : PaymentMethod::create($data + ['outlet_id' => $id]);

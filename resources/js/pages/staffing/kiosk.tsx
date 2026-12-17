@@ -3,12 +3,17 @@ import { LogIn, LogOut } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { AccountMenu } from '@/components/pos/account-menu';
 import { FloorPagesMenu } from '@/components/pos/floor-pages-menu';
-import { FaceClock } from '@/components/pos/face-clock';
-import type { Action } from '@/components/pos/face-clock';
+import { FaceClock, ShiftPicker } from '@/components/pos/face-clock';
+import type { Action, ShiftChoice } from '@/components/pos/face-clock';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-type Person = { id: number; name: string };
+type Person = {
+    id: number;
+    name: string;
+    default_shift_id: number | null;
+    scheduled_shift_ids: number[];
+};
 
 function NamePicker({
     action,
@@ -74,19 +79,23 @@ function NamePicker({
 export default function Kiosk({
     enrolled,
     people,
+    shifts,
     undo_seconds,
     geofence,
 }: {
     enrolled: number;
     people: Person[];
+    shifts: ShiftChoice[];
     undo_seconds: number;
     geofence: boolean;
 }) {
     const [action, setAction] = useState<Action | null>(null);
     const [person, setPerson] = useState<Person | null>(null);
+    const [shiftId, setShiftId] = useState<number | null>(null);
     const done = useRef(() => {
         setAction(null);
         setPerson(null);
+        setShiftId(null);
     });
 
     return (
@@ -103,7 +112,17 @@ export default function Kiosk({
                         <AccountMenu />
                     </div>
                 </div>
-                {action && person ? (
+                {action === 'in' && person && shiftId === null ? (
+                    <ShiftPicker
+                        action={action}
+                        name={person.name}
+                        shifts={shifts}
+                        defaultShiftId={person.default_shift_id}
+                        scheduledShiftIds={person.scheduled_shift_ids}
+                        onPick={setShiftId}
+                        onCancel={done.current}
+                    />
+                ) : action && person ? (
                     <FaceClock
                         action={action}
                         title={`Absen ${action === 'in' ? 'Masuk' : 'Pulang'} · ${person.name}`}
@@ -111,7 +130,11 @@ export default function Kiosk({
                         reasonUrl="/attendance/kiosk/reason"
                         undoUrl="/attendance/kiosk/undo"
                         undoSeconds={undo_seconds}
-                        extra={{ user_id: person.id }}
+                        longshiftUrl="/attendance/kiosk/longshift"
+                        extra={{
+                            user_id: person.id,
+                            ...(shiftId ? { work_shift_type_id: shiftId } : {}),
+                        }}
                         geofence={geofence}
                         onDone={done.current}
                     />
@@ -127,7 +150,7 @@ export default function Kiosk({
                         <p className="text-center text-muted-foreground">
                             {enrolled === 0
                                 ? 'Belum ada wajah terdaftar. Daftarkan dulu di menu User atau Wajah Karyawan.'
-                                : 'Pilih Masuk atau Pulang, lalu pilih nama Anda dan hadapkan wajah ke kamera.'}
+                                : 'Pilih Masuk atau Pulang, lalu pilih nama Anda. Saat masuk, pilih shift. Bawaannya dari jadwal.'}
                         </p>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Button

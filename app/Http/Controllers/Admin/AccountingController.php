@@ -18,6 +18,7 @@ use App\Support\ReportFile;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,7 +35,7 @@ class AccountingController extends Controller
 
         return Inertia::render('admin/accounting', [
             'filters' => ['from' => $from, 'to' => $to, 'account_id' => $request->integer('account_id') ?: null],
-            'accounts' => Account::query()->where('outlet_id', $outletId)->orderBy('code')->get(['id', 'code', 'name', 'type', 'is_system', 'is_active']),
+            'accounts' => $this->accountList($outletId),
             'balances' => $this->reports->balances($from, $to)->filter(fn ($r) => $r->debit + $r->credit > 0)->values(),
             'profitLoss' => $this->reports->profitLoss($from, $to),
             'balanceSheet' => $this->reports->balanceSheet($to),
@@ -77,6 +78,9 @@ class AccountingController extends Controller
     public function saveAccount(Request $request, ?Account $account = null): RedirectResponse
     {
         $outletId = $this->outlet->id();
+        if ($account) {
+            abort_unless($account->outlet_id === $outletId, 404);
+        }
         $data = $request->validate([
             'code' => ['nullable', 'string', 'max:20', Rule::unique('accounts', 'code')->where('outlet_id', $outletId)->ignore($account?->id)],
             'name' => 'required|string|max:80',
@@ -84,13 +88,100 @@ class AccountingController extends Controller
         ]);
         if ($account?->is_system) {
             unset($data['type'], $data['code']); // system accounts keep identity; automation depends on them
+        } elseif ($account && ($data['type'] ?? null) !== $account->type->value && $this->typeLocked($account)) {
+            return back()->withErrors(['account' => 'Tipe akun yang sudah terpakai tidak bisa diubah. Buat akun baru bila klasifikasinya beda.']);
         }
         if (! $account && blank($data['code'] ?? null)) {
             $data['code'] = $this->nextCode($outletId, $data['type']); // codes are internal; staff only see names
+        } elseif ($account && ! $account->is_system && ($data['type'] ?? $account->type->value) !== $account->type->value) {
+            $data['code'] = $this->nextCode($outletId, $data['type']);
         }
-        $account ? $account->update($data) : Account::create($data + ['outlet_id' => $outletId]);
+        if ($account) {
+            $account->update($data);
+            Audit::log('account.updated', $account, ['name' => $account->name]);
+        } else {
+            $account = Account::create($data + ['outlet_id' => $outletId]);
+            Audit::log('account.created', $account, ['name' => $account->name]);
+        }
 
         return back()->with('success', 'Akun disimpan.');
+    }
+
+    public function deleteAccount(Account $account): RedirectResponse
+    {
+        abort_unless($account->outlet_id === $this->outlet->id(), 404);
+        if ($reason = $this->deleteBlocked($account, $this->usage())) {
+            return back()->withErrors(['account' => $reason]);
+        }
+        Audit::log('account.deleted', $account, ['name' => $account->name, 'code' => $account->code]);
+        $account->delete();
+
+        return back()->with('success', 'Akun dihapus.');
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function accountList(int $outletId): array
+    {
+        $usage = $this->usage();
+
+        return Account::query()->where('outlet_id', $outletId)->orderBy('code')->get(['id', 'code', 'name', 'type', 'is_system', 'is_active'])
+            ->map(function (Account $account) use ($usage) {
+                $blocked = $this->deleteBlocked($account, $usage);
+
+                return [
+                    'id' => $account->id,
+                    'code' => $account->code,
+                    'name' => $account->name,
+                    'type' => $account->type->value,
+                    'is_system' => $account->is_system,
+                    'is_active' => $account->is_active,
+                    'type_locked' => $account->is_system || $this->typeLocked($account, $usage),
+                    'can_delete' => $blocked === null,
+                    'delete_blocked' => $blocked,
+                ];
+            })->all();
+    }
+
+    private function typeLocked(Account $account, ?array $usage = null): bool
+    {
+        $usage ??= $this->usage();
+
+        return isset($usage[$account->id]);
+    }
+
+    /** @param  array<int, true>  $usage */
+    private function deleteBlocked(Account $account, array $usage): ?string
+    {
+        if ($account->is_system) {
+            return 'Akun sistem dipakai pencatatan otomatis. Ganti namanya bila perlu, jangan dihapus.';
+        }
+        if (isset($usage[$account->id])) {
+            return 'Akun ini sudah dipakai. Nonaktifkan saja supaya tidak muncul di pilihan baru.';
+        }
+
+        return null;
+    }
+
+    /** @return array<int, true> */
+    private function usage(): array
+    {
+        $ids = [];
+        foreach ([
+            ['journal_lines', 'account_id'],
+            ['payment_methods', 'account_id'],
+            ['payments', 'account_id'],
+            ['expense_categories', 'account_id'],
+            ['expenses', 'source_account_id'],
+            ['cash_movements', 'account_id'],
+            ['shifts', 'deposit_account_id'],
+            ['fixed_expenses', 'source_account_id'],
+        ] as [$table, $column]) {
+            foreach (DB::table($table)->whereNotNull($column)->distinct()->pluck($column) as $id) {
+                $ids[(int) $id] = true;
+            }
+        }
+
+        return $ids;
     }
 
     private function nextCode(int $outletId, string $type): string

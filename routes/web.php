@@ -169,7 +169,9 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::post('kiosk/scan', [AttendanceController::class, 'scan'])->middleware('throttle:60,1')->name('scan');
             Route::post('kiosk/reason', [AttendanceController::class, 'reason'])->middleware('throttle:60,1')->name('reason');
             Route::post('kiosk/undo', [AttendanceController::class, 'undo'])->name('undo');
+            Route::post('kiosk/longshift', [AttendanceController::class, 'kioskLongshift'])->middleware('throttle:20,1')->name('kiosk.longshift');
         });
+        Route::post('longshift', [AttendanceController::class, 'requestLongshift'])->middleware(['permission:view-own-attendance', 'throttle:20,1'])->name('longshift.request');
         Route::post('requests', [AttendanceRequestController::class, 'store'])->middleware(['permission:view-own-attendance', 'throttle:20,1'])->name('requests.store');
         Route::post('requests/{attendanceRequest}/decide', [AttendanceRequestController::class, 'decide'])->middleware('permission:approve-attendance')->name('requests.decide');
         Route::post('records/{attendance}/review', [AttendanceRequestController::class, 'review'])->middleware('permission:approve-attendance')->name('records.review');
@@ -455,6 +457,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::post('accounting/close-period', [AccountingController::class, 'closePeriod'])->name('accounting.close-period');
             Route::post('accounting/accounts', [AccountingController::class, 'saveAccount'])->name('accounting.accounts.store');
             Route::put('accounting/accounts/{account}', [AccountingController::class, 'saveAccount'])->name('accounting.accounts.update');
+            Route::delete('accounting/accounts/{account}', [AccountingController::class, 'deleteAccount'])->name('accounting.accounts.destroy');
         });
     });
 });

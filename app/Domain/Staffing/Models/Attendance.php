@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property int $outlet_id
  * @property int $user_id
  * @property Carbon $work_date
+ * @property int|null $work_shift_type_id
  * @property Carbon $clock_in_at
  * @property Carbon|null $clock_out_at
  * @property string $method_in face or manual
@@ -48,5 +49,11 @@ class Attendance extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<WorkShiftType, $this> */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(WorkShiftType::class, 'work_shift_type_id');
     }
 }

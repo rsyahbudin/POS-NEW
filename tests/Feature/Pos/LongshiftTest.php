@@ -89,12 +89,14 @@ it('longshift is time worked beyond the schedule: a scheduled double shift is co
     $service->syncAttendanceDay($waiter->outlet_id, $waiter->id, $day);
     expect(LongshiftApproval::query()->count())->toBe(0);
 
-    // stays until 01:00: 2 h beyond the plan, with the plan and the real hours written down
+    // stays until 01:00: 2 h after the last shift ends, but clocking out does not file the longshift
     $record->update(['clock_out_at' => $day->addDay()->setTime(1, 0)]);
     $service->syncAttendanceDay($waiter->outlet_id, $waiter->id, $day);
-    $row = LongshiftApproval::query()->firstOrFail();
+    expect(LongshiftApproval::query()->count())->toBe(0)->and($service->claim($waiter->id, $day)['hours'])->toBe(2);
+
+    $row = $service->request($waiter->outlet_id, $waiter, $day, $waiter);
     expect($row->hours)->toBe(2)->and($row->planned_minutes)->toBe(14 * 60)->and($row->worked_minutes)->toBe(16 * 60)->and($row->status)->toBe('pending');
-    expect(AppNotification::query()->where('kind', 'longshift.pending')->first()->body)->toContain('16')->toContain('14');
+    expect(AppNotification::query()->where('kind', 'longshift.pending')->first()->body)->toContain('16');
 
     // the MOD corrects that past day's plan to cover the whole stretch: the longshift goes away
     WorkSchedule::query()->where('user_id', $waiter->id)->delete();
@@ -102,14 +104,14 @@ it('longshift is time worked beyond the schedule: a scheduled double shift is co
     $this->actingAs($mod)->post('/schedule/day', ['user_id' => $waiter->id, 'date' => $day->toDateString(), 'entries' => [['type_id' => $a->id], ['type_id' => $night->id]]])->assertSessionHasNoErrors();
     expect(LongshiftApproval::query()->count())->toBe(0);
 
-    // a day with no schedule at all (the back office): beyond one standard shift
+    // a day with no schedule: counted from clock-in plus one standard shift
     $boss = userWithRole('manager');
     Attendance::create(['outlet_id' => $boss->outlet_id, 'user_id' => $boss->id, 'work_date' => $day->toDateString(), 'clock_in_at' => $day->setTime(8, 0), 'clock_out_at' => $day->setTime(20, 30), 'method_in' => 'face', 'method_out' => 'face']);
     $service->syncAttendanceDay($boss->outlet_id, $boss->id, $day);
-    expect(LongshiftApproval::query()->where('user_id', $boss->id)->firstOrFail()->hours)->toBe(3);
+    expect(LongshiftApproval::query()->where('user_id', $boss->id)->count())->toBe(0)->and($service->claim($boss->id, $day)['hours'])->toBe(3);
 });
 
-it('hours really worked beyond nine become a longshift when the person clocks out, and the MOD checks them again', function () {
+it('does not create a longshift on clock-out, and files one only when the person requests it', function () {
     staffingOn();
     $kiosk = userWithRole('manager');
     $mod = userWithRole('mod');
@@ -121,8 +123,13 @@ it('hours really worked beyond nine become a longshift when the person clocks ou
     kioskScan($this, $kiosk, ['action' => 'in', 'user_id' => $budi->id, 'descriptor' => face(3)])->assertJsonPath('status', 'in');
     expect(LongshiftApproval::query()->count())->toBe(0);
 
-    $this->travelTo(now()->setTime(20, 30));    // 12.5 h at work
-    kioskScan($this, $kiosk, ['action' => 'out', 'user_id' => $budi->id, 'descriptor' => face(3)])->assertJsonPath('status', 'out');
+    $this->travelTo(now()->setTime(20, 30));    // 3 h 30 min after clock-in plus the 9 h standard shift
+    kioskScan($this, $kiosk, ['action' => 'out', 'user_id' => $budi->id, 'descriptor' => face(3)])
+        ->assertJsonPath('status', 'out')->assertJsonPath('longshift_hours', 3);
+    expect(LongshiftApproval::query()->count())->toBe(0);
+
+    $att = Attendance::query()->firstOrFail();
+    $this->actingAs($kiosk)->postJson('/attendance/kiosk/longshift', ['attendance_id' => $att->id])->assertOk()->assertJsonPath('hours', 3);
     $row = LongshiftApproval::query()->firstOrFail();
     expect($row->source)->toBe('attendance')->and($row->hours)->toBe(3)->and($row->status)->toBe('pending');
 
@@ -130,11 +137,35 @@ it('hours really worked beyond nine become a longshift when the person clocks ou
     $this->actingAs($mod)->post("/longshift/{$row->id}/decide", ['approve' => false, 'note' => 'lupa absen pulang'])->assertSessionHas('success');
     expect($row->fresh()->status)->toBe('rejected')->and($row->fresh()->approved_hours)->toBe(0);
 
-    // correcting the record to a normal day clears it
-    $att = Attendance::query()->firstOrFail();
+    // correcting the record so the clock-out is no longer past the shift end clears it
     $this->actingAs($mod)->get('/attendance')->assertForbidden();
     $this->actingAs(userWithRole('manager'))->put("/attendance/records/{$att->id}", ['user_id' => $budi->id, 'date' => $att->work_date->toDateString(), 'clock_in' => '08:00', 'clock_out' => '17:00', 'note' => 'koreksi'])->assertSessionHasNoErrors();
     expect(LongshiftApproval::query()->count())->toBe(0);
+});
+
+it('counts longshift from the shift chosen at clock-in, even when the schedule says another shift', function () {
+    staffingOn();
+    $waiter = userWithRole('waiter');
+    $shift1 = shiftType('Shift 1', '09:00', '18:00');
+    $shift2 = shiftType('Shift 2', '14:00', '23:00');
+    $day = now()->toDateString();
+    WorkSchedule::create(['outlet_id' => $waiter->outlet_id, 'user_id' => $waiter->id, 'work_date' => $day, 'work_shift_type_id' => $shift2->id, 'position' => 'waiter']);
+    Attendance::create(['outlet_id' => $waiter->outlet_id, 'user_id' => $waiter->id, 'work_date' => $day, 'work_shift_type_id' => $shift1->id, 'clock_in_at' => now()->setTime(9, 0), 'clock_out_at' => now()->setTime(21, 0), 'method_in' => 'face', 'method_out' => 'face']);
+
+    expect(app(LongshiftService::class)->claim($waiter->id, now())['hours'])->toBe(3);
+});
+
+it('counts longshift from the shift end even when the person arrived late', function () {
+    staffingOn();
+    $waiter = userWithRole('waiter');
+    $shift = shiftType('Shift 1', '09:00', '18:00');
+    $day = now()->toDateString();
+    WorkSchedule::create(['outlet_id' => $waiter->outlet_id, 'user_id' => $waiter->id, 'work_date' => $day, 'work_shift_type_id' => $shift->id, 'position' => 'waiter']);
+    Attendance::create(['outlet_id' => $waiter->outlet_id, 'user_id' => $waiter->id, 'work_date' => $day, 'clock_in_at' => now()->setTime(12, 0), 'clock_out_at' => now()->setTime(20, 10), 'method_in' => 'face', 'method_out' => 'face']);
+
+    expect(app(LongshiftService::class)->claim($waiter->id, now())['hours'])->toBe(2);
+    $this->actingAs($waiter)->post('/attendance/longshift', ['work_date' => $day])->assertSessionHas('success');
+    expect(LongshiftApproval::query()->firstOrFail()->hours)->toBe(2);
 });
 
 it('exports only approved longshift hours for HR', function () {

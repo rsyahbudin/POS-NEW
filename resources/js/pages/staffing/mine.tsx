@@ -1,11 +1,15 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, ScanFace } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { FaceClock } from '@/components/pos/face-clock';
-import type { Action } from '@/components/pos/face-clock';
+import {
+    FaceClock,
+    ShiftMismatch,
+    ShiftPicker,
+} from '@/components/pos/face-clock';
+import type { Action, ShiftChoice } from '@/components/pos/face-clock';
 import { Modal } from '@/components/pos/modal';
 import { MonthCalendar } from '@/components/pos/month-calendar';
-import { Field, PageHeader, Stat, StatGrid } from '@/components/pos/ui';
+import { Field, PageHeader, Select, Stat, StatGrid } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, longshiftText, timeId } from '@/lib/format';
@@ -19,6 +23,10 @@ type Rec = {
     hours: number | null;
     late: number | null;
     method_in: string;
+    shift: string | null;
+    shift_id: number | null;
+    claim_hours: number;
+    shift_end: string | null;
     longshift: { hours: number; approved_hours: number; status: string } | null;
     in_reason: string | null;
     out_reason: string | null;
@@ -48,7 +56,8 @@ type Props = {
     requests: {
         id: number;
         work_date: string;
-        kind: 'missing_out' | 'both';
+        kind: 'missing_out' | 'both' | 'shift';
+        shift: string | null;
         clock_in: string | null;
         clock_out: string | null;
         reason: string;
@@ -57,6 +66,7 @@ type Props = {
     }[];
     forgot: string[];
     reach_days: number;
+    scheduled: Record<string, number[]>;
     open_since: string | null;
     can: { kiosk: boolean };
     clock: {
@@ -64,6 +74,9 @@ type Props = {
         enrolled: boolean;
         geofence: boolean;
         radius: number;
+        shifts: ShiftChoice[];
+        default_shift_id: number | null;
+        scheduled_shift_ids: number[];
     };
 };
 
@@ -96,6 +109,7 @@ export default function Mine({
     requests,
     forgot,
     reach_days,
+    scheduled,
     open_since,
     can,
     clock,
@@ -104,13 +118,18 @@ export default function Mine({
     const [picked, setPicked] = useState<string | null>(null);
     const errors = usePage().props.errors as Record<string, string>;
     const [clocking, setClocking] = useState<Action | null>(null);
+    const [shiftId, setShiftId] = useState<number | null>(null);
     const [ask, setAsk] = useState<{
-        kind: 'missing_out' | 'both';
+        kind: 'missing_out' | 'both' | 'shift';
         work_date: string;
+        shift_id: number | '';
         clock_in: string;
         clock_out: string;
         reason: string;
     } | null>(null);
+    const defaultShift = clock.default_shift_id ?? clock.shifts[0]?.id ?? '';
+    const shiftFor = (date: string) =>
+        records.find((r) => r.work_date === date)?.shift_id ?? defaultShift;
     const dayMs = 86400000;
     const ymd = (d: Date) =>
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -169,13 +188,29 @@ export default function Mine({
                     {clock.allowed && clock.enrolled && (
                         <Button
                             className="mx-auto mt-3 h-14 w-full max-w-xs text-lg"
-                            onClick={() =>
-                                setClocking(open_since ? 'out' : 'in')
-                            }
+                            onClick={() => {
+                                setShiftId(null);
+                                setClocking(open_since ? 'out' : 'in');
+                            }}
                         >
                             {open_since ? 'Absen Pulang' : 'Absen Masuk'}
                         </Button>
                     )}
+                    {clock.allowed &&
+                        clock.enrolled &&
+                        !open_since &&
+                        forgot.length > 0 && (
+                            <Button
+                                variant="outline"
+                                className="mx-auto mt-2 h-12 w-full max-w-xs"
+                                onClick={() => {
+                                    setShiftId(null);
+                                    setClocking('out');
+                                }}
+                            >
+                                Masih di tempat? Absen pulang
+                            </Button>
+                        )}
                     {clock.allowed && !clock.enrolled && (
                         <p className="mt-2 text-sm text-warning">
                             Wajah Anda belum terdaftar. Minta manager
@@ -201,8 +236,10 @@ export default function Mine({
                             {forgot.map((d) => dateId(d)).join(', ')}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                            Ajukan koreksi supaya jam pulangnya tercatat. MOD
-                            yang memutuskan.
+                            Ajukan lupa absen pulang dengan jam pulang yang
+                            sebenarnya. Setelah itu absen masuk hari ini tetap
+                            bisa. Yang menyetujui koreksi memutuskan pengajuan
+                            ini.
                         </p>
                         <Button
                             className="h-11 w-fit"
@@ -210,6 +247,7 @@ export default function Mine({
                                 setAsk({
                                     kind: 'missing_out',
                                     work_date: forgot[0],
+                                    shift_id: shiftFor(forgot[0]),
                                     clock_in: '',
                                     clock_out: '',
                                     reason: '',
@@ -231,6 +269,7 @@ export default function Mine({
                                 setAsk({
                                     kind: 'missing_out',
                                     work_date: today,
+                                    shift_id: shiftFor(today),
                                     clock_in: '',
                                     clock_out: '',
                                     reason: '',
@@ -241,9 +280,9 @@ export default function Mine({
                         </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        Lupa absen masuk atau pulang? Ajukan dengan alasan; MOD
-                        menyetujui atau menolak. Bisa sampai {reach_days} hari
-                        ke belakang.
+                        Lupa absen masuk, lupa absen pulang, atau salah pilih
+                        shift? Ajukan dengan alasan. Yang menyetujui koreksi
+                        memutuskan. Bisa sampai {reach_days} hari ke belakang.
                     </p>
                     {requests.length > 0 && (
                         <ul className="grid gap-2 text-sm">
@@ -257,7 +296,10 @@ export default function Mine({
                                             {dateId(q.work_date)} ·{' '}
                                             {q.kind === 'both'
                                                 ? `masuk ${q.clock_in}, pulang ${q.clock_out}`
-                                                : `pulang ${q.clock_out}`}
+                                                : q.kind === 'shift'
+                                                  ? 'salah pilih shift'
+                                                  : `pulang ${q.clock_out}`}
+                                            {q.shift ? ` · ${q.shift}` : ''}
                                         </span>
                                         <span
                                             className={`rounded-full border px-2 py-0.5 text-xs ${q.status === 'approved' ? 'border-success/40 text-success' : q.status === 'rejected' ? 'border-danger/40 text-danger' : 'border-warning/40 text-warning'}`}
@@ -415,6 +457,7 @@ export default function Mine({
                                     className="grid gap-0.5 text-sm"
                                 >
                                     <p>
+                                        {r.shift ? `${r.shift} · ` : ''}
                                         Masuk <b>{timeId(r.clock_in_at)}</b> ·
                                         Pulang{' '}
                                         <b>
@@ -432,20 +475,9 @@ export default function Mine({
                                                 : 'Tepat waktu'}
                                         </p>
                                     )}
-                                    {r.in_reason && (
+                                    {(r.late ?? 0) > 0 && r.in_reason && (
                                         <p className="text-muted-foreground">
-                                            Alasan masuk: {r.in_reason}
-                                        </p>
-                                    )}
-                                    {r.out_reason && (
-                                        <p className="text-muted-foreground">
-                                            Alasan pulang: {r.out_reason}
-                                        </p>
-                                    )}
-                                    {r.review_status === 'pending' && (
-                                        <p className="text-warning">
-                                            Menunggu ditinjau MOD (tidak ada
-                                            jadwal)
+                                            Alasan terlambat: {r.in_reason}
                                         </p>
                                     )}
                                     {lsLabel(r) && (
@@ -453,6 +485,43 @@ export default function Mine({
                                             {lsLabel(r)}
                                         </p>
                                     )}
+                                    {!r.longshift &&
+                                        r.claim_hours >= 1 &&
+                                        r.clock_out_at && (
+                                            <div className="mt-2 grid gap-2">
+                                                <p className="text-sm">
+                                                    Pulang setelah jam akhir
+                                                    shift. Longshift{' '}
+                                                    {r.claim_hours} jam bisa
+                                                    diajukan.
+                                                </p>
+                                                <Button
+                                                    className="h-11 w-fit"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            '/attendance/longshift',
+                                                            {
+                                                                work_date:
+                                                                    r.work_date,
+                                                            },
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    Ajukan longshift
+                                                </Button>
+                                            </div>
+                                        )}
+                                    {r.longshift?.status === 'rejected' &&
+                                        r.claim_hours >= 1 && (
+                                            <p className="text-xs text-muted-foreground">
+                                                Pengajuan longshift hari ini
+                                                ditolak. Hubungi MOD bila jam
+                                                pulangnya berubah.
+                                            </p>
+                                        )}
                                 </div>
                             ))
                         )}
@@ -477,17 +546,39 @@ export default function Mine({
             {clocking && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-background p-4">
                     <div className="mx-auto max-w-xl">
-                        <FaceClock
-                            action={clocking}
-                            title={`Absen ${clocking === 'in' ? 'Masuk' : 'Pulang'} · ${name}`}
-                            scanUrl="/attendance/me/scan"
-                            reasonUrl="/attendance/me/reason"
-                            geofence={clock.geofence}
-                            onDone={() => {
-                                setClocking(null);
-                                router.reload();
-                            }}
-                        />
+                        {clocking === 'in' && shiftId === null ? (
+                            <ShiftPicker
+                                action={clocking}
+                                name={name}
+                                shifts={clock.shifts}
+                                defaultShiftId={clock.default_shift_id}
+                                scheduledShiftIds={clock.scheduled_shift_ids}
+                                onPick={setShiftId}
+                                onCancel={() => {
+                                    setClocking(null);
+                                    setShiftId(null);
+                                }}
+                            />
+                        ) : (
+                            <FaceClock
+                                action={clocking}
+                                title={`Absen ${clocking === 'in' ? 'Masuk' : 'Pulang'} · ${name}`}
+                                scanUrl="/attendance/me/scan"
+                                reasonUrl="/attendance/me/reason"
+                                longshiftUrl="/attendance/longshift"
+                                extra={
+                                    shiftId
+                                        ? { work_shift_type_id: shiftId }
+                                        : undefined
+                                }
+                                geofence={clock.geofence}
+                                onDone={() => {
+                                    setClocking(null);
+                                    setShiftId(null);
+                                    router.reload();
+                                }}
+                            />
+                        )}
                     </div>
                 </div>
             )}
@@ -510,6 +601,11 @@ export default function Mine({
                                     'both',
                                     'Lupa absen masuk dan pulang',
                                     'Tidak ada catatan sama sekali pada hari itu.',
+                                ],
+                                [
+                                    'shift',
+                                    'Salah pilih shift',
+                                    'Absen sudah tercatat, tapi shift yang dipilih keliru.',
                                 ],
                             ] as const
                         ).map(([k, label, hint]) => (
@@ -538,40 +634,69 @@ export default function Mine({
                             max={today}
                             value={ask.work_date}
                             onChange={(e) =>
-                                setAsk({ ...ask, work_date: e.target.value })
+                                setAsk({
+                                    ...ask,
+                                    work_date: e.target.value,
+                                    shift_id: shiftFor(e.target.value),
+                                })
                             }
                         />
                     </Field>
-                    <div className="grid grid-cols-2 gap-2">
-                        {ask.kind === 'both' && (
-                            <Field label="Jam masuk">
+                    <Field label="Shift yang benar">
+                        <Select
+                            value={ask.shift_id}
+                            onChange={(e) =>
+                                setAsk({
+                                    ...ask,
+                                    shift_id: Number(e.target.value),
+                                })
+                            }
+                        >
+                            {clock.shifts.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name} · {s.starts_at}–{s.ends_at}
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
+                    <ShiftMismatch
+                        shiftId={ask.shift_id}
+                        scheduledIds={scheduled[ask.work_date] ?? []}
+                        shifts={clock.shifts}
+                        when="tanggal itu"
+                    />
+                    {ask.kind !== 'shift' && (
+                        <div className="grid grid-cols-2 gap-2">
+                            {ask.kind === 'both' && (
+                                <Field label="Jam masuk">
+                                    <Input
+                                        className="h-11"
+                                        type="time"
+                                        value={ask.clock_in}
+                                        onChange={(e) =>
+                                            setAsk({
+                                                ...ask,
+                                                clock_in: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            )}
+                            <Field label="Jam pulang">
                                 <Input
                                     className="h-11"
                                     type="time"
-                                    value={ask.clock_in}
+                                    value={ask.clock_out}
                                     onChange={(e) =>
                                         setAsk({
                                             ...ask,
-                                            clock_in: e.target.value,
+                                            clock_out: e.target.value,
                                         })
                                     }
                                 />
                             </Field>
-                        )}
-                        <Field label="Jam pulang">
-                            <Input
-                                className="h-11"
-                                type="time"
-                                value={ask.clock_out}
-                                onChange={(e) =>
-                                    setAsk({
-                                        ...ask,
-                                        clock_out: e.target.value,
-                                    })
-                                }
-                            />
-                        </Field>
-                    </div>
+                        </div>
+                    )}
                     <Field
                         label="Alasan (wajib)"
                         hint="Jelaskan kenapa lupa dan jam sebenarnya. MOD membaca ini."
@@ -594,7 +719,8 @@ export default function Mine({
                         className="h-12"
                         disabled={
                             !ask.work_date ||
-                            !ask.clock_out ||
+                            !ask.shift_id ||
+                            (ask.kind !== 'shift' && !ask.clock_out) ||
                             (ask.kind === 'both' && !ask.clock_in) ||
                             ask.reason.trim().length < 5
                         }
@@ -602,11 +728,18 @@ export default function Mine({
                             router.post(
                                 '/attendance/requests',
                                 {
-                                    ...ask,
+                                    kind: ask.kind,
+                                    work_date: ask.work_date,
+                                    work_shift_type_id: ask.shift_id,
                                     clock_in:
                                         ask.kind === 'both'
                                             ? ask.clock_in
                                             : undefined,
+                                    clock_out:
+                                        ask.kind === 'shift'
+                                            ? undefined
+                                            : ask.clock_out,
+                                    reason: ask.reason,
                                 },
                                 {
                                     preserveScroll: true,

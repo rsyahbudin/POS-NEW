@@ -3,6 +3,8 @@
 namespace App\Domain\Accounting\Models;
 
 use App\Domain\Accounting\Enums\AccountType;
+use App\Domain\Accounting\SystemAccount;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -25,5 +27,12 @@ class Account extends Model
     protected function casts(): array
     {
         return ['type' => AccountType::class, 'is_system' => 'boolean', 'is_active' => 'boolean'];
+    }
+
+    /** Money that can actually pay a bill: bank accounts and the supply cash, never stock or equipment. */
+    public function scopeSpendable(Builder $query): Builder
+    {
+        return $query->where('type', AccountType::Asset->value)->where('is_active', true)
+            ->where(fn (Builder $q) => $q->whereNull('system_key')->orWhere('system_key', SystemAccount::PurchasePayment->value));
     }
 }

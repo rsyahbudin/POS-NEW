@@ -3,18 +3,21 @@
 namespace App\Domain\Staffing;
 
 use App\Domain\Notification\Notifier;
+use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Staffing\Models\Attendance;
 use App\Domain\Staffing\Models\LongshiftApproval;
 use App\Domain\Staffing\Models\WorkSchedule;
+use App\Domain\Staffing\Models\WorkShiftType;
 use App\Models\User;
 use App\Support\Audit;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Longshift is time really worked beyond what was scheduled that day (or beyond one standard shift, 9 hours by default, on a day
- * with no schedule). Two scheduled shifts in a day are simply a longer plan, not a longshift. Whole hours only, and each
- * full standard shift of extra hours counts as one more shift. The manager on duty approves it.
+ * Longshift is time after the person's shift has ended. It is not created by clocking out: the person files a request,
+ * and the manager on duty approves it. The end is the shift chosen at clock-in. Older records without that choice fall
+ * back to the last scheduled shift, or to the first clock-in plus one standard shift. Whole hours only.
  */
 class LongshiftService
 {
@@ -51,15 +54,97 @@ class LongshiftService
     }
 
     /**
-     * Re-checks one person's day: the hours really worked (all clocked-out records added up) against what was scheduled.
-     * Call it after a clock-out, a correction, or a change of that day's schedule.
+     * What may be requested for one person on one day. Hours are whole hours after the shift end, and only once the day is clocked out.
+     *
+     * @return array{hours: int, shift_end: string|null, clock_out: string|null, planned_minutes: int, worked_minutes: int, attendance_id: int|null, open: bool}
+     */
+    public function claim(int $userId, CarbonInterface $date): array
+    {
+        $records = Attendance::query()->where('user_id', $userId)->whereDate('work_date', $date)->orderBy('clock_in_at')->get();
+        $closed = $records->filter(fn (Attendance $a) => $a->clock_out_at !== null);
+        $open = $records->contains(fn (Attendance $a) => $a->clock_out_at === null);
+        $worked = (int) $closed->sum(fn (Attendance $a) => $a->clock_in_at->diffInMinutes($a->clock_out_at, true));
+        $planned = $this->plannedMinutes($userId, $date);
+        $last = $closed->last();
+        $first = $records->first();
+        $end = $this->shiftEnd($userId, $date, $first?->clock_in_at);
+        $minutes = ($last !== null && $end !== null && ! $open) ? intdiv($last->clock_out_at->getTimestamp() - $end->getTimestamp(), 60) : 0;
+
+        return [
+            'hours' => max(0, intdiv(max(0, $minutes), 60)),
+            'shift_end' => $end?->toIso8601String(),
+            'clock_out' => $last?->clock_out_at?->toIso8601String(),
+            'planned_minutes' => $planned,
+            'worked_minutes' => $worked,
+            'attendance_id' => $last?->id,
+            'open' => $open,
+        ];
+    }
+
+    /** The person asks for the hours after their shift end. Clocking out alone does not create this request. */
+    public function request(int $outletId, User $user, CarbonInterface $date, User $by): LongshiftApproval
+    {
+        $claim = $this->claim($user->id, $date);
+        if ($claim['open']) {
+            throw new OrderException('Absen pulang dulu sebelum mengajukan longshift.');
+        }
+        if ($claim['hours'] < 1) {
+            throw new OrderException('Belum ada satu jam penuh setelah jam akhir shift.');
+        }
+        $row = LongshiftApproval::query()->where('user_id', $user->id)->whereDate('work_date', $date)->where('source', 'attendance')->first();
+        if ($row !== null && $row->status !== 'rejected') {
+            throw new OrderException($row->status === 'approved' ? 'Longshift hari itu sudah disetujui.' : 'Longshift hari itu sudah diajukan.');
+        }
+
+        $row = LongshiftApproval::query()->updateOrCreate(
+            ['user_id' => $user->id, 'work_date' => $date->toDateString(), 'source' => 'attendance'],
+            [
+                'outlet_id' => $outletId, 'hours' => $claim['hours'], 'status' => 'pending', 'approved_hours' => null,
+                'requested_by' => $by->id, 'decided_by' => null, 'decided_at' => null, 'note' => null,
+                'attendance_id' => $claim['attendance_id'], 'planned_minutes' => $claim['planned_minutes'], 'worked_minutes' => $claim['worked_minutes'],
+            ],
+        );
+        Audit::log('longshift.requested', $row, ['user_id' => $user->id, 'date' => $date->toDateString(), 'hours' => $claim['hours']], $by);
+        $this->notifier->notify(
+            $outletId, 'longshift.pending', "Longshift {$user->name}: {$claim['hours']} jam menunggu persetujuan",
+            'Diajukan setelah jam akhir shift '.$date->translatedFormat('d M Y').'. Bekerja '.round($claim['worked_minutes'] / 60, 1).' jam.',
+            '/longshift', 'warning', ['approve-longshift'], null, "longshift:{$row->id}",
+        );
+
+        return $row;
+    }
+
+    /**
+     * After a clock-out, correction, or schedule change: keep an existing request in step with the hours after the shift end.
+     * A day that was never requested stays without a longshift.
      */
     public function syncAttendanceDay(int $outletId, int $userId, CarbonInterface $date): void
     {
-        $records = Attendance::query()->where('user_id', $userId)->whereDate('work_date', $date)->whereNotNull('clock_out_at')->orderBy('clock_in_at')->get();
-        $worked = (int) $records->sum(fn (Attendance $a) => $a->clock_in_at->diffInMinutes($a->clock_out_at, true));
-        $planned = $this->plannedMinutes($userId, $date);
-        $this->upsert($outletId, $userId, $date, $this->extraHours($worked, $planned), $records->last()?->id, $planned, $worked);
+        $row = LongshiftApproval::query()->where('user_id', $userId)->whereDate('work_date', $date)->where('source', 'attendance')->first();
+        if ($row === null) {
+            return;
+        }
+        $claim = $this->claim($userId, $date);
+        if ($claim['hours'] === 0) {
+            $this->notifier->resolve($outletId, "longshift:{$row->id}");
+            $row->delete();
+
+            return;
+        }
+        if ($row->hours === $claim['hours']) {
+            $row->update(['attendance_id' => $claim['attendance_id'] ?? $row->attendance_id, 'planned_minutes' => $claim['planned_minutes'], 'worked_minutes' => $claim['worked_minutes']]);
+
+            return;
+        }
+        $row->update([
+            'hours' => $claim['hours'], 'status' => 'pending', 'approved_hours' => null, 'decided_by' => null, 'decided_at' => null, 'note' => null,
+            'attendance_id' => $claim['attendance_id'], 'planned_minutes' => $claim['planned_minutes'], 'worked_minutes' => $claim['worked_minutes'],
+        ]);
+        $name = User::query()->whereKey($userId)->value('name');
+        $this->notifier->notify(
+            $outletId, 'longshift.pending', "Longshift {$name}: {$claim['hours']} jam menunggu persetujuan",
+            'Jam setelah akhir shift berubah. '.$date->translatedFormat('d M Y').'.', '/longshift', 'warning', ['approve-longshift'], null, "longshift:{$row->id}",
+        );
     }
 
     public function decide(LongshiftApproval $row, User $by, bool $approve, ?int $hours = null, ?string $note = null): void
@@ -72,30 +157,23 @@ class LongshiftService
         $this->notifier->resolve($row->outlet_id, "longshift:{$row->id}");
     }
 
-    private function upsert(int $outletId, int $userId, CarbonInterface $date, int $hours, ?int $attendanceId, int $planned, int $worked): void
+    /** End of the shift chosen at clock-in, else the last scheduled shift, else the first clock-in plus one standard shift. */
+    private function shiftEnd(int $userId, CarbonInterface $date, mixed $firstIn): ?CarbonImmutable
     {
-        $row = LongshiftApproval::query()->where('user_id', $userId)->whereDate('work_date', $date)->where('source', 'attendance')->first();
-        if ($hours === 0) {
-            if ($row !== null) {
-                $this->notifier->resolve($outletId, "longshift:{$row->id}");
-                $row->delete();
-            }
-
-            return;
+        $lastClosed = Attendance::query()->where('user_id', $userId)->whereDate('work_date', $date)->whereNotNull('clock_out_at')->orderByDesc('clock_in_at')->first();
+        $chosenEnd = $lastClosed?->work_shift_type_id ? WorkShiftType::query()->whereKey($lastClosed->work_shift_type_id)->first()?->endMinute() : null;
+        if ($chosenEnd !== null) {
+            return CarbonImmutable::parse($date->toDateString())->startOfDay()->addMinutes((int) $chosenEnd);
         }
-        if ($row !== null && $row->hours === $hours) {
-            $row->update(['attendance_id' => $attendanceId ?? $row->attendance_id, 'planned_minutes' => $planned, 'worked_minutes' => $worked]);
-
-            return;
+        $endMinute = WorkSchedule::query()->where('user_id', $userId)->whereDate('work_date', $date)->with('type')->get()
+            ->map(fn (WorkSchedule $s) => $s->type?->endMinute())->filter()->max();
+        if ($endMinute !== null) {
+            return CarbonImmutable::parse($date->toDateString())->startOfDay()->addMinutes((int) $endMinute);
         }
-        $row = LongshiftApproval::query()->updateOrCreate(
-            ['user_id' => $userId, 'work_date' => $date->toDateString(), 'source' => 'attendance'],
-            ['outlet_id' => $outletId, 'hours' => $hours, 'status' => 'pending', 'approved_hours' => null, 'decided_by' => null, 'decided_at' => null, 'note' => null, 'attendance_id' => $attendanceId, 'planned_minutes' => $planned, 'worked_minutes' => $worked],
-        );
-        $name = User::query()->whereKey($userId)->value('name');
-        $this->notifier->notify(
-            $outletId, 'longshift.pending', "Longshift {$name}: {$hours} jam menunggu persetujuan",
-            'Bekerja '.round($worked / 60, 1).' jam, dijadwalkan '.($planned > 0 ? round($planned / 60, 1).' jam' : 'tidak ada').' · '.$date->translatedFormat('d M Y').'.', '/longshift', 'warning', ['approve-longshift'], null, "longshift:{$row->id}",
-        );
+        if ($firstIn === null) {
+            return null;
+        }
+
+        return CarbonImmutable::parse($firstIn)->addMinutes($this->standardMinutes());
     }
 }

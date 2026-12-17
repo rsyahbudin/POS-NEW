@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
 import { InfoNote } from '@/components/pos/info-tip';
+import { Switch } from '@/components/pos/switch';
 
 type Bal = {
     id: number;
@@ -50,6 +51,9 @@ type Props = {
         type: string;
         is_system: boolean;
         is_active: boolean;
+        type_locked: boolean;
+        can_delete: boolean;
+        delete_blocked: string | null;
     }[];
     balances: Bal[];
     profitLoss: {
@@ -523,18 +527,79 @@ function Coa({
     balances: Bal[];
 }) {
     const [n, setN] = useState({ name: '', type: 'asset' });
+    const [editId, setEditId] = useState<number | null>(null);
+    const editing = accounts.find((a) => a.id === editId) ?? null;
 
     return (
         <div className="grid gap-3">
+            <InfoNote>
+                Nama akun boleh diganti sesuai pembukuan kafe. Akun sistem
+                tetap dipakai pencatatan otomatis, jadi tidak dihapus. Akun
+                lain yang belum terpakai bisa dihapus. Yang sudah punya
+                jurnal atau masih ditunjuk metode bayar maupun kategori,
+                nonaktifkan saja.
+            </InfoNote>
             <ResponsiveTable
-                headers={['Akun', 'Tipe', 'Saldo periode']}
+                headers={
+                    canManage
+                        ? ['Akun', 'Tipe', 'Saldo periode', 'Aksi']
+                        : ['Akun', 'Tipe', 'Saldo periode']
+                }
                 numeric={[2]}
-                rows={accounts.map((a) => [
-                    `${a.name}${a.is_system ? ' (sistem)' : ''}${a.is_active ? '' : ' (nonaktif)'}`,
-                    TYPE_LABEL[a.type] ?? a.type,
-                    rupiah(balances.find((b) => b.id === a.id)?.balance ?? 0),
-                ])}
+                rows={accounts.map((a) => {
+                    const cells = [
+                        `${a.name}${a.is_system ? ' (sistem)' : ''}${a.is_active ? '' : ' (nonaktif)'}`,
+                        TYPE_LABEL[a.type] ?? a.type,
+                        rupiah(
+                            balances.find((b) => b.id === a.id)?.balance ?? 0,
+                        ),
+                    ];
+                    if (!canManage) {
+                        return cells;
+                    }
+
+                    return [
+                        ...cells,
+                        <div
+                            key={a.id}
+                            className="flex flex-wrap justify-end gap-2"
+                        >
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-11"
+                                onClick={() => setEditId(a.id)}
+                            >
+                                Ubah
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-11"
+                                disabled={!a.can_delete}
+                                title={a.delete_blocked ?? 'Hapus akun'}
+                                onClick={() =>
+                                    confirm(`Hapus akun ${a.name}?`) &&
+                                    router.delete(
+                                        `/admin/accounting/accounts/${a.id}`,
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                <Trash2 />
+                                Hapus
+                            </Button>
+                        </div>,
+                    ];
+                })}
             />
+            {canManage && editing && (
+                <AccountEditor
+                    key={editing.id}
+                    account={editing}
+                    onClose={() => setEditId(null)}
+                />
+            )}
             {canManage && (
                 <section className="grid max-w-xl gap-2 rounded-[14px] border bg-card p-3">
                     <h3 className="font-medium">
@@ -576,6 +641,89 @@ function Coa({
                 </section>
             )}
         </div>
+    );
+}
+
+function AccountEditor({
+    account,
+    onClose,
+}: {
+    account: Props['accounts'][number];
+    onClose: () => void;
+}) {
+    const [f, setF] = useState({
+        name: account.name,
+        type: account.type,
+        is_active: account.is_active,
+    });
+
+    return (
+        <section className="grid max-w-xl gap-2 rounded-[14px] border bg-card p-3">
+            <h3 className="font-medium">Ubah akun</h3>
+            <Field label="Nama">
+                <Input
+                    className="h-11"
+                    value={f.name}
+                    onChange={(e) => setF({ ...f, name: e.target.value })}
+                />
+            </Field>
+            <Field
+                label="Tipe"
+                hint={
+                    account.type_locked
+                        ? 'Tipe dikunci karena akun ini sudah dipakai atau termasuk akun sistem.'
+                        : undefined
+                }
+            >
+                <Select
+                    value={f.type}
+                    disabled={account.type_locked}
+                    onChange={(e) => setF({ ...f, type: e.target.value })}
+                >
+                    {Object.entries(TYPE_LABEL).map(([v, l]) => (
+                        <option key={v} value={v}>
+                            {l}
+                        </option>
+                    ))}
+                </Select>
+            </Field>
+            <label className="flex items-center gap-2 text-sm">
+                <Switch
+                    label={`Aktif: ${account.name}`}
+                    checked={f.is_active}
+                    onChange={(v) => setF({ ...f, is_active: v })}
+                />
+                Aktif
+            </label>
+            {account.delete_blocked && (
+                <p className="text-sm text-muted-foreground">
+                    {account.delete_blocked}
+                </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    className="h-11"
+                    disabled={!f.name.trim()}
+                    onClick={() =>
+                        router.put(
+                            `/admin/accounting/accounts/${account.id}`,
+                            f,
+                            { preserveScroll: true, onSuccess: onClose },
+                        )
+                    }
+                >
+                    Simpan
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11"
+                    onClick={onClose}
+                >
+                    Batal
+                </Button>
+            </div>
+        </section>
     );
 }
 

@@ -141,8 +141,7 @@ it('slows down after five wrong faces for a name but never locks the real person
     // Budi himself only waits a moment: no lock for minutes, his own face goes through
     $this->travelTo(now()->addSeconds(AttendanceService::SLOW_SECONDS + 1));
     $ok = $scan(face(3));
-    expect($ok['status'])->toBe('need_reason');                            // the face was accepted; Budi has no schedule today, so the kiosk asks why
-    $this->actingAs($kiosk)->postJson('/attendance/kiosk/reason', ['ticket' => $ok['ticket'], 'reason' => 'Menggantikan teman yang sakit'])->assertJsonPath('status', 'in');
+    expect($ok['status'])->toBe('in');
     expect(Attendance::query()->pluck('user_id')->all())->toBe([$budi->id]);
 });
 

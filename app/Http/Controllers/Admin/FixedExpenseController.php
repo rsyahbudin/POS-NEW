@@ -70,6 +70,9 @@ class FixedExpenseController extends Controller
         if (isset($data['source_account_id']) && Account::query()->whereKey($data['source_account_id'])->where('system_key', SystemAccount::CashDrawer->value)->exists()) {
             return back()->with('error', 'Uang laci dicatat kasir di halaman Shift. Pilih rekening atau kas lain.');
         }
+        if (isset($data['source_account_id']) && ! Account::query()->where('outlet_id', $id)->spendable()->whereKey($data['source_account_id'])->exists()) {
+            return back()->withErrors(['source_account_id' => 'Pilih rekening atau kas yang memang dipakai membayar.']);
+        }
         if ($cost === null) {
             FixedExpense::create($data + ['outlet_id' => $id, 'starts_on' => BusinessDate::for(), 'is_active' => true]);
             $this->service->generate($id, CarbonImmutable::parse(BusinessDate::for()));
@@ -114,7 +117,6 @@ class FixedExpenseController extends Controller
     /** @return Collection<int, Account> */
     private function sources(int $outletId)
     {
-        return Account::query()->where('outlet_id', $outletId)->where('type', 'asset')->where('is_active', true)
-            ->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', SystemAccount::CashDrawer->value))->orderBy('code')->get(['id', 'code', 'name']);
+        return Account::query()->where('outlet_id', $outletId)->spendable()->orderBy('name')->get(['id', 'name']);
     }
 }

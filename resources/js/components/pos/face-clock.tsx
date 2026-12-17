@@ -35,6 +35,10 @@ type Result = {
     flag?: string | null;
     text?: string;
     ticket?: string | null;
+    shift?: string | null;
+    longshift_hours?: number;
+    shift_end?: string | null;
+    work_date?: string | null;
 };
 
 const STEADY = 3; // consecutive sightings before a scan is sent
@@ -72,13 +76,123 @@ const QUICK: Record<string, string[]> = {
     ],
     late: ['Macet', 'Sakit atau berobat', 'Urusan keluarga'],
     early: ['Diminta MOD', 'Persiapan buka'],
-    overstay: [
-        'Menyelesaikan pekerjaan',
-        'Diminta MOD',
-        'Menunggu serah terima',
-    ],
     early_out: ['Diizinkan MOD', 'Sakit', 'Urusan keluarga'],
 };
+
+export type ShiftChoice = {
+    id: number;
+    name: string;
+    starts_at: string;
+    ends_at: string;
+};
+
+/** Warning only: a shift off the schedule is still allowed, so the person notices before continuing. */
+export function ShiftMismatch({
+    shiftId,
+    scheduledIds,
+    shifts,
+    when,
+}: {
+    shiftId: number | '' | null;
+    scheduledIds: number[];
+    shifts: ShiftChoice[];
+    when: string;
+}) {
+    if (
+        shiftId === null ||
+        shiftId === '' ||
+        scheduledIds.length === 0 ||
+        scheduledIds.includes(Number(shiftId))
+    ) {
+        return null;
+    }
+    const names = shifts
+        .filter((s) => scheduledIds.includes(s.id))
+        .map((s) => `${s.name} (${s.starts_at}–${s.ends_at})`)
+        .join(', ');
+
+    return (
+        <p
+            role="status"
+            className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
+        >
+            Shift ini berbeda dari jadwal {when}
+            {names ? ` (${names})` : ''}. Tetap bisa dilanjutkan.
+        </p>
+    );
+}
+
+export function ShiftPicker({
+    action,
+    name,
+    shifts,
+    defaultShiftId,
+    scheduledShiftIds = [],
+    onPick,
+    onCancel,
+}: {
+    action: Action;
+    name: string;
+    shifts: ShiftChoice[];
+    defaultShiftId: number | null;
+    scheduledShiftIds?: number[];
+    onPick: (shiftId: number) => void;
+    onCancel: () => void;
+}) {
+    const [picked, setPicked] = useState<number | null>(defaultShiftId);
+
+    return (
+        <div className="grid gap-4">
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">
+                    Shift · {name} · Absen {action === 'in' ? 'Masuk' : 'Pulang'}
+                </h2>
+                <Button variant="ghost" className="h-11" onClick={onCancel}>
+                    Batal
+                </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+                Bawaannya dari jadwal hari ini. Ganti bila Anda masuk shift
+                lain. Longshift nanti dihitung dari jam akhir shift ini.
+            </p>
+            {shifts.length === 0 ? (
+                <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    Belum ada jenis shift. Minta manager mengisinya di Jadwal.
+                </p>
+            ) : (
+                <div className="grid gap-2">
+                    {shifts.map((shift) => (
+                        <Button
+                            key={shift.id}
+                            type="button"
+                            variant={picked === shift.id ? 'default' : 'outline'}
+                            className="h-14 justify-between px-4 text-base"
+                            onClick={() => setPicked(shift.id)}
+                        >
+                            <span>{shift.name}</span>
+                            <span className="text-sm font-normal">
+                                {shift.starts_at}–{shift.ends_at}
+                            </span>
+                        </Button>
+                    ))}
+                </div>
+            )}
+            <ShiftMismatch
+                shiftId={picked}
+                scheduledIds={scheduledShiftIds}
+                shifts={shifts}
+                when="hari ini"
+            />
+            <Button
+                className="h-12"
+                disabled={picked === null}
+                onClick={() => picked !== null && onPick(picked)}
+            >
+                Lanjut ke kamera
+            </Button>
+        </div>
+    );
+}
 
 /** The clock-in or clock-out does not fit the schedule: a reason is needed before it is written down. */
 function ReasonForm({
@@ -157,6 +271,7 @@ export function FaceClock({
     extra,
     undoUrl,
     undoSeconds,
+    longshiftUrl,
     geofence,
     onDone,
 }: {
@@ -167,6 +282,7 @@ export function FaceClock({
     extra?: Record<string, unknown>;
     undoUrl?: string | null;
     undoSeconds?: number;
+    longshiftUrl?: string | null;
     geofence: boolean;
     onDone: () => void;
 }) {
@@ -180,6 +296,11 @@ export function FaceClock({
     const steady = useRef(0);
     const stop = useRef(false);
     const startedAt = useRef(Date.now());
+    const [sending, setSending] = useState(false);
+    const [longshiftAsked, setLongshiftAsked] = useState<
+        'yes' | 'no' | null
+    >(null);
+    const [longshiftError, setLongshiftError] = useState('');
 
     useEffect(() => {
         if (state !== 'ready') {
@@ -252,15 +373,20 @@ export function FaceClock({
         if (!result) {
             return;
         }
-        if (result.status === 'need_reason') {
+        if (
+            result.status === 'need_reason' ||
+            (result.status === 'out' &&
+                (result.longshift_hours ?? 0) >= 1 &&
+                longshiftUrl &&
+                longshiftAsked === null)
+        ) {
             return;
         }
         const t = setTimeout(onDone, SHOW_MS);
 
         return () => clearTimeout(t);
-    }, [result, onDone]);
+    }, [result, onDone, longshiftAsked, longshiftUrl]);
 
-    const [sending, setSending] = useState(false);
     const sendReason = async (reason: string) => {
         if (!result?.ticket) {
             return;
@@ -359,9 +485,97 @@ export function FaceClock({
                                 {result.status === 'in' ? 'Masuk' : 'Pulang'} ·{' '}
                                 {timeId(result.at)}
                             </p>
+                            {result.shift && (
+                                <p className="text-sm text-muted-foreground">
+                                    {result.shift}
+                                </p>
+                            )}
                             {result.status === 'in' && !!result.late && (
                                 <p className="text-warning">
                                     Terlambat {result.late} menit
+                                </p>
+                            )}
+                            {result.status === 'out' &&
+                                (result.longshift_hours ?? 0) >= 1 &&
+                                longshiftUrl &&
+                                longshiftAsked === null && (
+                                    <div className="grid gap-2 rounded-xl border border-info/40 p-3 text-left">
+                                        <p className="text-sm font-medium">
+                                            Pulang setelah jam akhir shift.
+                                            Longshift{' '}
+                                            {result.longshift_hours} jam bisa
+                                            diajukan.
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            Jam dihitung dari jam akhir shift,
+                                            bukan otomatis. MOD yang
+                                            menyetujui.
+                                        </p>
+                                        {longshiftError && (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-destructive"
+                                            >
+                                                {longshiftError}
+                                            </p>
+                                        )}
+                                        <div className="flex flex-wrap justify-center gap-2">
+                                            <Button
+                                                className="h-11"
+                                                disabled={sending}
+                                                onClick={async () => {
+                                                    if (!result.attendance_id) {
+                                                        return;
+                                                    }
+                                                    setSending(true);
+                                                    setLongshiftError('');
+                                                    try {
+                                                        await api(
+                                                            'POST',
+                                                            longshiftUrl,
+                                                            longshiftUrl.includes(
+                                                                '/kiosk/',
+                                                            )
+                                                                ? {
+                                                                      attendance_id:
+                                                                          result.attendance_id,
+                                                                  }
+                                                                : {
+                                                                      work_date:
+                                                                          result.work_date,
+                                                                  },
+                                                        );
+                                                        setLongshiftAsked(
+                                                            'yes',
+                                                        );
+                                                    } catch (e) {
+                                                        setLongshiftError(
+                                                            e instanceof Error
+                                                                ? e.message
+                                                                : 'Pengajuan gagal.',
+                                                        );
+                                                    } finally {
+                                                        setSending(false);
+                                                    }
+                                                }}
+                                            >
+                                                Ajukan longshift
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                className="h-11"
+                                                onClick={() =>
+                                                    setLongshiftAsked('no')
+                                                }
+                                            >
+                                                Tidak sekarang
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+                            {longshiftAsked === 'yes' && (
+                                <p className="text-sm text-success">
+                                    Longshift diajukan. Menunggu MOD.
                                 </p>
                             )}
                             {undoUrl && (
@@ -458,7 +672,8 @@ export function FaceClock({
                     ) : result.status === 'not_in' ? (
                         <p className="text-lg">
                             Belum tercatat masuk. Pilih Masuk dulu. Kalau
-                            kemarin lupa absen pulang, minta manager mengoreksi.
+                            kemarin lupa absen pulang, ajukan koreksi di Absensi
+                            saya.
                         </p>
                     ) : (
                         <p className="text-lg text-muted-foreground">

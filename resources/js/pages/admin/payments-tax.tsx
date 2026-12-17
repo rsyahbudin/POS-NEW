@@ -197,7 +197,7 @@ function Taxes({ rules }: { rules: Tax[] }) {
     const [n, setN] = useState({
         name: '',
         kind: 'tax',
-        rate_bp: 1000,
+        rate_percent: '10',
         sequence: rules.length + 1,
         base: 'cumulative',
         is_inclusive: false,
@@ -208,8 +208,8 @@ function Taxes({ rules }: { rules: Tax[] }) {
         <div className="grid gap-3">
             <InfoNote>
                 Urutan default: Subtotal → Diskon → Service Charge → Pajak.
-                Tarif dalam basis poin (1000 = 10%). Semua nonaktif saat
-                go-live.
+                Tarif diisi persen, misalnya 10 untuk 10% atau 7,5 untuk 7,5%.
+                Service charge dan pajak nonaktif sampai kafe memakainya.
             </InfoNote>
             {rules.map((r) => (
                 <TaxRow key={r.id} r={r} />
@@ -222,14 +222,35 @@ function Taxes({ rules }: { rules: Tax[] }) {
                     value={n.name}
                     onChange={(e) => setN({ ...n, name: e.target.value })}
                 />
+                <Field label="Tarif (%)">
+                    <Input
+                        className="h-11"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={100}
+                        step="0.01"
+                        value={n.rate_percent}
+                        onChange={(e) =>
+                            setN({ ...n, rate_percent: e.target.value })
+                        }
+                    />
+                </Field>
                 <Button
                     className="h-11"
-                    disabled={!n.name.trim()}
+                    disabled={!n.name.trim() || !Number.isFinite(percentToBp(n.rate_percent))}
                     onClick={() =>
-                        router.post('/admin/tax-rules', n, {
-                            preserveScroll: true,
-                            onSuccess: () => setN({ ...n, name: '' }),
-                        })
+                        router.post(
+                            '/admin/tax-rules',
+                            {
+                                ...n,
+                                rate_bp: percentToBp(n.rate_percent),
+                            },
+                            {
+                                preserveScroll: true,
+                                onSuccess: () => setN({ ...n, name: '' }),
+                            },
+                        )
                     }
                 >
                     Tambah (nonaktif)
@@ -239,8 +260,13 @@ function Taxes({ rules }: { rules: Tax[] }) {
     );
 }
 
+function percentToBp(percent: string): number {
+    return Math.round(Number(percent.replace(',', '.')) * 100);
+}
+
 function TaxRow({ r }: { r: Tax }) {
     const [f, setF] = useState(r);
+    const [percent, setPercent] = useState(String(r.rate_bp / 100));
 
     return (
         <div className="grid gap-2 rounded-[14px] border bg-card p-3">
@@ -261,14 +287,16 @@ function TaxRow({ r }: { r: Tax }) {
                         <option value="service">Service charge</option>
                     </Select>
                 </Field>
-                <Field label="Tarif (bp)" hint={`${f.rate_bp / 100}%`}>
+                <Field label="Tarif (%)">
                     <Input
                         className="h-11"
                         type="number"
-                        value={f.rate_bp}
-                        onChange={(e) =>
-                            setF({ ...f, rate_bp: Number(e.target.value) })
-                        }
+                        inputMode="decimal"
+                        min={0}
+                        max={100}
+                        step="0.01"
+                        value={percent}
+                        onChange={(e) => setPercent(e.target.value)}
                     />
                 </Field>
                 <Field label="Urutan">
@@ -318,9 +346,11 @@ function TaxRow({ r }: { r: Tax }) {
                 <Button
                     className="h-11"
                     onClick={() =>
-                        router.put(`/admin/tax-rules/${r.id}`, f, {
-                            preserveScroll: true,
-                        })
+                        router.put(
+                            `/admin/tax-rules/${r.id}`,
+                            { ...f, rate_bp: percentToBp(percent) },
+                            { preserveScroll: true },
+                        )
                     }
                 >
                     Simpan

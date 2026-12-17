@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 
 function bankAccount(): Account
 {
-    return Account::query()->where('type', 'asset')->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', SystemAccount::CashDrawer->value))->firstOrFail();
+    return Account::query()->spendable()->whereNull('system_key')->orderBy('code')->firstOrFail();
 }
 
 function rent(int $due = 5): FixedExpense

@@ -38,9 +38,8 @@ class ExpenseController extends Controller
                 'receipt' => $e->receipt_path ? MediaUrl::public($e->receipt_path) : null, 'from_drawer' => $e->cash_movement_id !== null,
             ]),
             'categories' => ExpenseCategory::query()->where('outlet_id', $id)->orderBy('name')->get(['id', 'name', 'account_id', 'allow_drawer']),
-            'expenseAccounts' => Account::query()->where('outlet_id', $id)->where('type', 'expense')->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
             'canManageCategories' => (bool) $request->user()?->can('manage-settings'),
-            'sources' => Account::query()->where('outlet_id', $id)->where('type', 'asset')->where('is_active', true)->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', SystemAccount::CashDrawer->value))->orderBy('code')->get(['id', 'code', 'name']),
+            'sources' => Account::query()->where('outlet_id', $id)->spendable()->orderBy('name')->get(['id', 'name']),
             'today' => BusinessDate::for(),
         ]);
     }
@@ -72,6 +71,9 @@ class ExpenseController extends Controller
         if (Account::query()->whereKey($data['source_account_id'])->where('system_key', SystemAccount::CashDrawer->value)->exists()) {
             return back()->with('error', 'Uang laci dicatat kasir di halaman Shift (Belanja / uang keluar), supaya hitungan kas laci tetap cocok.');
         }
+        if (! Account::query()->where('outlet_id', $this->outlet->id())->spendable()->whereKey($data['source_account_id'])->exists()) {
+            return back()->withErrors(['source_account_id' => 'Pilih rekening atau kas yang memang dipakai membayar.']);
+        }
         $receipt = $request->hasFile('receipt') ? $images->store($request->file('receipt'), 'receipts') : null;
         $action->handle($this->actor($request), $data['date'], (int) $data['category_id'], (int) $data['amount'], (int) $data['source_account_id'], $data['note'] ?? null, $receipt);
 
@@ -82,10 +84,40 @@ class ExpenseController extends Controller
     public function saveCategory(Request $request, ?ExpenseCategory $category = null): RedirectResponse
     {
         $id = $this->outlet->id();
-        $data = $request->validate(['name' => 'required|string|max:60', 'account_id' => ['required', Rule::exists('accounts', 'id')->where('outlet_id', $id)->where('type', 'expense')], 'allow_drawer' => 'nullable|boolean']);
+        $data = $request->validate(['name' => 'required|string|max:60', 'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('outlet_id', $id)->where('type', 'expense')], 'allow_drawer' => 'nullable|boolean']);
         $data['allow_drawer'] = (bool) ($data['allow_drawer'] ?? false);
-        $category ? $category->update($data) : ExpenseCategory::create($data + ['outlet_id' => $id]);
+        if ($category) {
+            $category->update([
+                'name' => $data['name'],
+                'allow_drawer' => $data['allow_drawer'],
+                ...($data['account_id'] ?? null ? ['account_id' => $data['account_id']] : []),
+            ]);
+        } else {
+            $data['account_id'] ??= $this->expenseAccountFor($id, $data['name'])->id;
+            ExpenseCategory::create($data + ['outlet_id' => $id]);
+        }
 
         return back()->with('success', 'Kategori beban disimpan.');
+    }
+
+    private function expenseAccountFor(int $outletId, string $name): Account
+    {
+        $label = preg_match('/^beban\s+/iu', $name) ? $name : 'Beban '.$name;
+        $existing = Account::query()->where('outlet_id', $outletId)->where('type', 'expense')->where('name', $label)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $last = Account::query()->where('outlet_id', $outletId)->where('code', 'like', '5-%')->pluck('code')
+            ->map(fn (string $code) => (int) substr($code, 2))->max() ?? 5000;
+
+        return Account::create([
+            'outlet_id' => $outletId,
+            'code' => '5-'.($last + 10),
+            'name' => $label,
+            'type' => 'expense',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
     }
 }

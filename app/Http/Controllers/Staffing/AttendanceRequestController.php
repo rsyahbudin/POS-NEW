@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staffing;
 use App\Domain\Notification\Notifier;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Settings\OutletContext;
+use App\Domain\Staffing\AttendanceService;
 use App\Domain\Staffing\LongshiftService;
 use App\Domain\Staffing\Models\Attendance;
 use App\Domain\Staffing\Models\AttendanceRequest;
@@ -13,10 +14,12 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Audit;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * "I forgot to clock in / out": the person files a request with a reason, the manager on duty decides. Also the manager on
@@ -27,46 +30,73 @@ class AttendanceRequestController extends Controller
     /** A request may reach back this many days. Older gaps are for the manager's own correction. */
     public const REACH_DAYS = 14;
 
-    public function __construct(private OutletContext $outlet, private LongshiftService $longshift, private Notifier $notifier) {}
+    public function __construct(private OutletContext $outlet, private LongshiftService $longshift, private Notifier $notifier, private AttendanceService $attendance) {}
 
+    /**
+     * One form for every mistake: the person states how the day really was (date, shift, in, out) and the kind of
+     * correction is worked out from what differs from the record of that day.
+     */
     public function store(Request $request): RedirectResponse
     {
         $id = $this->outlet->id();
         $user = $this->actor($request);
         $data = $request->validate([
             'work_date' => 'required|date|before_or_equal:today|after_or_equal:'.now()->subDays(self::REACH_DAYS)->toDateString(),
-            'kind' => 'required|in:missing_out,both,shift',
             'work_shift_type_id' => ['required', 'integer', Rule::exists('work_shift_types', 'id')->where('outlet_id', $id)->where('is_active', true)],
-            'clock_in' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/', 'required_if:kind,both'],
-            'clock_out' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/', 'required_unless:kind,shift'],
+            'clock_in' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+            'clock_out' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
             'reason' => 'required|string|min:5|max:200',
         ]);
         $date = CarbonImmutable::parse($data['work_date']);
-        $records = Attendance::query()->where('user_id', $user->id)->whereDate('work_date', $date);
-
-        if ($data['kind'] === 'missing_out' && ! $records->clone()->whereNull('clock_out_at')->exists()) {
-            throw new OrderException('Tidak ada catatan masuk tanpa pulang pada tanggal itu. Pilih "Lupa absen masuk" bila tidak ada catatan sama sekali.');
-        }
-        if ($data['kind'] === 'both' && $records->exists()) {
-            throw new OrderException('Sudah ada catatan absen pada tanggal itu. Pilih "Lupa absen pulang" bila hanya pulangnya yang terlewat.');
-        }
-        if ($data['kind'] === 'shift' && ! $records->exists()) {
-            throw new OrderException('Tidak ada catatan absen pada tanggal itu. Pilih "Lupa absen masuk dan pulang" bila hari itu kosong.');
-        }
         if (AttendanceRequest::query()->where('user_id', $user->id)->whereDate('work_date', $date)->where('status', 'pending')->exists()) {
             throw new OrderException('Sudah ada pengajuan yang menunggu untuk tanggal itu.');
         }
 
-        $shift = WorkShiftType::query()->whereKey($data['work_shift_type_id'])->firstOrFail();
+        $record = self::targetRecord($user->id, $date);
+        $shiftId = (int) $data['work_shift_type_id'];
+        $in = $data['clock_in'] ?? null;
+        $out = $data['clock_out'] ?? null;
+
+        if ($record === null) {
+            if ($in === null) {
+                throw ValidationException::withMessages(['clock_in' => 'Isi jam masuk.']);
+            }
+            if ($out === null && ! $date->isToday()) {
+                throw ValidationException::withMessages(['clock_out' => 'Isi jam pulang.']);
+            }
+            $kind = 'both';
+        } else {
+            $open = $record->clock_out_at === null;
+            if ($open && $out === null && $this->attendance->currentOpen($user->id)?->id !== $record->id) {
+                throw ValidationException::withMessages(['clock_out' => 'Isi jam pulang.']);
+            }
+            $in = $in === $record->clock_in_at->format('H:i') ? null : $in;
+            $out = $out === $record->clock_out_at?->format('H:i') ? null : $out;
+            if ($in === null && $out === null && $shiftId === $record->work_shift_type_id) {
+                throw new OrderException('Belum ada yang berubah dari catatan absen tanggal itu.');
+            }
+            $kind = match (true) {
+                $in === null && $out === null => 'shift',
+                $in === null && $open => 'missing_out',
+                default => 'edit',
+            };
+        }
+        [$inAt, $outAt] = self::times($date, $in, $out, $record);
+        if (($in !== null && $inAt?->isFuture()) || ($out !== null && $outAt?->isFuture())) {
+            throw new OrderException('Jam yang diisi belum terjadi. Periksa lagi jam masuk dan jam pulang.');
+        }
+
+        $shift = WorkShiftType::query()->whereKey($shiftId)->firstOrFail();
         $req = AttendanceRequest::create([
-            'outlet_id' => $id, 'user_id' => $user->id, 'work_date' => $date->toDateString(), 'kind' => $data['kind'], 'work_shift_type_id' => $shift->id,
-            'clock_in' => $data['kind'] === 'both' ? $data['clock_in'] : null, 'clock_out' => $data['kind'] === 'shift' ? null : $data['clock_out'], 'reason' => trim($data['reason']),
+            'outlet_id' => $id, 'user_id' => $user->id, 'work_date' => $date->toDateString(), 'kind' => $kind, 'work_shift_type_id' => $shift->id,
+            'attendance_id' => $record?->id, 'clock_in' => $in, 'clock_out' => $out, 'reason' => trim($data['reason']),
         ]);
-        Audit::log('attendance.request_filed', $req, ['date' => $date->toDateString(), 'kind' => $data['kind'], 'shift' => $shift->name], $user);
-        $what = match ($data['kind']) {
+        Audit::log('attendance.request_filed', $req, ['date' => $date->toDateString(), 'kind' => $kind, 'shift' => $shift->name], $user);
+        $what = match ($kind) {
             'both' => 'lupa masuk dan pulang',
             'shift' => 'salah pilih shift',
-            default => 'lupa pulang',
+            'missing_out' => 'lupa pulang',
+            default => 'ubah jam absen',
         };
         $this->notifier->notify(
             $id, 'attendance.request', "{$user->name} mengajukan koreksi absen", $date->translatedFormat('d M Y').' · '.$what.' · '.$shift->name.'. Alasan: '.trim($data['reason']),
@@ -74,6 +104,29 @@ class AttendanceRequestController extends Controller
         );
 
         return back()->with('success', 'Pengajuan dikirim. MOD akan memutuskan.');
+    }
+
+    /** The record a correction for that day applies to: the one still open, otherwise the last one. */
+    public static function targetRecord(int $userId, CarbonInterface $date): ?Attendance
+    {
+        return Attendance::query()->where('user_id', $userId)->whereDate('work_date', $date)->orderByRaw('clock_out_at is null desc')->latest('clock_in_at')->first();
+    }
+
+    /**
+     * Turns the HH:MM of a correction into moments, taking what is not being changed from the record. A clock-out at or
+     * before the clock-in belongs to the next day.
+     *
+     * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
+     */
+    private static function times(CarbonImmutable $date, ?string $in, ?string $out, ?Attendance $record): array
+    {
+        $inAt = $in !== null ? CarbonImmutable::parse($date->toDateString().' '.substr($in, 0, 5)) : ($record === null ? null : CarbonImmutable::parse($record->clock_in_at));
+        if ($out === null) {
+            return [$inAt, $record?->clock_out_at === null ? null : CarbonImmutable::parse($record->clock_out_at)];
+        }
+        $outAt = CarbonImmutable::parse($date->toDateString().' '.substr($out, 0, 5));
+
+        return [$inAt, $inAt !== null && $outAt->lte($inAt) ? $outAt->addDay() : $outAt];
     }
 
     public function decide(Request $request, AttendanceRequest $attendanceRequest): RedirectResponse
@@ -143,6 +196,14 @@ class AttendanceRequestController extends Controller
             $out = $out->lte($open->clock_in_at) ? $out->addDay() : $out;
             $open->update(['clock_out_at' => $out, 'method_out' => 'manual', 'note' => $note, 'edited_by' => $by->id, 'work_shift_type_id' => $r->work_shift_type_id ?? $open->work_shift_type_id]);
             $record = $open;
+        } elseif ($r->kind === 'edit') {
+            $record = Attendance::query()->where('user_id', $r->user_id)->whereKey($r->attendance_id)->lockForUpdate()->first()
+                ?? throw new OrderException('Catatan absen pada tanggal itu sudah tidak ada.');
+            [$in, $out] = self::times($date, $r->clock_in, $r->clock_out, $record);
+            if ($out !== null && $in !== null && $out->lte($in)) {
+                throw new OrderException('Jam pulang harus sesudah jam masuk.');
+            }
+            $record->update(['clock_in_at' => $in, 'clock_out_at' => $out, 'work_shift_type_id' => $r->work_shift_type_id ?? $record->work_shift_type_id, 'note' => $note, 'edited_by' => $by->id] + ($r->clock_out !== null ? ['method_out' => 'manual'] : []));
         } elseif ($r->kind === 'shift') {
             $record = Attendance::query()->where('user_id', $r->user_id)->whereDate('work_date', $date)->lockForUpdate()->latest('clock_in_at')->first()
                 ?? throw new OrderException('Catatan absen pada tanggal itu sudah tidak ada.');
@@ -152,11 +213,10 @@ class AttendanceRequestController extends Controller
                 throw new OrderException('Sudah ada catatan absen pada tanggal itu.');
             }
             $in = CarbonImmutable::parse($date->toDateString().' '.substr((string) $r->clock_in, 0, 5));
-            $out = CarbonImmutable::parse($date->toDateString().' '.substr((string) $r->clock_out, 0, 5));
-            $out = $out->lte($in) ? $out->addDay() : $out;
+            [, $out] = self::times($date, $r->clock_in, $r->clock_out, null);
             $record = Attendance::create([
                 'outlet_id' => $r->outlet_id, 'user_id' => $r->user_id, 'work_date' => $date->toDateString(), 'work_shift_type_id' => $r->work_shift_type_id, 'clock_in_at' => $in, 'clock_out_at' => $out,
-                'method_in' => 'manual', 'method_out' => 'manual', 'note' => $note, 'edited_by' => $by->id,
+                'method_in' => 'manual', 'method_out' => $out === null ? null : 'manual', 'note' => $note, 'edited_by' => $by->id,
             ]);
         }
         $this->longshift->syncAttendanceDay($r->outlet_id, $r->user_id, $date);

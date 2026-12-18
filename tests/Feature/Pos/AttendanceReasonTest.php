@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Notification\Models\AppNotification;
+use App\Domain\Staffing\LongshiftService;
 use App\Domain\Staffing\Models\Attendance;
 use App\Domain\Staffing\Models\AttendanceRequest;
 use App\Domain\Staffing\Models\FaceTemplate;
@@ -165,7 +166,6 @@ it('lets a person who forgot to clock out ask for a correction, and the MOD put 
     $ask(['work_date' => now()->subDays(40)->toDateString()])->assertSessionHasErrors('work_date');
     $ask(['clock_out' => null])->assertSessionHasErrors('clock_out');
     $ask(['work_shift_type_id' => null])->assertSessionHasErrors('work_shift_type_id');
-    $ask(['kind' => 'both', 'clock_in' => '09:00'])->assertSessionHas('error');                 // there is already a record that day
 
     $ask()->assertSessionHasNoErrors()->assertSessionHas('success');
     $req = AttendanceRequest::query()->firstOrFail();
@@ -262,6 +262,28 @@ it('lets a person ask to put a wrongly chosen shift right, and the MOD write the
     expect($record->fresh()->work_shift_type_id)->toBe($two->id);
 });
 
+it('works out a correction of both times from what differs, and refuses one that changes nothing', function () {
+    setting('attendance.enabled', true);
+    $waiter = userWithRole('waiter');
+    $mod = userWithRole('mod');
+    $shift = requestShift($waiter);
+    $day = now()->subDay()->toDateString();
+    $record = Attendance::create(['outlet_id' => $waiter->outlet_id, 'user_id' => $waiter->id, 'work_date' => $day, 'work_shift_type_id' => $shift->id, 'clock_in_at' => "{$day} 09:25", 'clock_out_at' => "{$day} 18:00", 'method_in' => 'face', 'method_out' => 'face']);
+    $ask = fn (string $in, string $out) => $this->actingAs($waiter)->post('/attendance/requests', ['work_date' => $day, 'work_shift_type_id' => $shift->id, 'clock_in' => $in, 'clock_out' => $out, 'reason' => 'Jam di tablet keliru']);
+
+    $ask('09:25', '18:00')->assertSessionHas('error');
+    expect(AttendanceRequest::query()->count())->toBe(0);
+
+    $ask('09:00', '18:00')->assertSessionHas('success');
+    $req = AttendanceRequest::query()->firstOrFail();
+    expect($req->kind)->toBe('edit')->and($req->attendance_id)->toBe($record->id)->and($req->clock_out)->toBeNull();
+
+    $this->actingAs($mod)->get('/longshift')->assertInertia(fn ($p) => $p->where('requests.0.current.clock_in', '09:25'));
+    $this->actingAs($mod)->post("/attendance/requests/{$req->id}/decide", ['approve' => true])->assertSessionHas('success');
+    $record->refresh();
+    expect($record->clock_in_at->format('H:i'))->toBe('09:00')->and($record->clock_out_at->format('H:i'))->toBe('18:00')->and($record->method_out)->toBe('face');
+});
+
 it('keeps an overnight shift open until that shift has ended', function () {
     [$waiter, $kiosk] = reasonSetup(false);
     $night = WorkShiftType::create(['outlet_id' => $waiter->outlet_id, 'name' => 'Malam', 'starts_at' => '22:00', 'ends_at' => '06:00', 'is_active' => true]);
@@ -344,7 +366,7 @@ it('stores the shift picked at clock-in, defaults it from the schedule, and coun
     $this->travelTo(now()->setTime(21, 0));
     $out = rawScan($this, $kiosk, $waiter, 'out')->assertOk()->json();
     expect($out['status'])->toBe('out')->and($out['longshift_hours'])->toBe(3)->and($a->fresh()->out_flag)->toBeNull();
-    expect(app(\App\Domain\Staffing\LongshiftService::class)->claim($waiter->id, now())['shift_end'])->toContain('18:00');
+    expect(app(LongshiftService::class)->claim($waiter->id, now())['shift_end'])->toContain('18:00');
 });
 
 it('shows the Absen button only to someone with a face on file, and hides the kiosk button unless the shared kiosk is on', function () {

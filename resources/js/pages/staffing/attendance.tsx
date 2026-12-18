@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plus, ScanFace } from 'lucide-react';
+import { Download, Pencil, Plus, ScanFace, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { AttendanceFields } from '@/components/pos/attendance-fields';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -9,10 +10,10 @@ import {
     Select,
     Stat,
     StatGrid,
+    Tabs,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ShiftMismatch } from '@/components/pos/face-clock';
 import { dateId, longshiftText, timeId } from '@/lib/format';
 import { StaffingTabs } from '@/components/pos/section-tabs';
 
@@ -75,6 +76,47 @@ const monthEnd = (by: number) => {
 
     return ymd(new Date(d.getFullYear(), d.getMonth() + by + 1, 0));
 };
+const chip =
+    'inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap';
+const status = (r: Rec) => (
+    <span className="flex flex-wrap gap-1">
+        {!r.clock_out_at && (
+            <span className={`${chip} border-warning/40 text-warning`}>
+                Belum pulang
+            </span>
+        )}
+        {(r.late ?? 0) > 0 ? (
+            <span className={`${chip} border-danger/40 text-danger`}>
+                Telat {r.late} menit
+            </span>
+        ) : (
+            r.late !== null && (
+                <span className={`${chip} border-success/40 text-success`}>
+                    Tepat waktu
+                </span>
+            )
+        )}
+        {r.longshift ? (
+            <span className={`${chip} border-info/40 text-info`}>
+                Longshift{' '}
+                {r.longshift.status === 'approved'
+                    ? `${r.longshift.approved_hours} jam`
+                    : r.longshift.status === 'rejected'
+                      ? 'ditolak'
+                      : `${r.longshift.hours} jam, menunggu`}
+            </span>
+        ) : (
+            r.claim_hours >= 1 && (
+                <span className={`${chip} text-muted-foreground`}>
+                    Lewat {r.claim_hours} jam, belum diajukan
+                </span>
+            )
+        )}
+        {!['face', 'button'].includes(r.method_in) && (
+            <span className={`${chip} text-muted-foreground`}>Manual</span>
+        )}
+    </span>
+);
 const hm = (iso: string | null) =>
     iso
         ? new Date(iso).toLocaleTimeString('en-GB', {
@@ -111,6 +153,9 @@ export default function Attendance({
         note: string;
     } | null>(null);
     const firstShift = shifts[0]?.id ?? '';
+    const [tab, setTab] = useState<'summary' | 'records'>(
+        filters.user_id ? 'records' : 'summary',
+    );
     const open = records.filter((r) => !r.clock_out_at).length;
     const late = records.filter((r) => (r.late ?? 0) > 0).length;
     const lateMin = summary.reduce((sum, p) => sum + p.late_minutes, 0);
@@ -136,12 +181,12 @@ export default function Attendance({
                                 <a
                                     href={`/attendance/export?${qs}&format=xlsx`}
                                 >
-                                    Unduh Excel
+                                    <Download /> Excel
                                 </a>
                             </Button>
                             <Button asChild variant="outline" className="h-11">
                                 <a href={`/attendance/export?${qs}&format=pdf`}>
-                                    Unduh PDF
+                                    <Download /> PDF
                                 </a>
                             </Button>
                             <Button
@@ -312,8 +357,15 @@ export default function Attendance({
                     </section>
                 </div>
 
-                <section className="grid gap-2">
-                    <h2 className="font-semibold">Ringkasan per karyawan</h2>
+                <Tabs
+                    value={tab}
+                    onChange={setTab}
+                    tabs={[
+                        { id: 'summary', label: 'Per karyawan' },
+                        { id: 'records', label: 'Rincian harian' },
+                    ]}
+                />
+                {tab === 'summary' && (
                     <ResponsiveTable
                         headers={[
                             'Nama',
@@ -361,15 +413,15 @@ export default function Attendance({
                             </Button>,
                         ])}
                     />
-                </section>
+                )}
 
-                <h2 className="font-semibold">
-                    Rincian
-                    {filters.user_id && (
+                {tab === 'records' && filters.user_id && (
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                        Hanya{' '}
+                        {people.find((p) => p.id === filters.user_id)?.name}
                         <Button
-                            variant="ghost"
-                            size="sm"
-                            className="ml-2 h-9"
+                            variant="outline"
+                            className="h-11"
                             onClick={() =>
                                 router.get('/attendance', {
                                     from: filters.from,
@@ -379,96 +431,92 @@ export default function Attendance({
                         >
                             Tampilkan semua
                         </Button>
-                    )}
-                </h2>
-                <ResponsiveTable
-                    headers={[
-                        'Tanggal',
-                        'Nama',
-                        'Shift',
-                        'Masuk',
-                        'Pulang',
-                        'Jam',
-                        'Terlambat',
-                        'Longshift',
-                        'Sumber',
-                        'Catatan',
-                        '',
-                    ]}
-                    numeric={[5]}
-                    rows={records.map((r) => [
-                        dateId(r.work_date),
-                        r.name,
-                        r.shift ?? '-',
-                        timeId(r.clock_in_at),
-                        r.clock_out_at
-                            ? timeId(r.clock_out_at)
-                            : 'Belum pulang',
-                        r.hours ?? '-',
-                        r.late === null
-                            ? '-'
-                            : r.late > 0
-                              ? `${r.late} menit`
-                              : 'Tepat waktu',
-                        r.longshift
-                            ? `+${r.longshift.hours}j ${r.longshift.status === 'approved' ? `disetujui ${r.longshift.approved_hours}j` : r.longshift.status === 'rejected' ? 'ditolak' : 'menunggu MOD'}`
-                            : r.claim_hours >= 1
-                              ? `${r.claim_hours}j belum diajukan`
-                              : '-',
-                        r.method_in === 'face'
-                            ? 'Wajah'
-                            : r.method_in === 'button'
-                              ? 'Tombol'
-                              : 'Manual',
-                        <span key={`n${r.id}`} className="grid gap-0.5 text-xs">
-                            {(r.late ?? 0) > 0 && r.in_reason && (
-                                <span>Terlambat: {r.in_reason}</span>
-                            )}
-                            {r.note && (
-                                <span className="text-muted-foreground">
-                                    {r.note}
-                                </span>
-                            )}
-                            {!((r.late ?? 0) > 0 && r.in_reason) &&
-                                !r.note &&
-                                '-'}
-                        </span>,
-                        <div key={r.id} className="flex gap-1">
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-10"
-                                onClick={() =>
-                                    setForm({
-                                        id: r.id,
-                                        user_id: r.user_id,
-                                        date: r.work_date,
-                                        clock_in: hm(r.clock_in_at),
-                                        clock_out: hm(r.clock_out_at),
-                                        shift_id: r.shift_id ?? firstShift,
-                                        note: r.note ?? '',
-                                    })
-                                }
+                    </p>
+                )}
+                {tab === 'records' && (
+                    <ResponsiveTable
+                        headers={[
+                            'Tanggal',
+                            'Nama',
+                            'Shift',
+                            'Masuk–pulang',
+                            'Jam',
+                            'Status',
+                            'Catatan',
+                            '',
+                        ]}
+                        numeric={[4]}
+                        empty="Tidak ada absensi pada periode ini."
+                        rows={records.map((r) => [
+                            dateId(r.work_date),
+                            r.name,
+                            r.shift ?? '-',
+                            <span
+                                key={`t${r.id}`}
+                                className="whitespace-nowrap tabular-nums"
                             >
-                                Koreksi
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-10"
-                                onClick={() =>
-                                    confirm(`Hapus absensi ${r.name}?`) &&
-                                    router.delete(
-                                        `/attendance/records/${r.id}`,
-                                        { preserveScroll: true },
-                                    )
-                                }
+                                {timeId(r.clock_in_at)}–
+                                {r.clock_out_at ? timeId(r.clock_out_at) : '…'}
+                            </span>,
+                            r.hours ?? '-',
+                            <span key={`s${r.id}`}>{status(r)}</span>,
+                            <span
+                                key={`n${r.id}`}
+                                className="grid gap-0.5 text-xs"
                             >
-                                Hapus
-                            </Button>
-                        </div>,
-                    ])}
-                />
+                                {(r.late ?? 0) > 0 && r.in_reason && (
+                                    <span>Terlambat: {r.in_reason}</span>
+                                )}
+                                {r.note && (
+                                    <span className="text-muted-foreground">
+                                        {r.note}
+                                    </span>
+                                )}
+                                {!((r.late ?? 0) > 0 && r.in_reason) &&
+                                    !r.note &&
+                                    '-'}
+                            </span>,
+                            <div key={r.id} className="flex justify-end">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-11"
+                                    aria-label={`Koreksi absensi ${r.name}`}
+                                    title="Koreksi"
+                                    onClick={() =>
+                                        setForm({
+                                            id: r.id,
+                                            user_id: r.user_id,
+                                            date: r.work_date,
+                                            clock_in: hm(r.clock_in_at),
+                                            clock_out: hm(r.clock_out_at),
+                                            shift_id: r.shift_id ?? firstShift,
+                                            note: r.note ?? '',
+                                        })
+                                    }
+                                >
+                                    <Pencil />
+                                </Button>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-11 text-danger"
+                                    aria-label={`Hapus absensi ${r.name}`}
+                                    title="Hapus"
+                                    onClick={() =>
+                                        confirm(`Hapus absensi ${r.name}?`) &&
+                                        router.delete(
+                                            `/attendance/records/${r.id}`,
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                >
+                                    <Trash2 />
+                                </Button>
+                            </div>,
+                        ])}
+                    />
+                )}
             </div>
 
             {form && (
@@ -497,72 +545,15 @@ export default function Attendance({
                             ))}
                         </Select>
                     </Field>
-                    <Field label="Tanggal">
-                        <Input
-                            className="h-11"
-                            type="date"
-                            value={form.date}
-                            onChange={(e) =>
-                                setForm({ ...form, date: e.target.value })
-                            }
-                        />
-                    </Field>
-                    <Field label="Shift">
-                        <Select
-                            value={form.shift_id}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    shift_id: Number(e.target.value),
-                                })
-                            }
-                        >
-                            {shifts.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.name} · {s.starts_at}–{s.ends_at}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                    <ShiftMismatch
-                        shiftId={form.shift_id}
+                    <AttendanceFields
+                        value={form}
+                        onChange={setForm}
+                        shifts={shifts}
                         scheduledIds={
                             schedules[String(form.user_id)]?.[form.date] ?? []
                         }
-                        shifts={shifts}
-                        when="tanggal itu"
+                        outHint="Kosongkan bila belum pulang."
                     />
-                    <div className="grid grid-cols-2 gap-2">
-                        <Field label="Masuk">
-                            <Input
-                                className="h-11"
-                                type="time"
-                                value={form.clock_in}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        clock_in: e.target.value,
-                                    })
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="Pulang"
-                            hint="Kosongkan bila belum pulang."
-                        >
-                            <Input
-                                className="h-11"
-                                type="time"
-                                value={form.clock_out}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        clock_out: e.target.value,
-                                    })
-                                }
-                            />
-                        </Field>
-                    </div>
                     <Field label="Alasan koreksi (wajib)">
                         <Input
                             className="h-11"

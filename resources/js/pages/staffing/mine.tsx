@@ -1,17 +1,19 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, ScanFace } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import {
-    FaceClock,
-    ShiftMismatch,
-    ShiftPicker,
-} from '@/components/pos/face-clock';
+import { AttendanceFields } from '@/components/pos/attendance-fields';
+import { FaceClock, ShiftPicker } from '@/components/pos/face-clock';
 import type { Action, ShiftChoice } from '@/components/pos/face-clock';
 import { Modal } from '@/components/pos/modal';
 import { MonthCalendar } from '@/components/pos/month-calendar';
-import { Field, PageHeader, Select, Stat, StatGrid } from '@/components/pos/ui';
+import {
+    Field,
+    PageHeader,
+    Stat,
+    StatGrid,
+    TextArea,
+} from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { dateId, longshiftText, timeId } from '@/lib/format';
 import { StaffingTabs } from '@/components/pos/section-tabs';
 
@@ -56,7 +58,7 @@ type Props = {
     requests: {
         id: number;
         work_date: string;
-        kind: 'missing_out' | 'both' | 'shift';
+        kind: 'missing_out' | 'both' | 'shift' | 'edit';
         shift: string | null;
         clock_in: string | null;
         clock_out: string | null;
@@ -66,6 +68,10 @@ type Props = {
     }[];
     forgot: string[];
     reach_days: number;
+    on_file: Record<
+        string,
+        { clock_in: string; clock_out: string | null; shift_id: number | null }
+    >;
     scheduled: Record<string, number[]>;
     open_since: string | null;
     can: { kiosk: boolean };
@@ -109,6 +115,7 @@ export default function Mine({
     requests,
     forgot,
     reach_days,
+    on_file,
     scheduled,
     open_since,
     can,
@@ -120,16 +127,30 @@ export default function Mine({
     const [clocking, setClocking] = useState<Action | null>(null);
     const [shiftId, setShiftId] = useState<number | null>(null);
     const [ask, setAsk] = useState<{
-        kind: 'missing_out' | 'both' | 'shift';
-        work_date: string;
+        date: string;
         shift_id: number | '';
         clock_in: string;
         clock_out: string;
         reason: string;
     } | null>(null);
     const defaultShift = clock.default_shift_id ?? clock.shifts[0]?.id ?? '';
-    const shiftFor = (date: string) =>
-        records.find((r) => r.work_date === date)?.shift_id ?? defaultShift;
+    const openAsk = (date: string, reason = '') => {
+        const f = on_file[date];
+        setAsk({
+            date,
+            shift_id: f?.shift_id ?? scheduled[date]?.[0] ?? defaultShift,
+            clock_in: f?.clock_in ?? '',
+            clock_out: f?.clock_out ?? '',
+            reason,
+        });
+    };
+    const filed = ask ? on_file[ask.date] : undefined;
+    const unchanged =
+        !!ask &&
+        !!filed &&
+        ask.clock_in === filed.clock_in &&
+        ask.clock_out === (filed.clock_out ?? '') &&
+        ask.shift_id === filed.shift_id;
     const dayMs = 86400000;
     const ymd = (d: Date) =>
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -156,7 +177,7 @@ export default function Mine({
     return (
         <>
             <Head title="Absensi" />
-            <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-5 p-4 md:p-6">
+            <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 p-4 md:p-6">
                 <StaffingTabs />
                 <PageHeader
                     title="Absensi saya"
@@ -172,374 +193,426 @@ export default function Mine({
                     }
                 />
 
-                <section className="grid gap-1 rounded-[14px] border bg-card p-5 text-center">
-                    {open_since ? (
-                        <>
-                            <p className="text-sm text-muted-foreground">
-                                Masuk pukul {timeId(open_since)}
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+                    <div className="grid min-w-0 gap-4">
+                        <section className="grid gap-1 rounded-[14px] border bg-card p-5 text-center">
+                            {open_since ? (
+                                <>
+                                    <p className="text-sm text-muted-foreground">
+                                        Masuk pukul {timeId(open_since)}
+                                    </p>
+                                    <p className="font-display text-3xl font-semibold tabular-nums">
+                                        {since(open_since, now)}
+                                    </p>
+                                </>
+                            ) : (
+                                <p className="text-xl font-semibold">
+                                    Belum masuk
+                                </p>
+                            )}
+                            {clock.allowed && clock.enrolled && (
+                                <Button
+                                    className="mx-auto mt-3 h-14 w-full max-w-xs text-lg"
+                                    onClick={() => {
+                                        setShiftId(null);
+                                        setClocking(open_since ? 'out' : 'in');
+                                    }}
+                                >
+                                    {open_since
+                                        ? 'Absen Pulang'
+                                        : 'Absen Masuk'}
+                                </Button>
+                            )}
+                            {clock.allowed &&
+                                clock.enrolled &&
+                                !open_since &&
+                                forgot.length > 0 && (
+                                    <Button
+                                        variant="outline"
+                                        className="mx-auto mt-2 h-12 w-full max-w-xs"
+                                        onClick={() => {
+                                            setShiftId(null);
+                                            setClocking('out');
+                                        }}
+                                    >
+                                        Masih di tempat? Absen pulang
+                                    </Button>
+                                )}
+                            {clock.allowed && !clock.enrolled && (
+                                <p className="mt-2 text-sm text-warning">
+                                    Wajah Anda belum terdaftar. Minta manager
+                                    mendaftarkannya, lalu tombol absen muncul di
+                                    sini.
+                                </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                                Absen memakai akun yang sedang login ({name}).
+                                Kamera memeriksa bahwa wajahnya benar milik akun
+                                ini.
+                                {clock.geofence
+                                    ? ` Harus berada dalam ${clock.radius} m dari kafe.`
+                                    : ''}
                             </p>
-                            <p className="font-display text-3xl font-semibold tabular-nums">
-                                {since(open_since, now)}
-                            </p>
-                        </>
-                    ) : (
-                        <p className="text-xl font-semibold">Belum masuk</p>
-                    )}
-                    {clock.allowed && clock.enrolled && (
-                        <Button
-                            className="mx-auto mt-3 h-14 w-full max-w-xs text-lg"
-                            onClick={() => {
-                                setShiftId(null);
-                                setClocking(open_since ? 'out' : 'in');
-                            }}
-                        >
-                            {open_since ? 'Absen Pulang' : 'Absen Masuk'}
-                        </Button>
-                    )}
-                    {clock.allowed &&
-                        clock.enrolled &&
-                        !open_since &&
-                        forgot.length > 0 && (
+                        </section>
+
+                        {forgot.length > 0 && (
+                            <section
+                                role="alert"
+                                className="grid gap-2 rounded-[14px] border border-warning/40 bg-card p-4"
+                            >
+                                <p className="font-medium">
+                                    Belum absen pulang:{' '}
+                                    {forgot.map((d) => dateId(d)).join(', ')}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    Isi jam pulang yang sebenarnya. Absen masuk
+                                    hari ini tetap bisa.
+                                </p>
+                                {forgot.some((d) => d >= minDate) ? (
+                                    <Button
+                                        className="h-11 w-fit"
+                                        onClick={() =>
+                                            openAsk(
+                                                forgot.find(
+                                                    (d) => d >= minDate,
+                                                ) ?? today,
+                                            )
+                                        }
+                                    >
+                                        Isi jam pulang
+                                    </Button>
+                                ) : (
+                                    <p className="text-sm font-medium">
+                                        Sudah lewat {reach_days} hari. Minta
+                                        manager mengoreksinya.
+                                    </p>
+                                )}
+                            </section>
+                        )}
+
+                        <section className="grid gap-3 rounded-[14px] border bg-card p-4">
+                            <div className="grid gap-1">
+                                <h2 className="font-semibold">Koreksi absen</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Lupa absen, jam keliru, atau salah shift.
+                                    Bisa sampai {reach_days} hari ke belakang.
+                                </p>
+                            </div>
                             <Button
                                 variant="outline"
-                                className="mx-auto mt-2 h-12 w-full max-w-xs"
-                                onClick={() => {
-                                    setShiftId(null);
-                                    setClocking('out');
-                                }}
+                                className="h-11"
+                                onClick={() => openAsk(today)}
                             >
-                                Masih di tempat? Absen pulang
+                                Ajukan koreksi
                             </Button>
-                        )}
-                    {clock.allowed && !clock.enrolled && (
-                        <p className="mt-2 text-sm text-warning">
-                            Wajah Anda belum terdaftar. Minta manager
-                            mendaftarkannya, lalu tombol absen muncul di sini.
-                        </p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                        Absen memakai akun yang sedang login ({name}). Kamera
-                        memeriksa bahwa wajahnya benar milik akun ini.
-                        {clock.geofence
-                            ? ` Harus berada dalam ${clock.radius} m dari kafe.`
-                            : ''}
-                    </p>
-                </section>
-
-                {forgot.length > 0 && (
-                    <section
-                        role="alert"
-                        className="grid gap-2 rounded-[14px] border border-warning/40 bg-card p-4"
-                    >
-                        <p className="font-medium">
-                            Belum absen pulang:{' '}
-                            {forgot.map((d) => dateId(d)).join(', ')}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                            Ajukan lupa absen pulang dengan jam pulang yang
-                            sebenarnya. Setelah itu absen masuk hari ini tetap
-                            bisa. Yang menyetujui koreksi memutuskan pengajuan
-                            ini.
-                        </p>
-                        <Button
-                            className="h-11 w-fit"
-                            onClick={() =>
-                                setAsk({
-                                    kind: 'missing_out',
-                                    work_date: forgot[0],
-                                    shift_id: shiftFor(forgot[0]),
-                                    clock_in: '',
-                                    clock_out: '',
-                                    reason: '',
-                                })
-                            }
-                        >
-                            Ajukan koreksi
-                        </Button>
-                    </section>
-                )}
-
-                <section className="grid gap-2 rounded-[14px] border bg-card p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="font-semibold">Lupa absen?</h2>
-                        <Button
-                            variant="outline"
-                            className="h-11"
-                            onClick={() =>
-                                setAsk({
-                                    kind: 'missing_out',
-                                    work_date: today,
-                                    shift_id: shiftFor(today),
-                                    clock_in: '',
-                                    clock_out: '',
-                                    reason: '',
-                                })
-                            }
-                        >
-                            Ajukan koreksi absen
-                        </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                        Lupa absen masuk, lupa absen pulang, atau salah pilih
-                        shift? Ajukan dengan alasan. Yang menyetujui koreksi
-                        memutuskan. Bisa sampai {reach_days} hari ke belakang.
-                    </p>
-                    {requests.length > 0 && (
-                        <ul className="grid gap-2 text-sm">
-                            {requests.map((q) => (
-                                <li
-                                    key={q.id}
-                                    className="grid gap-0.5 rounded-lg border p-3"
-                                >
-                                    <p className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="font-medium">
-                                            {dateId(q.work_date)} ·{' '}
-                                            {q.kind === 'both'
-                                                ? `masuk ${q.clock_in}, pulang ${q.clock_out}`
-                                                : q.kind === 'shift'
-                                                  ? 'salah pilih shift'
-                                                  : `pulang ${q.clock_out}`}
-                                            {q.shift ? ` · ${q.shift}` : ''}
-                                        </span>
-                                        <span
-                                            className={`rounded-full border px-2 py-0.5 text-xs ${q.status === 'approved' ? 'border-success/40 text-success' : q.status === 'rejected' ? 'border-danger/40 text-danger' : 'border-warning/40 text-warning'}`}
+                            {requests.length > 0 && (
+                                <ul className="grid divide-y text-sm">
+                                    {requests.map((q) => (
+                                        <li
+                                            key={q.id}
+                                            className="grid gap-1 py-3 first:pt-1 last:pb-0"
                                         >
-                                            {q.status === 'approved'
-                                                ? 'Disetujui'
-                                                : q.status === 'rejected'
-                                                  ? 'Ditolak'
-                                                  : 'Menunggu MOD'}
-                                        </span>
-                                    </p>
-                                    <p className="text-muted-foreground">
-                                        {q.reason}
-                                    </p>
-                                    {q.decision_note && (
-                                        <p className="text-muted-foreground">
-                                            Catatan MOD: {q.decision_note}
-                                        </p>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
-
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        className="size-11"
-                        aria-label="Bulan sebelumnya"
-                        onClick={() => go(shiftMonth(month, -1))}
-                    >
-                        <ChevronLeft />
-                    </Button>
-                    <h2 className="min-w-40 text-center text-lg font-semibold capitalize">
-                        {monthName(month)}
-                    </h2>
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        className="size-11"
-                        aria-label="Bulan berikutnya"
-                        onClick={() => go(shiftMonth(month, 1))}
-                    >
-                        <ChevronRight />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        className="h-11"
-                        onClick={() => router.get('/attendance/mine')}
-                    >
-                        Bulan ini
-                    </Button>
-                </div>
-
-                <StatGrid>
-                    <Stat label="Hari hadir" value={totals.days} />
-                    <Stat
-                        label="Total jam kerja"
-                        value={`${totals.hours} jam`}
-                    />
-                    <Stat
-                        label="Terlambat"
-                        value={`${totals.late} kali`}
-                        hint={
-                            totals.late
-                                ? `Total ${totals.late_minutes} menit`
-                                : 'Tidak pernah terlambat'
-                        }
-                    />
-                    <Stat
-                        label="Longshift disetujui"
-                        value={longshiftText(totals.long_hours, standard_hours)}
-                    />
-                </StatGrid>
-
-                <MonthCalendar
-                    month={month}
-                    today={today}
-                    selected={picked}
-                    onSelect={(d) => setPicked(picked === d ? null : d)}
-                    render={(d) => {
-                        const recs = byDay(d);
-                        const plan = planned[d] ?? [];
-                        const missed =
-                            recs.length === 0 && plan.length > 0 && d < today;
-
-                        return (
-                            <>
-                                {plan.map((p) => (
-                                    <span
-                                        key={p.name}
-                                        className="truncate text-[10px] leading-tight text-muted-foreground"
-                                    >
-                                        <span className="hidden sm:inline">
-                                            {p.name}{' '}
-                                        </span>
-                                        {short(p.starts_at)}–{short(p.ends_at)}
-                                    </span>
-                                ))}
-                                {recs.map((r) => (
-                                    <span
-                                        key={r.id}
-                                        className={`rounded px-1 text-[10px] leading-tight font-medium sm:text-xs ${r.clock_out_at ? 'bg-emerald-600/15 text-success' : 'bg-amber-600/15 text-warning'}`}
-                                    >
-                                        {timeId(r.clock_in_at)}–
-                                        {r.clock_out_at
-                                            ? timeId(r.clock_out_at)
-                                            : '…'}
-                                    </span>
-                                ))}
-                                {recs.some((r) => (r.late ?? 0) > 0) && (
-                                    <span className="text-[10px] leading-tight text-warning">
-                                        Telat
-                                    </span>
-                                )}
-                                {recs.some((r) => r.longshift) && (
-                                    <span className="text-[10px] leading-tight font-medium text-info">
-                                        Longshift
-                                    </span>
-                                )}
-                                {missed && (
-                                    <span className="text-[10px] leading-tight text-danger">
-                                        Tidak hadir
-                                    </span>
-                                )}
-                            </>
-                        );
-                    }}
-                />
-
-                {picked && (
-                    <section className="grid gap-2 rounded-[14px] border bg-card p-4">
-                        <h3 className="font-semibold">{dateId(picked)}</h3>
-                        {(planned[picked] ?? []).map((p) => (
-                            <p
-                                key={p.name}
-                                className="text-sm text-muted-foreground"
-                            >
-                                Jadwal: {p.name} {short(p.starts_at)}–
-                                {short(p.ends_at)}
-                                {p.positions.length > 0 &&
-                                    ` (${p.positions.join(' + ')})`}
-                            </p>
-                        ))}
-                        {byDay(picked).length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Tidak ada catatan absensi.
-                            </p>
-                        ) : (
-                            byDay(picked).map((r) => (
-                                <div
-                                    key={r.id}
-                                    className="grid gap-0.5 text-sm"
-                                >
-                                    <p>
-                                        {r.shift ? `${r.shift} · ` : ''}
-                                        Masuk <b>{timeId(r.clock_in_at)}</b> ·
-                                        Pulang{' '}
-                                        <b>
-                                            {r.clock_out_at
-                                                ? timeId(r.clock_out_at)
-                                                : 'belum pulang'}
-                                        </b>
-                                        {r.hours !== null &&
-                                            ` · ${r.hours} jam`}
-                                    </p>
-                                    {r.late !== null && (
-                                        <p className="text-muted-foreground">
-                                            {r.late > 0
-                                                ? `Terlambat ${r.late} menit`
-                                                : 'Tepat waktu'}
-                                        </p>
-                                    )}
-                                    {(r.late ?? 0) > 0 && r.in_reason && (
-                                        <p className="text-muted-foreground">
-                                            Alasan terlambat: {r.in_reason}
-                                        </p>
-                                    )}
-                                    {lsLabel(r) && (
-                                        <p className="text-info">
-                                            {lsLabel(r)}
-                                        </p>
-                                    )}
-                                    {!r.longshift &&
-                                        r.claim_hours >= 1 &&
-                                        r.clock_out_at && (
-                                            <div className="mt-2 grid gap-2">
-                                                <p className="text-sm">
-                                                    Pulang setelah jam akhir
-                                                    shift. Longshift{' '}
-                                                    {r.claim_hours} jam bisa
-                                                    diajukan.
-                                                </p>
-                                                <Button
-                                                    className="h-11 w-fit"
-                                                    onClick={() =>
-                                                        router.post(
-                                                            '/attendance/longshift',
-                                                            {
-                                                                work_date:
-                                                                    r.work_date,
-                                                            },
-                                                            {
-                                                                preserveScroll: true,
-                                                            },
-                                                        )
-                                                    }
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-medium">
+                                                    {dateId(q.work_date)}
+                                                </span>
+                                                <span
+                                                    className={`rounded-full border px-2 py-0.5 text-xs ${q.status === 'approved' ? 'border-success/40 text-success' : q.status === 'rejected' ? 'border-danger/40 text-danger' : 'border-warning/40 text-warning'}`}
                                                 >
-                                                    Ajukan longshift
-                                                </Button>
+                                                    {q.status === 'approved'
+                                                        ? 'Disetujui'
+                                                        : q.status ===
+                                                            'rejected'
+                                                          ? 'Ditolak'
+                                                          : 'Menunggu MOD'}
+                                                </span>
                                             </div>
-                                        )}
-                                    {r.longshift?.status === 'rejected' &&
-                                        r.claim_hours >= 1 && (
-                                            <p className="text-xs text-muted-foreground">
-                                                Pengajuan longshift hari ini
-                                                ditolak. Hubungi MOD bila jam
-                                                pulangnya berubah.
+                                            <p className="tabular-nums">
+                                                {[
+                                                    q.shift,
+                                                    q.clock_in &&
+                                                        `masuk ${q.clock_in}`,
+                                                    q.clock_out &&
+                                                        `pulang ${q.clock_out}`,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
                                             </p>
-                                        )}
-                                </div>
-                            ))
-                        )}
-                    </section>
-                )}
+                                            <p className="text-muted-foreground">
+                                                {q.reason}
+                                            </p>
+                                            {q.decision_note && (
+                                                <p className="text-muted-foreground">
+                                                    Catatan MOD:{' '}
+                                                    {q.decision_note}
+                                                </p>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
+                    </div>
 
-                <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                    <span>
-                        <span className="mr-1 inline-block size-2 rounded-full bg-emerald-600" />
-                        Sudah pulang
-                    </span>
-                    <span>
-                        <span className="mr-1 inline-block size-2 rounded-full bg-amber-600" />
-                        Belum pulang
-                    </span>
-                    <span>
-                        Ketuk tanggal untuk rincian. Teks abu-abu = jadwal.
-                    </span>
+                    <div className="grid min-w-0 content-start gap-4">
+                        <div className="flex items-center gap-2">
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="size-11"
+                                aria-label="Bulan sebelumnya"
+                                onClick={() => go(shiftMonth(month, -1))}
+                            >
+                                <ChevronLeft />
+                            </Button>
+                            <h2 className="min-w-40 text-center text-lg font-semibold capitalize">
+                                {monthName(month)}
+                            </h2>
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="size-11"
+                                aria-label="Bulan berikutnya"
+                                onClick={() => go(shiftMonth(month, 1))}
+                            >
+                                <ChevronRight />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                className="h-11"
+                                onClick={() => router.get('/attendance/mine')}
+                            >
+                                Bulan ini
+                            </Button>
+                        </div>
+
+                        <StatGrid className="lg:grid-cols-2 xl:grid-cols-4">
+                            <Stat label="Hari hadir" value={totals.days} />
+                            <Stat
+                                label="Total jam kerja"
+                                value={`${totals.hours} jam`}
+                            />
+                            <Stat
+                                label="Terlambat"
+                                value={`${totals.late} kali`}
+                                hint={
+                                    totals.late
+                                        ? `Total ${totals.late_minutes} menit`
+                                        : 'Tidak pernah terlambat'
+                                }
+                            />
+                            <Stat
+                                label="Longshift disetujui"
+                                value={longshiftText(
+                                    totals.long_hours,
+                                    standard_hours,
+                                )}
+                            />
+                        </StatGrid>
+
+                        <MonthCalendar
+                            month={month}
+                            today={today}
+                            selected={picked}
+                            onSelect={(d) => setPicked(picked === d ? null : d)}
+                            render={(d) => {
+                                const recs = byDay(d);
+                                const plan = planned[d] ?? [];
+                                const missed =
+                                    recs.length === 0 &&
+                                    plan.length > 0 &&
+                                    d < today;
+
+                                return (
+                                    <>
+                                        {plan.map((p) => (
+                                            <span
+                                                key={p.name}
+                                                className="hidden truncate text-[11px] leading-tight text-muted-foreground sm:block"
+                                            >
+                                                {p.name}
+                                            </span>
+                                        ))}
+                                        {recs.map((r) => (
+                                            <span
+                                                key={r.id}
+                                                className="contents"
+                                            >
+                                                <span
+                                                    aria-hidden
+                                                    className={`mx-auto size-2 rounded-full sm:hidden ${r.clock_out_at ? 'bg-emerald-600' : 'bg-amber-600'}`}
+                                                />
+                                                <span
+                                                    className={`hidden rounded px-1 text-[11px] leading-tight font-medium tabular-nums sm:block ${r.clock_out_at ? 'bg-emerald-600/15 text-success' : 'bg-amber-600/15 text-warning'}`}
+                                                >
+                                                    {timeId(r.clock_in_at)}–
+                                                    {r.clock_out_at
+                                                        ? timeId(r.clock_out_at)
+                                                        : '…'}
+                                                </span>
+                                            </span>
+                                        ))}
+                                        {recs.some(
+                                            (r) => (r.late ?? 0) > 0,
+                                        ) && (
+                                            <span className="hidden text-[11px] leading-tight text-warning sm:block">
+                                                Telat
+                                            </span>
+                                        )}
+                                        {recs.some((r) => r.longshift) && (
+                                            <span className="hidden text-[11px] leading-tight font-medium text-info sm:block">
+                                                Longshift
+                                            </span>
+                                        )}
+                                        {missed && (
+                                            <>
+                                                <span
+                                                    aria-hidden
+                                                    className="mx-auto size-2 rounded-full bg-red-600 sm:hidden"
+                                                />
+                                                <span className="hidden text-[11px] leading-tight text-danger sm:block">
+                                                    Tidak hadir
+                                                </span>
+                                            </>
+                                        )}
+                                    </>
+                                );
+                            }}
+                        />
+
+                        {picked && (
+                            <section className="grid gap-2 rounded-[14px] border bg-card p-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="font-semibold">
+                                        {dateId(picked)}
+                                    </h3>
+                                    {picked >= minDate && picked <= today && (
+                                        <Button
+                                            variant="outline"
+                                            className="h-11"
+                                            onClick={() => openAsk(picked)}
+                                        >
+                                            Koreksi tanggal ini
+                                        </Button>
+                                    )}
+                                </div>
+                                {(planned[picked] ?? []).map((p) => (
+                                    <p
+                                        key={p.name}
+                                        className="text-sm text-muted-foreground"
+                                    >
+                                        Jadwal: {p.name} {short(p.starts_at)}–
+                                        {short(p.ends_at)}
+                                        {p.positions.length > 0 &&
+                                            ` (${p.positions.join(' + ')})`}
+                                    </p>
+                                ))}
+                                {byDay(picked).length === 0 ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        Tidak ada catatan absensi.
+                                    </p>
+                                ) : (
+                                    byDay(picked).map((r) => (
+                                        <div
+                                            key={r.id}
+                                            className="grid gap-0.5 text-sm"
+                                        >
+                                            <p>
+                                                {r.shift ? `${r.shift} · ` : ''}
+                                                Masuk{' '}
+                                                <b>{timeId(r.clock_in_at)}</b> ·
+                                                Pulang{' '}
+                                                <b>
+                                                    {r.clock_out_at
+                                                        ? timeId(r.clock_out_at)
+                                                        : 'belum pulang'}
+                                                </b>
+                                                {r.hours !== null &&
+                                                    ` · ${r.hours} jam`}
+                                            </p>
+                                            {r.late !== null && (
+                                                <p className="text-muted-foreground">
+                                                    {r.late > 0
+                                                        ? `Terlambat ${r.late} menit`
+                                                        : 'Tepat waktu'}
+                                                </p>
+                                            )}
+                                            {(r.late ?? 0) > 0 &&
+                                                r.in_reason && (
+                                                    <p className="text-muted-foreground">
+                                                        Alasan terlambat:{' '}
+                                                        {r.in_reason}
+                                                    </p>
+                                                )}
+                                            {lsLabel(r) && (
+                                                <p className="text-info">
+                                                    {lsLabel(r)}
+                                                </p>
+                                            )}
+                                            {!r.longshift &&
+                                                r.claim_hours >= 1 &&
+                                                r.clock_out_at && (
+                                                    <div className="mt-2 grid gap-2">
+                                                        <p className="text-sm">
+                                                            Pulang setelah jam
+                                                            akhir shift.
+                                                            Longshift{' '}
+                                                            {r.claim_hours} jam
+                                                            bisa diajukan.
+                                                        </p>
+                                                        <Button
+                                                            className="h-11 w-fit"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    '/attendance/longshift',
+                                                                    {
+                                                                        work_date:
+                                                                            r.work_date,
+                                                                    },
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            Ajukan longshift
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                            {r.longshift?.status ===
+                                                'rejected' &&
+                                                r.claim_hours >= 1 && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Pengajuan longshift hari
+                                                        ini ditolak. Hubungi MOD
+                                                        bila jam pulangnya
+                                                        berubah.
+                                                    </p>
+                                                )}
+                                        </div>
+                                    ))
+                                )}
+                            </section>
+                        )}
+
+                        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                            <span>
+                                <span className="mr-1 inline-block size-2 rounded-full bg-emerald-600" />
+                                Sudah pulang
+                            </span>
+                            <span>
+                                <span className="mr-1 inline-block size-2 rounded-full bg-amber-600" />
+                                Belum pulang
+                            </span>
+                            <span>
+                                <span className="mr-1 inline-block size-2 rounded-full bg-red-600" />
+                                Tidak hadir
+                            </span>
+                            <span>
+                                Ketuk tanggal untuk rincian dan koreksi.
+                            </span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -587,124 +660,34 @@ export default function Mine({
                 <Modal
                     open
                     onClose={() => setAsk(null)}
-                    title="Ajukan koreksi absen"
+                    title="Koreksi absen"
+                    description="Isi jam yang sebenarnya. MOD memeriksa lalu menyetujui."
                 >
-                    <div className="grid gap-2" role="radiogroup">
-                        {(
-                            [
-                                [
-                                    'missing_out',
-                                    'Lupa absen pulang',
-                                    'Saya sudah absen masuk tapi lupa absen pulang.',
-                                ],
-                                [
-                                    'both',
-                                    'Lupa absen masuk dan pulang',
-                                    'Tidak ada catatan sama sekali pada hari itu.',
-                                ],
-                                [
-                                    'shift',
-                                    'Salah pilih shift',
-                                    'Absen sudah tercatat, tapi shift yang dipilih keliru.',
-                                ],
-                            ] as const
-                        ).map(([k, label, hint]) => (
-                            <button
-                                key={k}
-                                type="button"
-                                role="radio"
-                                aria-checked={ask.kind === k}
-                                onClick={() => setAsk({ ...ask, kind: k })}
-                                className={`rounded-xl border p-3 text-left ${ask.kind === k ? 'border-primary bg-accent' : ''}`}
-                            >
-                                <span className="block font-medium">
-                                    {label}
-                                </span>
-                                <span className="block text-xs text-muted-foreground">
-                                    {hint}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                    <Field label="Tanggal">
-                        <Input
-                            className="h-11"
-                            type="date"
-                            min={minDate}
-                            max={today}
-                            value={ask.work_date}
-                            onChange={(e) =>
-                                setAsk({
-                                    ...ask,
-                                    work_date: e.target.value,
-                                    shift_id: shiftFor(e.target.value),
-                                })
-                            }
-                        />
-                    </Field>
-                    <Field label="Shift yang benar">
-                        <Select
-                            value={ask.shift_id}
-                            onChange={(e) =>
-                                setAsk({
-                                    ...ask,
-                                    shift_id: Number(e.target.value),
-                                })
-                            }
-                        >
-                            {clock.shifts.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.name} · {s.starts_at}–{s.ends_at}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                    <ShiftMismatch
-                        shiftId={ask.shift_id}
-                        scheduledIds={scheduled[ask.work_date] ?? []}
+                    <AttendanceFields
+                        value={ask}
+                        onChange={setAsk}
+                        onDate={(d) => openAsk(d, ask.reason)}
                         shifts={clock.shifts}
-                        when="tanggal itu"
+                        scheduledIds={scheduled[ask.date] ?? []}
+                        min={minDate}
+                        max={today}
+                        outHint={
+                            ask.date === today
+                                ? 'Kosongkan bila masih bekerja.'
+                                : undefined
+                        }
                     />
-                    {ask.kind !== 'shift' && (
-                        <div className="grid grid-cols-2 gap-2">
-                            {ask.kind === 'both' && (
-                                <Field label="Jam masuk">
-                                    <Input
-                                        className="h-11"
-                                        type="time"
-                                        value={ask.clock_in}
-                                        onChange={(e) =>
-                                            setAsk({
-                                                ...ask,
-                                                clock_in: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </Field>
-                            )}
-                            <Field label="Jam pulang">
-                                <Input
-                                    className="h-11"
-                                    type="time"
-                                    value={ask.clock_out}
-                                    onChange={(e) =>
-                                        setAsk({
-                                            ...ask,
-                                            clock_out: e.target.value,
-                                        })
-                                    }
-                                />
-                            </Field>
-                        </div>
-                    )}
-                    <Field
-                        label="Alasan (wajib)"
-                        hint="Jelaskan kenapa lupa dan jam sebenarnya. MOD membaca ini."
-                    >
-                        <textarea
-                            className="min-h-20 w-full rounded-xl border border-input bg-card p-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground tabular-nums">
+                        {filed
+                            ? `Tercatat sekarang: masuk ${filed.clock_in}, pulang ${filed.clock_out ?? 'belum'}. Ubah yang keliru saja.`
+                            : 'Belum ada absen di tanggal ini. Catatan baru dibuat bila disetujui.'}
+                    </p>
+                    <Field label="Alasan (wajib)">
+                        <TextArea
+                            className="text-base"
                             value={ask.reason}
                             maxLength={200}
+                            placeholder="mis. lupa absen pulang karena ramai"
                             onChange={(e) =>
                                 setAsk({ ...ask, reason: e.target.value })
                             }
@@ -718,27 +701,23 @@ export default function Mine({
                     <Button
                         className="h-12"
                         disabled={
-                            !ask.work_date ||
+                            !ask.date ||
                             !ask.shift_id ||
-                            (ask.kind !== 'shift' && !ask.clock_out) ||
-                            (ask.kind === 'both' && !ask.clock_in) ||
+                            !ask.clock_in ||
+                            (!ask.clock_out &&
+                                ask.date !== today &&
+                                ask.date !== open_since?.slice(0, 10)) ||
+                            unchanged ||
                             ask.reason.trim().length < 5
                         }
                         onClick={() =>
                             router.post(
                                 '/attendance/requests',
                                 {
-                                    kind: ask.kind,
-                                    work_date: ask.work_date,
+                                    work_date: ask.date,
                                     work_shift_type_id: ask.shift_id,
-                                    clock_in:
-                                        ask.kind === 'both'
-                                            ? ask.clock_in
-                                            : undefined,
-                                    clock_out:
-                                        ask.kind === 'shift'
-                                            ? undefined
-                                            : ask.clock_out,
+                                    clock_in: ask.clock_in,
+                                    clock_out: ask.clock_out || null,
                                     reason: ask.reason,
                                 },
                                 {

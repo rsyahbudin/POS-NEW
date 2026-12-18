@@ -33,6 +33,7 @@ class LongshiftController extends Controller
             'requests' => AttendanceRequest::query()->where('outlet_id', $this->outlet->id())->where('status', 'pending')->with(['user:id,name', 'type:id,name'])->oldest()->get()->map(fn (AttendanceRequest $q) => [
                 'id' => $q->id, 'name' => $q->user->name ?? '-', 'work_date' => $q->work_date->toDateString(), 'kind' => $q->kind, 'shift' => $q->type?->name, 'clock_in' => $q->clock_in === null ? null : substr($q->clock_in, 0, 5),
                 'clock_out' => $q->clock_out === null ? null : substr($q->clock_out, 0, 5), 'reason' => $q->reason, 'filed' => $q->created_at?->toIso8601String(),
+                'current' => $this->onFile($q),
             ])->all(),
             'reviews' => Attendance::query()->where('outlet_id', $this->outlet->id())->where('review_status', 'pending')->with('user:id,name')->oldest('clock_in_at')->get()->map(fn (Attendance $a) => [
                 'id' => $a->id, 'name' => $a->user->name ?? '-', 'work_date' => $a->work_date->toDateString(), 'clock_in_at' => $a->clock_in_at->toIso8601String(), 'clock_out_at' => $a->clock_out_at?->toIso8601String(),
@@ -41,6 +42,18 @@ class LongshiftController extends Controller
             'standard_hours' => intdiv($this->service->standardMinutes(), 60),
             'can' => ['decide' => (bool) $request->user()?->can('approve-longshift'), 'decide_attendance' => (bool) $request->user()?->can('approve-attendance')],
         ]);
+    }
+
+    /**
+     * What the attendance record says now, so the decider sees what the correction changes.
+     *
+     * @return array{clock_in: string, clock_out: string|null, shift: string|null}|null
+     */
+    private function onFile(AttendanceRequest $q): ?array
+    {
+        $a = AttendanceRequestController::targetRecord($q->user_id, $q->work_date);
+
+        return $a === null ? null : ['clock_in' => $a->clock_in_at->format('H:i'), 'clock_out' => $a->clock_out_at?->format('H:i'), 'shift' => $a->type?->name];
     }
 
     public function decide(Request $request, LongshiftApproval $approval): RedirectResponse

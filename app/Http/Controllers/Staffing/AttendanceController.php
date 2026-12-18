@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staffing;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
+use App\Domain\Staffing\AttendanceRules;
 use App\Domain\Staffing\AttendanceService;
 use App\Domain\Staffing\FaceMatcher;
 use App\Domain\Staffing\GeoFence;
@@ -16,7 +17,6 @@ use App\Domain\Staffing\Models\LongshiftApproval;
 use App\Domain\Staffing\Models\WorkSchedule;
 use App\Domain\Staffing\Models\WorkShiftType;
 use App\Domain\Staffing\Positions;
-use Illuminate\Validation\Rule;
 use App\Exports\ReportSheet;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -26,6 +26,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -233,6 +234,10 @@ class AttendanceController extends Controller
             ])->all(),
             'forgot' => Attendance::query()->where('user_id', $user->id)->whereNull('clock_out_at')->orderByDesc('work_date')->limit(8)->get()->filter(fn (Attendance $a) => $this->service->forgottenClockOut($a))->pluck('work_date')->map(fn ($d) => $d->toDateString())->unique()->values()->all(),
             'reach_days' => AttendanceRequestController::REACH_DAYS,
+            // what is on file for each day a correction may touch, to prefill the form
+            'on_file' => Attendance::query()->where('user_id', $user->id)->whereDate('work_date', '>=', now()->subDays(AttendanceRequestController::REACH_DAYS)->toDateString())->orderByRaw('clock_out_at is null')->orderBy('clock_in_at')->get()
+                ->keyBy(fn (Attendance $a) => $a->work_date->toDateString())
+                ->map(fn (Attendance $a) => ['clock_in' => $a->clock_in_at->format('H:i'), 'clock_out' => $a->clock_out_at?->format('H:i'), 'shift_id' => $a->work_shift_type_id])->all() ?: (object) [],
             'scheduled' => $this->userSchedules($user->id, now()->subDays(AttendanceRequestController::REACH_DAYS)->toDateString(), now()->toDateString()),
             'open_since' => $open?->clock_in_at->toIso8601String(),
             'can' => ['kiosk' => (bool) $user->can('use-attendance-kiosk') && (bool) $this->settings->get('attendance.shared_kiosk', false)],
@@ -243,8 +248,8 @@ class AttendanceController extends Controller
                 'geofence' => $this->geo->enabled(),
                 'radius' => $this->geo->radius(),
                 'shifts' => $this->shiftChoices($this->outlet->id()),
-                'default_shift_id' => app(\App\Domain\Staffing\AttendanceRules::class)->defaultShift($user, now())?->id,
-                'scheduled_shift_ids' => app(\App\Domain\Staffing\AttendanceRules::class)->scheduledShiftIds($user, now()),
+                'default_shift_id' => app(AttendanceRules::class)->defaultShift($user, now())?->id,
+                'scheduled_shift_ids' => app(AttendanceRules::class)->scheduledShiftIds($user, now()),
             ],
         ]);
     }
@@ -435,7 +440,7 @@ class AttendanceController extends Controller
     /** @return list<array{id: int, name: string, default_shift_id: int|null, scheduled_shift_ids: list<int>}> */
     private function kioskPeople(int $outletId): array
     {
-        $rules = app(\App\Domain\Staffing\AttendanceRules::class);
+        $rules = app(AttendanceRules::class);
         $scheduled = WorkSchedule::query()->where('outlet_id', $outletId)->whereDate('work_date', now()->toDateString())->get(['user_id', 'work_shift_type_id'])->groupBy('user_id');
 
         return User::query()->where('outlet_id', $outletId)->where('is_active', true)->whereIn('id', FaceTemplate::query()->where('outlet_id', $outletId)->select('user_id'))->orderBy('name')->get(['id', 'name'])->map(fn (User $u) => [

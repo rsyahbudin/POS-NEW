@@ -26,10 +26,15 @@ type Req = {
     id: number;
     name: string;
     work_date: string;
-    kind: 'missing_out' | 'both' | 'shift';
+    kind: 'missing_out' | 'both' | 'shift' | 'edit';
     shift: string | null;
     clock_in: string | null;
     clock_out: string | null;
+    current: {
+        clock_in: string;
+        clock_out: string | null;
+        shift: string | null;
+    } | null;
     reason: string;
 };
 type Review = {
@@ -125,12 +130,23 @@ export default function Longshift({
                                         {q.name} · {dateId(q.work_date)}
                                     </p>
                                     <p className="text-sm">
-                                        {q.kind === 'both'
-                                            ? `Lupa masuk dan pulang: masuk ${q.clock_in}, pulang ${q.clock_out}`
-                                            : q.kind === 'shift'
-                                              ? 'Salah pilih shift'
-                                              : `Lupa absen pulang: pulang ${q.clock_out}`}
-                                        {q.shift ? ` · ${q.shift}` : ''}
+                                        Diajukan:{' '}
+                                        <b className="tabular-nums">
+                                            {q.shift ? `${q.shift} · ` : ''}
+                                            masuk{' '}
+                                            {q.clock_in ??
+                                                q.current?.clock_in ??
+                                                '-'}
+                                            , pulang{' '}
+                                            {q.clock_out ??
+                                                q.current?.clock_out ??
+                                                'belum'}
+                                        </b>
+                                    </p>
+                                    <p className="text-sm text-muted-foreground tabular-nums">
+                                        {q.current
+                                            ? `Tercatat: ${q.current.shift ? `${q.current.shift} · ` : ''}masuk ${q.current.clock_in}, pulang ${q.current.clock_out ?? 'belum'}`
+                                            : 'Belum ada absen di tanggal itu'}
                                     </p>
                                     <p className="text-sm text-muted-foreground">
                                         Alasan: {q.reason}

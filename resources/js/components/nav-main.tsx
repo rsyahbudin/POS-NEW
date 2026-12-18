@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { itemHref, type Item } from '@/components/nav-items';
 import {
     SidebarGroup,
@@ -28,6 +30,30 @@ export function NavMain({
         permissions?: string[];
         roles?: string[];
     } | null;
+
+    const isActive = (item: Item) =>
+        isCurrentUrl(itemHref(item, who)) ||
+        (item.match ?? []).some((m) => isCurrentOrParentUrl(m));
+
+    // Sections fold away so a long menu stays short: the one you are in is open, the rest remember what you opened.
+    const [opened, setOpened] = useState<string[]>(() => {
+        try {
+            return JSON.parse(
+                localStorage.getItem('nav.sections') ?? '[]',
+            ) as string[];
+        } catch {
+            return [];
+        }
+    });
+    const toggle = (title: string) =>
+        setOpened((o) => {
+            const next = o.includes(title)
+                ? o.filter((x) => x !== title)
+                : [...o, title];
+            localStorage.setItem('nav.sections', JSON.stringify(next));
+
+            return next;
+        });
 
     const link = (item: Item) => {
         const href = itemHref(item, who);
@@ -70,12 +96,28 @@ export function NavMain({
                     <SidebarMenu>{top.map(link)}</SidebarMenu>
                 </SidebarGroup>
             )}
-            {sections.map((s) => (
-                <SidebarGroup key={s.title} className="px-2 py-0">
-                    <SidebarGroupLabel>{s.title}</SidebarGroupLabel>
-                    <SidebarMenu>{s.items.map(link)}</SidebarMenu>
-                </SidebarGroup>
-            ))}
+            {sections.map((s) => {
+                const open = opened.includes(s.title) || s.items.some(isActive);
+
+                return (
+                    <SidebarGroup key={s.title} className="px-2 py-0">
+                        <SidebarGroupLabel asChild>
+                            <button
+                                type="button"
+                                aria-expanded={open}
+                                onClick={() => toggle(s.title)}
+                                className="flex w-full items-center justify-between"
+                            >
+                                {s.title}
+                                <ChevronRight
+                                    className={`size-3.5 transition-transform ${open ? 'rotate-90' : ''}`}
+                                />
+                            </button>
+                        </SidebarGroupLabel>
+                        {open && <SidebarMenu>{s.items.map(link)}</SidebarMenu>}
+                    </SidebarGroup>
+                );
+            })}
         </>
     );
 }

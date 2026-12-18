@@ -4,7 +4,6 @@ import {
     ChevronLeft,
     ChevronUp,
     Clock,
-    Bike,
     Search,
     ShoppingBag,
     UtensilsCrossed,
@@ -28,6 +27,8 @@ import { OpenShiftDialog } from '@/components/pos/open-shift-dialog';
 import { Modal } from '@/components/pos/modal';
 import { GroupTablesDialog } from '@/components/pos/group-tables-dialog';
 import { MoveDialog } from '@/components/pos/move-dialog';
+import { OfflineSales } from '@/components/pos/offline-sales';
+import { registerShell } from '@/lib/offline';
 import { OrderPanel } from '@/components/pos/order-panel';
 import type { PanelActions, PickState } from '@/components/pos/order-panel';
 import { PaymentDialog } from '@/components/pos/payment-dialog';
@@ -89,6 +90,7 @@ import type {
 } from '@/types/pos';
 
 type Props = {
+    offline: { enabled: boolean; outlet: string };
     discountPresets: DiscountPreset[];
     menu: Category[];
     paymentMethods: PaymentMethod[];
@@ -156,7 +158,6 @@ type Dialog =
           /** Set when only one bill of a split order is printed. */
           prebillBillId?: number;
       }
-    | { kind: 'online' }
     | { kind: 'printer' }
     | { kind: 'soldout' }
     | { kind: 'history' }
@@ -330,6 +331,10 @@ export default function PosPage(props: Props) {
     useEffect(() => {
         orderRef.current = order;
     }, [order]);
+
+    useEffect(() => {
+        registerShell(props.offline.enabled);
+    }, [props.offline.enabled]);
 
     const { online } = useRealtime(
         [
@@ -1168,6 +1173,12 @@ export default function PosPage(props: Props) {
                         </span>
                     )}
                     <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+                        {props.offline.enabled && (
+                            <OfflineSales
+                                menu={props.menu}
+                                outlet={props.offline.outlet}
+                            />
+                        )}
                         {can.confirm_qr && (
                             <Button
                                 type="button"
@@ -1390,16 +1401,6 @@ export default function PosPage(props: Props) {
                                                 {t('Gabung meja')}
                                             </Button>
                                         )}
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            className="h-[52px] rounded-xl px-5 text-[15px] font-semibold"
-                                            onClick={() =>
-                                                setDialog({ kind: 'online' })
-                                            }
-                                        >
-                                            <Bike /> Online / Ojol
-                                        </Button>
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -1822,15 +1823,6 @@ export default function PosPage(props: Props) {
                 />
             )}
 
-            {dialog?.kind === 'online' && (
-                <OnlineDialog
-                    onClose={() => setDialog(null)}
-                    onSubmit={(platform) => {
-                        openTakeaway('online', platform);
-                        setDialog(null);
-                    }}
-                />
-            )}
             {dialog?.kind === 'receipt' && (
                 <Modal
                     open
@@ -1984,45 +1976,6 @@ function CompDialog({
                 </Field>
             }
         />
-    );
-}
-
-function OnlineDialog({
-    onClose,
-    onSubmit,
-}: {
-    onClose: () => void;
-    onSubmit: (platform: string) => void;
-}) {
-    const [platform, setPlatform] = useState('GoFood');
-
-    return (
-        <Modal
-            open
-            onClose={onClose}
-            title="Online / Ojol"
-            description={t('Hanya label platform, tanpa integrasi.')}
-        >
-            <Field label={t('Platform')}>
-                <Select
-                    value={platform}
-                    onChange={(e) => setPlatform(e.target.value)}
-                >
-                    {['GoFood', 'GrabFood', 'ShopeeFood', 'Lainnya'].map(
-                        (p) => (
-                            <option key={p}>{p}</option>
-                        ),
-                    )}
-                </Select>
-            </Field>
-            <Button
-                type="button"
-                className="h-12"
-                onClick={() => onSubmit(platform)}
-            >
-                {t('Mulai order')}
-            </Button>
-        </Modal>
     );
 }
 

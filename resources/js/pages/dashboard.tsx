@@ -1,9 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { TrendingDown, TrendingUp } from 'lucide-react';
+import { Check, Circle, TrendingDown, TrendingUp } from 'lucide-react';
 import { InfoNote } from '@/components/pos/info-tip';
 import { BarList, ChartCard, ColumnChart } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Stat, StatGrid } from '@/components/pos/ui';
+import {
+    Field,
+    PageHeader,
+    ResponsiveTable,
+    Stat,
+    StatGrid,
+} from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
@@ -28,7 +34,19 @@ type Sum = {
     average: number;
     refunds: number;
 };
+type Setup = {
+    steps: {
+        key: string;
+        label: string;
+        hint: string;
+        href: string;
+        done: boolean;
+    }[];
+    done: number;
+    total: number;
+};
 type Props = {
+    setup: Setup | null;
     period: string;
     filters: { from: string; to: string };
     overview: {
@@ -81,6 +99,7 @@ function Growth({
 }
 
 export default function Dashboard({
+    setup,
     period,
     filters,
     overview,
@@ -127,6 +146,82 @@ export default function Dashboard({
                         </Button>
                     }
                 />
+
+                {setup && (
+                    <section
+                        aria-labelledby="setup-title"
+                        className="grid gap-3 rounded-[14px] border bg-card p-4"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2
+                                    id="setup-title"
+                                    className="font-display text-base font-semibold"
+                                >
+                                    Panduan setup awal
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    {setup.done} dari {setup.total} langkah
+                                    selesai. Ikuti urutan ini supaya toko siap
+                                    berjualan.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-11"
+                                onClick={() =>
+                                    router.post(
+                                        '/dashboard/dismiss-setup',
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                Sembunyikan
+                            </Button>
+                        </div>
+                        <div
+                            role="progressbar"
+                            aria-valuenow={setup.done}
+                            aria-valuemax={setup.total}
+                            className="h-2 overflow-hidden rounded-full bg-muted"
+                        >
+                            <div
+                                className="h-full rounded-full bg-primary"
+                                style={{
+                                    width: `${(setup.done / setup.total) * 100}%`,
+                                }}
+                            />
+                        </div>
+                        <ol className="grid gap-2 md:grid-cols-2">
+                            {setup.steps.map((st) => (
+                                <li key={st.key}>
+                                    <Link
+                                        href={st.href}
+                                        className={`flex min-h-14 items-start gap-3 rounded-xl border p-3 ${st.done ? 'bg-muted/40 text-muted-foreground' : 'hover:bg-accent'}`}
+                                    >
+                                        {st.done ? (
+                                            <Check className="mt-0.5 size-5 shrink-0 text-success" />
+                                        ) : (
+                                            <Circle className="mt-0.5 size-5 shrink-0" />
+                                        )}
+                                        <span className="grid">
+                                            <b
+                                                className={`text-sm ${st.done ? 'line-through' : ''}`}
+                                            >
+                                                {st.label}
+                                            </b>
+                                            <span className="text-xs text-muted-foreground">
+                                                {st.hint}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                )}
 
                 <section className="grid gap-3 rounded-[14px] border bg-card p-3 md:p-4">
                     <div

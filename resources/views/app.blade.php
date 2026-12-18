@@ -30,6 +30,8 @@
             }
         </style>
 
+        <link rel="manifest" href="/manifest.webmanifest">
+
         @php($brandIcon = \App\Support\Branding::icon())
         @if ($brandIcon)
             <link rel="icon" href="{{ $brandIcon }}" type="image/webp">

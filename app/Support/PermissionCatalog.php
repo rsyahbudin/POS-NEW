@@ -18,6 +18,7 @@ final class PermissionCatalog
             'order' => ['label' => 'Pesanan & pembayaran', 'items' => [
                 'create-order' => ['label' => 'Buat / ubah order', 'hint' => 'Input pesanan, tambah ronde, pindah / gabung meja (boleh sebelum ada bill), tandai habis.'],
                 'receive-payment' => ['label' => 'Terima pembayaran', 'hint' => 'Bayar, split bill, konfirmasi/tolak pesanan QR, cetak ulang struk.'],
+                'sell-offline' => ['label' => 'Jual saat offline', 'hint' => 'Mencatat penjualan tunai darurat di kasir saat internet putus. Penjualan tersimpan di perangkat lalu dikirim otomatis begitu internet kembali. Hanya tampil bila Mode offline diaktifkan di Pengaturan.'],
                 'discount-within-limit' => ['label' => 'Diskon sampai batas kasir', 'hint' => 'Batas persen diatur di Pengaturan. Di atasnya butuh PIN orang yang punya izin "Diskon di atas batas".'],
                 'discount-custom' => ['label' => 'Diskon manual (isi sendiri)', 'hint' => 'Boleh mengetik nilai diskon sendiri. Cabut dari peran kasir agar kasir hanya bisa memilih diskon yang sudah terdaftar.'],
                 'discount-over-limit' => ['label' => 'Diskon di atas batas', 'hint' => 'Pemegang izin ini bisa menyetujui diskon lewat PIN 6 digit.'],

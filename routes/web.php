@@ -28,6 +28,7 @@ use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pos\MemberController as PosMemberController;
+use App\Http\Controllers\Pos\OfflineSaleController;
 use App\Http\Controllers\Pos\OrderController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\QzTrayController;
@@ -88,6 +89,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('today', TodayController::class)->middleware('permission:view-today-summary')->name('today');
+    Route::post('dashboard/dismiss-setup', [ReportController::class, 'dismissSetup'])->middleware('permission:manage-settings')->name('dashboard.dismiss-setup');
     Route::get('dashboard', [ReportController::class, 'dashboard'])->middleware('permission:view-sales-reports')->name('dashboard');
 
     // Cashier / waiter
@@ -105,6 +107,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::delete('orders/{order}/redeem', [PosMemberController::class, 'unredeem'])->name('orders.redeem.undo');
         });
         Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
+        Route::post('offline-sales', [OfflineSaleController::class, 'sync'])->middleware('permission:sell-offline')->name('offline-sales');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::post('orders/{order}/bill-request', [OrderController::class, 'requestBill'])->name('orders.bill-request');
         Route::post('orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');

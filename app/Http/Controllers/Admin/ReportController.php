@@ -13,11 +13,13 @@ use App\Domain\Reporting\SalesReports;
 use App\Domain\Reporting\WasteReports;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
+use App\Domain\Settings\SetupChecklist;
 use App\Exports\ReportSheet;
 use App\Http\Controllers\Controller;
 use App\Support\BusinessDate;
 use App\Support\ReportFile;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,6 +55,7 @@ class ReportController extends Controller
             'topProducts' => $this->reports->by('product', $f, $t)->take(5)->values(),
             'methods' => $this->reports->by('method', $f, $t)->values(),
             'types' => $this->reports->by('type', $f, $t)->values(),
+            'setup' => $request->user()?->can('manage-settings') ? app(SetupChecklist::class)->forDashboard() : null,
         ]);
     }
 
@@ -70,6 +73,14 @@ class ReportController extends Controller
         }
 
         return $series;
+    }
+
+    /** The owner hides the setup guide for good. */
+    public function dismissSetup(SettingsRepository $settings): RedirectResponse
+    {
+        $settings->set('setup.dismissed', true);
+
+        return back();
     }
 
     public function sales(Request $request): Response

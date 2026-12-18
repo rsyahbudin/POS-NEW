@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Check, LayoutGrid } from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 import {
     canSee,
     itemHref,
@@ -13,7 +13,6 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { t } from '@/lang';
@@ -28,8 +27,7 @@ type Features = {
 
 function isHere(item: Item, path: string): boolean {
     return (
-        item.href === path ||
-        (item.match ?? []).some((m) => path.startsWith(m))
+        item.href === path || (item.match ?? []).some((m) => path.startsWith(m))
     );
 }
 
@@ -56,6 +54,16 @@ export function useFloorPages(): { pages: Item[]; path: string } {
  */
 export function FloorPagesMenu() {
     const { pages, path } = useFloorPages();
+    // Same grouping as the office sidebar, so the two menus read alike.
+    const groups = [
+        { title: 'Harian', items: top },
+        ...sections.map((s) => ({ title: s.title, items: s.items })),
+    ]
+        .map((g) => ({
+            title: g.title,
+            items: g.items.filter((i) => pages.includes(i)),
+        }))
+        .filter((g) => g.items.length > 0);
     const who = usePage().props.auth.user as unknown as {
         permissions?: string[];
         roles?: string[];
@@ -71,64 +79,66 @@ export function FloorPagesMenu() {
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-11 shrink-0 gap-2 rounded-[10px] px-3 text-sm font-semibold md:h-10 xl:h-11"
-                    aria-label={t('Halaman')}
+                    className="h-11 shrink-0 gap-2 rounded-[10px] px-3 text-sm font-semibold"
+                    aria-label={t('Pindah halaman')}
                 >
                     <LayoutGrid className="size-5" />
-                    <span className="hidden xl:inline">{t('Halaman')}</span>
+                    <span className="hidden md:inline">{t('Menu')}</span>
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
-                className="max-h-[80dvh] w-72 overflow-y-auto"
+                className="max-h-[80dvh] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto p-2"
             >
-                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                    {t('Pindah halaman')}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {pages.map((i) => {
-                    const active = isHere(i, path);
-                    const href = itemHref(i, who);
+                {groups.map((g) => (
+                    <div key={g.title} className="pb-2">
+                        <DropdownMenuLabel className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            {g.title}
+                        </DropdownMenuLabel>
+                        <div className="grid grid-cols-3 gap-2 pt-1">
+                            {g.items.map((i) => {
+                                const active = isHere(i, path);
+                                const tile =
+                                    'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-center text-xs font-semibold leading-tight';
 
-                    if (active) {
-                        return (
-                            <DropdownMenuItem
-                                key={i.title}
-                                className="h-12 bg-accent text-base font-semibold"
-                                aria-current="page"
-                                onSelect={(e) => e.preventDefault()}
-                            >
-                                {i.icon && (
-                                    <i.icon className="mr-2 size-5 shrink-0" />
-                                )}
-                                <span className="flex-1">{i.title}</span>
-                                <Check
-                                    className="size-4 text-primary"
-                                    aria-hidden
-                                />
-                            </DropdownMenuItem>
-                        );
-                    }
+                                if (active) {
+                                    return (
+                                        <DropdownMenuItem
+                                            key={i.title}
+                                            className={`${tile} border-primary bg-accent text-primary`}
+                                            aria-current="page"
+                                            onSelect={(e) => e.preventDefault()}
+                                        >
+                                            {i.icon && (
+                                                <i.icon className="size-6" />
+                                            )}
+                                            {i.title}
+                                        </DropdownMenuItem>
+                                    );
+                                }
 
-                    return (
-                        <DropdownMenuItem
-                            key={i.title}
-                            asChild
-                            className="h-12 text-base"
-                        >
-                            <Link
-                                className="flex w-full cursor-pointer items-center"
-                                href={href}
-                                prefetch
-                            >
-                                {i.icon && (
-                                    <i.icon className="mr-2 size-5 shrink-0" />
-                                )}
-                                <span className="flex-1">{i.title}</span>
-                            </Link>
-                        </DropdownMenuItem>
-                    );
-                })}
+                                return (
+                                    <DropdownMenuItem
+                                        key={i.title}
+                                        asChild
+                                        className={tile}
+                                    >
+                                        <Link
+                                            className="cursor-pointer"
+                                            href={itemHref(i, who)}
+                                            prefetch
+                                        >
+                                            {i.icon && (
+                                                <i.icon className="size-6" />
+                                            )}
+                                            {i.title}
+                                        </Link>
+                                    </DropdownMenuItem>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ))}
             </DropdownMenuContent>
         </DropdownMenu>
     );

@@ -1,5 +1,13 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Ban, BarChart3, History, LogOut, Printer } from 'lucide-react';
+import {
+    Ban,
+    BarChart3,
+    History,
+    LogOut,
+    Printer,
+    Volume2,
+    VolumeX,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -25,10 +33,14 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 export function AccountMenu({
+    muted,
+    onToggleSound,
     onHistory,
     onPrinter,
     onSoldOut,
 }: {
+    muted?: boolean;
+    onToggleSound?: () => void;
     onHistory?: () => void;
     onPrinter?: () => void;
     onSoldOut?: () => void;
@@ -47,7 +59,13 @@ export function AccountMenu({
         return null;
     }
 
-    const hasExtras = !!(onHistory || canToday || onSoldOut || onPrinter);
+    const hasExtras = !!(
+        onHistory ||
+        canToday ||
+        onSoldOut ||
+        onPrinter ||
+        onToggleSound
+    );
 
     return (
         <DropdownMenu>
@@ -105,6 +123,24 @@ export function AccountMenu({
                     >
                         <Ban className="mr-2" />
                         {t('Stok & menu habis')}
+                    </DropdownMenuItem>
+                )}
+                {onToggleSound && (
+                    <DropdownMenuItem
+                        className="h-11 text-base"
+                        onSelect={(e) => {
+                            e.preventDefault();
+                            onToggleSound();
+                        }}
+                    >
+                        {muted ? (
+                            <VolumeX className="mr-2" />
+                        ) : (
+                            <Volume2 className="mr-2" />
+                        )}
+                        <span className="flex-1">
+                            {muted ? t('Nyalakan bunyi') : t('Matikan bunyi')}
+                        </span>
                     </DropdownMenuItem>
                 )}
                 {onPrinter && (

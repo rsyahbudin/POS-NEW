@@ -1,14 +1,12 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    Bell,
+    Ban,
+    QrCode,
     ChevronLeft,
     ChevronUp,
-    Clock,
     Search,
     ShoppingBag,
     UtensilsCrossed,
-    Volume2,
-    VolumeX,
     WifiOff,
     X,
 } from 'lucide-react';
@@ -1124,9 +1122,11 @@ export default function PosPage(props: Props) {
                         )}
                     </div>
                     {(props.shift || can.pay) && (
-                        <span
+                        <Link
+                            href="/shift"
+                            title={t('Kas masuk/keluar dan tutup shift')}
                             className={cn(
-                                'flex h-7 min-w-0 items-center gap-1.5 truncate rounded-full px-2.5 text-xs font-semibold sm:ml-3',
+                                'flex h-9 min-w-0 items-center gap-1.5 truncate rounded-full px-3 text-xs font-semibold sm:ml-2',
                                 props.shift
                                     ? 'bg-success-soft text-success'
                                     : 'bg-warning-soft text-warning',
@@ -1158,7 +1158,7 @@ export default function PosPage(props: Props) {
                                     ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}`
                                     : t('Belum buka')}
                             </span>
-                        </span>
+                        </Link>
                     )}
                     {!online && (
                         <span
@@ -1184,12 +1184,14 @@ export default function PosPage(props: Props) {
                                 type="button"
                                 variant={pendingCount ? 'default' : 'outline'}
                                 size="sm"
-                                className="relative h-11 md:h-10 xl:h-11"
+                                className="relative h-11 gap-2"
                                 onClick={() => setInbox(true)}
                                 aria-label={`${t('Pesanan QR')}: ${pendingCount}`}
                             >
-                                <Bell />{' '}
-                                <span className="hidden xl:inline">QR</span>
+                                <QrCode />
+                                <span className="hidden md:inline">
+                                    {t('Pesanan QR')}
+                                </span>
                                 {pendingCount > 0 && (
                                     <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-red-600 text-[11px] text-white">
                                         {pendingCount}
@@ -1198,59 +1200,31 @@ export default function PosPage(props: Props) {
                             </Button>
                         )}
                         <NotificationBell />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="size-11 md:size-10 xl:size-11"
-                            aria-label={
-                                sound.prefs.muted
-                                    ? t('Nyalakan bunyi')
-                                    : t('Matikan bunyi')
-                            }
-                            onClick={() => {
+                        {can.mark_sold_out && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="hidden h-11 gap-2 sm:inline-flex"
+                                onClick={() => setDialog({ kind: 'soldout' })}
+                                aria-label={t('Stok & menu habis')}
+                            >
+                                <Ban />
+                                <span className="hidden md:inline">
+                                    {t('Stok habis')}
+                                </span>
+                            </Button>
+                        )}
+                        <FloorPagesMenu />
+                        <AccountMenu
+                            muted={sound.prefs.muted}
+                            onToggleSound={() => {
                                 sound.unlock();
                                 sound.setPrefs((p) => ({
                                     ...p,
                                     muted: !p.muted,
                                 }));
                             }}
-                        >
-                            {sound.prefs.muted ? <VolumeX /> : <Volume2 />}
-                        </Button>
-                        {can.mark_sold_out && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="hidden h-11 sm:inline-flex md:h-10 xl:h-11"
-                                onClick={() => setDialog({ kind: 'soldout' })}
-                            >
-                                <span className="xl:hidden">{t('Stok')}</span>
-                                <span className="hidden xl:inline">
-                                    {t('Stok & Habis')}
-                                </span>
-                            </Button>
-                        )}
-                        <Button
-                            asChild
-                            variant="outline"
-                            size="sm"
-                            className="h-11 md:h-10 xl:h-11"
-                        >
-                            <Link
-                                href="/shift"
-                                aria-label={t(
-                                    'Kas masuk/keluar dan tutup shift',
-                                )}
-                                title={t('Kas masuk/keluar dan tutup shift')}
-                            >
-                                <Clock />{' '}
-                                <span className="hidden xl:inline">Shift</span>
-                            </Link>
-                        </Button>
-                        <FloorPagesMenu />
-                        <AccountMenu
                             onHistory={() => setDialog({ kind: 'history' })}
                             onPrinter={() => setDialog({ kind: 'printer' })}
                             onSoldOut={

@@ -31,14 +31,15 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $remember_token
  * @property int|null $outlet_id
  * @property string|null $pin_hash
+ * @property string|null $pin_encrypted
  * @property int $pin_attempts
  * @property Carbon|null $pin_locked_until
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'username', 'email', 'password', 'outlet_id', 'pin_hash', 'is_active'])]
-#[Hidden(['password', 'pin_hash', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'username', 'email', 'password', 'outlet_id', 'pin_hash', 'pin_encrypted', 'is_active'])]
+#[Hidden(['password', 'pin_hash', 'pin_encrypted', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
     protected $attributes = ['is_active' => true];

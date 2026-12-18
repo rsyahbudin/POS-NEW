@@ -12,6 +12,7 @@ use App\Domain\Floor\Models\Table;
 use App\Domain\Settings\Actions\SetupOutletAction;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
@@ -31,7 +32,7 @@ class DatabaseSeeder extends Seeder
         ] as [$role, $name, $username, $email, $pin]) {
             $user = User::firstOrCreate(['username' => $username], [
                 'name' => $name, 'email' => $email, 'password' => Hash::make('password'), 'outlet_id' => $outlet->id,
-                'pin_hash' => Hash::make($pin), 'email_verified_at' => now(),
+                'pin_hash' => Hash::make($pin), 'pin_encrypted' => Crypt::encryptString($pin), 'email_verified_at' => now(),
             ]);
             if ($user->username !== $username) {
                 $user->forceFill(['username' => $username])->save();

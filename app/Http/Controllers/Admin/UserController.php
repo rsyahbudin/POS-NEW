@@ -11,10 +11,14 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\PermissionCatalog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
@@ -28,6 +32,9 @@ class UserController extends Controller
         $face = (bool) $settings->get('attendance.enabled', false) && (bool) $request->user()?->can('manage-attendance');
         $samples = $face ? FaceTemplate::query()->where('outlet_id', $outlet->id())->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id') : collect();
 
+        /** @var list<string> $pinRoles */
+        $pinRoles = Role::query()->where('allow_pin_login', true)->pluck('name')->all();
+
         return Inertia::render('admin/users', [
             'face' => $face,
             'stations' => Station::query()->where('outlet_id', $outlet->id())->where('is_active', true)->orderBy('sort')->get(['id', 'name']),
@@ -36,7 +43,8 @@ class UserController extends Controller
                 'id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'is_active' => $u->is_active, 'face_samples' => (int) ($samples[$u->id] ?? 0),
                 'station_ids' => $u->stations->pluck('id')->all(), 'role' => $u->getRoleNames()->first(), 'has_pin' => $u->pin_hash !== null, 'has_2fa' => $u->two_factor_confirmed_at !== null,
             ]),
-            'roles' => Role::query()->orderBy('id')->pluck('name')->map(fn (string $n) => ['name' => $n, 'label' => PermissionCatalog::BUILT_IN[$n] ?? $n])->all(),
+            'canViewPins' => (bool) $request->user()?->can('view-staff-pins'),
+            'roles' => Role::query()->orderBy('id')->pluck('name')->map(fn (string $n) => ['name' => $n, 'label' => PermissionCatalog::BUILT_IN[$n] ?? $n, 'pin_login' => in_array($n, $pinRoles, true)])->all(),
         ]);
     }
 
@@ -45,15 +53,24 @@ class UserController extends Controller
         $this->normalizeAccount($request);
         $data = $request->validate([
             'name' => 'required|string|max:80', 'username' => User::usernameRules(), 'email' => User::optionalEmailRules(),
-            'password' => ['required', 'string', 'min:8'], 'role' => ['required', Rule::exists('roles', 'name')],
+            'password' => ['nullable', 'string', 'min:8'], 'role' => ['required', Rule::exists('roles', 'name')],
             'pin' => 'nullable|digits:6', 'station_ids' => 'nullable|array', 'station_ids.*' => ['integer', Rule::exists('stations', 'id')->where('outlet_id', $outlet->id())],
         ]);
         $this->guardRoleAssignment($request, $data['role']);
         $this->guardPinUnique($data['pin'] ?? null);
 
+        // Staff who sign in with a PIN never type a password, so they need none: the account gets one nobody knows (an owner can still reset it).
+        $pinOnly = filled($data['pin'] ?? null) && Role::query()->where('name', $data['role'])->where('allow_pin_login', true)->exists();
+        if (blank($data['password'] ?? null)) {
+            if (! $pinOnly) {
+                throw ValidationException::withMessages(['password' => 'Password wajib diisi, kecuali peran login PIN yang diberi PIN.']);
+            }
+            $data['password'] = Str::random(40);
+        }
+
         $user = User::create([
             'name' => $data['name'], 'username' => $data['username'], 'email' => $data['email'] ?? null, 'password' => $data['password'], 'outlet_id' => $outlet->id(),
-            'pin_hash' => isset($data['pin']) ? Hash::make($data['pin']) : null, 'email_verified_at' => isset($data['email']) ? now() : null,
+            'pin_hash' => isset($data['pin']) ? Hash::make($data['pin']) : null, 'pin_encrypted' => isset($data['pin']) ? Crypt::encryptString($data['pin']) : null, 'email_verified_at' => isset($data['email']) ? now() : null,
         ]);
         $user->syncRoles([$data['role']]);
         $user->stations()->sync($data['station_ids'] ?? []);
@@ -110,11 +127,22 @@ class UserController extends Controller
         return back()->with('success', 'Password direset.');
     }
 
+    /** Every staff PIN that can still be read back; each viewing is audited. */
+    public function pins(Request $request): JsonResponse
+    {
+        $pins = User::query()->whereNotNull('pin_hash')->get()->mapWithKeys(fn (User $u) => [
+            $u->id => $u->pin_encrypted !== null ? Crypt::decryptString($u->pin_encrypted) : null,
+        ]);
+        Audit::log('user.pins_viewed', $request->user());
+
+        return response()->json($pins);
+    }
+
     public function setPin(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate(['pin' => 'required|digits:6']);
         $this->guardPinUnique($data['pin'], $user->id);
-        $user->forceFill(['pin_hash' => Hash::make($data['pin']), 'pin_attempts' => 0, 'pin_locked_until' => null])->save();
+        $user->forceFill(['pin_hash' => Hash::make($data['pin']), 'pin_encrypted' => Crypt::encryptString($data['pin']), 'pin_attempts' => 0, 'pin_locked_until' => null])->save();
         Audit::log('user.pin_set', $user);
 
         return back()->with('success', 'PIN disimpan.');

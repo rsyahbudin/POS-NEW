@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Eye, EyeOff, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { FaceCapture } from '@/components/pos/face-capture';
 import { Modal } from '@/components/pos/modal';
@@ -35,11 +35,13 @@ export default function UsersPage({
     roles,
     stations,
     face,
+    canViewPins,
 }: {
     users: U[];
     stations: { id: number; name: string }[];
-    roles: { name: string; label: string }[];
+    roles: { name: string; label: string; pin_login: boolean }[];
     face: boolean;
+    canViewPins: boolean;
 }) {
     const errors = usePage().props.errors as Record<string, string>;
     const features = useFeatures();
@@ -53,6 +55,27 @@ export default function UsersPage({
         pin: string;
         station_ids: number[];
     } | null>(null);
+    const pinOnly =
+        !!form &&
+        form.pin.length === 6 &&
+        !!roles.find((r) => r.name === form.role)?.pin_login;
+    // null = hidden; otherwise the PIN of each user that can still be read (a PIN saved before this feature cannot).
+    const [pins, setPins] = useState<Record<string, string | null> | null>(
+        null,
+    );
+    const togglePins = async () => {
+        if (pins) {
+            setPins(null);
+
+            return;
+        }
+        const res = await fetch('/admin/users/pins', {
+            headers: { Accept: 'application/json' },
+        });
+        if (res.ok) {
+            setPins((await res.json()) as Record<string, string | null>);
+        }
+    };
     const [faceOf, setFaceOf] = useState<U | null>(null);
     const [sec, setSec] = useState<{
         user: U;
@@ -68,22 +91,34 @@ export default function UsersPage({
                     title="Manajemen user"
                     subtitle="User dinonaktifkan, tidak pernah dihapus. Hak akses tiap peran diatur di tab Peran & Akses."
                     actions={
-                        <Button
-                            className="h-11"
-                            onClick={() =>
-                                setForm({
-                                    name: '',
-                                    username: '',
-                                    email: '',
-                                    role: 'cashier',
-                                    password: '',
-                                    pin: '',
-                                    station_ids: [],
-                                })
-                            }
-                        >
-                            <Plus /> User
-                        </Button>
+                        <>
+                            {canViewPins && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => void togglePins()}
+                                >
+                                    {pins ? <EyeOff /> : <Eye />}
+                                    {pins ? 'Sembunyikan PIN' : 'Lihat PIN'}
+                                </Button>
+                            )}
+                            <Button
+                                className="h-11"
+                                onClick={() =>
+                                    setForm({
+                                        name: '',
+                                        username: '',
+                                        email: '',
+                                        role: 'cashier',
+                                        password: '',
+                                        pin: '',
+                                        station_ids: [],
+                                    })
+                                }
+                            >
+                                <Plus /> User
+                            </Button>
+                        </>
                     }
                 />
                 <SubNav tabs={accessTabs} />
@@ -139,7 +174,23 @@ export default function UsersPage({
                             {roles.find((r) => r.name === u.role)?.label ??
                                 u.role}
                         </Badge>,
-                        u.has_pin ? (
+                        pins && u.has_pin ? (
+                            pins[String(u.id)] ? (
+                                <span
+                                    key="p"
+                                    className="font-mono font-semibold tracking-widest"
+                                >
+                                    {pins[String(u.id)]}
+                                </span>
+                            ) : (
+                                <span
+                                    key="p"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    Atur ulang PIN agar terbaca
+                                </span>
+                            )
+                        ) : u.has_pin ? (
                             'Sudah'
                         ) : u.pin_login ? (
                             <span key="p" className="text-warning">
@@ -360,7 +411,18 @@ export default function UsersPage({
                     )}
                     {!form.id && (
                         <>
-                            <Field label="Password (min 8)">
+                            <Field
+                                label={
+                                    pinOnly
+                                        ? 'Password (opsional)'
+                                        : 'Password (min 8)'
+                                }
+                                hint={
+                                    pinOnly
+                                        ? 'Staf ini masuk dengan PIN, jadi password boleh kosong.'
+                                        : undefined
+                                }
+                            >
                                 <Input
                                     className="h-11"
                                     type="password"

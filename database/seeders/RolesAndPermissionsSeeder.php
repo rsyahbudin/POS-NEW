@@ -17,7 +17,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'cancel-order', 'use-print-station', 'view-kitchen-report', 'view-margin-report', 'manage-printers', 'reprint-receipt', 'reprint-ticket',
         'view-stock', 'count-stock', 'view-assets', 'manage-assets', 'import-data', 'record-purchase', 'pay-purchase-from-drawer', 'view-activity-log', 'manage-suppliers', 'record-waste', 'view-waste-report', 'view-purchase-report', 'manage-online-payments', 'export-receipts', 'mark-sold-out', 'view-today-summary', 'reopen-shift', 'handle-calls', 'view-cash-ledger', 'manage-fixed-expenses', 'view-schedule', 'manage-schedule', 'manage-attendance', 'use-attendance-kiosk', 'view-own-attendance', 'clock-own-attendance', 'approve-longshift', 'approve-attendance',
         'manage-menu', 'manage-bundles', 'manage-inventory', 'stock-all-stations', 'manage-pricing', 'manage-discount-presets', 'manage-users', 'manage-settings', 'manage-tables', 'manage-roles',
-        'view-members', 'manage-members', 'serve-members', 'sell-offline',
+        'view-members', 'manage-members', 'serve-members', 'sell-offline', 'view-staff-pins',
     ];
 
     public const ROLES = [

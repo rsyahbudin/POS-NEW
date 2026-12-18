@@ -364,6 +364,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('tables-qr.pdf', [FloorController::class, 'qrPdf'])->name('tables.qr-pdf');
         });
 
+        Route::get('users/pins', [UserController::class, 'pins'])->middleware('permission:view-staff-pins')->name('users.pins');
         Route::middleware('permission:manage-users')->group(function () {
             Route::get('users', [UserController::class, 'index'])->name('users');
             Route::post('users', [UserController::class, 'store'])->name('users.store');

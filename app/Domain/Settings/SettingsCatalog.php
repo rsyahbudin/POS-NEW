@@ -75,6 +75,37 @@ final class SettingsCatalog
                     ['key' => 'qr.window_minutes', 'type' => 'int', 'label' => 'Rentang waktu anti-spam (menit)', 'hint' => 'Contoh: 5 kiriman per 10 menit.', 'default' => 10, 'min' => 1, 'max' => 120],
                 ],
             ]]],
+            ['key' => 'member', 'label' => 'Member', 'groups' => [[
+                'title' => 'Program member',
+                'fields' => [
+                    ['key' => 'member.enabled', 'type' => 'bool', 'label' => 'Pakai program member', 'hint' => 'Aktif: pelanggan bisa didaftarkan sebagai member lewat kasir atau QR meja, dan menu Member muncul. Mati: semua tampilan member disembunyikan, data tetap tersimpan.', 'default' => false],
+                    ['key' => 'member.eligibility', 'type' => 'select', 'label' => 'Siapa yang boleh jadi member', 'hint' => 'Semua pelanggan: tanpa syarat. Minimal belanja: nilai order yang sedang dibuat. Minimal kunjungan: jumlah order lunas dengan nomor HP yang sama. Hanya lewat kasir: QR meja tidak menawarkan pendaftaran.', 'default' => 'all', 'options' => [['all', 'Semua pelanggan'], ['min_spend', 'Minimal belanja'], ['min_visits', 'Minimal kunjungan'], ['staff_only', 'Hanya didaftarkan kasir']]],
+                    ['key' => 'member.min_spend', 'type' => 'int', 'label' => 'Minimal belanja untuk jadi member (Rp)', 'hint' => 'Berlaku bila syaratnya Minimal belanja.', 'default' => 50000, 'min' => 0, 'max' => 100000000],
+                    ['key' => 'member.min_visits', 'type' => 'int', 'label' => 'Minimal kunjungan untuk jadi member', 'hint' => 'Berlaku bila syaratnya Minimal kunjungan. Dihitung dari order lunas dengan nomor HP yang sama.', 'default' => 3, 'min' => 1, 'max' => 100],
+                    ['key' => 'member.qr_signup', 'type' => 'bool', 'label' => 'Tawarkan daftar member di QR meja', 'hint' => 'Aktif: pelanggan melihat pilihan "Ikut member" di langkah akhir pesanan. Pelanggan yang tidak memilihnya tetap memesan seperti biasa.', 'default' => true],
+                ],
+            ], [
+                'title' => 'Data yang diminta dari member',
+                'fields' => [
+                    ['key' => 'member.field.birth_date', 'type' => 'select', 'label' => 'Tanggal lahir', 'hint' => 'Berguna untuk promo ulang tahun.', 'default' => 'required', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.email', 'type' => 'select', 'label' => 'Email', 'hint' => '', 'default' => 'required', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.instagram', 'type' => 'select', 'label' => 'Instagram', 'hint' => '', 'default' => 'optional', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.facebook', 'type' => 'select', 'label' => 'Facebook', 'hint' => '', 'default' => 'off', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.tiktok', 'type' => 'select', 'label' => 'TikTok', 'hint' => '', 'default' => 'off', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.gender', 'type' => 'select', 'label' => 'Jenis kelamin', 'hint' => '', 'default' => 'off', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.occupation', 'type' => 'select', 'label' => 'Pekerjaan', 'hint' => '', 'default' => 'off', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.address', 'type' => 'select', 'label' => 'Alamat atau kota', 'hint' => '', 'default' => 'off', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                    ['key' => 'member.field.allergies', 'type' => 'select', 'label' => 'Alergi atau pantangan', 'hint' => 'Hanya diisi bila memang dipakai dapur.', 'default' => 'off', 'options' => [['off', 'Tidak ditanya'], ['optional', 'Boleh dikosongkan'], ['required', 'Wajib diisi']]],
+                ],
+            ], [
+                'title' => 'Poin',
+                'fields' => [
+                    ['key' => 'member.points_enabled', 'type' => 'bool', 'label' => 'Member mengumpulkan poin', 'hint' => 'Aktif: tiap order member yang lunas menambah poin. Poin ditukar sebagai potongan di kasir. Mati: member tetap tercatat tanpa poin.', 'default' => false],
+                    ['key' => 'member.points_per_rupiah', 'type' => 'int', 'label' => 'Belanja berapa untuk 1 poin (Rp)', 'hint' => 'Mis. 10000: belanja Rp45.000 menghasilkan 4 poin. Dihitung dari total tagihan.', 'default' => 10000, 'min' => 100, 'max' => 10000000],
+                    ['key' => 'member.point_value', 'type' => 'int', 'label' => 'Nilai 1 poin saat ditukar (Rp)', 'hint' => 'Mis. 500: 10 poin dipotongkan Rp5.000.', 'default' => 500, 'min' => 1, 'max' => 1000000],
+                    ['key' => 'member.min_redeem', 'type' => 'int', 'label' => 'Minimal poin untuk ditukar', 'hint' => '', 'default' => 10, 'min' => 1, 'max' => 100000],
+                ],
+            ]]],
             ['key' => 'inventory', 'label' => 'Stok & HPP', 'groups' => [[
                 'title' => 'Stok bahan dan harga pokok',
                 'fields' => [

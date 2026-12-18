@@ -39,6 +39,12 @@ export function ReceiptView({ r }: { r: Receipt }) {
             {r.discount_total > 0 && (
                 <Line l="Diskon" r={`-${rupiah(r.discount_total)}`} />
             )}
+            {r.points_redeemed && (
+                <Line
+                    l={`Tukar ${r.points_redeemed.points} poin`}
+                    r={`-${rupiah(r.points_redeemed.amount)}`}
+                />
+            )}
             {r.charges.map((c) => (
                 <Line
                     key={c.name}
@@ -55,6 +61,18 @@ export function ReceiptView({ r }: { r: Receipt }) {
                 <Line key={i} l={p.method} r={rupiah(p.tendered)} />
             ))}
             {r.change > 0 && <Line l="Kembali" r={rupiah(r.change)} />}
+            {r.member && (
+                <>
+                    <hr className="my-2 border-dashed border-black" />
+                    <Line l="Member" r={r.member.name} />
+                    {r.member.earned !== null && r.member.earned > 0 && (
+                        <Line l="Poin didapat" r={`+${r.member.earned}`} />
+                    )}
+                    {r.member.balance !== null && (
+                        <Line l="Saldo poin" r={String(r.member.balance)} />
+                    )}
+                </>
+            )}
             {r.footer && <p className="mt-3 text-center">{r.footer}</p>}
             {r.show_link && (
                 <p className="mt-2 text-center text-[11px] break-all">

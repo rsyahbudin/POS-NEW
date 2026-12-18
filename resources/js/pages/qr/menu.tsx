@@ -71,7 +71,29 @@ type Venue = {
     review_url: string | null;
 };
 type CallState = { status: string; reason: string; at: string } | null;
-type Status = { rounds: StatusRound[]; total: number; call?: CallState };
+type QrMember = {
+    qr_signup: boolean;
+    eligibility: 'all' | 'min_spend' | 'min_visits' | 'staff_only';
+    min_spend: number;
+    min_visits: number;
+    fields: Record<string, 'optional' | 'required'>;
+    points_enabled: boolean;
+    points_per: number;
+    point_value: number;
+    min_redeem: number;
+};
+type MemberResult = {
+    status: 'joined' | 'not_eligible';
+    message: string | null;
+    name: string | null;
+    points: number | null;
+} | null;
+type Status = {
+    rounds: StatusRound[];
+    total: number;
+    call?: CallState;
+    member?: { name: string; points: number | null } | null;
+};
 type PayChoice = 'qris' | 'kasir';
 type Open = 'cart' | 'pay' | 'status' | 'info' | null;
 
@@ -88,6 +110,7 @@ type Props = {
     status: Status;
     call: { enabled: boolean; reasons: Record<string, string> };
     kds: boolean;
+    member?: QrMember;
 };
 
 /** Small line icons (24px grid, 2px stroke) so the guest page needs no icon library and no emoji. */
@@ -101,6 +124,30 @@ const ICONS = {
     search: ['m21 21-4.3-4.3', 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16'],
     close: ['M18 6 6 18', 'm6 6 12 12'],
     check: ['M20 6 9 17l-5-5'],
+    user: [
+        'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2',
+        'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    ],
+    phone: [
+        'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
+    ],
+    star: [
+        'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z',
+    ],
+    mail: [
+        'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+        'm22 7-10 6L2 7',
+    ],
+    cal: [
+        'M8 2v4',
+        'M16 2v4',
+        'M3 10h18',
+        'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+    ],
+    at: [
+        'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+        'M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8',
+    ],
     list: ['M4 6h16', 'M4 12h16', 'M4 18h10'],
     grid: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
     back: ['M15 18l-6-6 6-6'],
@@ -256,6 +303,7 @@ export default function QrMenu({
     qris,
     call,
     kds,
+    member,
 }: Props) {
     const [menu, setMenu] = useState(initialMenu);
     const [cart, setCart] = useState<Line[]>([]);
@@ -274,6 +322,11 @@ export default function QrMenu({
             return '';
         }
     });
+    const [joinMember, setJoinMember] = useState(false);
+    const [memberData, setMemberData] = useState<Record<string, string>>({});
+    const [consent, setConsent] = useState(false);
+    const [knownMember, setKnownMember] = useState(false);
+    const [memberResult, setMemberResult] = useState<MemberResult>(null);
     const [picking, setPicking] = useState<Product | null>(null);
     const [entered, setEntered] = useState(enteredFlag);
     const [open, setOpen] = useState<Open>(null);
@@ -441,8 +494,7 @@ export default function QrMenu({
     const total = cart.reduce((s, l) => s + l.unit * l.qty, 0);
     const count = cart.reduce((s, l) => s + l.qty, 0);
     const payable = canPayQris(qris, status);
-    const preferQris =
-        payFocus === 'qris' || (payFocus !== 'kasir' && payable);
+    const preferQris = payFocus === 'qris' || (payFocus !== 'kasir' && payable);
     const showQris = qrisPane || (preferQris && payable);
     const closed =
         status.rounds.length === 0 && seenStatus.current.rounds.length > 0;
@@ -509,7 +561,12 @@ export default function QrMenu({
         });
 
     const submit = async () => {
-        if (submitting.current || cart.length === 0 || name.trim() === '') {
+        if (
+            submitting.current ||
+            cart.length === 0 ||
+            name.trim() === '' ||
+            memberInvalid
+        ) {
             return;
         }
 
@@ -528,6 +585,20 @@ export default function QrMenu({
                 body: JSON.stringify({
                     customer_name: name.trim(),
                     customer_phone: phone.trim() || null,
+                    member: joining
+                        ? {
+                              join: true,
+                              marketing_consent: knownMember ? false : consent,
+                              ...Object.fromEntries(
+                                  (knownMember
+                                      ? []
+                                      : Object.entries(memberData)
+                                  ).filter(
+                                      ([k, v]) => member?.fields[k] && v.trim(),
+                                  ),
+                              ),
+                          }
+                        : undefined,
                     items: cart.map((l) => ({
                         product_id: l.product.id,
                         variant_id: l.variantId,
@@ -558,6 +629,7 @@ export default function QrMenu({
                 // ignore
             }
 
+            setMemberResult((data.member as MemberResult) ?? null);
             const next = data.status as Status;
             const choice: PayChoice = qris ? payChoice : 'kasir';
             setCart([]);
@@ -631,7 +703,7 @@ export default function QrMenu({
         setQrisPane(false);
     };
     const continueFromCart = () => {
-        if (busy || cart.length === 0 || name.trim() === '') {
+        if (busy || cart.length === 0 || name.trim() === '' || memberInvalid) {
             return;
         }
 
@@ -655,6 +727,20 @@ export default function QrMenu({
         p.variants.length > 1
             ? `dari ${rp(Math.min(...p.variants.map((v) => v.price)))}`
             : rp(p.price);
+    const spendShort =
+        member?.eligibility === 'min_spend'
+            ? Math.max(0, member.min_spend - total)
+            : 0;
+    const joining =
+        joinMember && !!member?.qr_signup && (knownMember || spendShort === 0);
+    const memberInvalid =
+        joining &&
+        (phone.replace(/\D/g, '').length < 9 ||
+            (!knownMember &&
+                Object.entries(member?.fields ?? {}).some(
+                    ([k, rule]) =>
+                        rule === 'required' && !(memberData[k] ?? '').trim(),
+                )));
     const guestLabel = name.trim()
         ? `Meja ${table.name} · ${name.trim()}`
         : `Meja ${table.name}`;
@@ -711,10 +797,7 @@ export default function QrMenu({
 
                             <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-white px-4 pt-1 pb-2.5">
                                 <label className="flex h-12 items-center gap-2.5 rounded-xl bg-[#F5F6F8] px-3.5 text-[#5B616E]">
-                                    <Ico
-                                        name="search"
-                                        className="size-5"
-                                    />
+                                    <Ico name="search" className="size-5" />
                                     <input
                                         type="search"
                                         value={q}
@@ -727,7 +810,7 @@ export default function QrMenu({
                                 <div className="flex items-center gap-2">
                                     <nav
                                         ref={chips}
-                                        className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]"
+                                        className="flex min-w-0 flex-1 [scrollbar-width:none] gap-2 overflow-x-auto"
                                         aria-label="Kategori"
                                     >
                                         {sections.map((c) => (
@@ -1010,6 +1093,7 @@ export default function QrMenu({
                                     disabled={
                                         busy ||
                                         name.trim() === '' ||
+                                        !!memberInvalid ||
                                         cart.length === 0
                                     }
                                     onClick={continueFromCart}
@@ -1133,51 +1217,65 @@ export default function QrMenu({
                             >
                                 + Tambah menu lain
                             </button>
-                            <label
-                                htmlFor="qr-guest-name"
-                                className="mt-2 grid gap-1.5"
+                            <section
+                                aria-labelledby="qr-guest-title"
+                                className="mt-3 mb-4 rounded-2xl border border-[#E3E6EC] bg-white p-4 shadow-[0_1px_2px_rgba(15,17,21,0.04)]"
                             >
-                                <span className="text-sm font-bold">
-                                    Nama panggilan{' '}
-                                    <span className="font-semibold text-[#B42318]">
-                                        wajib
-                                    </span>
-                                </span>
-                                <input
-                                    id="qr-guest-name"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    maxLength={40}
-                                    placeholder="Contoh: Andi"
-                                    required
-                                    className="h-12 rounded-xl border border-[#D5D9E0] px-3.5 text-base font-normal outline-none"
+                                <h2
+                                    id="qr-guest-title"
+                                    className="font-display text-base font-semibold"
+                                >
+                                    Data pemesan
+                                </h2>
+                                <p className="mb-3.5 text-[13px] text-[#5B616E]">
+                                    Supaya waiter tahu ke mana mengantar
+                                    pesanan.
+                                </p>
+                                <div className="grid gap-3.5">
+                                    <GuestField
+                                        id="qr-guest-name"
+                                        label="Nama panggilan"
+                                        icon="user"
+                                        required
+                                        value={name}
+                                        onChange={setName}
+                                        maxLength={40}
+                                        placeholder="Contoh: Andi"
+                                        autoComplete="given-name"
+                                    />
+                                    <GuestField
+                                        id="qr-guest-phone"
+                                        label="Nomor WhatsApp"
+                                        icon="phone"
+                                        required={joining}
+                                        value={phone}
+                                        onChange={setPhone}
+                                        maxLength={30}
+                                        placeholder="08xx xxxx xxxx"
+                                        type="tel"
+                                        autoComplete="tel"
+                                        hint={
+                                            joining
+                                                ? 'Dipakai untuk mengenali member kamu.'
+                                                : 'Boleh dikosongkan.'
+                                        }
+                                    />
+                                </div>
+                            </section>
+                            {member?.qr_signup && (
+                                <QrMemberBox
+                                    member={member}
+                                    spendShort={spendShort}
+                                    joining={joinMember}
+                                    onJoining={setJoinMember}
+                                    data={memberData}
+                                    onData={setMemberData}
+                                    consent={consent}
+                                    onConsent={setConsent}
+                                    known={knownMember}
+                                    onKnown={setKnownMember}
                                 />
-                                <span className="text-[13px] text-[#5B616E]">
-                                    Dipakai waiter saat mengantar pesanan.
-                                </span>
-                            </label>
-                            <label
-                                htmlFor="qr-guest-phone"
-                                className="mt-3 grid gap-1.5 pb-4"
-                            >
-                                <span className="text-sm font-bold">
-                                    Nomor telepon{' '}
-                                    <span className="font-normal text-[#5B616E]">
-                                        opsional
-                                    </span>
-                                </span>
-                                <input
-                                    id="qr-guest-phone"
-                                    type="tel"
-                                    inputMode="tel"
-                                    autoComplete="tel"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    maxLength={30}
-                                    placeholder="08…"
-                                    className="h-12 rounded-xl border border-[#D5D9E0] px-3.5 text-base font-normal outline-none"
-                                />
-                            </label>
+                            )}
                             <div className="mb-4 flex flex-col gap-1.5 rounded-[14px] bg-[#F5F6F8] p-3.5 text-sm text-[#4A505C]">
                                 <div className="flex justify-between">
                                     <span>Harga menu</span>
@@ -1215,7 +1313,11 @@ export default function QrMenu({
                                 {error && <Alert>{error}</Alert>}
                                 <button
                                     type="button"
-                                    disabled={busy || name.trim() === ''}
+                                    disabled={
+                                        busy ||
+                                        name.trim() === '' ||
+                                        !!memberInvalid
+                                    }
                                     onClick={() => void submit()}
                                     className={inkBtn}
                                 >
@@ -1319,6 +1421,32 @@ export default function QrMenu({
                                     {autoConfirm
                                         ? 'Pesanan terkirim dan sedang diproses dapur.'
                                         : 'Pesanan terkirim. Menunggu konfirmasi kasir.'}
+                                </p>
+                            )}
+                            {memberResult?.status === 'joined' && (
+                                <p
+                                    role="status"
+                                    className="rounded-xl bg-[#EEF1FE] p-3 text-sm font-medium text-[#2340D9]"
+                                >
+                                    Selamat datang, {memberResult.name}! Kamu
+                                    sudah jadi member
+                                    {member?.points_enabled
+                                        ? ' dan poin dikumpulkan setelah pesanan dibayar'
+                                        : ''}
+                                    .
+                                </p>
+                            )}
+                            {memberResult?.status === 'not_eligible' && (
+                                <p className="rounded-xl bg-[#FFF4E5] p-3 text-sm text-[#8A5300]">
+                                    {memberResult.message}
+                                </p>
+                            )}
+                            {!memberResult && status.member && (
+                                <p className="rounded-xl bg-[#EEF1FE] p-3 text-sm font-medium text-[#2340D9]">
+                                    Member: {status.member.name}
+                                    {status.member.points !== null
+                                        ? ` · ${status.member.points} poin`
+                                        : ''}
                                 </p>
                             )}
                             {showQris ? (
@@ -1482,8 +1610,7 @@ export default function QrMenu({
                                         target="_blank"
                                         rel="noreferrer"
                                         href={
-                                            mapsHref(outlet, venue) ??
-                                            undefined
+                                            mapsHref(outlet, venue) ?? undefined
                                         }
                                     >
                                         Petunjuk arah
@@ -1931,7 +2058,8 @@ function Stepper({
     decLabel?: string;
     incLabel?: string;
 }) {
-    const key = 'grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg text-[#0F1115]';
+    const key =
+        'grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg text-[#0F1115]';
 
     return (
         <div className="flex shrink-0 items-center">
@@ -2109,7 +2237,8 @@ function ReviewAsk({
                     Suka dengan pesanannya?
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#C9CED6]">
-                    Ulasan di Google membantu {outlet ?? 'kami'}. Hanya sebentar.
+                    Ulasan di Google membantu {outlet ?? 'kami'}. Hanya
+                    sebentar.
                 </p>
                 <div className="mt-4 flex gap-2">
                     <a
@@ -2134,13 +2263,7 @@ function ReviewAsk({
     );
 }
 
-function InfoRow({
-    label,
-    children,
-}: {
-    label: string;
-    children: ReactNode;
-}) {
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="rounded-2xl bg-[#F5F6F8] p-3.5">
             <dt className="mb-1 text-xs font-semibold text-[#5B616E]">
@@ -2206,11 +2329,12 @@ function Progress({ label, kds }: { label: string; kds: boolean }) {
 
     return (
         <div aria-hidden>
-            <div className={`grid gap-1.5 ${kds ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div
+                className={`grid gap-1.5 ${kds ? 'grid-cols-3' : 'grid-cols-2'}`}
+            >
                 {names.map((n, i) => {
                     const finished =
-                        label === 'Siap' ||
-                        (!kds && index >= 0 && i === index);
+                        label === 'Siap' || (!kds && index >= 0 && i === index);
                     const done = i < index || (i === index && finished);
                     const current = i === index && !finished;
                     const waiting = index < 0 && i === 0;
@@ -2266,7 +2390,8 @@ async function postPay(token: string): Promise<PayResult> {
         if (!res.ok) {
             return {
                 ok: false,
-                message: data.message ?? 'QRIS belum bisa dibuat. Bayar di kasir.',
+                message:
+                    data.message ?? 'QRIS belum bisa dibuat. Bayar di kasir.',
             };
         }
 
@@ -2508,12 +2633,18 @@ function PayBox({
             ) : (
                 <div className="grid w-full gap-2">
                     {pay && pay.status !== 'pending' && (
-                        <p role="alert" className="text-center text-sm text-[#B42318]">
+                        <p
+                            role="alert"
+                            className="text-center text-sm text-[#B42318]"
+                        >
                             Kode QR sudah tidak berlaku. Buat yang baru.
                         </p>
                     )}
                     {error && (
-                        <p role="alert" className="text-center text-sm text-[#B42318]">
+                        <p
+                            role="alert"
+                            className="text-center text-sm text-[#B42318]"
+                        >
                             {error}
                         </p>
                     )}
@@ -3087,5 +3218,310 @@ function Wajib() {
         <span className="inline-flex h-5 items-center rounded-[5px] bg-[#FDECEA] px-1.5 text-[10px] font-bold text-[#B42318]">
             WAJIB
         </span>
+    );
+}
+
+const MEMBER_FIELD_LABEL: Record<string, string> = {
+    birth_date: 'Tanggal lahir',
+    email: 'Email',
+    instagram: 'Instagram',
+    tiktok: 'TikTok',
+    facebook: 'Facebook',
+    gender: 'Jenis kelamin',
+    occupation: 'Pekerjaan',
+    address: 'Alamat atau kota',
+    allergies: 'Alergi atau pantangan',
+};
+
+const FIELD_ICON: Record<string, keyof typeof ICONS> = {
+    birth_date: 'cal',
+    email: 'mail',
+    instagram: 'at',
+    tiktok: 'at',
+    facebook: 'at',
+    gender: 'user',
+    occupation: 'user',
+    address: 'user',
+    allergies: 'info',
+};
+
+const inputBase =
+    'h-12 w-full min-w-0 rounded-xl border border-transparent bg-[#F3F4F7] pr-3.5 text-base text-[#0F1115] outline-none transition-colors placeholder:text-[#8A909C] focus:border-[#2340D9] focus:bg-white focus:ring-4 focus:ring-[#2340D9]/15';
+
+/** Labelled input with a leading icon; the red star marks required fields and nothing marks optional ones. */
+function GuestField({
+    id,
+    label,
+    icon,
+    required = false,
+    value,
+    onChange,
+    hint,
+    type = 'text',
+    ...rest
+}: {
+    id: string;
+    label: string;
+    icon: keyof typeof ICONS;
+    required?: boolean;
+    value: string;
+    onChange: (v: string) => void;
+    hint?: string;
+    type?: string;
+    maxLength?: number;
+    placeholder?: string;
+    autoComplete?: string;
+}) {
+    return (
+        <div className="grid gap-1.5">
+            <label htmlFor={id} className="text-sm font-semibold">
+                {label}
+                {required && (
+                    <span className="text-[#B42318]" aria-label="wajib diisi">
+                        {' '}
+                        *
+                    </span>
+                )}
+            </label>
+            <div className="relative">
+                <Ico
+                    name={icon}
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-[#6B7280]"
+                />
+                <input
+                    id={id}
+                    type={type}
+                    inputMode={type === 'tel' ? 'tel' : undefined}
+                    value={value}
+                    required={required}
+                    onChange={(e) => onChange(e.target.value)}
+                    className={`${inputBase} pl-11`}
+                    {...rest}
+                />
+            </div>
+            {hint && <p className="text-xs text-[#5B616E]">{hint}</p>}
+        </div>
+    );
+}
+
+/** Optional sign-up at the end of the order: nothing is asked until the guest switches it on. */
+function QrMemberBox({
+    member,
+    spendShort,
+    joining,
+    onJoining,
+    data,
+    onData,
+    consent,
+    onConsent,
+    known,
+    onKnown,
+}: {
+    member: QrMember;
+    spendShort: number;
+    joining: boolean;
+    onJoining: (v: boolean) => void;
+    data: Record<string, string>;
+    onData: (v: Record<string, string>) => void;
+    consent: boolean;
+    onConsent: (v: boolean) => void;
+    known: boolean;
+    onKnown: (v: boolean) => void;
+}) {
+    const blocked = spendShort > 0 && !known;
+    const hint = blocked
+        ? `Belanja ${rp(spendShort)} lagi untuk bisa daftar member baru.`
+        : member.eligibility === 'min_visits'
+          ? `Untuk pelanggan yang sudah ${member.min_visits} kali datang.`
+          : member.points_enabled
+            ? 'Kumpulkan poin dan dapat promo khusus member.'
+            : 'Dapat promo khusus member.';
+
+    return (
+        <section
+            className={`mb-4 overflow-hidden rounded-2xl border transition-colors ${joining ? 'border-[#B9C5FA] bg-[#F5F7FF]' : 'border-[#E3E6EC] bg-white'} shadow-[0_1px_2px_rgba(15,17,21,0.04)]`}
+        >
+            <button
+                type="button"
+                role="switch"
+                aria-checked={joining}
+                onClick={() => onJoining(!joining)}
+                className="flex min-h-[72px] w-full items-center gap-3 p-4 text-left"
+            >
+                <span
+                    className={`grid size-11 shrink-0 place-items-center rounded-full ${joining ? 'bg-[#2340D9] text-white' : 'bg-[#EEF1FE] text-[#2340D9]'}`}
+                >
+                    <Ico name="star" className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold">
+                        Ikut member
+                    </span>
+                    <span className="block text-[13px] leading-snug text-[#5B616E]">
+                        {hint}
+                    </span>
+                </span>
+                <span
+                    aria-hidden
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${joining ? 'bg-[#2340D9]' : 'bg-[#C9CED8]'}`}
+                >
+                    <span
+                        className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${joining ? 'left-[22px]' : 'left-0.5'}`}
+                    />
+                </span>
+            </button>
+            {member.points_enabled && (
+                <ul
+                    aria-label="Cara kerja poin"
+                    className="mx-4 mb-4 grid gap-1.5 rounded-xl bg-white/80 p-3 text-[13px] leading-snug text-[#4A505C] ring-1 ring-[#E3E6EC]"
+                >
+                    <li className="flex gap-2">
+                        <Ico
+                            name="check"
+                            className="mt-0.5 size-4 text-[#2340D9]"
+                        />
+                        Setiap belanja {rp(member.points_per)} dapat 1 poin.
+                    </li>
+                    <li className="flex gap-2">
+                        <Ico
+                            name="check"
+                            className="mt-0.5 size-4 text-[#2340D9]"
+                        />
+                        1 poin = potongan {rp(member.point_value)}. Minimal
+                        tukar {member.min_redeem} poin.
+                    </li>
+                    <li className="flex gap-2">
+                        <Ico
+                            name="check"
+                            className="mt-0.5 size-4 text-[#2340D9]"
+                        />
+                        Poin masuk setelah pesanan dibayar. Tukar di kasir saat
+                        membayar.
+                    </li>
+                </ul>
+            )}
+            {joining && (
+                <div className="grid gap-3.5 border-t border-[#DCE3FC] p-4">
+                    <div
+                        role="tablist"
+                        className="grid grid-cols-2 gap-1 rounded-xl bg-[#E4E9FD] p-1 text-sm font-semibold"
+                    >
+                        {(
+                            [
+                                [false, 'Daftar baru'],
+                                [true, 'Sudah member'],
+                            ] as const
+                        ).map(([v, label]) => (
+                            <button
+                                key={label}
+                                type="button"
+                                role="tab"
+                                aria-selected={known === v}
+                                onClick={() => onKnown(v)}
+                                className={`h-10 rounded-lg transition-colors ${known === v ? 'bg-white text-[#0F1115] shadow-sm' : 'text-[#4A505C]'}`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {known ? (
+                        <p className="flex gap-2 text-[13px] leading-snug text-[#4A505C]">
+                            <Ico
+                                name="info"
+                                className="mt-0.5 size-4 text-[#2340D9]"
+                            />
+                            Cukup isi nomor WhatsApp yang terdaftar di atas.
+                            Poin dan promo member langsung dipakai.
+                        </p>
+                    ) : (
+                        <>
+                            {Object.entries(member.fields).map(([k, rule]) =>
+                                k === 'gender' ? (
+                                    <div key={k} className="grid gap-1.5">
+                                        <span className="text-sm font-semibold">
+                                            {MEMBER_FIELD_LABEL[k]}
+                                            {rule === 'required' && (
+                                                <span
+                                                    className="text-[#B42318]"
+                                                    aria-label="wajib diisi"
+                                                >
+                                                    {' '}
+                                                    *
+                                                </span>
+                                            )}
+                                        </span>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {(
+                                                [
+                                                    ['female', 'Perempuan'],
+                                                    ['male', 'Laki-laki'],
+                                                ] as const
+                                            ).map(([v, l]) => (
+                                                <button
+                                                    key={v}
+                                                    type="button"
+                                                    aria-pressed={data[k] === v}
+                                                    onClick={() =>
+                                                        onData({
+                                                            ...data,
+                                                            [k]:
+                                                                data[k] === v
+                                                                    ? ''
+                                                                    : v,
+                                                        })
+                                                    }
+                                                    className={`h-12 rounded-xl border text-sm font-semibold ${data[k] === v ? 'border-[#2340D9] bg-white text-[#2340D9] ring-4 ring-[#2340D9]/15' : 'border-transparent bg-[#F3F4F7]'}`}
+                                                >
+                                                    {l}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <GuestField
+                                        key={k}
+                                        id={`qr-member-${k}`}
+                                        label={MEMBER_FIELD_LABEL[k] ?? k}
+                                        icon={FIELD_ICON[k] ?? 'user'}
+                                        required={rule === 'required'}
+                                        value={data[k] ?? ''}
+                                        onChange={(v) =>
+                                            onData({ ...data, [k]: v })
+                                        }
+                                        type={
+                                            k === 'birth_date'
+                                                ? 'date'
+                                                : k === 'email'
+                                                  ? 'email'
+                                                  : 'text'
+                                        }
+                                        placeholder={
+                                            k === 'instagram' ||
+                                            k === 'tiktok' ||
+                                            k === 'facebook'
+                                                ? '@username'
+                                                : k === 'email'
+                                                  ? 'nama@email.com'
+                                                  : undefined
+                                        }
+                                    />
+                                ),
+                            )}
+                            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl bg-white p-3 text-[13px] leading-snug text-[#4A505C]">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 size-5 shrink-0 accent-[#2340D9]"
+                                    checked={consent}
+                                    onChange={(e) =>
+                                        onConsent(e.target.checked)
+                                    }
+                                />
+                                Boleh dihubungi lewat WhatsApp untuk info promo.
+                            </label>
+                        </>
+                    )}
+                </div>
+            )}
+        </section>
     );
 }

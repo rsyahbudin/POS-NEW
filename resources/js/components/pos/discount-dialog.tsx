@@ -106,11 +106,24 @@ export function DiscountDialog({
                         <li key={p.id}>
                             <button
                                 type="button"
-                                disabled={busy}
+                                disabled={
+                                    busy || (!!p.member_only && !order.member)
+                                }
                                 onClick={() => void usePreset(p)}
                                 className="flex min-h-14 w-full items-center justify-between gap-3 rounded-[14px] border bg-card px-4 text-left transition-colors hover:border-primary/50 hover:bg-accent/40 disabled:opacity-60"
                             >
-                                <span className="font-medium">{p.name}</span>
+                                <span className="font-medium">
+                                    {p.name}
+                                    {p.member_only && (
+                                        <span className="block text-xs font-normal text-muted-foreground">
+                                            {order.member
+                                                ? t('Khusus member')
+                                                : t(
+                                                      'Khusus member: pilih member dulu',
+                                                  )}
+                                        </span>
+                                    )}
+                                </span>
                                 <span className="flex items-center gap-2">
                                     {p.needs_pin && (
                                         <Lock

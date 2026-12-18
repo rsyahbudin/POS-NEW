@@ -98,6 +98,16 @@ export function receiptEscPos(r: Receipt, paper: PaperWidth): string[] {
         out.push(pad2('Diskon', `-${rupiah(r.discount_total)}`, w) + '\n');
     }
 
+    if (r.points_redeemed) {
+        out.push(
+            pad2(
+                `Tukar ${r.points_redeemed.points} poin`,
+                `-${rupiah(r.points_redeemed.amount)}`,
+                w,
+            ) + '\n',
+        );
+    }
+
     for (const c of r.charges) {
         out.push(
             pad2(
@@ -124,6 +134,18 @@ export function receiptEscPos(r: Receipt, paper: PaperWidth): string[] {
 
     if (r.change > 0) {
         out.push(pad2('Kembali', rupiah(r.change), w) + '\n');
+    }
+
+    if (r.member) {
+        out.push(`${line}\n`, pad2('Member', r.member.name, w) + '\n');
+
+        if (r.member.earned !== null && r.member.earned > 0) {
+            out.push(pad2('Poin didapat', `+${r.member.earned}`, w) + '\n');
+        }
+
+        if (r.member.balance !== null) {
+            out.push(pad2('Saldo poin', String(r.member.balance), w) + '\n');
+        }
     }
 
     if (r.footer) {

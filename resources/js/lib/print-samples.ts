@@ -81,6 +81,8 @@ export function sampleReceipt(
         ],
         subtotal: 55000,
         discount_total: 0,
+        points_redeemed: null,
+        member: null,
         charges: [],
         rounding: 0,
         grand_total: 55000,

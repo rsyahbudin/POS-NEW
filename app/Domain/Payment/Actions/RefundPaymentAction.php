@@ -4,6 +4,7 @@ namespace App\Domain\Payment\Actions;
 
 use App\Domain\Accounting\Actions\PostJournalAction;
 use App\Domain\Accounting\Models\JournalEntry;
+use App\Domain\Member\MemberService;
 use App\Domain\Notification\Notifier;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Exceptions\OrderException;
@@ -69,6 +70,8 @@ class RefundPaymentAction
                 'refunded_total' => $order->refunded_total,
                 'status' => $order->refunded_total >= $order->paid_total ? OrderStatus::Refunded : $order->status,
             ]);
+
+            app(MemberService::class)->onRefund($order, $amount);
 
             Notifier::later(fn (Notifier $n) => $n->notify(
                 $order->outlet_id, 'payment.refunded', 'Refund Rp '.number_format($amount, 0, ',', '.')." untuk {$order->number}",

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Inventory\Models\Supplier;
+use App\Domain\Member\MemberService;
 use App\Domain\Notification\ReportDelivery;
 use App\Domain\Reporting\KitchenReports;
 use App\Domain\Reporting\MarginReports;
@@ -78,6 +79,7 @@ class ReportController extends Controller
         return Inertia::render('admin/reports/sales', [
             'filters' => ['from' => $from, 'to' => $to, 'dimension' => $dimension],
             'summary' => $this->reports->summary($from, $to),
+            'members' => app(MemberService::class)->enabled() ? $this->reports->memberSummary($from, $to) : null,
             'rows' => $this->reports->by($dimension, $from, $to),
             'detailed' => in_array($dimension, SalesReports::ORDER_DIMENSIONS, true),
             'dimensions' => SalesReports::DIMENSIONS,
@@ -252,7 +254,7 @@ class ReportController extends Controller
 
         $a = $this->reports->adjustments($from, $to);
         $a['discounts'] = $a['discounts']->map(function ($r) {
-            $r->kind = self::discountKind($r->type);
+            $r->kind = self::discountKind($r->type, $r->reason);
             $r->value_label = self::discountValue($r->type, (int) $r->value);
 
             return $r;
@@ -337,15 +339,15 @@ class ReportController extends Controller
         $types = ['dine_in' => 'Dine-in', 'takeaway' => 'Takeaway', 'online' => 'Online / Ojol'];
         $net = fn ($r) => (int) $r->grand_total - (int) $r->refunded_total;
 
-        return new ReportSheet('Transaksi', "Periode {$range}", ['Tanggal', 'Jam', 'No. order', 'Tipe', 'Meja', 'Atas nama', 'Menu', 'Dicatat oleh', 'Diterima oleh', 'Metode bayar', 'Gross Sales', 'Diskon', 'Pajak & service', 'Pembulatan', 'Total ditagih', 'Refund', 'Total diterima', 'Status'],
+        return new ReportSheet('Transaksi', "Periode {$range}", ['Tanggal', 'Jam', 'No. order', 'Tipe', 'Meja', 'Atas nama', 'Menu', 'Dicatat oleh', 'Diterima oleh', 'Metode bayar', 'Gross Sales', 'Diskon', 'Pajak & service', 'Pembulatan', 'Total ditagih', 'Refund', 'Total diterima', 'Status', 'Member', 'Termasuk tukar poin (Rp)'],
             $rows->map(fn ($r) => [
                 CarbonImmutable::parse($r->business_date)->translatedFormat('d M Y'),
                 $r->closed_at ? CarbonImmutable::parse($r->closed_at)->setTimezone('Asia/Jakarta')->format('H:i') : '-',
                 $r->number, $types[$r->type] ?? $r->type, $r->table_name ?? '-', $r->customer_name ?? '-', $r->items ?? '-', $r->recorder ?? '-', $r->receiver ?? '-', $r->methods ?? '-',
                 (int) $r->subtotal, (int) $r->discount_total, (int) $r->charge_total, (int) $r->rounding, (int) $r->grand_total, (int) $r->refunded_total, $net($r),
-                $r->status === 'refunded' ? 'Dikembalikan' : 'Lunas',
+                $r->status === 'refunded' ? 'Dikembalikan' : 'Lunas', $r->member_name ?? '-', (int) $r->points_amount,
             ])->all(),
-            ['Total', '', '', '', '', '', '', '', '', '', (int) $rows->sum('subtotal'), (int) $rows->sum('discount_total'), (int) $rows->sum('charge_total'), (int) $rows->sum('rounding'), (int) $rows->sum('grand_total'), (int) $rows->sum('refunded_total'), (int) $rows->sum($net), '']);
+            ['Total', '', '', '', '', '', '', '', '', '', (int) $rows->sum('subtotal'), (int) $rows->sum('discount_total'), (int) $rows->sum('charge_total'), (int) $rows->sum('rounding'), (int) $rows->sum('grand_total'), (int) $rows->sum('refunded_total'), (int) $rows->sum($net), '', '', (int) $rows->sum('points_amount')]);
     }
 
     private function summarySheet(string $from, string $to, string $range): ReportSheet
@@ -386,6 +388,18 @@ class ReportController extends Controller
         foreach ($methods as $m) {
             $rows[] = [$m->label.' (Rp)', $m->total];
         }
+        if (app(MemberService::class)->enabled()) {
+            $mb = $this->reports->memberSummary($from, $to);
+            $rows[] = ['', ''];
+            $rows[] = ['MEMBER', ''];
+            $rows[] = ['Order oleh member', $mb['orders']];
+            $rows[] = ['Porsi order member (%)', $mb['share']];
+            $rows[] = ['Belanja member (Rp)', $mb['spent']];
+            $rows[] = ['Member baru', $mb['new_members']];
+            $rows[] = ['Poin diberikan', $mb['points_earned']];
+            $rows[] = ['Poin ditukar', $mb['points_redeemed']];
+            $rows[] = ['Potongan dari tukar poin (Rp)', $mb['redeemed_amount']];
+        }
         $rows[] = ['', ''];
         $rows[] = ['PENGELUARAN KAS', ''];
         $rows[] = ['Total pengeluaran kas (Rp)', $expenses['total']];
@@ -402,7 +416,7 @@ class ReportController extends Controller
 
         return [
             new ReportSheet('Diskon', $sub, ['Tanggal', 'Order', 'Jenis', 'Nilai', 'Potongan (Rp)', 'Alasan', 'Dilakukan oleh', 'Disetujui oleh'],
-                $a['discounts']->map(fn ($r) => [$this->when($r), $r->number, self::discountKind($r->type), self::discountValue($r->type, (int) $r->value), (int) $r->amount, $r->reason, $r->actor ?? '-', $r->approver ?? '-'])->all(),
+                $a['discounts']->map(fn ($r) => [$this->when($r), $r->number, self::discountKind($r->type, $r->reason), self::discountValue($r->type, (int) $r->value), (int) $r->amount, $r->reason, $r->actor ?? '-', $r->approver ?? '-'])->all(),
                 ['Total', '', '', '', $sum($a['discounts']), '', '', '']),
             new ReportSheet('Pembatalan', $sub, ['Tanggal', 'Order', 'Item', 'Qty', 'Nilai (Rp)', 'Alasan', 'Dilakukan oleh', 'Disetujui oleh'],
                 $a['voids']->map(fn ($r) => [$this->when($r), $r->number, $r->item, (int) $r->qty, (int) $r->amount, $r->reason, $r->actor ?? '-', $r->approver ?? '-'])->all(),
@@ -440,8 +454,12 @@ class ReportController extends Controller
         return empty($r->date) ? '-' : CarbonImmutable::parse($r->date)->translatedFormat('d M Y');
     }
 
-    public static function discountKind(string $type): string
+    public static function discountKind(string $type, ?string $reason = null): string
     {
+        if ($type === 'fixed' && $reason !== null && preg_match('/^Tukar \d+ poin/', $reason) === 1) {
+            return 'Tukar poin';
+        }
+
         return match ($type) {
             'percent' => 'Persen', 'fixed' => 'Nominal', default => 'Promo',
         };

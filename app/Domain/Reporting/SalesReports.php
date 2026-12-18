@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reporting;
 
+use App\Domain\Member\MemberService;
 use App\Domain\Settings\OutletContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -129,6 +130,31 @@ class SalesReports
         ];
     }
 
+    /**
+     * Member activity of the period: how much members spent, and the points handed out and paid back as a discount.
+     *
+     * @return array{orders: int, spent: int, share: float, new_members: int, points_earned: int, points_redeemed: int, redeemed_amount: int}
+     */
+    public function memberSummary(string $from, string $to): array
+    {
+        $oid = $this->outlet->id();
+        $m = $this->paidOrders($from, $to)->whereNotNull('orders.customer_id')->selectRaw('COUNT(*) orders, COALESCE(SUM(orders.grand_total - orders.refunded_total),0) spent')->first();
+        $all = (int) $this->paidOrders($from, $to)->count();
+        $orders = (int) ($m->orders ?? 0);
+        $earned = (int) DB::table('customer_points')->join('orders', 'orders.id', '=', 'customer_points.order_id')
+            ->where('orders.outlet_id', $oid)->whereIn('orders.status', ['paid', 'refunded'])->whereBetween('orders.business_date', [$from, $to])
+            ->where('customer_points.type', 'earn')->sum('customer_points.points');
+        $redeem = $this->paidOrders($from, $to)->join('discounts', 'discounts.order_id', '=', 'orders.id')
+            ->whereNull('discounts.removed_at')->where('discounts.reason', 'like', MemberService::REDEEM_LIKE)
+            ->selectRaw('COALESCE(SUM(discounts.amount),0) amount, COALESCE(SUM(orders.points_redeemed),0) points')->first();
+        $new = (int) DB::table('customers')->where('outlet_id', $oid)->whereBetween(DB::raw('customers.created_at::date'), [$from, $to])->count();
+
+        return [
+            'orders' => $orders, 'spent' => (int) ($m->spent ?? 0), 'share' => $all > 0 ? round($orders / $all * 100, 1) : 0.0, 'new_members' => $new,
+            'points_earned' => $earned, 'points_redeemed' => (int) ($redeem->points ?? 0), 'redeemed_amount' => (int) ($redeem->amount ?? 0),
+        ];
+    }
+
     /** @return Collection<int, stdClass> rows with `label`, `display`, `orders`, `total`, and for order dimensions `subtotal`, `discount`, `charges`, `rounding`, `refunds`, `average` */
     public function by(string $dimension, string $from, string $to, ?int $cashierId = null): Collection
     {
@@ -193,11 +219,12 @@ class SalesReports
     {
         $methods = "(SELECT string_agg(DISTINCT pm.name, ', ') FROM payments p JOIN payment_methods pm ON pm.id = p.payment_method_id WHERE p.order_id = orders.id)";
         $items = "(SELECT string_agg(oi.qty || 'x ' || oi.name_snapshot, '; ' ORDER BY oi.id) FROM order_items oi WHERE oi.order_id = orders.id AND oi.status IN ('new','preparing','ready'))";
+        $like = MemberService::REDEEM_LIKE;
         $receivers = "(SELECT string_agg(DISTINCT ru.name, ', ') FROM payments p JOIN users ru ON ru.id = p.received_by WHERE p.order_id = orders.id)";
 
         return $this->paidOrders($from, $to)
             ->leftJoin('users as opener', 'opener.id', '=', 'orders.opened_by')->leftJoin('tables', 'tables.id', '=', 'orders.table_id')
-            ->selectRaw("orders.number, orders.business_date, orders.closed_at, orders.type, orders.status, tables.name as table_name, orders.customer_name, opener.name as recorder, {$receivers} as receiver, {$methods} as methods, {$items} as items, orders.subtotal, orders.discount_total, orders.charge_total, orders.rounding, orders.grand_total, orders.refunded_total")
+            ->selectRaw("orders.number, orders.business_date, orders.closed_at, orders.type, orders.status, tables.name as table_name, orders.customer_name, (SELECT c.name FROM customers c WHERE c.id = orders.customer_id) as member_name, (SELECT COALESCE(SUM(d.amount),0) FROM discounts d WHERE d.order_id = orders.id AND d.removed_at IS NULL AND d.reason LIKE '{$like}') as points_amount, opener.name as recorder, {$receivers} as receiver, {$methods} as methods, {$items} as items, orders.subtotal, orders.discount_total, orders.charge_total, orders.rounding, orders.grand_total, orders.refunded_total")
             ->orderBy('orders.business_date')->orderBy('orders.closed_at')->orderBy('orders.id')->get();
     }
 

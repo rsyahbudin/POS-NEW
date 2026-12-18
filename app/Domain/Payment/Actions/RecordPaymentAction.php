@@ -4,6 +4,7 @@ namespace App\Domain\Payment\Actions;
 
 use App\Domain\Accounting\Actions\PostJournalAction;
 use App\Domain\Floor\Actions\SyncTableStatusAction;
+use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Events\OrderPaid;
 use App\Domain\Ordering\Exceptions\OrderException;
@@ -137,6 +138,7 @@ class RecordPaymentAction
                 'closed_at' => now(), 'shift_id' => $order->shift_id ?? $shift->id,
             ]);
             $this->syncTable->dissolve($order->table_id);
+            app(MemberService::class)->onPaid($order->refresh());
             Realtime::dispatch(new OrderPaid($order->outlet_id, $order->id, $order->table?->public_id));
         } else {
             $status = $order->status === OrderStatus::Open ? OrderStatus::PartiallyPaid : $order->status;

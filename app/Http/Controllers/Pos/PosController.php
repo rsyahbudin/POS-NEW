@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pos;
 
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Floor\ServiceCalls;
+use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
@@ -62,7 +63,8 @@ class PosController extends Controller
                 'receipt_whatsapp' => (bool) $this->settings->get('pos.receipt_whatsapp', false),
                 'outlet_id' => $outletId,
             ],
-            'discountPresets' => DiscountPreset::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->orderBy('name')->get(['id', 'name', 'type', 'value', 'needs_pin']),
+            'discountPresets' => DiscountPreset::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->orderBy('name')->get(['id', 'name', 'type', 'value', 'needs_pin', 'member_only']),
+            'memberConfig' => app(MemberService::class)->publicConfig() + ['can_serve' => (bool) $user->can('serve-members')],
             'state' => $this->state(),
             'calls' => $user->can('handle-calls') ? $this->calls->pending('pos') : [],
         ]);

@@ -21,7 +21,7 @@ class DiscountController extends Controller
         $id = $this->outlet->id();
 
         return Inertia::render('admin/discounts', [
-            'discountPresets' => DiscountPreset::query()->where('outlet_id', $id)->orderBy('sort')->orderBy('name')->get(['id', 'name', 'type', 'value', 'needs_pin', 'is_active']),
+            'discountPresets' => DiscountPreset::query()->where('outlet_id', $id)->orderBy('sort')->orderBy('name')->get(['id', 'name', 'type', 'value', 'needs_pin', 'member_only', 'is_active']),
             'promotions' => Promotion::query()->where('outlet_id', $id)->orderByDesc('is_active')->orderBy('id')->get(),
             'menuChoices' => [
                 'categories' => Category::query()->where('outlet_id', $id)->orderBy('sort')->get(['id', 'name']),

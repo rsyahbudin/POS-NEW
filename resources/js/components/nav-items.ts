@@ -17,6 +17,7 @@ import {
     Timer,
     Truck,
     ShoppingBasket,
+    Star,
     Users,
     UtensilsCrossed,
     Wrench,
@@ -27,7 +28,7 @@ import type { NavItem } from '@/types';
 
 export type Item = NavItem & {
     permission?: string | string[];
-    feature?: 'kds' | 'inventory' | 'schedule' | 'attendance' | 'staffing';
+    feature?: 'kds' | 'inventory' | 'schedule' | 'attendance' | 'staffing' | 'member';
     /**
      * When one nav entry covers several routes with different permissions,
      * pick the first href the user may open.
@@ -129,6 +130,13 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 href: '/admin/discounts',
                 icon: Percent,
                 permission: 'manage-discount-presets',
+            },
+            {
+                title: 'Member',
+                href: '/admin/members',
+                icon: Star,
+                permission: 'view-members',
+                feature: 'member',
             },
             {
                 title: 'Pemasok',
@@ -297,6 +305,7 @@ type Features =
           schedule: boolean;
           attendance: boolean;
           staffing: boolean;
+          member?: boolean;
       }
     | undefined;
 

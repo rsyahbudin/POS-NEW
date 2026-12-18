@@ -37,11 +37,7 @@ import { QrInbox } from '@/components/pos/qr-inbox';
 import { ReasonDialog } from '@/components/pos/reason-dialog';
 import { ReceiptView } from '@/components/pos/receipt-view';
 import { SplitDialog } from '@/components/pos/split-dialog';
-import {
-    matchesTableQuery,
-    since,
-    TableMap,
-} from '@/components/pos/table-map';
+import { matchesTableQuery, since, TableMap } from '@/components/pos/table-map';
 import { Field, MoneyInput, Select } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -248,14 +244,19 @@ export default function PosPage(props: Props) {
             return;
         }
 
-        const id = window.setInterval(() => {
-            sound.beep('order');
-            staffAlert(
-                t('Pesanan masih menunggu'),
-                t('Buka kasir untuk melihat pesanan yang belum dikonfirmasi.'),
-                'pos-waiting',
-            );
-        }, Math.max(2, settings.repeat_seconds) * 1000);
+        const id = window.setInterval(
+            () => {
+                sound.beep('order');
+                staffAlert(
+                    t('Pesanan masih menunggu'),
+                    t(
+                        'Buka kasir untuk melihat pesanan yang belum dikonfirmasi.',
+                    ),
+                    'pos-waiting',
+                );
+            },
+            Math.max(2, settings.repeat_seconds) * 1000,
+        );
 
         return () => window.clearInterval(id);
     }, [
@@ -309,18 +310,21 @@ export default function PosPage(props: Props) {
         }
     }, []);
 
-    const reloadOrder = useCallback(async (id: number): Promise<Order | null> => {
-        try {
-            const o = (
-                await api<{ order: Order }>('GET', `/pos/orders/${id}`)
-            ).order;
-            setOrder(o);
+    const reloadOrder = useCallback(
+        async (id: number): Promise<Order | null> => {
+            try {
+                const o = (
+                    await api<{ order: Order }>('GET', `/pos/orders/${id}`)
+                ).order;
+                setOrder(o);
 
-            return o;
-        } catch {
-            return null;
-        }
-    }, []);
+                return o;
+            } catch {
+                return null;
+            }
+        },
+        [],
+    );
 
     const orderRef = useRef<Order | null>(null);
     useEffect(() => {
@@ -1057,6 +1061,7 @@ export default function PosPage(props: Props) {
                       }
                     : undefined
             }
+            onOrder={(o) => apply(o)}
             onGuestChange={(next) =>
                 setCtx((c) =>
                     c
@@ -1413,8 +1418,7 @@ export default function PosPage(props: Props) {
                                                 openTakeaway('takeaway')
                                             }
                                         >
-                                            <ShoppingBag />{' '}
-                                            {t('Takeaway baru')}
+                                            <ShoppingBag /> {t('Takeaway baru')}
                                         </Button>
                                     </div>
                                 </div>

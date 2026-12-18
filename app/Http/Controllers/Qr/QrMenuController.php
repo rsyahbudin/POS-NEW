@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Qr;
 use App\Domain\Floor\Models\ServiceCall;
 use App\Domain\Floor\Models\Table;
 use App\Domain\Floor\ServiceCalls;
+use App\Domain\Member\Customer;
+use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Actions\SubmitQrOrderAction;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Payment\Online\OnlinePaymentService;
@@ -42,6 +44,7 @@ class QrMenuController extends Controller
             'call' => ['enabled' => app(ServiceCalls::class)->enabled(), 'reasons' => ServiceCall::REASONS],
             'kds' => (bool) app(SettingsRepository::class)->get('kitchen.enabled', false),
             'reviewPopup' => (bool) app(SettingsRepository::class)->get('qr.review_popup', true) && filled(Outlet::query()->whereKey($table->outlet_id)->value('google_review_url')),
+            'member' => app(MemberService::class)->publicConfig(),
             'autoConfirm' => SubmitQrOrderAction::autoConfirms(app(SettingsRepository::class), app(OnlinePaymentService::class)),
         ]);
     }
@@ -90,7 +93,9 @@ class QrMenuController extends Controller
         // Provisional total: confirmed live items plus pending rounds at menu price.
         $pendingTotal = (int) $order->rounds->where('status.value', 'pending')->flatMap->items->sum('line_total');
 
-        return ['rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'sold_out' => [], 'call' => $call];
+        $member = $order->customer_id ? Customer::query()->find($order->customer_id) : null;
+
+        return ['rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'sold_out' => [], 'call' => $call, 'member' => $member ? ['name' => $member->name, 'points' => app(MemberService::class)->pointsEnabled() ? $member->points : null] : null];
     }
 
     /** @return array{status: string, reason: string, at: string}|null the guest's latest call of the last 10 minutes */
@@ -121,6 +126,18 @@ class QrMenuController extends Controller
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:40'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
+            'member' => ['nullable', 'array'],
+            'member.join' => ['nullable', 'boolean'],
+            'member.marketing_consent' => ['nullable', 'boolean'],
+            'member.birth_date' => ['nullable', 'date'],
+            'member.email' => ['nullable', 'string', 'max:120'],
+            'member.instagram' => ['nullable', 'string', 'max:60'],
+            'member.tiktok' => ['nullable', 'string', 'max:60'],
+            'member.facebook' => ['nullable', 'string', 'max:60'],
+            'member.gender' => ['nullable', 'in:male,female'],
+            'member.occupation' => ['nullable', 'string', 'max:60'],
+            'member.address' => ['nullable', 'string', 'max:200'],
+            'member.allergies' => ['nullable', 'string', 'max:200'],
             'items' => ['required', 'array', 'min:1', 'max:40'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],
@@ -136,6 +153,6 @@ class QrMenuController extends Controller
         ]);
         $round = $action->handle($token, $data);
 
-        return response()->json(['round_id' => $round->id, 'status' => $this->status($token)], 201);
+        return response()->json(['round_id' => $round->id, 'member' => $action->member, 'status' => $this->status($token)], 201);
     }
 }

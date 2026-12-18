@@ -18,6 +18,7 @@ type DPreset = {
     type: 'percent' | 'fixed';
     value: number;
     needs_pin: boolean;
+    member_only: boolean;
     is_active: boolean;
 };
 type Promo = {
@@ -34,6 +35,7 @@ type Promo = {
     category_ids: number[] | null;
     product_ids: number[] | null;
     combinable: boolean;
+    member_only: boolean;
     is_active: boolean;
 };
 
@@ -68,7 +70,11 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
         type: 'percent' as 'percent' | 'fixed',
         value: '' as number | '',
         needs_pin: false,
+        member_only: false,
     });
+    const memberOn = !!(
+        usePage().props.features as { member?: boolean } | undefined
+    )?.member;
     const show = (p: DPreset) =>
         p.type === 'percent'
             ? `${(p.value / 100).toLocaleString('id-ID')}%`
@@ -114,8 +120,11 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                         <span className="font-display text-[26px] font-semibold break-words tabular-nums">
                             {show(p)}
                         </span>
-                        <span className="text-muted-foreground">
+                        <span className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
                             {p.needs_pin ? 'Butuh PIN manager' : 'Tanpa PIN'}
+                            {p.member_only && (
+                                <Badge variant="success">Khusus member</Badge>
+                            )}
                         </span>
                         <span className="mt-1 flex flex-wrap gap-1 border-t pt-2">
                             <Button
@@ -132,6 +141,7 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                                                     ? p.value / 100
                                                     : p.value,
                                             needs_pin: !p.needs_pin,
+                                            member_only: p.member_only,
                                             is_active: p.is_active,
                                         },
                                         opts,
@@ -140,6 +150,33 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                             >
                                 {p.needs_pin ? 'Tanpa PIN' : 'Minta PIN'}
                             </Button>
+                            {memberOn && (
+                                <Button
+                                    variant="ghost"
+                                    className="h-10"
+                                    onClick={() =>
+                                        router.put(
+                                            `/admin/discount-presets/${p.id}`,
+                                            {
+                                                name: p.name,
+                                                type: p.type,
+                                                value:
+                                                    p.type === 'percent'
+                                                        ? p.value / 100
+                                                        : p.value,
+                                                needs_pin: p.needs_pin,
+                                                member_only: !p.member_only,
+                                                is_active: p.is_active,
+                                            },
+                                            opts,
+                                        )
+                                    }
+                                >
+                                    {p.member_only
+                                        ? 'Untuk semua'
+                                        : 'Khusus member'}
+                                </Button>
+                            )}
                             <Button
                                 variant="ghost"
                                 className="h-10"
@@ -154,6 +191,7 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                                                     ? p.value / 100
                                                     : p.value,
                                             needs_pin: p.needs_pin,
+                                            member_only: p.member_only,
                                             is_active: !p.is_active,
                                         },
                                         opts,
@@ -236,6 +274,22 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                         />
                         Minta PIN manager saat dipakai kasir
                     </label>
+                    {memberOn && (
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                className="size-5"
+                                checked={n.member_only}
+                                onChange={(e) =>
+                                    setN({
+                                        ...n,
+                                        member_only: e.target.checked,
+                                    })
+                                }
+                            />
+                            Khusus member (kasir harus memilih member dulu)
+                        </label>
+                    )}
                     <Button
                         className="h-11"
                         disabled={n.name.trim() === '' || !n.value}
@@ -251,6 +305,7 @@ function DiscountPresets({ presets }: { presets: DPreset[] }) {
                                             type: 'percent',
                                             value: '',
                                             needs_pin: false,
+                                            member_only: false,
                                         });
                                         setOpen(false);
                                     },
@@ -316,7 +371,7 @@ function promoWhat(p: Promo, menu: MenuChoices): string {
               ? `${names.slice(0, 3).join(', ')} +${names.length - 3}`
               : names.join(', ');
 
-    return `${what} · ${p.combinable ? 'boleh digabung' : 'berdiri sendiri'}`;
+    return `${what} · ${p.combinable ? 'boleh digabung' : 'berdiri sendiri'}${p.member_only ? ' · khusus member' : ''}`;
 }
 
 function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
@@ -334,7 +389,11 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
         category_ids: [] as number[],
         product_ids: [] as number[],
         combinable: false,
+        member_only: false,
     };
+    const memberOn = !!(
+        usePage().props.features as { member?: boolean } | undefined
+    )?.member;
     const [n, setN] = useState(blank);
     const [open, setOpen] = useState(false);
     const amount = (p: Promo) =>
@@ -361,6 +420,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
         category_ids: n.scope === 'category' ? n.category_ids : [],
         product_ids: n.scope === 'product' ? n.product_ids : [],
         combinable: n.combinable,
+        member_only: n.member_only,
         is_active: true,
     });
     const first = Object.values(errors ?? {})[0];
@@ -431,6 +491,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
                                         category_ids: p.category_ids ?? [],
                                         product_ids: p.product_ids ?? [],
                                         combinable: p.combinable,
+                                        member_only: p.member_only,
                                         is_active: true,
                                     },
                                     { preserveScroll: true },
@@ -695,6 +756,28 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
                             </span>
                         </span>
                     </label>
+                    {memberOn && (
+                        <label className="flex items-start gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                className="mt-0.5 size-5"
+                                checked={n.member_only}
+                                onChange={(e) =>
+                                    setN({
+                                        ...n,
+                                        member_only: e.target.checked,
+                                    })
+                                }
+                            />
+                            <span>
+                                Khusus member
+                                <span className="block text-xs text-muted-foreground">
+                                    Hanya berlaku untuk order yang sudah
+                                    dihubungkan ke member di kasir atau QR meja.
+                                </span>
+                            </span>
+                        </label>
+                    )}
                     {first && (
                         <p role="alert" className="text-sm text-destructive">
                             {first}

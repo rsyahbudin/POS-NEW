@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $type
  * @property int $value
  * @property bool $needs_pin
+ * @property bool $member_only
  * @property bool $is_active
  * @property int $sort
  * @property int|null $created_by
@@ -26,6 +27,6 @@ class DiscountPreset extends Model
 
     protected function casts(): array
     {
-        return ['needs_pin' => 'boolean', 'is_active' => 'boolean'];
+        return ['needs_pin' => 'boolean', 'member_only' => 'boolean', 'is_active' => 'boolean'];
     }
 }

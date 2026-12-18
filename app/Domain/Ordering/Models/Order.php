@@ -28,6 +28,8 @@ use Illuminate\Support\Str;
  * @property string|null $customer_phone
  * @property int $subtotal
  * @property int $discount_total
+ * @property int|null $customer_id
+ * @property int $points_redeemed
  * @property int $charge_total
  * @property int $rounding
  * @property int $grand_total

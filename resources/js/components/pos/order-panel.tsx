@@ -1,5 +1,6 @@
 import { MoreVertical, Minus, Plus, Printer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { MemberBar } from '@/components/pos/member-bar';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -93,6 +94,7 @@ export function OrderPanel({
     showKitchenStatus = true,
     guest,
     onGuestChange,
+    onOrder,
 }: {
     title: string;
     subtitle?: string;
@@ -112,6 +114,8 @@ export function OrderPanel({
     /** Takeaway / online: nama + telepon opsional sebelum / saat kirim. */
     guest?: { name: string; phone: string; show: boolean };
     onGuestChange?: (next: { name: string; phone: string }) => void;
+    /** Lets the member bar hand back the order after linking a member or spending points. */
+    onOrder?: (order: Order) => void;
 }) {
     const cartTotal = cart.reduce((s, l) => s + l.unitPrice * l.qty, 0);
     const editable = !order || order.is_editable;
@@ -148,7 +152,7 @@ export function OrderPanel({
                     </div>
                     {order && (
                         <p className="text-[13px] text-muted-foreground">
-                                {[
+                            {[
                                 order.customer_name,
                                 order.customer_phone,
                                 order.rounds[0]
@@ -183,7 +187,7 @@ export function OrderPanel({
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 md:space-y-3 md:p-3 xl:space-y-4 xl:p-4">
                 {guest?.show && onGuestChange && editable && (
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid min-w-0 gap-2 sm:grid-cols-2 md:grid-cols-1 2xl:grid-cols-2">
                         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
                             {t('Nama tamu')}
                             <input
@@ -196,7 +200,7 @@ export function OrderPanel({
                                 }
                                 maxLength={60}
                                 placeholder={t('Opsional')}
-                                className="h-11 rounded-lg border bg-background px-3 text-sm font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             />
                         </label>
                         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
@@ -213,10 +217,13 @@ export function OrderPanel({
                                 }
                                 maxLength={30}
                                 placeholder={t('Opsional')}
-                                className="h-11 rounded-lg border bg-background px-3 text-sm font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                className="h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             />
                         </label>
                     </div>
+                )}
+                {order && onOrder && (
+                    <MemberBar order={order} onOrder={onOrder} />
                 )}
                 {order?.customer_phone && !guest?.show && (
                     <p className="text-xs text-muted-foreground">

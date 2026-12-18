@@ -25,7 +25,7 @@ class ApplyPromotionsAction
         $now = now();
         /** @var Collection<int, Promotion> $running */
         $running = Promotion::query()->where('outlet_id', $order->outlet_id)->where('is_active', true)->orderBy('id')->get()
-            ->filter(fn (Promotion $p) => $p->isActiveAt($now))->values();
+            ->filter(fn (Promotion $p) => $p->isActiveAt($now) && (! $p->member_only || $order->customer_id !== null))->values();
         if ($running->isEmpty()) {
             return;
         }

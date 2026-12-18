@@ -22,6 +22,7 @@ class DiscountPresetController extends Controller
             'type' => 'required|in:percent,fixed',
             'value' => 'required|integer|min:1',
             'needs_pin' => 'boolean',
+            'member_only' => 'boolean',
             'is_active' => 'boolean',
         ]);
         // The form sends a percentage as whole percent (20); it is stored in basis points.
@@ -29,7 +30,7 @@ class DiscountPresetController extends Controller
         if ($data['type'] === 'percent' && $value > 10000) {
             return back()->withErrors(['value' => 'Diskon maksimal 100%.']);
         }
-        $fields = ['name' => $data['name'], 'type' => $data['type'], 'value' => $value, 'needs_pin' => (bool) ($data['needs_pin'] ?? false), 'is_active' => (bool) ($data['is_active'] ?? true)];
+        $fields = ['name' => $data['name'], 'type' => $data['type'], 'value' => $value, 'needs_pin' => (bool) ($data['needs_pin'] ?? false), 'member_only' => (bool) ($data['member_only'] ?? false), 'is_active' => (bool) ($data['is_active'] ?? true)];
 
         if ($preset) {
             abort_unless($preset->outlet_id === $id, 404);

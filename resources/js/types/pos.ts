@@ -75,6 +75,8 @@ export type Order = {
     table: { id: number; name: string; area: string | null } | null;
     customer_name: string | null;
     customer_phone: string | null;
+    member: { id: number; name: string; phone: string; points: number } | null;
+    points_redeemed: number;
     call_number: string | null;
     cashier: string | null;
     bill_requested_by: string | null;
@@ -153,6 +155,7 @@ export type DiscountPreset = {
     type: 'percent' | 'fixed';
     value: number;
     needs_pin: boolean;
+    member_only?: boolean;
 };
 
 export type FloorTable = {
@@ -266,6 +269,12 @@ export type Receipt = {
     }[];
     subtotal: number;
     discount_total: number;
+    points_redeemed: { points: number; amount: number } | null;
+    member: {
+        name: string;
+        earned: number | null;
+        balance: number | null;
+    } | null;
     charges: { name: string; amount: number; is_inclusive: boolean }[];
     rounding: number;
     grand_total: number;

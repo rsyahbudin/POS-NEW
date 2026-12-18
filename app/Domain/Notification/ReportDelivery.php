@@ -3,6 +3,7 @@
 namespace App\Domain\Notification;
 
 use App\Domain\Expense\Models\Expense;
+use App\Domain\Member\MemberService;
 use App\Domain\Notification\Jobs\DeliverMessageJob;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Reporting\SalesReports;
@@ -227,6 +228,13 @@ class ReportDelivery
         $lines[] = "Pembatalan: {$s->voidItems} item ({$m($s->voidValue)})";
         $lines[] = "Komplimen/staff meal: {$s->compItems} item ({$m($s->compValue)})";
         $lines[] = "Selisih kas: {$m($s->cashDifference)}";
+        if ($date !== null && app(MemberService::class)->enabled()) {
+            $mb = app(SalesReports::class)->memberSummary($date, $date);
+            if ($mb['orders'] > 0 || $mb['new_members'] > 0) {
+                $lines[] = "Member: {$mb['orders']} order ({$m($mb['spent'])}), {$mb['new_members']} member baru";
+                $lines[] = "  Poin diberikan {$mb['points_earned']}, ditukar {$mb['points_redeemed']} ({$m($mb['redeemed_amount'])})";
+            }
+        }
         if ($date !== null) {
             $out = $this->expenses($date);
             if ($out['items'] !== []) {

@@ -3,6 +3,7 @@
 namespace App\Domain\Ordering\Actions;
 
 use App\Domain\Floor\Actions\SyncTableStatusAction;
+use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Events\OrderItemStatusChanged;
 use App\Domain\Ordering\Exceptions\OrderException;
@@ -54,6 +55,7 @@ class VoidOrderAction
                 'subtotal' => 0, 'discount_total' => 0, 'charge_total' => 0, 'rounding' => 0, 'grand_total' => 0,
             ]);
             $this->syncTable->dissolve($order->table_id);
+            app(MemberService::class)->returnRedeemed($order, 'Order dibatalkan');
 
             Audit::log('order.voided', $order, ['order' => $order->number, 'reason' => $reason, 'approved_by' => $approver->id], $actor);
 

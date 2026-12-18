@@ -3,6 +3,8 @@
 namespace App\Domain\Ordering\Actions;
 
 use App\Domain\Floor\Models\Table;
+use App\Domain\Floor\TableParty;
+use App\Domain\Member\MemberService;
 use App\Domain\Ordering\DailyCounter;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Enums\OrderType;
@@ -33,7 +35,15 @@ class SubmitQrOrderAction
         private SettingsRepository $settings,
         private ConfirmRoundAction $confirm,
         private OnlinePaymentService $online,
+        private MemberService $members,
     ) {}
+
+    /**
+     * What happened to the guest's member sign-up on the last submit: null when they did not ask for it.
+     *
+     * @var array{status: string, message: string|null, name: string|null, points: int|null}|null
+     */
+    public ?array $member = null;
 
     public static function autoConfirms(SettingsRepository $settings, OnlinePaymentService $online): bool
     {
@@ -58,7 +68,7 @@ class SubmitQrOrderAction
 
             $window = (int) $this->settings->get('qr.window_minutes', 10);
             $max = (int) $this->settings->get('qr.max_submits_per_window', 5);
-            $memberIds = \App\Domain\Floor\TableParty::memberIds($table);
+            $memberIds = TableParty::memberIds($table);
             $recent = OrderRound::query()
                 ->where('source', RoundSource::Qr)
                 ->where('created_at', '>=', now()->subMinutes($window))
@@ -102,6 +112,8 @@ class SubmitQrOrderAction
                 $round->items()->create($row + ['order_id' => $order->id, 'status' => 'pending']);
             }
 
+            $this->joinMember($order, $data, (int) collect($rows)->sum('line_total'));
+
             Audit::log('qr.submitted', $round, ['order' => $order->number, 'table' => $table->name, 'customer' => $name, 'items' => collect($rows)->map(fn ($r) => $r['qty'].'× '.$r['name_snapshot'])->implode(', ')], null);
 
             return $round;
@@ -124,5 +136,32 @@ class SubmitQrOrderAction
         Realtime::dispatch(new QrOrderSubmitted($order->outlet_id, $order->id, $round->id, $name, $order->table?->name, $auto));
 
         return $round->refresh();
+    }
+
+    /**
+     * A guest who ticked "Ikut member" joins when the rules allow it. Missing required data refuses the order with a clear
+     * message; a guest who does not meet the spend or visit rule yet still orders, and is told what is missing.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function joinMember(Order $order, array $data, int $cartTotal): void
+    {
+        $this->member = null;
+        $ask = is_array($data['member'] ?? null) ? $data['member'] : [];
+        if (! (bool) ($ask['join'] ?? false) || ! $this->members->enabled()) {
+            return;
+        }
+        $phone = $data['customer_phone'] ?? null;
+        // A number that is already a member just links; the spend and visit rules only gate new sign-ups.
+        $known = $this->members->find($order->outlet_id, is_string($phone) ? $phone : null) !== null;
+        $check = $known ? ['ok' => true, 'reason' => null] : $this->members->eligibility($order->outlet_id, is_string($phone) ? $phone : null, (int) $order->subtotal + $cartTotal, false);
+        if (! $check['ok']) {
+            $this->member = ['status' => 'not_eligible', 'message' => $check['reason'], 'name' => null, 'points' => null];
+
+            return;
+        }
+        $customer = $this->members->register($order->outlet_id, $ask + ['name' => $data['customer_name'] ?? '', 'phone' => $phone], 'qr');
+        $this->members->attach($order, $customer);
+        $this->member = ['status' => 'joined', 'message' => null, 'name' => $customer->name, 'points' => $customer->points];
     }
 }

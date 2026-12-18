@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FixedExpenseController;
 use App\Http\Controllers\Admin\FloorController;
 use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OnlinePaymentController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Pos\MemberController as PosMemberController;
 use App\Http\Controllers\Pos\OrderController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\QzTrayController;
@@ -94,6 +96,14 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::get('state', [PosController::class, 'stateJson'])->middleware('permission:create-order|receive-payment')->name('state');
         Route::get('history', [PosController::class, 'history'])->middleware('permission:create-order|receive-payment')->name('history');
 
+        Route::middleware('permission:serve-members')->group(function () {
+            Route::post('members/lookup', [PosMemberController::class, 'lookup'])->name('members.lookup');
+            Route::post('members', [PosMemberController::class, 'store'])->name('members.store');
+            Route::post('orders/{order}/member', [PosMemberController::class, 'attach'])->name('orders.member');
+            Route::delete('orders/{order}/member', [PosMemberController::class, 'detach'])->name('orders.member.detach');
+            Route::post('orders/{order}/redeem', [PosMemberController::class, 'redeem'])->name('orders.redeem');
+            Route::delete('orders/{order}/redeem', [PosMemberController::class, 'unredeem'])->name('orders.redeem.undo');
+        });
         Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::post('orders/{order}/bill-request', [OrderController::class, 'requestBill'])->name('orders.bill-request');
@@ -384,6 +394,17 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::post('promotions', [SettingsController::class, 'savePromotion'])->name('promotions.store');
             Route::put('promotions/{promotion}', [SettingsController::class, 'savePromotion'])->name('promotions.update');
             Route::delete('promotions/{promotion}', [SettingsController::class, 'deletePromotion'])->name('promotions.destroy');
+        });
+        Route::middleware('permission:view-members')->group(function () {
+            Route::get('members', [MemberController::class, 'index'])->name('members');
+            Route::get('members/{customer}', [MemberController::class, 'show'])->name('members.show');
+        });
+        Route::middleware('permission:manage-members')->group(function () {
+            Route::post('members', [MemberController::class, 'store'])->name('members.store');
+            Route::put('members/{customer}', [MemberController::class, 'update'])->name('members.update');
+            Route::delete('members/{customer}', [MemberController::class, 'destroy'])->name('members.destroy');
+            Route::post('members/{customer}/points', [MemberController::class, 'adjust'])->name('members.points');
+            Route::get('members-export', [MemberController::class, 'export'])->name('members.export');
         });
         Route::middleware('permission:manage-pricing')->group(function () {
             Route::get('payment-settings', [PaymentSettingsController::class, 'index'])->name('payment-settings');

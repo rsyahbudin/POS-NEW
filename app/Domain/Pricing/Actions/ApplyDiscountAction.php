@@ -93,6 +93,9 @@ class ApplyDiscountAction
         if (! $actor->can('discount-within-limit')) {
             throw new OrderException('Anda tidak boleh memberi diskon.');
         }
+        if ($preset->member_only && Order::query()->whereKey($order->id)->value('customer_id') === null) {
+            throw new OrderException('Diskon ini khusus member. Pilih member untuk order ini dulu.');
+        }
 
         return DB::transaction(function () use ($order, $actor, $preset, $item, $pin) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);

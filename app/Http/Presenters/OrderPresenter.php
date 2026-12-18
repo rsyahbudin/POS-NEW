@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Member\Customer;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderRound;
@@ -25,6 +26,8 @@ class OrderPresenter
             'table' => $order->table ? ['id' => $order->table->id, 'name' => $order->table->name, 'area' => $order->table->area->name] : null,
             'customer_name' => $order->customer_name,
             'customer_phone' => $order->customer_phone,
+            'member' => self::member($order),
+            'points_redeemed' => $order->points_redeemed,
             'call_number' => $order->call_number,
             'cashier' => $order->opener?->name,
             'bill_requested_by' => $order->billRequester?->name,
@@ -56,6 +59,14 @@ class OrderPresenter
                 'refunded_total' => $p->refunded_total, 'created_at' => $p->created_at?->toIso8601String(), 'by' => $p->receiver?->name,
             ])->all(),
         ];
+    }
+
+    /** @return array{id: int, name: string, phone: string, points: int}|null the member linked to this order */
+    private static function member(Order $order): ?array
+    {
+        $c = $order->customer_id ? Customer::query()->find($order->customer_id) : null;
+
+        return $c ? ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'points' => $c->points] : null;
     }
 
     /** @return array<string, mixed> */

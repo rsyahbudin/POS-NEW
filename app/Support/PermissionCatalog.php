@@ -45,6 +45,11 @@ final class PermissionCatalog
                 'approve-longshift' => ['label' => 'Setujui longshift', 'hint' => 'Menyetujui atau menolak pengajuan longshift karyawan. Jam dihitung dari jam akhir shift dan baru masuk laporan HR setelah disetujui. Untuk MOD dan owner.'],
                 'input-expense' => ['label' => 'Input pengeluaran', 'hint' => 'Catat pengeluaran operasional.'],
             ]],
+            'member' => ['label' => 'Member & pelanggan', 'items' => [
+                'serve-members' => ['label' => 'Layani member di kasir', 'hint' => 'Mencari member lewat nomor HP, mendaftarkan member baru, menautkannya ke order, dan menukar poin sebagai potongan. Hanya tampil bila Member diaktifkan di Pengaturan.'],
+                'view-members' => ['label' => 'Lihat daftar member', 'hint' => 'Halaman Member: daftar, profil, riwayat poin, jumlah kunjungan dan total belanja. Berisi data pribadi, batasi ke owner dan manager.'],
+                'manage-members' => ['label' => 'Kelola member', 'hint' => 'Mengubah dan menghapus member, menyesuaikan poin, dan mengunduh data member.'],
+            ]],
             'report' => ['label' => 'Laporan & akuntansi', 'items' => [
                 'view-sales-reports' => ['label' => 'Laporan penjualan & dashboard', 'hint' => 'Dashboard, laporan penjualan, laporan diskon/pembatalan/refund.'],
                 'view-kitchen-report' => ['label' => 'Laporan kinerja dapur', 'hint' => 'Berapa menit dapur menyelesaikan pesanan.'],
@@ -103,7 +108,7 @@ final class PermissionCatalog
         'view-sales-reports', 'view-accounting', 'manage-accounting', 'view-margin-report', 'view-kitchen-report', 'view-activity-log', 'view-waste-report', 'view-purchase-report',
         'manage-menu', 'manage-bundles', 'manage-inventory', 'manage-pricing', 'manage-discount-presets', 'manage-settings', 'manage-users', 'manage-roles', 'manage-tables',
         'manage-printers', 'manage-online-payments', 'manage-suppliers', 'manage-assets', 'import-data', 'export-receipts',
-        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance',
+        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members',
     ];
 
     /** The page a person lands on, and returns to with the Layar kerja button. */

@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property array<int, int>|null $category_ids
  * @property array<int, int>|null $product_ids
  * @property bool $combinable
+ * @property bool $member_only
  * @property array<mixed>|null $days
  * @property Carbon|null $starts_on
  * @property Carbon|null $ends_on
@@ -31,7 +32,7 @@ class Promotion extends Model
 
     protected function casts(): array
     {
-        return ['days' => 'array', 'category_ids' => 'array', 'product_ids' => 'array', 'combinable' => 'boolean', 'is_active' => 'boolean', 'starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d'];
+        return ['days' => 'array', 'category_ids' => 'array', 'product_ids' => 'array', 'combinable' => 'boolean', 'member_only' => 'boolean', 'is_active' => 'boolean', 'starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d'];
     }
 
     /** Does this promo cover a menu item? Order-wide promos cover every item. */

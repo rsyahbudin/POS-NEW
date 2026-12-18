@@ -2,6 +2,9 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Member\Customer;
+use App\Domain\Member\CustomerPoint;
+use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Payment\Models\Bill;
 use App\Domain\Settings\Models\Outlet;
@@ -35,6 +38,14 @@ class ReceiptPresenter
             $rows[] = ['name' => "Porsi tagihan ({$bill->label})", 'qty' => 1, 'unit_price' => $bill->subtotal, 'line_total' => $bill->subtotal, 'modifiers' => []];
         }
 
+        // Points paid on the bill show on their own line; split bills share the discount, so only the member block is shown there.
+        $redeemed = 0;
+        if ($bill->split_mode === null) {
+            $redeemed = (int) $order->discounts()->whereNull('removed_at')->where('reason', 'like', MemberService::REDEEM_LIKE)->sum('amount');
+        }
+        $customer = $order->customer_id !== null ? Customer::query()->find($order->customer_id) : null;
+        $showPoints = $customer !== null && app(MemberService::class)->pointsEnabled();
+
         return [
             'copy' => $copy,
             'outlet' => ['name' => $outlet?->name, 'address' => $outlet?->address, 'npwp' => $cfg->get('receipt.show_npwp', true) ? $outlet?->npwp : null],
@@ -48,7 +59,13 @@ class ReceiptPresenter
             'call_number' => $cfg->get('receipt.show_call_number', true) ? $order->call_number : null,
             'items' => $rows,
             'subtotal' => $bill->subtotal,
-            'discount_total' => $bill->discount_total,
+            'discount_total' => max(0, $bill->discount_total - $redeemed),
+            'points_redeemed' => $redeemed > 0 ? ['points' => (int) $order->points_redeemed, 'amount' => $redeemed] : null,
+            'member' => $customer === null ? null : [
+                'name' => $customer->name,
+                'earned' => $showPoints ? (int) CustomerPoint::query()->where('order_id', $order->id)->where('type', 'earn')->sum('points') : null,
+                'balance' => $showPoints ? (int) $customer->points : null,
+            ],
             // Tax / service lines only exist when a rule is active (none at go-live).
             'charges' => $bill->charges->filter(fn ($c) => $c->amount > 0)->map(fn ($c) => [
                 'name' => $c->orderCharge->name_snapshot, 'amount' => $c->amount, 'is_inclusive' => $c->orderCharge->is_inclusive,

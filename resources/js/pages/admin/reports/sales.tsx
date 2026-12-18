@@ -56,6 +56,15 @@ type Props = {
         net_sales: number;
         items: number;
     };
+    members: {
+        orders: number;
+        spent: number;
+        share: number;
+        new_members: number;
+        points_earned: number;
+        points_redeemed: number;
+        redeemed_amount: number;
+    } | null;
     rows: Row[];
     detailed: boolean;
     dimensions: string[];
@@ -64,6 +73,7 @@ type Props = {
 export default function SalesReport({
     filters,
     summary,
+    members,
     rows,
     detailed,
     dimensions,
@@ -240,6 +250,52 @@ export default function SalesReport({
                         ))}
                     </dl>
                 </section>
+                {members && (
+                    <section className="rounded-[14px] border bg-card p-4">
+                        <h2 className="mb-2 text-sm font-semibold">Member</h2>
+                        <dl className="grid gap-1 text-sm sm:max-w-md">
+                            {(
+                                [
+                                    [
+                                        'Order oleh member',
+                                        `${members.orders} (${members.share}%)`,
+                                    ],
+                                    ['Belanja member', rupiah(members.spent)],
+                                    [
+                                        'Member baru',
+                                        String(members.new_members),
+                                    ],
+                                    [
+                                        'Poin diberikan',
+                                        String(members.points_earned),
+                                    ],
+                                    [
+                                        'Poin ditukar',
+                                        String(members.points_redeemed),
+                                    ],
+                                    [
+                                        'Potongan dari tukar poin',
+                                        rupiah(members.redeemed_amount),
+                                    ],
+                                ] as [string, string][]
+                            ).map(([k, v]) => (
+                                <div
+                                    key={k}
+                                    className="flex justify-between gap-3"
+                                >
+                                    <dt className="text-muted-foreground">
+                                        {k}
+                                    </dt>
+                                    <dd className="tabular-nums">{v}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            Potongan tukar poin sudah termasuk di angka Diskon
+                            di atas.
+                        </p>
+                    </section>
+                )}
                 <ChartCard
                     title={`Penjualan ${LABELS[filters.dimension].toLowerCase()}`}
                 >

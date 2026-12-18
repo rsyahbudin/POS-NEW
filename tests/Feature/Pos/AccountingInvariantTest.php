@@ -69,9 +69,9 @@ it('refuses new journals in a closed period', function () {
 it('journals expenses: debit expense, credit the funding account', function () {
     $manager = userWithRole('manager');
     $cat = ExpenseCategory::query()->where('name', 'Listrik & Air')->first();
-    app(RecordExpenseAction::class)->handle($manager, BusinessDate::for(), $cat->id, 250000, SystemAccount::CashDrawer->resolve()->id, 'token listrik');
+    app(RecordExpenseAction::class)->handle($manager, BusinessDate::for(), $cat->id, 250000, SystemAccount::PurchasePayment->resolve()->id, 'token listrik'); // the drawer itself cannot fund expenses: those go through a shift cash-out
 
-    expect((int) DB::table('journal_lines')->where('account_id', $cat->account_id)->sum('debit'))->toBe(250000)->and(accountBalance('cash_drawer'))->toBe(-250000);
+    expect((int) DB::table('journal_lines')->where('account_id', $cat->account_id)->sum('debit'))->toBe(250000)->and(accountBalance('purchase_payment'))->toBe(-250000);
     assertJournalsBalanced();
 });
 
@@ -107,7 +107,7 @@ it('holds all accounting invariants after a mixed day', function () {
     app(RefundPaymentAction::class)->handle($p1, $manager, 30000, 'komplain', 'rf-1');
 
     // 5) expense
-    app(RecordExpenseAction::class)->handle($manager, BusinessDate::for(), ExpenseCategory::query()->first()->id, 40000, SystemAccount::CashDrawer->resolve()->id);
+    app(RecordExpenseAction::class)->handle($manager, BusinessDate::for(), ExpenseCategory::query()->first()->id, 40000, SystemAccount::PurchasePayment->resolve()->id);
 
     // Invariant 1: every entry balances
     assertJournalsBalanced();

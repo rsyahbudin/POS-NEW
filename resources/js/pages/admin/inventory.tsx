@@ -252,7 +252,7 @@ export default function InventoryPage({
                     value={tab}
                     onChange={setTab}
                     tabs={[
-                        { id: 'stock', label: 'Bahan' },
+                        { id: 'stock', label: 'Daftar bahan' },
                         {
                             id: 'purchases',
                             label:

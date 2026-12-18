@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { FileSpreadsheet, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ImagePicker } from '@/components/pos/image-picker';
+import { ReceiptPhoto } from '@/components/pos/receipt-photo';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
 import {
@@ -565,11 +565,14 @@ export default function PurchasePage({
                                     <ul className="max-h-64 space-y-1 overflow-y-auto text-sm text-muted-foreground">
                                         {picked.map((l) => {
                                             const ing = all.find(
-                                                (i) =>
-                                                    i.id === l.ingredient_id,
+                                                (i) => i.id === l.ingredient_id,
                                             );
                                             return (
-                                                <li key={String(l.ingredient_id)}>
+                                                <li
+                                                    key={String(
+                                                        l.ingredient_id,
+                                                    )}
+                                                >
                                                     {ing?.name ?? '—'}
                                                 </li>
                                             );
@@ -658,9 +661,7 @@ export default function PurchasePage({
                                 </Select>
                             </Field>
                             <Field label="Foto nota (opsional)">
-                                <ImagePicker
-                                    spec="receipt"
-                                    previewClass="max-w-40"
+                                <ReceiptPhoto
                                     file={receipt}
                                     onChange={setReceipt}
                                 />

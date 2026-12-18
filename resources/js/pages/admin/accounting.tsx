@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { BarList, ChartCard, PairedBars } from '@/components/pos/charts';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { Modal } from '@/components/pos/modal';
 import {
     Field,
     MoneyInput,
@@ -528,17 +529,29 @@ function Coa({
 }) {
     const [n, setN] = useState({ name: '', type: 'asset' });
     const [editId, setEditId] = useState<number | null>(null);
+    const [addOpen, setAddOpen] = useState(false);
     const editing = accounts.find((a) => a.id === editId) ?? null;
 
     return (
         <div className="grid gap-3">
-            <InfoNote>
-                Nama akun boleh diganti sesuai pembukuan kafe. Akun sistem
-                tetap dipakai pencatatan otomatis, jadi tidak dihapus. Akun
-                lain yang belum terpakai bisa dihapus. Yang sudah punya
-                jurnal atau masih ditunjuk metode bayar maupun kategori,
-                nonaktifkan saja.
-            </InfoNote>
+            <div className="flex items-start justify-between gap-3">
+                <InfoNote>
+                    Nama akun boleh diganti sesuai pembukuan kafe. Akun sistem
+                    tetap dipakai pencatatan otomatis, jadi tidak dihapus. Akun
+                    lain yang belum terpakai bisa dihapus. Yang sudah punya
+                    jurnal atau masih ditunjuk metode bayar maupun kategori,
+                    nonaktifkan saja.
+                </InfoNote>
+                {canManage && (
+                    <Button
+                        className="h-11 shrink-0"
+                        onClick={() => setAddOpen(true)}
+                    >
+                        <Plus className="size-4" />
+                        Akun
+                    </Button>
+                )}
+            </div>
             <ResponsiveTable
                 headers={
                     canManage
@@ -601,44 +614,52 @@ function Coa({
                 />
             )}
             {canManage && (
-                <section className="grid max-w-xl gap-2 rounded-[14px] border bg-card p-3">
-                    <h3 className="font-medium">
-                        Akun baru (mis. rekening bank QRIS)
-                    </h3>
-                    <div className="grid gap-2">
-                        <Select
-                            value={n.type}
+                <Modal
+                    open={addOpen}
+                    onClose={() => setAddOpen(false)}
+                    title="Akun baru"
+                    description="Mis. rekening bank QRIS."
+                >
+                    <div className="grid gap-3">
+                        <div className="grid gap-2">
+                            <Select
+                                value={n.type}
+                                onChange={(e) =>
+                                    setN({ ...n, type: e.target.value })
+                                }
+                            >
+                                {Object.entries(TYPE_LABEL).map(([v, l]) => (
+                                    <option key={v} value={v}>
+                                        {l}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
+                        <Input
+                            className="h-11"
+                            placeholder="Nama akun"
+                            value={n.name}
                             onChange={(e) =>
-                                setN({ ...n, type: e.target.value })
+                                setN({ ...n, name: e.target.value })
+                            }
+                        />
+                        <Button
+                            className="h-11"
+                            disabled={!n.name}
+                            onClick={() =>
+                                router.post('/admin/accounting/accounts', n, {
+                                    preserveScroll: true,
+                                    onSuccess: () => {
+                                        setN({ name: '', type: 'asset' });
+                                        setAddOpen(false);
+                                    },
+                                })
                             }
                         >
-                            {Object.entries(TYPE_LABEL).map(([v, l]) => (
-                                <option key={v} value={v}>
-                                    {l}
-                                </option>
-                            ))}
-                        </Select>
+                            Tambah akun
+                        </Button>
                     </div>
-                    <Input
-                        className="h-11"
-                        placeholder="Nama akun"
-                        value={n.name}
-                        onChange={(e) => setN({ ...n, name: e.target.value })}
-                    />
-                    <Button
-                        className="h-11"
-                        disabled={!n.name}
-                        onClick={() =>
-                            router.post('/admin/accounting/accounts', n, {
-                                preserveScroll: true,
-                                onSuccess: () =>
-                                    setN({ name: '', type: 'asset' }),
-                            })
-                        }
-                    >
-                        Tambah akun
-                    </Button>
-                </section>
+                </Modal>
             )}
         </div>
     );
@@ -658,72 +679,73 @@ function AccountEditor({
     });
 
     return (
-        <section className="grid max-w-xl gap-2 rounded-[14px] border bg-card p-3">
-            <h3 className="font-medium">Ubah akun</h3>
-            <Field label="Nama">
-                <Input
-                    className="h-11"
-                    value={f.name}
-                    onChange={(e) => setF({ ...f, name: e.target.value })}
-                />
-            </Field>
-            <Field
-                label="Tipe"
-                hint={
-                    account.type_locked
-                        ? 'Tipe dikunci karena akun ini sudah dipakai atau termasuk akun sistem.'
-                        : undefined
-                }
-            >
-                <Select
-                    value={f.type}
-                    disabled={account.type_locked}
-                    onChange={(e) => setF({ ...f, type: e.target.value })}
-                >
-                    {Object.entries(TYPE_LABEL).map(([v, l]) => (
-                        <option key={v} value={v}>
-                            {l}
-                        </option>
-                    ))}
-                </Select>
-            </Field>
-            <label className="flex items-center gap-2 text-sm">
-                <Switch
-                    label={`Aktif: ${account.name}`}
-                    checked={f.is_active}
-                    onChange={(v) => setF({ ...f, is_active: v })}
-                />
-                Aktif
-            </label>
-            {account.delete_blocked && (
-                <p className="text-sm text-muted-foreground">
-                    {account.delete_blocked}
-                </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-                <Button
-                    className="h-11"
-                    disabled={!f.name.trim()}
-                    onClick={() =>
-                        router.put(
-                            `/admin/accounting/accounts/${account.id}`,
-                            f,
-                            { preserveScroll: true, onSuccess: onClose },
-                        )
+        <Modal open onClose={onClose} title="Ubah akun">
+            <div className="grid gap-3">
+                <Field label="Nama">
+                    <Input
+                        className="h-11"
+                        value={f.name}
+                        onChange={(e) => setF({ ...f, name: e.target.value })}
+                    />
+                </Field>
+                <Field
+                    label="Tipe"
+                    hint={
+                        account.type_locked
+                            ? 'Tipe dikunci karena akun ini sudah dipakai atau termasuk akun sistem.'
+                            : undefined
                     }
                 >
-                    Simpan
-                </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11"
-                    onClick={onClose}
-                >
-                    Batal
-                </Button>
+                    <Select
+                        value={f.type}
+                        disabled={account.type_locked}
+                        onChange={(e) => setF({ ...f, type: e.target.value })}
+                    >
+                        {Object.entries(TYPE_LABEL).map(([v, l]) => (
+                            <option key={v} value={v}>
+                                {l}
+                            </option>
+                        ))}
+                    </Select>
+                </Field>
+                <label className="flex items-center gap-2 text-sm">
+                    <Switch
+                        label={`Aktif: ${account.name}`}
+                        checked={f.is_active}
+                        onChange={(v) => setF({ ...f, is_active: v })}
+                    />
+                    Aktif
+                </label>
+                {account.delete_blocked && (
+                    <p className="text-sm text-muted-foreground">
+                        {account.delete_blocked}
+                    </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                    <Button
+                        className="h-11"
+                        disabled={!f.name.trim()}
+                        onClick={() =>
+                            router.put(
+                                `/admin/accounting/accounts/${account.id}`,
+                                f,
+                                { preserveScroll: true, onSuccess: onClose },
+                            )
+                        }
+                    >
+                        Simpan
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-11"
+                        onClick={onClose}
+                    >
+                        Batal
+                    </Button>
+                </div>
             </div>
-        </section>
+        </Modal>
     );
 }
 

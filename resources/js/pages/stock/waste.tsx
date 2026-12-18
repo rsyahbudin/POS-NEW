@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
+import { Modal } from '@/components/pos/modal';
 import { useState } from 'react';
 import {
     Combobox,
@@ -71,6 +72,7 @@ export default function WastePage({
         reason: number | '';
         note: string;
     }>({ id: '', variant: '', portions: 1, reason: '', note: '' });
+    const [reasonOpen, setReasonOpen] = useState(false);
     const [newReason, setNewReason] = useState('');
     const picked = ingredients.find((i) => i.id === ing.id);
     const product = products.find((p) => p.id === prod.id);
@@ -388,7 +390,17 @@ export default function WastePage({
 
                 {canManage && (
                     <section className="grid max-w-xl gap-3 rounded-[14px] border bg-card p-4">
-                        <h2 className="font-semibold">Alasan waste</h2>
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="font-semibold">Alasan waste</h2>
+                            <Button
+                                variant="outline"
+                                className="h-11"
+                                onClick={() => setReasonOpen(true)}
+                            >
+                                <Plus className="size-4" />
+                                Alasan
+                            </Button>
+                        </div>
                         <InfoNote>
                             Daftar ini yang dipilih staf. Alasan yang
                             dinonaktifkan tidak muncul lagi, tapi catatan lama
@@ -431,7 +443,12 @@ export default function WastePage({
                                 </li>
                             ))}
                         </ul>
-                        <div className="flex gap-2">
+                        <Modal
+                            open={reasonOpen}
+                            onClose={() => setReasonOpen(false)}
+                            title="Alasan waste baru"
+                        >
+                        <div className="grid gap-3">
                             <Input
                                 className="h-11"
                                 placeholder="Alasan baru, mis. Dibawa pulang"
@@ -448,7 +465,10 @@ export default function WastePage({
                                         { name: newReason },
                                         {
                                             ...opts,
-                                            onSuccess: () => setNewReason(''),
+                                            onSuccess: () => {
+                                                setNewReason('');
+                                                setReasonOpen(false);
+                                            },
                                         },
                                     )
                                 }
@@ -456,6 +476,7 @@ export default function WastePage({
                                 <Plus /> Tambah
                             </Button>
                         </div>
+                        </Modal>
                     </section>
                 )}
             </div>

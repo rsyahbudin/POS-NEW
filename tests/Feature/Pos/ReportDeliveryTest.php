@@ -279,3 +279,15 @@ it('sends the daily PDF to Telegram as a file', function () {
     Http::assertSent(fn ($r) => str_contains($r->url(), 'sendMessage'));
     Http::assertSent(fn ($r) => str_contains($r->url(), 'sendDocument'));
 });
+
+it('lists every shift of the day in the daily report', function () {
+    setUpChannels(true, false, false);
+    Http::fake(['*' => Http::response(['ok' => true])]);
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 100000);
+    pay(placeOrder($cashier), $cashier);
+
+    $this->actingAs($cashier)->post('/shift/close', ['counted_cash' => 144000, 'cash_left' => 0, 'close_key' => 'z9'])->assertSessionHasNoErrors();
+
+    Http::assertSent(fn ($r) => isset($r['text']) && str_contains($r['text'], 'Laporan harian') && str_contains($r['text'], 'Shift:') && str_contains($r['text'], $cashier->name));
+});

@@ -101,15 +101,17 @@ class CloseShiftAction
                 ], $shift, $user->id, false, $shift->outlet_id);
             }
 
-            Notifier::later(function (Notifier $n) use ($shift) {
+            $settings = app(SettingsRepository::class);
+            $lastOfDay = ! Shift::query()->where('outlet_id', $shift->outlet_id)->whereNull('closed_at')->exists();
+            Notifier::later(function (Notifier $n) use ($shift, $settings) {
                 $n->resolve($shift->outlet_id, "shift.open:{$shift->id}");
-                if ((bool) app(SettingsRepository::class)->get('report.send_shift', false)) {
+                if ((bool) $settings->get('report.send_shift', false)) {
                     $delivery = app(ReportDelivery::class);
                     $delivery->deliver('Laporan shift', $delivery->shiftText($shift->refresh()));
                 }
             });
             // Nobody is left behind the counter: the day's report does not have to wait for the date to change.
-            if (! Shift::query()->where('outlet_id', $shift->outlet_id)->whereNull('closed_at')->exists()) {
+            if ($lastOfDay) {
                 SendDailyReportJob::dispatch($shift->business_date->toDateString())->afterCommit();
             }
             if ($difference !== 0) {

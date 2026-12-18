@@ -7,6 +7,9 @@ use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Notification\Jobs\DeliverMessageJob;
 use App\Domain\Notification\ReportDelivery;
+use App\Domain\Ordering\Models\OrderCharge;
+use App\Domain\Payment\Enums\PaymentMethodType;
+use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\PaymentMethod;
 use App\Domain\Pricing\Models\Promotion;
 use App\Domain\Pricing\Models\TaxRule;
@@ -161,6 +164,42 @@ class SettingsController extends Controller
         Audit::log('tax.changed', $rule, ['from' => $old, 'to' => $data]);
 
         return back()->with('success', 'Pajak/biaya disimpan. Berlaku untuk order baru.');
+    }
+
+    /** Removes a payment method that was never used. One that already took payments stays (history), so it can only be switched off. */
+    public function deletePaymentMethod(PaymentMethod $method): RedirectResponse
+    {
+        abort_unless($method->outlet_id === $this->outlet->id(), 404);
+
+        $used = Payment::query()->where('payment_method_id', $method->id)->count();
+        if ($used > 0) {
+            return back()->withErrors(['delete' => "{$method->name} sudah dipakai {$used} pembayaran, jadi tidak bisa dihapus. Matikan saja supaya tidak muncul di kasir."]);
+        }
+
+        if ($method->type === PaymentMethodType::Cash && ! PaymentMethod::query()->where('outlet_id', $method->outlet_id)->where('type', PaymentMethodType::Cash->value)->whereKeyNot($method->id)->exists()) {
+            return back()->withErrors(['delete' => 'Harus ada minimal satu metode Tunai untuk kasir.']);
+        }
+
+        $method->delete();
+        Audit::log('settings.payment_method_deleted', null, ['name' => $method->name, 'type' => $method->type->value]);
+
+        return back()->with('success', "Metode {$method->name} dihapus.");
+    }
+
+    /** Removes a tax or service-charge rule that no order has used; otherwise it can only be switched off so old receipts stay correct. */
+    public function deleteTaxRule(TaxRule $rule): RedirectResponse
+    {
+        abort_unless($rule->outlet_id === $this->outlet->id(), 404);
+
+        $used = OrderCharge::query()->where('tax_rule_id', $rule->id)->count();
+        if ($used > 0) {
+            return back()->withErrors(['delete' => "{$rule->name} sudah tercatat di {$used} struk, jadi tidak bisa dihapus. Matikan saja, struk lama tetap utuh."]);
+        }
+
+        $rule->delete();
+        Audit::log('tax.deleted', null, ['name' => $rule->name, 'kind' => $rule->kind->value, 'rate_bp' => $rule->rate_bp]);
+
+        return back()->with('success', "{$rule->name} dihapus.");
     }
 
     public function savePromotion(Request $request, ?Promotion $promotion = null): RedirectResponse

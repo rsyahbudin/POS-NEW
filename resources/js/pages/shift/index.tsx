@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowDownToLine, Plus, Receipt, ShoppingBasket } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -11,7 +12,7 @@ import {
     StatGrid,
     Tabs,
 } from '@/components/pos/ui';
-import { ImagePicker } from '@/components/pos/image-picker';
+import { ReceiptPhoto } from '@/components/pos/receipt-photo';
 import { InfoTip } from '@/components/pos/info-tip';
 import { Modal } from '@/components/pos/modal';
 import { Badge } from '@/components/ui/badge';
@@ -501,6 +502,7 @@ function Open({
                     categories={categories}
                     canFreeForm={canFreeForm}
                     movements={shift.movements}
+                    summary={s}
                     operate={operate}
                 />
             )}
@@ -518,28 +520,195 @@ function Open({
 type Mode = 'spend' | 'in' | 'other';
 
 /**
- * Money going in or out of the drawer outside of sales. Staff record what they spent on supplies (a category and a
- * receipt photo) or money they put in; whoever runs the store's shifts can also book other costs against an account.
+ * Money going in or out of the drawer outside of sales. Ops staff record what they bought during the shift (an amount,
+ * a category and a receipt photo taken with the phone) or money they put in; whoever runs the store's shifts can also
+ * book other costs against an account. The entry form opens as a sheet so the list stays the page's content.
  */
 function Movement({
     accounts,
     categories,
     canFreeForm,
     movements,
+    summary,
     operate,
 }: {
     accounts: Props['accounts'];
     categories: Props['categories'];
     canFreeForm: boolean;
     movements: ShiftData['movements'];
+    summary: Summary;
     operate: boolean;
 }) {
-    const [mode, setMode] = useState<Mode>('spend');
+    const [open, setOpen] = useState<Mode | null>(null);
+    const [viewing, setViewing] = useState<string | null>(null);
+    const spent = movements
+        .filter((m) => m.direction === 'out')
+        .reduce((sum, m) => sum + m.amount, 0);
+
+    return (
+        <section className="grid gap-4">
+            <div className="flex items-center gap-1.5">
+                <h2 className="text-[17px] font-bold">{t('Uang laci')}</h2>
+                <InfoTip label={t('Info uang laci')}>
+                    {t(
+                        'Catat uang yang keluar dari laci untuk belanja kecil, atau uang yang kamu tambahkan ke laci. Penjualan tidak dicatat di sini. Foto nota membantu manager mencocokkan.',
+                    )}
+                </InfoTip>
+            </div>
+
+            <StatGrid>
+                <Stat
+                    label={t('Keluar dari laci')}
+                    value={`−${rupiah(spent)}`}
+                    hint={`${movements.filter((m) => m.direction === 'out').length} ${t('catatan')}`}
+                />
+                <Stat
+                    label={t('Kas seharusnya di laci')}
+                    value={rupiah(summary.expected)}
+                />
+            </StatGrid>
+
+            {operate && (
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                    <Button
+                        className="col-span-2 h-14 text-base sm:col-span-1 sm:h-12"
+                        onClick={() => setOpen('spend')}
+                    >
+                        <ShoppingBasket className="size-5" />
+                        {t('Catat belanja')}
+                    </Button>
+                    <Button
+                        variant="outline"
+                        className="h-12"
+                        onClick={() => setOpen('in')}
+                    >
+                        <Plus className="size-4" />
+                        {t('Tambah uang')}
+                    </Button>
+                    {canFreeForm && (
+                        <Button
+                            variant="outline"
+                            className="h-12"
+                            onClick={() => setOpen('other')}
+                        >
+                            {t('Biaya lain')}
+                        </Button>
+                    )}
+                </div>
+            )}
+
+            <div className="grid gap-2">
+                <h3 className="text-sm font-semibold text-muted-foreground">
+                    {t('Tercatat di shift ini')}
+                </h3>
+                {movements.length === 0 ? (
+                    <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
+                        {t('Belum ada uang masuk atau keluar.')}
+                    </p>
+                ) : (
+                    <ul className="grid gap-2">
+                        {movements.map((m, i) => (
+                            <li
+                                key={i}
+                                className="flex items-center gap-3 rounded-[14px] border bg-card p-3"
+                            >
+                                {m.receipt ? (
+                                    <button
+                                        type="button"
+                                        aria-label={t('Lihat nota')}
+                                        onClick={() => setViewing(m.receipt)}
+                                        className="size-14 shrink-0 overflow-hidden rounded-lg border"
+                                    >
+                                        <img
+                                            src={m.receipt}
+                                            alt=""
+                                            loading="lazy"
+                                            className="size-full object-cover"
+                                        />
+                                    </button>
+                                ) : (
+                                    <span
+                                        aria-hidden
+                                        className={`grid size-14 shrink-0 place-items-center rounded-lg ${m.direction === 'in' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}
+                                    >
+                                        {m.direction === 'in' ? (
+                                            <ArrowDownToLine className="size-5" />
+                                        ) : (
+                                            <Receipt className="size-5" />
+                                        )}
+                                    </span>
+                                )}
+                                <span className="min-w-0 flex-1 text-sm">
+                                    <span className="block font-medium break-words">
+                                        {m.reason}
+                                    </span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {timeId(m.created_at)}
+                                        {m.by ? ` · ${m.by}` : ''}
+                                        {!m.receipt && m.direction === 'out'
+                                            ? ` · ${t('tanpa nota')}`
+                                            : ''}
+                                    </span>
+                                </span>
+                                <span
+                                    className={`shrink-0 font-semibold tabular-nums ${m.direction === 'in' ? 'text-success' : ''}`}
+                                >
+                                    {m.direction === 'in' ? '＋' : '－'}
+                                    {rupiah(m.amount)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+
+            {open && (
+                <MovementSheet
+                    mode={open}
+                    accounts={accounts}
+                    categories={categories}
+                    canFreeForm={canFreeForm}
+                    onClose={() => setOpen(null)}
+                />
+            )}
+            {viewing && (
+                <Modal
+                    open
+                    onClose={() => setViewing(null)}
+                    title={t('Foto nota')}
+                    className="sm:max-w-2xl"
+                >
+                    <img
+                        src={viewing}
+                        alt={t('Foto nota')}
+                        className="max-h-[70dvh] w-full rounded-xl object-contain"
+                    />
+                </Modal>
+            )}
+        </section>
+    );
+}
+
+function MovementSheet({
+    mode,
+    accounts,
+    categories,
+    canFreeForm,
+    onClose,
+}: {
+    mode: Mode;
+    accounts: Props['accounts'];
+    categories: Props['categories'];
+    canFreeForm: boolean;
+    onClose: () => void;
+}) {
     const [amount, setAmount] = useState<number | ''>('');
     const [reason, setReason] = useState('');
     const [account, setAccount] = useState<number | ''>('');
     const [category, setCategory] = useState<number | ''>('');
     const [receipt, setReceipt] = useState<File | null>(null);
+    const [busy, setBusy] = useState(false);
+    const errors = usePage().props.errors as Record<string, string> | undefined;
     const spend = mode === 'spend';
     // Plain words for the books: money put in comes from the owner unless told otherwise, and a cost defaults to "other".
     const sources = canFreeForm
@@ -554,125 +723,118 @@ function Movement({
         name
             .replace(/^Beban\s+/i, '')
             .replace(/^Modal Pemilik$/i, 'Modal pemilik');
-    const defaultAccount = (m: Mode): number | '' =>
-        m === 'other'
+    const defaultAccount: number | '' =
+        mode === 'other'
             ? (costs.find((a) => /lain-lain/i.test(a.name))?.id ?? '')
             : (sources.find((a) => a.type === 'equity')?.id ?? '');
     const ready =
         !!amount &&
         (spend
             ? !!category
-            : !!reason.trim() &&
-              (account !== '' || defaultAccount(mode) !== ''));
-    const modes: { id: Mode; label: string }[] = [
-        { id: 'spend', label: t('Belanja') },
-        { id: 'in', label: t('Tambah uang') },
-        ...(canFreeForm
-            ? [{ id: 'other' as const, label: t('Biaya lain') }]
-            : []),
-    ];
+            : !!reason.trim() && (account !== '' || defaultAccount !== ''));
+    const title = spend
+        ? t('Catat belanja')
+        : mode === 'in'
+          ? t('Tambah uang ke laci')
+          : t('Biaya lain');
+    const first = Object.values(errors ?? {})[0];
 
-    const reset = () => {
-        setAmount('');
-        setReason('');
-        setCategory('');
-        setReceipt(null);
-    };
-    const pick = (m: Mode) => {
-        setMode(m);
-        setAccount('');
-        setCategory('');
+    const submit = () => {
+        setBusy(true);
+        router.post(
+            '/shift/movements',
+            {
+                direction: mode === 'in' ? 'in' : 'out',
+                amount,
+                reason,
+                ...(spend
+                    ? {
+                          category_id: category,
+                          receipt: receipt ?? undefined,
+                      }
+                    : {
+                          account_id: account === '' ? defaultAccount : account,
+                      }),
+            },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: onClose,
+                onFinish: () => setBusy(false),
+            },
+        );
     };
 
     return (
-        <section className="grid gap-4 rounded-[14px] border bg-card p-4">
-            <div className="flex items-center gap-1.5">
-                <h2 className="font-semibold">{t('Uang laci')}</h2>
-                <InfoTip label={t('Info uang laci')}>
-                    {t(
-                        'Catat uang yang keluar dari laci untuk belanja kecil, atau uang yang kamu tambahkan ke laci. Penjualan tidak dicatat di sini. Foto nota membantu manager mencocokkan.',
-                    )}
-                </InfoTip>
-            </div>
+        <Modal open onClose={onClose} title={title}>
+            <div className="grid gap-4">
+                <Field label={t('Nominal')}>
+                    <MoneyInput value={amount} onChange={setAmount} autoFocus />
+                </Field>
 
-            {operate && (
-                <>
-                    <div
-                        role="radiogroup"
-                        aria-label={t('Jenis catatan')}
-                        className={`grid gap-2 ${modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}
-                    >
-                        {modes.map((m) => (
-                            <Button
-                                key={m.id}
-                                type="button"
-                                role="radio"
-                                aria-checked={mode === m.id}
-                                variant={mode === m.id ? 'default' : 'outline'}
-                                className="h-12"
-                                onClick={() => pick(m.id)}
-                            >
-                                {m.label}
-                            </Button>
-                        ))}
-                    </div>
-
-                    {spend && (
-                        <Field label={t('Untuk apa?')}>
-                            {categories.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    {t(
-                                        'Belum ada kategori belanja. Minta manager mengaturnya di Pengeluaran.',
-                                    )}
-                                </p>
-                            ) : (
-                                <div className="flex flex-wrap gap-2">
-                                    {categories.map((c) => (
-                                        <Button
-                                            key={c.id}
-                                            type="button"
-                                            aria-pressed={category === c.id}
-                                            variant={
-                                                category === c.id
-                                                    ? 'default'
-                                                    : 'outline'
-                                            }
-                                            className="h-11 rounded-full"
-                                            onClick={() => setCategory(c.id)}
-                                        >
-                                            {c.name}
-                                        </Button>
-                                    ))}
-                                </div>
-                            )}
-                        </Field>
-                    )}
-
-                    <Field label={t('Nominal')}>
-                        <MoneyInput value={amount} onChange={setAmount} />
+                {spend && (
+                    <Field label={t('Untuk apa?')}>
+                        {categories.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {t(
+                                    'Belum ada kategori belanja. Minta manager mengaturnya di Pengeluaran.',
+                                )}
+                            </p>
+                        ) : (
+                            <div className="flex flex-wrap gap-2">
+                                {categories.map((c) => (
+                                    <Button
+                                        key={c.id}
+                                        type="button"
+                                        aria-pressed={category === c.id}
+                                        variant={
+                                            category === c.id
+                                                ? 'default'
+                                                : 'outline'
+                                        }
+                                        className="h-11 rounded-full"
+                                        onClick={() => setCategory(c.id)}
+                                    >
+                                        {c.name}
+                                    </Button>
+                                ))}
+                            </div>
+                        )}
                     </Field>
+                )}
 
+                {spend && (
                     <Field
-                        label={spend ? t('Catatan (opsional)') : t('Alasan')}
+                        label={t('Foto nota')}
+                        hint={
+                            receipt
+                                ? undefined
+                                : t(
+                                      'Foto nota membantu manager mencocokkan uang laci.',
+                                  )
+                        }
                     >
-                        <Input
-                            className="h-11"
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                            placeholder={
-                                spend
-                                    ? t('mis. galon 2 buah')
-                                    : mode === 'in'
-                                      ? t('mis. tambah uang kembalian')
-                                      : t('mis. servis AC')
-                            }
-                        />
-                        {mode === 'in' && (
-                            <div className="mt-2 flex flex-wrap gap-2">
-                                {[
-                                    t('Tambah uang kembalian'),
-                                    t('Setor modal'),
-                                ].map((r) => (
+                        <ReceiptPhoto file={receipt} onChange={setReceipt} />
+                    </Field>
+                )}
+
+                <Field label={spend ? t('Catatan (opsional)') : t('Alasan')}>
+                    <Input
+                        className="h-11"
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder={
+                            spend
+                                ? t('mis. galon 2 buah')
+                                : mode === 'in'
+                                  ? t('mis. tambah uang kembalian')
+                                  : t('mis. servis AC')
+                        }
+                    />
+                    {mode === 'in' && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            {[t('Tambah uang kembalian'), t('Setor modal')].map(
+                                (r) => (
                                     <Button
                                         key={r}
                                         type="button"
@@ -683,138 +845,61 @@ function Movement({
                                     >
                                         {r}
                                     </Button>
-                                ))}
-                            </div>
-                        )}
-                    </Field>
-
-                    {!spend && options.length > 0 && (
-                        <Field
-                            label={
-                                mode === 'other'
-                                    ? t('Jenis biaya')
-                                    : t('Uang tambahan ini dari mana?')
-                            }
-                            hint={
-                                mode === 'other'
-                                    ? t(
-                                          'Pilih jenis biayanya supaya masuk ke laporan keuangan di pos yang benar. Bingung? Pilih Lain-lain.',
-                                      )
-                                    : t(
-                                          'Biasanya dari modal pemilik. Pilihan lain hanya untuk manager.',
-                                      )
-                            }
-                        >
-                            <Select
-                                value={
-                                    account === ''
-                                        ? defaultAccount(mode)
-                                        : account
-                                }
-                                onChange={(e) =>
-                                    setAccount(Number(e.target.value))
-                                }
-                            >
-                                {options.map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                        {plain(a.name)}
-                                    </option>
-                                ))}
-                            </Select>
-                        </Field>
+                                ),
+                            )}
+                        </div>
                     )}
+                </Field>
 
-                    {spend && (
-                        <Field label={t('Foto nota (opsional)')}>
-                            <ImagePicker
-                                spec="receipt"
-                                previewClass="max-w-40"
-                                file={receipt}
-                                onChange={setReceipt}
-                            />
-                        </Field>
-                    )}
-
-                    <Button
-                        className="h-12"
-                        disabled={!ready}
-                        onClick={() =>
-                            router.post(
-                                '/shift/movements',
-                                {
-                                    direction: mode === 'in' ? 'in' : 'out',
-                                    amount,
-                                    reason,
-                                    ...(spend
-                                        ? {
-                                              category_id: category,
-                                              receipt: receipt ?? undefined,
-                                          }
-                                        : {
-                                              account_id:
-                                                  account === ''
-                                                      ? defaultAccount(mode)
-                                                      : account,
-                                          }),
-                                },
-                                {
-                                    forceFormData: true,
-                                    preserveScroll: true,
-                                    onSuccess: reset,
-                                },
-                            )
+                {!spend && options.length > 0 && (
+                    <Field
+                        label={
+                            mode === 'other'
+                                ? t('Jenis biaya')
+                                : t('Uang tambahan ini dari mana?')
+                        }
+                        hint={
+                            mode === 'other'
+                                ? t(
+                                      'Pilih jenis biayanya supaya masuk ke laporan keuangan di pos yang benar. Bingung? Pilih Lain-lain.',
+                                  )
+                                : t(
+                                      'Biasanya dari modal pemilik. Pilihan lain hanya untuk manager.',
+                                  )
                         }
                     >
-                        {mode === 'in'
-                            ? t('Catat uang masuk')
-                            : t('Catat pengeluaran')}
-                    </Button>
-                </>
-            )}
-
-            <div className="grid gap-1">
-                <h3 className="text-sm font-medium text-muted-foreground">
-                    {t('Tercatat di shift ini')}
-                </h3>
-                {movements.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        {t('Belum ada uang masuk atau keluar.')}
-                    </p>
-                ) : (
-                    <ul className="text-sm">
-                        {movements.map((m, i) => (
-                            <li
-                                key={i}
-                                className="flex items-start justify-between gap-3 border-t py-2"
-                            >
-                                <span className="min-w-0">
-                                    {m.reason}
-                                    <span className="block text-xs text-muted-foreground">
-                                        {m.by}
-                                        {m.receipt && (
-                                            <a
-                                                className="ml-2 underline"
-                                                href={m.receipt}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                {t('nota')}
-                                            </a>
-                                        )}
-                                    </span>
-                                </span>
-                                <span
-                                    className={`shrink-0 font-medium tabular-nums ${m.direction === 'in' ? 'text-success' : ''}`}
-                                >
-                                    {m.direction === 'in' ? '＋' : '－'}
-                                    {rupiah(m.amount)}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
+                        <Select
+                            value={account === '' ? defaultAccount : account}
+                            onChange={(e) => setAccount(Number(e.target.value))}
+                        >
+                            {options.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                    {plain(a.name)}
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
                 )}
+
+                {first && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {first}
+                    </p>
+                )}
+
+                <Button
+                    className="h-12"
+                    disabled={!ready || busy}
+                    onClick={submit}
+                >
+                    {busy
+                        ? t('Menyimpan…')
+                        : mode === 'in'
+                          ? t('Catat uang masuk')
+                          : t('Simpan')}
+                </Button>
             </div>
-        </section>
+        </Modal>
     );
 }
 

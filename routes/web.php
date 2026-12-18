@@ -389,8 +389,10 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('payment-settings', [PaymentSettingsController::class, 'index'])->name('payment-settings');
             Route::post('payment-methods', [SettingsController::class, 'savePaymentMethod'])->name('payment-methods.store');
             Route::put('payment-methods/{method}', [SettingsController::class, 'savePaymentMethod'])->name('payment-methods.update');
+            Route::delete('payment-methods/{method}', [SettingsController::class, 'deletePaymentMethod'])->name('payment-methods.destroy');
             Route::post('tax-rules', [SettingsController::class, 'saveTaxRule'])->name('tax-rules.store');
             Route::put('tax-rules/{rule}', [SettingsController::class, 'saveTaxRule'])->name('tax-rules.update');
+            Route::delete('tax-rules/{rule}', [SettingsController::class, 'deleteTaxRule'])->name('tax-rules.destroy');
         });
         Route::middleware('permission:manage-settings')->group(function () {
             Route::get('settings', [SettingsController::class, 'show'])->name('settings');

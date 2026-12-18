@@ -37,7 +37,6 @@ class DayCloseController extends Controller
                 'closed_by' => $s->closed_by ? ($users[$s->closed_by] ?? null) : null, 'difference' => $s->difference,
             ])->all(),
             'openShifts' => Shift::query()->where('outlet_id', $id)->whereNull('closed_at')->with('user:id,name')->get()->map(fn ($s) => ['id' => $s->id, 'user' => $s->user?->name, 'opened_at' => $s->opened_at->toIso8601String()]),
-            'history' => $this->history($id, $report, 14),
             'channels' => collect($delivery->configured())->map(fn (string $c) => ReportDelivery::CHANNELS[$c])->values()->all(),
         ]);
     }

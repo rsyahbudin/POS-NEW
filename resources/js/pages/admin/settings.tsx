@@ -70,7 +70,7 @@ export default function SettingsPage({ outlet, settings, catalog }: Props) {
                     subtitle="Opsi sistem yang jarang diubah. Diskon & promo serta metode bayar & pajak punya halaman sendiri di menu. Perubahan tercatat di audit log."
                 />
                 <SubNav tabs={settingsTabs} />
-                <div className="flex flex-col items-start gap-4 lg:flex-row lg:gap-6">
+                <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
                     <nav
                         aria-label="Bagian pengaturan"
                         className="flex w-full gap-1 overflow-x-auto rounded-[14px] border bg-card p-2 lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible"

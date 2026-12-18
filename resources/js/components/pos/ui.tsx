@@ -8,6 +8,8 @@ import {
     Search,
 } from 'lucide-react';
 import {
+    Children,
+    Fragment,
     isValidElement,
     useEffect,
     useId,
@@ -320,7 +322,7 @@ export function Field({
     const long = !!hint && hint.length > 48;
 
     return (
-        <div className="grid min-w-0 content-start gap-2">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
             <div className="flex items-center gap-1">
                 <Label>{label}</Label>
                 {long && <InfoTip label={`Info ${label}`}>{hint}</InfoTip>}
@@ -374,6 +376,14 @@ export function MoneyInput({
     );
 }
 
+function flattenNodes(node: ReactNode): ReactNode[] {
+    return Children.toArray(node).flatMap((child) =>
+        isValidElement(child) && child.type === Fragment
+            ? flattenNodes((child.props as { children?: ReactNode }).children)
+            : [child],
+    );
+}
+
 export function PageHeader({
     title,
     actions,
@@ -383,6 +393,11 @@ export function PageHeader({
     subtitle?: string;
     actions?: ReactNode;
 }) {
+    // Three or more actions become an even two-column block on phones instead of ragged wrapped chips.
+    const items = flattenNodes(actions);
+    const count = items.length;
+    const crowded = count >= 3;
+
     return (
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div>
@@ -400,7 +415,21 @@ export function PageHeader({
                     </p>
                 )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+            {crowded ? (
+                <div
+                    className={cn(
+                        'grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center',
+                        '[&>*]:h-auto [&>*]:min-h-11 [&>*]:w-full [&>*]:justify-center [&>*]:text-center [&>*]:leading-tight [&>*]:whitespace-normal sm:[&>*]:min-h-0 sm:[&>*]:w-auto sm:[&>*]:whitespace-nowrap',
+                        count % 2 === 1 && 'max-sm:[&>:last-child]:col-span-2',
+                    )}
+                >
+                    {actions}
+                </div>
+            ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                    {actions}
+                </div>
+            )}
         </div>
     );
 }
@@ -416,7 +445,7 @@ export function StatGrid({
     return (
         <div
             className={cn(
-                'grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]',
+                'grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] max-lg:[&>:last-child:nth-child(odd)]:col-span-2',
                 className,
             )}
         >
@@ -721,7 +750,7 @@ export function ResponsiveTable({
                             </div>
                         ))}
                     {sortableCols.length > 0 && (
-                        <div className="flex w-full items-center gap-1.5 md:hidden">
+                        <div className="flex w-full items-center gap-1.5 xl:hidden">
                             <Select
                                 aria-label="Urutkan"
                                 className="h-10"
@@ -801,7 +830,7 @@ export function ResponsiveTable({
                 </p>
             ) : (
                 <>
-                    <div className="hidden overflow-x-auto rounded-[14px] border bg-card md:block">
+                    <div className="hidden overflow-x-auto rounded-[14px] border bg-card xl:block">
                         <table className="w-full text-sm">
                             <thead className="border-b bg-secondary/60">
                                 <tr>
@@ -822,7 +851,7 @@ export function ResponsiveTable({
                                                           : undefined
                                                 }
                                                 className={cn(
-                                                    'px-5 py-3 text-left text-xs font-semibold tracking-wider text-muted-foreground uppercase',
+                                                    'px-4 py-3 text-left text-xs font-semibold tracking-wider text-muted-foreground uppercase',
                                                     right && 'text-right',
                                                 )}
                                             >
@@ -866,9 +895,9 @@ export function ResponsiveTable({
                                             <td
                                                 key={i}
                                                 className={cn(
-                                                    'px-5 py-3.5',
+                                                    'px-4 py-3.5',
                                                     headers[i] === 'Aksi' &&
-                                                        'whitespace-nowrap [&>*]:flex-nowrap',
+                                                        'whitespace-nowrap [&>*]:ml-auto [&>*]:max-w-[16rem] [&>*]:flex-wrap [&>*]:justify-end',
                                                     headers[i] === 'Aksi' &&
                                                         "[&_button[class*='border-input']]:border-transparent [&_button[class*='border-input']]:bg-transparent [&_button[class*='border-input']:hover]:bg-accent",
                                                     numeric.includes(i) &&
@@ -901,32 +930,55 @@ export function ResponsiveTable({
                             )}
                         </table>
                     </div>
-                    <div className="grid gap-2 md:hidden">
+                    <div className="grid gap-2 md:grid-cols-2 xl:hidden">
                         {order.map((r) => (
                             <div
                                 key={r}
                                 className="min-w-0 rounded-[14px] border bg-card p-3.5"
                             >
-                                <p className="min-w-0 font-semibold break-words">{rows[r][0]}</p>
+                                <p className="min-w-0 font-semibold break-words">
+                                    {rows[r][0]}
+                                </p>
                                 <dl className="mt-1 grid gap-0.5 text-sm">
-                                    {rows[r].slice(1).map((cell, i) => (
-                                        <div
-                                            key={i}
-                                            className="flex items-start justify-between gap-3"
-                                        >
-                                            <dt className="shrink-0 text-muted-foreground">
-                                                {headers[i + 1]}
-                                            </dt>
-                                            <dd className="min-w-0 text-right break-words tabular-nums">
-                                                {cell}
-                                            </dd>
-                                        </div>
-                                    ))}
+                                    {rows[r].slice(1).map((cell, i) =>
+                                        isAction(i + 1) ? null : (
+                                            <div
+                                                key={i}
+                                                className="flex items-start justify-between gap-3"
+                                            >
+                                                <dt className="shrink-0 text-muted-foreground">
+                                                    {headers[i + 1]}
+                                                </dt>
+                                                <dd className="min-w-0 text-right break-words tabular-nums">
+                                                    {cell}
+                                                </dd>
+                                            </div>
+                                        ),
+                                    )}
                                 </dl>
+                                {rows[r].some(
+                                    (cell, i) =>
+                                        i > 0 &&
+                                        isAction(i) &&
+                                        cell !== null &&
+                                        cell !== undefined &&
+                                        cell !== false &&
+                                        cell !== '',
+                                ) ? (
+                                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3 [&_button]:min-h-10">
+                                        {rows[r].map((cell, i) =>
+                                            i > 0 && isAction(i) ? (
+                                                <Fragment key={i}>
+                                                    {cell}
+                                                </Fragment>
+                                            ) : null,
+                                        )}
+                                    </div>
+                                ) : null}
                             </div>
                         ))}
                         {footer && (
-                            <div className="min-w-0 rounded-xl border-2 bg-muted/40 p-3.5 font-semibold">
+                            <div className="min-w-0 rounded-xl border-2 bg-muted/40 p-3.5 font-semibold md:col-span-2">
                                 <p className="break-words">{footer[0]}</p>
                                 <dl className="mt-1 grid gap-0.5 text-sm">
                                     {footer.slice(1).map((cell, i) =>

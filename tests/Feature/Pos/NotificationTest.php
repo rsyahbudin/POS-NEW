@@ -72,18 +72,16 @@ it('tells managers about a stock count waiting for approval and the submitter ab
     expect(titles($this, $cashier))->toContain('Hitungan stok Anda ditolak');
 });
 
-it('tells managers about shopping waiting for approval and the shopper about the result', function () {
+it('adds stock right away when shopping is recorded, without asking a manager to approve it', function () {
     $sugar = lowItem(1000, 0);
     Role::findByName('cashier')->givePermissionTo('record-purchase');
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     $cashier = userWithRole('cashier');
     $this->actingAs($cashier)->post('/stock/purchase', ['purchased_on' => '2026-10-21', 'items' => [['ingredient_id' => $sugar->id, 'qty' => 10, 'total' => 1000]]])->assertSessionHasNoErrors();
-    $purchase = Purchase::query()->first();
 
-    expect(titles($this, userWithRole('manager')))->toContain('Belanja bahan menunggu persetujuan');
-    app(InventoryService::class)->approvePurchase($purchase, userWithRole('manager'));
-    expect(titles($this, userWithRole('manager')))->not->toContain('Belanja bahan menunggu persetujuan');
-    expect(titles($this, $cashier))->toContain('Belanja Anda disetujui');
+    expect(Purchase::query()->first()->status)->toBe('approved')
+        ->and((float) $sugar->refresh()->stock)->toBe(1010.0)
+        ->and(titles($this, userWithRole('manager')))->not->toContain('Belanja bahan menunggu persetujuan');
 });
 
 it('keeps read state per person: mark one, mark all, and cannot read what one cannot see', function () {

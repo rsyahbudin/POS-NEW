@@ -257,7 +257,7 @@ export default function RecipesPage({
                     </p>
                 )}
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 xl:grid-cols-3 max-xl:[&>:last-child:nth-child(odd)]:col-span-2">
                     <div className="min-w-0 rounded-[14px] border bg-card p-4">
                         <p className="text-sm leading-snug text-muted-foreground">
                             Rata-rata margin (setelah QRIS)

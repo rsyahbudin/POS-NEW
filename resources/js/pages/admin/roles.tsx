@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Lock, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { Modal } from '@/components/pos/modal';
 import { Field, PageHeader } from '@/components/pos/ui';
 import { SubNav, accessTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,7 @@ export default function RolesPage({
     roles: Role[];
 }) {
     const errors = usePage().props.errors as Record<string, string>;
+    const [newOpen, setNewOpen] = useState(false);
     const [activeId, setActiveId] = useState(
         roles.find((r) => !r.locked)?.id ?? roles[0]?.id,
     );
@@ -93,6 +95,15 @@ export default function RolesPage({
                 <PageHeader
                     title="Peran & hak akses"
                     subtitle="Atur fitur apa saja yang boleh diakses tiap peran. Perubahan langsung berlaku di login berikutnya dan tercatat di audit log."
+                    actions={
+                        <Button
+                            className="h-11"
+                            onClick={() => setNewOpen(true)}
+                        >
+                            <Plus />
+                            Peran
+                        </Button>
+                    }
                 />
                 <SubNav tabs={accessTabs} />
                 {Object.values(errors ?? {})[0] && (
@@ -139,8 +150,14 @@ export default function RolesPage({
                                 )}
                             </button>
                         ))}
-                        <div className="mt-2 grid gap-2 border-t p-2 pt-3">
-                            <Field label="Peran baru">
+                    </aside>
+                    <Modal
+                        open={newOpen}
+                        onClose={() => setNewOpen(false)}
+                        title="Peran baru"
+                    >
+                        <div className="grid gap-3">
+                            <Field label="Nama peran">
                                 <Input
                                     className="h-11"
                                     value={newName}
@@ -157,7 +174,10 @@ export default function RolesPage({
                                         { name: newName, permissions: [] },
                                         {
                                             preserveScroll: true,
-                                            onSuccess: () => setNewName(''),
+                                            onSuccess: () => {
+                                                setNewName('');
+                                                setNewOpen(false);
+                                            },
                                         },
                                     )
                                 }
@@ -165,7 +185,7 @@ export default function RolesPage({
                                 <Plus /> Buat peran
                             </Button>
                         </div>
-                    </aside>
+                    </Modal>
 
                     <section
                         className="grid content-start gap-4"

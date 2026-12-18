@@ -1,7 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Send } from 'lucide-react';
-import { ChartCard, LineChart } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Stat, StatGrid } from '@/components/pos/ui';
+import {
+    Field,
+    PageHeader,
+    ResponsiveTable,
+    Stat,
+    StatGrid,
+} from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah, timeId } from '@/lib/format';
@@ -31,7 +35,6 @@ type Props = {
         difference: number | null;
     }[];
     openShifts: { id: number; user: string; opened_at: string }[];
-    history: { date: string; summary: Summary }[];
     channels: string[];
 };
 
@@ -41,7 +44,6 @@ export default function DailyReport({
     preview,
     shifts,
     openShifts,
-    history,
     channels,
 }: Props) {
     return (
@@ -91,20 +93,6 @@ export default function DailyReport({
                     </Field>
                     <Button className="h-11" type="submit">
                         Tampilkan
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11"
-                        onClick={() =>
-                            router.post(
-                                '/admin/day-close/send',
-                                { date },
-                                { preserveScroll: true },
-                            )
-                        }
-                    >
-                        <Send /> Kirim laporan ini sekarang
                     </Button>
                 </form>
                 <p className="text-sm text-muted-foreground">
@@ -213,35 +201,16 @@ export default function DailyReport({
                     />
                 </section>
 
-                <ChartCard title="Net Sales per hari (riwayat)">
-                    <LineChart
-                        title="Net Sales per hari"
-                        data={[...history].reverse().map((h) => ({
-                            label: h.date,
-                            value: h.summary.net_sales ?? h.summary.net,
-                        }))}
-                    />
-                </ChartCard>
-                <section className="grid gap-2">
-                    <h2 className="font-semibold">Riwayat laporan harian</h2>
-                    <ResponsiveTable
-                        headers={[
-                            'Tanggal',
-                            'Order',
-                            'Net Sales',
-                            'Total diterima',
-                            'Selisih kas',
-                        ]}
-                        numeric={[1, 2, 3, 4]}
-                        rows={history.map((h) => [
-                            dateId(h.date),
-                            h.summary.orders,
-                            rupiah(h.summary.net_sales ?? h.summary.net),
-                            rupiah(h.summary.net),
-                            rupiah(h.summary.cash_difference),
-                        ])}
-                    />
-                </section>
+                <p className="text-sm text-muted-foreground">
+                    Mau lihat tren beberapa hari?{' '}
+                    <Link
+                        href="/admin/reports/sales"
+                        className="font-medium underline"
+                    >
+                        Buka Laporan penjualan
+                    </Link>
+                    .
+                </p>
             </div>
         </>
     );

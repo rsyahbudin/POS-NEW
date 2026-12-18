@@ -237,6 +237,20 @@ class ReportDelivery
                 }
             }
         }
+        if ($date !== null) {
+            $at = fn ($t) => $t?->setTimezone('Asia/Jakarta')->format('H:i');
+            $shifts = Shift::query()->where('outlet_id', app(OutletContext::class)->id())->where('business_date', $date)->orderBy('opened_at')->get();
+            if ($shifts->isNotEmpty()) {
+                $names = User::query()->whereIn('id', $shifts->pluck('user_id')->merge($shifts->pluck('closed_by'))->filter()->unique())->pluck('name', 'id');
+                $lines[] = '';
+                $lines[] = 'Shift:';
+                foreach ($shifts as $sh) {
+                    $closer = $sh->closed_by && $sh->closed_by !== $sh->user_id ? ' (ditutup '.($names[$sh->closed_by] ?? '-').')' : '';
+                    $diff = $sh->closed_at ? ' · selisih '.$m((int) $sh->difference).($sh->difference_reason ? " ({$sh->difference_reason})" : '') : ' · belum ditutup';
+                    $lines[] = '  '.($names[$sh->user_id] ?? '-').' '.$at($sh->opened_at).'-'.($at($sh->closed_at) ?? '...').$closer.$diff;
+                }
+            }
+        }
         $hours = $date === null ? [] : $this->hourly(app(SalesReports::class)->by('hour', $date, $date));
         if ($hours !== []) {
             $lines[] = '';

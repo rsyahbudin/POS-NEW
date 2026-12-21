@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Catalog\Models\Station;
+use App\Domain\Floor\Models\Table;
 use App\Domain\Inventory\Models\Ingredient;
 use App\Domain\Notification\Models\AppNotification;
 use App\Domain\Settings\Models\Outlet;
@@ -90,4 +91,21 @@ it('reminds a station and the managers when its count is late, and stops once th
     $this->actingAs($barista)->post('/stock/count/submit', ['lines' => [['ingredient_id' => $milk->id, 'counted' => 80]]])->assertSessionHasNoErrors();
     $this->artisan('stock:remind-opname')->assertSuccessful();
     expect($open())->toBe(0);
+});
+
+it('tells the cashier which station an order went to, so a drinks-only order does not say "dapur"', function () {
+    $bar = stationFor('Bar');
+    $coffee = product('Americano');
+    $coffee->update(['station_id' => $bar->id]);
+    $waiter = userWithRole('waiter');
+    $tableId = (int) Table::query()->value('id');
+
+    $res = $this->actingAs($waiter)->postJson('/pos/orders', ['type' => 'dine_in', 'table_id' => $tableId, 'items' => [['product_id' => $coffee->id, 'qty' => 1]]])->assertCreated();
+    expect($res->json('sent_to'))->toBe(['Bar']);
+
+    // no station on the item: the list is empty and the screen falls back to "dapur"
+    $coffee->update(['station_id' => null]);
+    $coffee->category->update(['station_id' => null]);
+    $res = $this->actingAs($waiter)->postJson('/pos/orders', ['type' => 'dine_in', 'table_id' => $tableId, 'order_id' => $res->json('order.id'), 'items' => [['product_id' => $coffee->id, 'qty' => 1]]])->assertCreated();
+    expect($res->json('sent_to'))->toBe([]);
 });

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Print;
 use App\Domain\Notification\Notifier;
 use App\Domain\Printing\Models\Printer;
 use App\Domain\Printing\Models\PrintJob;
+use App\Domain\Printing\PrintBridge;
 use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -13,12 +14,19 @@ use Illuminate\Http\Request;
 /** What the print bridge in the cafe calls: queued jobs of network printers, and the result of each one. */
 class PrintBridgeController extends Controller
 {
-    public function __construct(private OutletContext $outlet, private Notifier $notifier) {}
+    public function __construct(private OutletContext $outlet, private Notifier $notifier, private PrintBridge $bridge) {}
 
     /** A ticket that waited this long is no use to the kitchen any more; it is parked as failed so the manager can reprint it on purpose. */
     private const STALE_MINUTES = 30;
 
-    public function jobs(): JsonResponse
+    /** The longest the bridge's request waits for a job; shorter than the 30 seconds a bridge may stay quiet before it counts as offline. */
+    private const MAX_WAIT_SECONDS = 20;
+
+    /**
+     * Queued jobs of the network printers. With `wait=N` the request is held (up to N seconds) until a job exists,
+     * so the bridge hears about a ticket within a fraction of a second instead of at its next poll.
+     */
+    public function jobs(Request $request): JsonResponse
     {
         $parked = PrintJob::query()->where('outlet_id', $this->outlet->id())->where('status', 'pending')->where('created_at', '<', now()->subMinutes(self::STALE_MINUTES))
             ->whereIn('printer_id', Printer::query()->whereNotNull('host')->select('id'))
@@ -31,9 +39,14 @@ class PrintBridgeController extends Controller
         }
 
         $printers = Printer::query()->where('outlet_id', $this->outlet->id())->where('is_active', true)->whereNotNull('host')->get()->keyBy('id');
+        $pending = fn () => PrintJob::query()->where('outlet_id', $this->outlet->id())->whereIn('printer_id', $printers->keys())->where('status', 'pending');
 
-        $jobs = PrintJob::query()->where('outlet_id', $this->outlet->id())->whereIn('printer_id', $printers->keys())->where('status', 'pending')
-            ->orderBy('id')->limit(20)->get();
+        $deadline = microtime(true) + min(self::MAX_WAIT_SECONDS, max(0, $request->integer('wait')));
+        while ($printers->isNotEmpty() && microtime(true) < $deadline && ! $pending()->exists()) {
+            usleep(200_000);
+        }
+        $jobs = $pending()->orderBy('id')->limit(20)->get();
+        $this->bridge->seen();
 
         return response()->json(['jobs' => $jobs->map(function (PrintJob $j) use ($printers) {
             $p = $printers->get($j->printer_id);

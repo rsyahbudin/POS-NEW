@@ -130,3 +130,24 @@ it('registers one printer with several roles and routes receipt, bill and ticket
     $old = Printer::create(['outlet_id' => $printer->outlet_id, 'name' => 'Lama', 'kind' => 'bill', 'paper_width' => 58, 'copies' => 1]);
     expect($old->roleList())->toBe(['bill'])->and(Printer::query()->forRole('bill')->count())->toBe(2)->and(Printer::query()->forRole('receipt')->count())->toBe(1);
 });
+
+it('answers a waiting bridge at once when a job exists, and holds the request only while there is nothing to print', function () {
+    $lan = lanPrinter();
+    $h = bridgeHeaders();
+    PrintJob::create(['outlet_id' => $lan->outlet_id, 'printer_id' => $lan->id, 'kind' => 'ticket', 'reference' => 'A-1', 'payload' => ['copies' => 1]]);
+
+    $start = microtime(true);
+    $this->getJson('/bridge/print/jobs?wait=20', $h)->assertOk()->assertJsonCount(1, 'jobs');
+    expect(microtime(true) - $start)->toBeLessThan(2.0);
+
+    // nothing queued: the request waits for the time asked, then answers empty
+    PrintJob::query()->update(['status' => 'printed']);
+    $start = microtime(true);
+    $this->getJson('/bridge/print/jobs?wait=1', $h)->assertOk()->assertJsonCount(0, 'jobs');
+    expect(microtime(true) - $start)->toBeGreaterThan(0.8)->toBeLessThan(3.0);
+
+    // no wait asked (an older bridge): answers at once
+    $start = microtime(true);
+    $this->getJson('/bridge/print/jobs', $h)->assertOk();
+    expect(microtime(true) - $start)->toBeLessThan(1.0);
+});

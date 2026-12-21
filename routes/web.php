@@ -69,7 +69,7 @@ Route::prefix('m/{token}')->middleware('throttle:qr')->group(function () {
     Route::get('pay/{publicId}', [QrPaymentController::class, 'status'])->name('qr.pay.status');
     Route::post('pay/{publicId}/simulate', [QrPaymentController::class, 'simulate'])->middleware('throttle:qr-submit')->name('qr.pay.simulate');
 });
-Route::prefix('bridge/print')->name('bridge.print.')->middleware(['print.bridge', 'throttle:120,1'])->group(function () {
+Route::prefix('bridge/print')->name('bridge.print.')->middleware(['print.bridge', 'throttle:300,1'])->group(function () {
     Route::get('jobs', [PrintBridgeController::class, 'jobs'])->name('jobs');
     Route::post('jobs/{job}/done', [PrintBridgeController::class, 'done'])->name('done');
 });
@@ -375,6 +375,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
         });
 
         Route::get('users/pins', [UserController::class, 'pins'])->middleware('permission:view-staff-pins')->name('users.pins');
+        Route::get('users/pins/export', [UserController::class, 'pinSheet'])->middleware('permission:view-staff-pins')->name('users.pins.export');
         Route::middleware('permission:manage-users')->group(function () {
             Route::get('users', [UserController::class, 'index'])->name('users');
             Route::post('users', [UserController::class, 'store'])->name('users.store');

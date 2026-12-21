@@ -12,8 +12,11 @@ class OrderRoundConfirmed implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets;
 
-    /** @param  array<int, int>  $stationIds */
-    public function __construct(public int $outletId, public int $orderId, public int $roundId, public array $stationIds, public ?string $tablePublicId, public string $status = 'confirmed') {}
+    /**
+     * @param  array<int, int>  $stationIds
+     * @param  list<string>  $stationNames  where the items go, for the notice ("Masuk Bar")
+     */
+    public function __construct(public int $outletId, public int $orderId, public int $roundId, public array $stationIds, public ?string $tablePublicId, public string $status = 'confirmed', public array $stationNames = []) {}
 
     public function broadcastOn(): array
     {

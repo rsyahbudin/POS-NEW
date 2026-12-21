@@ -27,8 +27,9 @@ if (!base || !token) {
 }
 
 const log = (...a) => console.log(new Date().toLocaleTimeString('id-ID'), ...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function call(method, path, body) {
+async function call(method, path, body, timeoutMs = 15000) {
     const res = await fetch(`${base}/bridge/print/${path}`, {
         method,
         headers: {
@@ -37,7 +38,7 @@ async function call(method, path, body) {
             'Content-Type': 'application/json',
         },
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (res.status === 401) {
@@ -60,7 +61,8 @@ const bytes = (parts) =>
 function send(host, port, data) {
     return new Promise((resolve, reject) => {
         const socket = net.connect({ host, port });
-        socket.setTimeout(8000, () =>
+        // an off or unplugged printer must fail fast: every second here is a second the next ticket waits
+        socket.setTimeout(4000, () =>
             socket.destroy(new Error('Printer tidak merespons (timeout).')),
         );
         socket.once('error', (e) =>
@@ -86,58 +88,90 @@ async function print(job) {
     );
     let last;
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
         try {
             await send(printer.host, printer.port, data);
 
             return;
         } catch (e) {
             last = e;
-            await new Promise((r) => setTimeout(r, 1500));
+            await sleep(300);
         }
     }
 
     throw last;
 }
 
-let busy = false;
-
-async function tick() {
-    if (busy) {
-        return;
-    }
-
-    busy = true;
-
+/** Prints one job and reports the result without holding up the next job. */
+async function serve(job, reports) {
     try {
-        const { jobs } = await call('GET', 'jobs');
+        await print(job);
+        reports.push(
+            call('POST', `jobs/${job.id}/done`, { ok: true }).catch((e) =>
+                log('Gagal melapor ke server:', e.message),
+            ),
+        );
+        log(`OK   ${job.printer.name}: ${job.kind} ${job.reference ?? ''}`);
+    } catch (e) {
+        reports.push(
+            call('POST', `jobs/${job.id}/done`, {
+                ok: false,
+                error: String(e.message).slice(0, 190),
+            }).catch((err) => log('Gagal melapor ke server:', err.message)),
+        );
+        log(`GAGAL ${job.printer.name}: ${e.message}`);
+    }
+}
+
+/**
+ * One round: ask for jobs (the server holds the request until a job exists, so a ticket is picked up the moment it is
+ * made), then print. Printers work side by side, so a slow or off printer never delays the others.
+ * Returns the number of jobs handled, or -1 when the server could not be reached.
+ */
+async function tick() {
+    try {
+        const { jobs } = await call('GET', 'jobs?wait=20', undefined, 35000);
+        const byPrinter = new Map();
 
         for (const job of jobs) {
-            try {
-                await print(job);
-                await call('POST', `jobs/${job.id}/done`, { ok: true });
-                log(
-                    `OK   ${job.printer.name}: ${job.kind} ${job.reference ?? ''}`,
-                );
-            } catch (e) {
-                await call('POST', `jobs/${job.id}/done`, {
-                    ok: false,
-                    error: String(e.message).slice(0, 190),
-                });
-                log(`GAGAL ${job.printer.name}: ${e.message}`);
-            }
+            byPrinter.set(job.printer.id, [
+                ...(byPrinter.get(job.printer.id) ?? []),
+                job,
+            ]);
         }
+
+        const reports = [];
+
+        await Promise.all(
+            [...byPrinter.values()].map(async (queue) => {
+                for (const job of queue) {
+                    await serve(job, reports);
+                }
+            }),
+        );
+        await Promise.all(reports);
+
+        return jobs.length;
     } catch (e) {
         log('Server tidak terjangkau:', e.message);
 
         if (String(e.message).startsWith('Token ditolak')) {
             process.exit(2);
         }
-    } finally {
-        busy = false;
+
+        return -1;
     }
 }
 
-log(`Jembatan cetak aktif. Server: ${base}, cek tiap ${every / 1000} detik.`);
-setInterval(tick, every);
-void tick();
+log(`Jembatan cetak aktif. Server: ${base}, cetakan diambil seketika.`);
+
+for (;;) {
+    const started = Date.now();
+    const handled = await tick();
+
+    if (handled < 0) {
+        await sleep(every); // server unreachable: wait before trying again
+    } else if (handled === 0 && Date.now() - started < 1000) {
+        await sleep(1000 - (Date.now() - started)); // an older server answers at once: ask once a second
+    }
+}

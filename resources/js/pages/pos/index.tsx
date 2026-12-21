@@ -272,6 +272,7 @@ export default function PosPage(props: Props) {
             who: string | null,
             auto: boolean,
             orderId?: number | null,
+            stations?: string[],
         ) => {
             if (seenQr.current.has(roundId)) {
                 return;
@@ -279,8 +280,10 @@ export default function PosPage(props: Props) {
 
             seenQr.current.add(roundId);
             sound.beep('order');
+            // name the stations the items really go to; only a bar order must not say "dapur"
+            const to = stations?.length ? stations.join(' & ') : t('dapur');
             const title = auto
-                ? t('Pesanan QR masuk dapur')
+                ? `${t('Pesanan QR masuk')} ${to}`
                 : t('Pesanan QR baru');
             const text = `${title}: ${table ?? ''} · ${who ?? ''}`;
             toast(text, { duration: 10000 });
@@ -293,7 +296,7 @@ export default function PosPage(props: Props) {
                 addIncoming({
                     id: `qr-${roundId}`,
                     kind: 'order',
-                    text: `${t('Pesanan masuk dapur')}: ${table ?? ''} · ${who ?? ''}`,
+                    text: `${t('Pesanan masuk')} ${to}: ${table ?? ''} · ${who ?? ''}`,
                     orderId: orderId ?? undefined,
                 });
             }
@@ -362,6 +365,7 @@ export default function PosPage(props: Props) {
                 status?: string;
                 autoConfirmed?: boolean;
                 roundId?: number;
+                stationNames?: string[];
                 amount?: number;
             };
             void refresh();
@@ -377,6 +381,7 @@ export default function PosPage(props: Props) {
                     p.customerName ?? null,
                     !!p.autoConfirmed,
                     p.orderId,
+                    p.stationNames,
                 );
             }
 
@@ -412,10 +417,24 @@ export default function PosPage(props: Props) {
     // Fallback when the WebSocket is down: new rounds show up in the polled state.
     useEffect(() => {
         state.pending_qr.forEach((r) =>
-            notifyQr(r.id, r.table, r.customer_name, false, r.order_id),
+            notifyQr(
+                r.id,
+                r.table,
+                r.customer_name,
+                false,
+                r.order_id,
+                r.stations,
+            ),
         );
         state.recent_qr.forEach((r) =>
-            notifyQr(r.id, r.table, r.customer_name, true, r.order_id),
+            notifyQr(
+                r.id,
+                r.table,
+                r.customer_name,
+                true,
+                r.order_id,
+                r.stations,
+            ),
         );
     }, [state.pending_qr, state.recent_qr, notifyQr]);
 
@@ -593,29 +612,35 @@ export default function PosPage(props: Props) {
         setSending(true);
 
         try {
-            const res = await api<{ order: Order }>('POST', '/pos/orders', {
-                type: ctx.type,
-                table_id: ctx.table?.id ?? null,
-                order_id: order?.id ?? null,
-                counter: ctx.type === 'dine_in' && !ctx.table,
-                platform: ctx.platform || null,
-                customer_name: ctx.customer_name.trim() || null,
-                customer_phone: ctx.customer_phone.trim() || null,
-                items: cart.map((l) => ({
-                    product_id: l.product.id,
-                    variant_id: l.variantId,
-                    modifier_ids: l.modifierIds,
-                    parts: l.parts,
-                    qty: l.qty,
-                    note: l.note || null,
-                })),
-            });
+            const res = await api<{ order: Order; sent_to?: string[] }>(
+                'POST',
+                '/pos/orders',
+                {
+                    type: ctx.type,
+                    table_id: ctx.table?.id ?? null,
+                    order_id: order?.id ?? null,
+                    counter: ctx.type === 'dine_in' && !ctx.table,
+                    platform: ctx.platform || null,
+                    customer_name: ctx.customer_name.trim() || null,
+                    customer_phone: ctx.customer_phone.trim() || null,
+                    items: cart.map((l) => ({
+                        product_id: l.product.id,
+                        variant_id: l.variantId,
+                        modifier_ids: l.modifierIds,
+                        parts: l.parts,
+                        qty: l.qty,
+                        note: l.note || null,
+                    })),
+                },
+            );
             setOrder(res.order);
             setCart([]);
             toast.success(
                 res.order.call_number
                     ? `${t('Terkirim')} · ${t('Nomor panggil')} ${res.order.call_number}`
-                    : t('Terkirim ke dapur.'),
+                    : res.sent_to?.length
+                      ? `${t('Terkirim ke')} ${res.sent_to.join(' & ')}.`
+                      : t('Terkirim ke dapur.'),
             );
             setSheet(false);
             void refresh();

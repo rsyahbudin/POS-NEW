@@ -15,6 +15,7 @@ use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Ordering\ItemBuilder;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderRound;
+use App\Domain\Ordering\StationLabels;
 use App\Domain\Payment\Online\OnlinePaymentService;
 use App\Domain\Settings\SettingsRepository;
 use App\Support\Audit;
@@ -133,7 +134,7 @@ class SubmitQrOrderAction
         }
 
         $order = $round->order;
-        Realtime::dispatch(new QrOrderSubmitted($order->outlet_id, $order->id, $round->id, $name, $order->table?->name, $auto));
+        Realtime::dispatch(new QrOrderSubmitted($order->outlet_id, $order->id, $round->id, $name, $order->table?->name, $auto, StationLabels::names($round->items()->pluck('station_id'))));
 
         return $round->refresh();
     }

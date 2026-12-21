@@ -15,6 +15,7 @@ use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Ordering\ItemBuilder;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderRound;
+use App\Domain\Ordering\StationLabels;
 use App\Domain\Ordering\StockService;
 use App\Domain\Payment\SplitGuard;
 use App\Domain\Pricing\Actions\ApplyPromotionsAction;
@@ -93,6 +94,7 @@ class PlaceOrderAction
                 $outletId, $order->id, $round->id,
                 array_map('intval', collect($rows)->pluck('station_id')->filter()->unique()->values()->all()),
                 $order->table?->public_id,
+                stationNames: StationLabels::names(collect($rows)->pluck('station_id')),
             ));
 
             PrintDispatcher::later(fn (PrintDispatcher $d) => $d->tickets($round));

@@ -44,11 +44,17 @@ function receiptEscPos(r, paper) {
 	}
 	out.push(`${line}\n`, pad2("Subtotal", rupiah(r.subtotal), w) + "\n");
 	if (r.discount_total > 0) out.push(pad2("Diskon", `-${rupiah(r.discount_total)}`, w) + "\n");
+	if (r.points_redeemed) out.push(pad2(`Tukar ${r.points_redeemed.points} poin`, `-${rupiah(r.points_redeemed.amount)}`, w) + "\n");
 	for (const c of r.charges) out.push(pad2(c.is_inclusive ? `${c.name} (incl.)` : c.name, rupiah(c.amount), w) + "\n");
 	if (r.rounding !== 0) out.push(pad2("Pembulatan", rupiah(r.rounding), w) + "\n");
 	out.push("\x1BE", pad2("TOTAL", rupiah(r.grand_total), w) + "\n", "\x1BE\0");
 	for (const p of r.payments) out.push(pad2(p.method, rupiah(p.tendered), w) + "\n");
 	if (r.change > 0) out.push(pad2("Kembali", rupiah(r.change), w) + "\n");
+	if (r.member) {
+		out.push(`${line}\n`, pad2("Member", r.member.name, w) + "\n");
+		if (r.member.earned !== null && r.member.earned > 0) out.push(pad2("Poin didapat", `+${r.member.earned}`, w) + "\n");
+		if (r.member.balance !== null) out.push(pad2("Saldo poin", String(r.member.balance), w) + "\n");
+	}
 	if (r.footer) out.push("\x1Ba", `\n${r.footer}\n`);
 	if (r.show_link) out.push("\x1Ba", `\n${r.public_url}\n`);
 	out.push("\n\n\n", "V\0");
@@ -96,7 +102,8 @@ if (!base || !token) {
 	process.exit(1);
 }
 const log = (...a) => console.log((/* @__PURE__ */ new Date()).toLocaleTimeString("id-ID"), ...a);
-async function call(method, path, body) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function call(method, path, body, timeoutMs = 15e3) {
 	const res = await fetch(`${base}/bridge/print/${path}`, {
 		method,
 		headers: {
@@ -105,7 +112,7 @@ async function call(method, path, body) {
 			"Content-Type": "application/json"
 		},
 		body: body ? JSON.stringify(body) : void 0,
-		signal: AbortSignal.timeout(15e3)
+		signal: AbortSignal.timeout(timeoutMs)
 	});
 	if (res.status === 401) throw new Error("Token ditolak server. Buat token baru di Pengaturan > Printer.");
 	if (!res.ok) throw new Error(`Server membalas ${res.status}`);
@@ -119,7 +126,7 @@ function send(host, port, data) {
 			host,
 			port
 		});
-		socket.setTimeout(8e3, () => socket.destroy(/* @__PURE__ */ new Error("Printer tidak merespons (timeout).")));
+		socket.setTimeout(4e3, () => socket.destroy(/* @__PURE__ */ new Error("Printer tidak merespons (timeout).")));
 		socket.once("error", (e) => reject(/* @__PURE__ */ new Error(`Tidak bisa terhubung ke ${host}:${port} (${e.code ?? e.message})`)));
 		socket.once("connect", () => socket.end(data, () => resolve()));
 		socket.once("close", () => resolve());
@@ -131,42 +138,58 @@ async function print(job) {
 	const copies = Math.max(1, Number(payload.copies ?? 1));
 	const data = bytes(Array.from({ length: copies }, () => render(payload, printer.paper_width)).flat());
 	let last;
-	for (let attempt = 1; attempt <= 3; attempt++) try {
+	for (let attempt = 1; attempt <= 2; attempt++) try {
 		await send(printer.host, printer.port, data);
 		return;
 	} catch (e) {
 		last = e;
-		await new Promise((r) => setTimeout(r, 1500));
+		await sleep(300);
 	}
 	throw last;
 }
-let busy = false;
-async function tick() {
-	if (busy) return;
-	busy = true;
+/** Prints one job and reports the result without holding up the next job. */
+async function serve(job, reports) {
 	try {
-		const { jobs } = await call("GET", "jobs");
-		for (const job of jobs) try {
-			await print(job);
-			await call("POST", `jobs/${job.id}/done`, { ok: true });
-			log(`OK   ${job.printer.name}: ${job.kind} ${job.reference ?? ""}`);
-		} catch (e) {
-			await call("POST", `jobs/${job.id}/done`, {
-				ok: false,
-				error: String(e.message).slice(0, 190)
-			});
-			log(`GAGAL ${job.printer.name}: ${e.message}`);
-		}
+		await print(job);
+		reports.push(call("POST", `jobs/${job.id}/done`, { ok: true }).catch((e) => log("Gagal melapor ke server:", e.message)));
+		log(`OK   ${job.printer.name}: ${job.kind} ${job.reference ?? ""}`);
+	} catch (e) {
+		reports.push(call("POST", `jobs/${job.id}/done`, {
+			ok: false,
+			error: String(e.message).slice(0, 190)
+		}).catch((err) => log("Gagal melapor ke server:", err.message)));
+		log(`GAGAL ${job.printer.name}: ${e.message}`);
+	}
+}
+/**
+* One round: ask for jobs (the server holds the request until a job exists, so a ticket is picked up the moment it is
+* made), then print. Printers work side by side, so a slow or off printer never delays the others.
+* Returns the number of jobs handled, or -1 when the server could not be reached.
+*/
+async function tick() {
+	try {
+		const { jobs } = await call("GET", "jobs?wait=20", void 0, 35e3);
+		const byPrinter = /* @__PURE__ */ new Map();
+		for (const job of jobs) byPrinter.set(job.printer.id, [...byPrinter.get(job.printer.id) ?? [], job]);
+		const reports = [];
+		await Promise.all([...byPrinter.values()].map(async (queue) => {
+			for (const job of queue) await serve(job, reports);
+		}));
+		await Promise.all(reports);
+		return jobs.length;
 	} catch (e) {
 		log("Server tidak terjangkau:", e.message);
 		if (String(e.message).startsWith("Token ditolak")) process.exit(2);
-	} finally {
-		busy = false;
+		return -1;
 	}
 }
-log(`Jembatan cetak aktif. Server: ${base}, cek tiap ${every / 1e3} detik.`);
-setInterval(tick, every);
-tick();
+log(`Jembatan cetak aktif. Server: ${base}, cetakan diambil seketika.`);
+for (;;) {
+	const started = Date.now();
+	const handled = await tick();
+	if (handled < 0) await sleep(every);
+	else if (handled === 0 && Date.now() - started < 1e3) await sleep(1e3 - (Date.now() - started));
+}
 
 //#endregion
 export {  };

@@ -7,10 +7,12 @@ use App\Domain\Payment\Online\OnlineActor;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Staffing\Models\FaceTemplate;
+use App\Exports\ReportSheet;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\PermissionCatalog;
+use App\Support\ReportFile;
 use App\Support\StaffPin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -147,6 +149,18 @@ class UserController extends Controller
         Audit::log('user.pins_viewed', $request->user());
 
         return response()->json($pins);
+    }
+
+    /** The temporary PINs still waiting to be replaced, as a sheet to hand out. Each download is audited. */
+    public function pinSheet(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        $users = User::query()->where('pin_must_change', true)->whereNotNull('pin_encrypted')->with('roles')->orderBy('name')->get();
+        Audit::log('user.pins_exported', $request->user(), ['count' => $users->count()]);
+
+        return ReportFile::download('xlsx', 'PIN sementara staf', [
+            new ReportSheet('PIN sementara', 'Berikan ke tiap staf. PIN ini diganti sendiri saat masuk pertama kali.', ['Nama', 'Nama lengkap', 'Username', 'Peran', 'PIN sementara'],
+                $users->map(fn (User $u) => [$u->name, $u->full_name ?? '', $u->username, PermissionCatalog::BUILT_IN[(string) $u->getRoleNames()->first()] ?? (string) $u->getRoleNames()->first(), Crypt::decryptString((string) $u->pin_encrypted)])->all()),
+        ]);
     }
 
     public function setPin(Request $request, User $user): RedirectResponse

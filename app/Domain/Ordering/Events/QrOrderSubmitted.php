@@ -11,7 +11,8 @@ class QrOrderSubmitted implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets;
 
-    public function __construct(public int $outletId, public int $orderId, public int $roundId, public string $customerName, public ?string $tableName, public bool $autoConfirmed = false) {}
+    /** @param  list<string>  $stationNames  where the items go, for the notice */
+    public function __construct(public int $outletId, public int $orderId, public int $roundId, public string $customerName, public ?string $tableName, public bool $autoConfirmed = false, public array $stationNames = []) {}
 
     public function broadcastOn(): array
     {

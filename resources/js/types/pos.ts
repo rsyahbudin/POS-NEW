@@ -192,6 +192,8 @@ export type PendingQr = Round & {
     order_id: number;
     table: string | null;
     table_id: number | null;
+    /** Stations the items go to (Dapur, Bar...), for the notice. */
+    stations?: string[];
 };
 
 export type PosState = {
@@ -202,6 +204,7 @@ export type PosState = {
         order_id: number;
         table: string | null;
         customer_name: string | null;
+        stations?: string[];
     }[];
     ready_items: {
         id: number;

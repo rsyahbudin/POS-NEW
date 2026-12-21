@@ -9,6 +9,7 @@ use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderRound;
+use App\Domain\Ordering\StationLabels;
 use App\Domain\Payment\Models\PaymentMethod;
 use App\Domain\Pricing\Models\DiscountPreset;
 use App\Domain\Settings\OutletContext;
@@ -83,13 +84,14 @@ class PosController extends Controller
             ->with(['items', 'order.table'])->oldest()->get()
             ->map(fn (OrderRound $r) => OrderPresenter::round($r) + [
                 'order_id' => $r->order_id, 'table' => $r->order->table?->name, 'table_id' => $r->order->table_id,
+                'stations' => StationLabels::names($r->items->pluck('station_id')),
             ])->all();
 
         // QR rounds the system accepted by itself (auto-confirm): cashier still gets a notification.
         $recentQr = OrderRound::query()->where('source', 'qr')->where('status', 'confirmed')->whereNull('confirmed_by')
             ->where('created_at', '>=', now()->subMinutes(3))
-            ->whereHas('order', fn ($q) => $q->where('outlet_id', $outletId))->with('order.table')->latest('id')->limit(20)->get()
-            ->map(fn (OrderRound $r) => ['id' => $r->id, 'order_id' => $r->order_id, 'table' => $r->order->table?->name, 'customer_name' => $r->customer_name])->all();
+            ->whereHas('order', fn ($q) => $q->where('outlet_id', $outletId))->with(['order.table', 'items:id,order_round_id,station_id'])->latest('id')->limit(20)->get()
+            ->map(fn (OrderRound $r) => ['id' => $r->id, 'order_id' => $r->order_id, 'table' => $r->order->table?->name, 'customer_name' => $r->customer_name, 'stations' => StationLabels::names($r->items->pluck('station_id'))])->all();
 
         $kds = (bool) $this->settings->get('kitchen.enabled', false);
         $ready = ! $kds ? [] : OrderItem::query()->where('status', 'ready')->where('ready_at', '>=', now()->subMinutes((int) $this->settings->get('pos.ready_alert_minutes', 15)))

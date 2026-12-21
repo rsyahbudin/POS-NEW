@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -26,6 +27,36 @@ final class StaffPin
         }
 
         return str_contains('0123456789', $pin) || str_contains('9876543210', $pin);
+    }
+
+    /**
+     * Several PINs at once for a batch of new accounts: unique among themselves and among the people who hold one.
+     * Readable PINs are compared as plain values; only PINs their owners chose themselves cost a hash check.
+     *
+     * @return list<string>
+     */
+    public static function generateMany(int $count): array
+    {
+        $used = [];
+        $hidden = [];
+        foreach (User::query()->whereNotNull('pin_hash')->get(['pin_hash', 'pin_encrypted']) as $u) {
+            if ($u->pin_encrypted !== null) {
+                $used[Crypt::decryptString($u->pin_encrypted)] = true;
+            } else {
+                $hidden[] = (string) $u->pin_hash;
+            }
+        }
+        $pins = [];
+        while (count($pins) < $count) {
+            $pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            if (isset($used[$pin]) || self::weak($pin) || array_filter($hidden, fn (string $h) => Hash::check($pin, $h)) !== []) {
+                continue;
+            }
+            $used[$pin] = true;
+            $pins[] = $pin;
+        }
+
+        return $pins;
     }
 
     /** A random PIN that nobody holds and that is not obvious. */

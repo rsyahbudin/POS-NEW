@@ -92,11 +92,14 @@ final class SheetReader
         if ($header === '') {
             return null;
         }
-        foreach ($columns as $key => $def) {
-            foreach ([$def['label'], ...$def['aliases']] as $alias) {
-                $a = self::norm($alias);
-                if ($header === $a || str_starts_with($header, $a)) {
-                    return $key;
+        // an exact name wins over a prefix: "Nama lengkap" must not be read as the "Nama" column
+        foreach ([false, true] as $prefix) {
+            foreach ($columns as $key => $def) {
+                foreach ([$def['label'], ...$def['aliases']] as $alias) {
+                    $a = self::norm($alias);
+                    if ($header === $a || ($prefix && str_starts_with($header, $a))) {
+                        return $key;
+                    }
                 }
             }
         }

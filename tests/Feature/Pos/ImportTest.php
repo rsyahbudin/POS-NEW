@@ -19,6 +19,7 @@ use App\Domain\Inventory\Models\Supplier;
 use App\Domain\Settings\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -554,4 +555,39 @@ it('imports tables: creates areas, moves existing tables, keeps capacity when em
         ->and($old->fresh()->area_id)->toBe($teras->id)->and($old->fresh()->capacity)->toBe(6);
     $new = Table::query()->where('name', '1')->first();
     expect($new->capacity)->toBe(4)->and($new->qr_token)->toHaveLength(32);
+});
+
+it('imports staff in bulk: temporary unique PINs, usernames from names, only PIN-login roles, and existing usernames just get new names', function () {
+    $owner = userWithRole('owner');
+    User::factory()->create(['username' => 'budi', 'name' => 'Lama', 'outlet_id' => (int) Outlet::query()->value('id')]);
+
+    $file = sheetFile([
+        ['Nama *', 'Nama lengkap', 'Username', 'Peran *'],
+        ['Budi', 'Budi Santoso', 'budi', 'Kasir'],        // existing username: names only
+        ['Sari Dewi', 'Sari Dewi Lestari', '', 'Waiter'],   // username made from the name
+        ['Eko', '', 'eko.dapur', 'Dapur/Bar'],
+        ['Rani', '', 'rani', 'Manager'],                    // a role with a password: not importable
+        ['Dika', '', 'Eko.Dapur', 'Waiter'],                // same username as row above
+        ['', '', 'x1', 'Waiter'],                           // no name
+    ]);
+    $preview = previewOf($this, 'users', $file, $owner)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 6, 'new' => 2, 'update' => 1, 'error' => 3]);
+
+    $this->actingAs($owner)->postJson('/import/users/apply', ['rows' => $preview['payload']])->assertOk();
+
+    $sari = User::query()->where('username', 'sari.dewi')->firstOrFail();
+    $eko = User::query()->where('username', 'eko.dapur')->firstOrFail();
+    expect($sari->full_name)->toBe('Sari Dewi Lestari')->and($sari->getRoleNames()->first())->toBe('waiter')
+        ->and($sari->pin_must_change)->toBeTrue()->and($eko->pin_must_change)->toBeTrue()
+        ->and(Crypt::decryptString($sari->pin_encrypted))->not->toBe(Crypt::decryptString($eko->pin_encrypted));
+    expect(User::query()->where('username', 'budi')->first())->name->toBe('Budi')->full_name->toBe('Budi Santoso')->pin_hash->toBeNull();
+    expect(User::query()->where('username', 'rani')->exists())->toBeFalse();
+});
+
+it('hands the temporary PINs out as a sheet only to people allowed to read PINs', function () {
+    $owner = userWithRole('owner');
+    $this->actingAs($owner)->post('/admin/users', ['name' => 'Dina', 'username' => 'dina', 'role' => 'cashier'])->assertSessionDoesntHaveErrors();
+
+    $this->actingAs($owner)->get('/admin/users/pins/export')->assertOk();
+    $this->actingAs(userWithRole('cashier'))->get('/admin/users/pins/export')->assertForbidden();
 });

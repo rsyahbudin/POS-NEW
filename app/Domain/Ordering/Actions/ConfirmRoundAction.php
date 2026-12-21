@@ -8,6 +8,7 @@ use App\Domain\Ordering\Events\OrderRoundConfirmed;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderRound;
+use App\Domain\Ordering\StationLabels;
 use App\Domain\Ordering\StockService;
 use App\Domain\Pricing\Actions\ApplyPromotionsAction;
 use App\Domain\Pricing\Actions\RecalculateOrderAction;
@@ -74,6 +75,7 @@ class ConfirmRoundAction
                 $order->outlet_id, $order->id, $round->id,
                 array_map('intval', $live->pluck('station_id')->filter()->unique()->values()->all()),
                 $order->table?->public_id,
+                stationNames: StationLabels::names($live->pluck('station_id')),
             ));
 
             $confirmed = $round->refresh()->load('items');

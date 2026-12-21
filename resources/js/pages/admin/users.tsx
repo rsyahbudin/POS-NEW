@@ -1,7 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Eye, EyeOff, Plus } from 'lucide-react';
+import { Download, Eye, EyeOff, FileSpreadsheet, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { FaceCapture } from '@/components/pos/face-capture';
+import { ImportDialog } from '@/components/pos/import-dialog';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -12,6 +13,7 @@ import {
 import { StationChips } from '@/components/pos/station-chips';
 import { SubNav, accessTabs } from '@/components/pos/sub-nav';
 import { useFeatures } from '@/hooks/use-features';
+import { canImport, importPermissions } from '@/lib/can-import';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,6 +49,10 @@ export default function UsersPage({
 }) {
     const errors = usePage().props.errors as Record<string, string>;
     const features = useFeatures();
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] },
+    );
+    const [importing, setImporting] = useState(false);
     const [form, setForm] = useState<{
         id?: number;
         name: string;
@@ -95,6 +101,26 @@ export default function UsersPage({
                     subtitle="User dinonaktifkan, tidak pernah dihapus. Hak akses tiap peran diatur di tab Peran & Akses."
                     actions={
                         <>
+                            {canImport('users', perms) && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setImporting(true)}
+                                >
+                                    <FileSpreadsheet /> Impor Excel
+                                </Button>
+                            )}
+                            {canViewPins && users.some((u) => u.pin_temp) && (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="h-11"
+                                >
+                                    <a href="/admin/users/pins/export">
+                                        <Download /> Unduh PIN sementara
+                                    </a>
+                                </Button>
+                            )}
                             {canViewPins && (
                                 <Button
                                     variant="outline"
@@ -350,6 +376,14 @@ export default function UsersPage({
                             },
                         )
                     }
+                />
+            )}
+
+            {importing && (
+                <ImportDialog
+                    type="users"
+                    onClose={() => setImporting(false)}
+                    onDone={() => router.reload()}
                 />
             )}
 

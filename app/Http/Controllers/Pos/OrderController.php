@@ -16,6 +16,7 @@ use App\Domain\Ordering\Enums\CompType;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderRound;
+use App\Domain\Ordering\StationLabels;
 use App\Domain\Payment\Actions\AllocateItemsAction;
 use App\Domain\Payment\Actions\CancelSplitAction;
 use App\Domain\Payment\Actions\CarveBillAction;
@@ -59,7 +60,14 @@ class OrderController extends Controller
 
     public function store(PlaceOrderRequest $request, PlaceOrderAction $action): JsonResponse
     {
-        return $this->respond($action->handle($this->actor($request), $request->validated()), 201);
+        $order = $action->handle($this->actor($request), $request->validated());
+        $round = $order->rounds()->latest('id')->first();
+
+        return response()->json([
+            'order' => OrderPresenter::full($order->refresh()),
+            // the stations this round went to, so the notice says "Terkirim ke Bar" instead of always "dapur"
+            'sent_to' => StationLabels::names($round?->items()->where('status', '!=', 'rejected')->pluck('station_id') ?? []),
+        ], 201);
     }
 
     /** Price preview of the cart (tax, service, rounding) before it is sent. Nothing is saved. */

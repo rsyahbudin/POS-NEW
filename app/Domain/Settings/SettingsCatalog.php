@@ -181,6 +181,7 @@ final class SettingsCatalog
             ], [
                 'title' => 'PIN manager',
                 'fields' => [
+                    ['key' => 'security.reset_locked', 'type' => 'bool', 'label' => 'Kunci reset data transaksi', 'hint' => 'Aktif: tombol Reset Data menolak bekerja, supaya data asli tidak terhapus tanpa sengaja setelah toko buka. Nyala otomatis bila dipilih saat reset.', 'default' => false],
                     ['key' => 'security.pin_max_attempts', 'type' => 'int', 'label' => 'Salah PIN maksimal', 'hint' => 'Setelah sebanyak ini salah, kasir terkunci sementara.', 'default' => 5, 'min' => 1, 'max' => 20],
                     ['key' => 'security.pin_lock_minutes', 'type' => 'int', 'label' => 'Lama terkunci (menit)', 'hint' => 'Kasir tidak bisa memakai PIN manager selama ini.', 'default' => 15, 'min' => 1, 'max' => 1440],
                 ],

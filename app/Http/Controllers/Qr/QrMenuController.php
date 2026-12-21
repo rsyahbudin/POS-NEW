@@ -37,7 +37,7 @@ class QrMenuController extends Controller
             'table' => ['name' => $table->name, 'public_id' => $table->public_id],
             'outlet' => Outlet::query()->find($table->outlet_id)?->name,
             'venue' => $this->venue($table->outlet_id),
-            'menu' => MenuPresenter::categories($table->outlet_id),
+            'menu' => MenuPresenter::categories($table->outlet_id, true),
             'outletId' => $table->outlet_id,
             'status' => $this->status($table),
             'qris' => app(OnlinePaymentService::class)->enabled(),

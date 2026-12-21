@@ -78,7 +78,7 @@ class SubmitQrOrderAction
                 throw new OrderException('Terlalu banyak pesanan dari meja ini. Coba lagi beberapa menit lagi atau panggil staf.');
             }
 
-            $rows = $this->items->build(is_array($data['items'] ?? null) ? array_values($data['items']) : [], $table->outlet_id);
+            $rows = $this->items->build(is_array($data['items'] ?? null) ? array_values($data['items']) : [], $table->outlet_id, fromQr: true);
 
             $order = Order::query()
                 ->whereIn('table_id', $memberIds)

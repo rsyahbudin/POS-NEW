@@ -11,6 +11,8 @@ use App\Domain\Import\ImportNumber;
 use App\Support\Audit;
 use App\Support\ImageOptimizer;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Throwable;
 
 /**
  * Menu items: add new ones (and new categories) or update price, stock and details of existing ones.
@@ -43,6 +45,9 @@ class ProductsImporter extends Importer
             'description' => ['label' => 'Deskripsi', 'aliases' => ['keterangan']],
             'available' => ['label' => 'Tersedia', 'aliases' => ['aktif', 'ada']],
             'photo' => ['label' => 'Foto', 'aliases' => ['gambar', 'image', 'foto menu']],
+            'show_in_qr' => ['label' => 'Tampil di QR', 'aliases' => ['qr', 'tampil qr', 'tampil di qr meja']],
+            'sell_from' => ['label' => 'Dijual dari', 'aliases' => ['mulai', 'dari tanggal', 'mulai dijual']],
+            'sell_until' => ['label' => 'Sampai tanggal', 'aliases' => ['berakhir', 'sampai', 'hingga']],
         ];
     }
 
@@ -55,15 +60,18 @@ class ProductsImporter extends Importer
             '4. Harga: tulis 25000 atau 25.000 (tanpa "Rp"). Stok porsi kosong = tidak terbatas (menu baru) / tidak diubah (menu lama). Angka 0 = habis.',
             '5. Tersedia: "ya" atau "tidak". Kosong = tidak diubah (menu baru otomatis tersedia).',
             '6. Foto: unggah ZIP berisi JPG/PNG/WEBP bersama file Excel. Isi kolom Foto dengan nama file, misalnya caffe-latte.jpg. Kalau kolom Foto kosong, dicari file yang namanya sama dengan SKU menu atau nama menu. Foto kosong dan tidak ketemu: foto lama tidak diubah.',
-            '7. Stasiun dapur tidak lewat file ini. Varian & opsi (goreng/bakar, sambal): pakai Impor varian & opsi. Resep/HPP: impor terpisah di Resep & HPP.',
+            '7. Tampil di QR: "ya" atau "tidak". "tidak" = hanya dijual lewat kasir (menu event). Kosong = tidak diubah (menu baru otomatis tampil).',
+            '8. Dijual dari / Sampai tanggal: tulis 2027-01-01 atau 01/01/2027. Di luar tanggal itu menu hilang dari kasir dan QR. Kosong = tidak diubah (menu baru tanpa batas). Tulis tanda minus "-" untuk menghapus batas yang sudah ada.',
+            '9. Stasiun dapur tidak lewat file ini. Varian & opsi (goreng/bakar, sambal): pakai Impor varian & opsi. Resep/HPP: impor terpisah di Resep & HPP.',
         ];
     }
 
     public function exampleRows(): array
     {
         return [
-            ['Es Kopi Susu', 'Minuman', 28000, '', 'Susu oat', 'ya', 'es-kopi-susu.jpg'],
-            ['Nasi Goreng Spesial', 'Makanan', 35000, 20, '', 'ya', 'nasi-goreng-spesial.png'],
+            ['Es Kopi Susu', 'Minuman', 28000, '', 'Susu oat', 'ya', 'es-kopi-susu.jpg', 'ya', '', ''],
+            ['Nasi Goreng Spesial', 'Makanan', 35000, 20, '', 'ya', 'nasi-goreng-spesial.png', 'ya', '', ''],
+            ['Paket Prasmanan Event', 'Event', 75000, '', 'Per orang', 'ya', '', 'tidak', '2027-01-01', '2027-01-31'],
         ];
     }
 
@@ -73,6 +81,7 @@ class ProductsImporter extends Importer
 
         return Product::query()->where('outlet_id', $outletId)->orderBy('category_id')->orderBy('sort')->get()->map(fn (Product $p) => [
             $p->name, $categories[$p->category_id] ?? '', $p->base_price, $p->stock_qty ?? '', $p->description ?? '', $p->is_available ? 'ya' : 'tidak', '',
+            $p->show_in_qr ? 'ya' : 'tidak', $p->sell_from?->toDateString() ?? '', $p->sell_until?->toDateString() ?? '',
         ])->all();
     }
 
@@ -81,6 +90,7 @@ class ProductsImporter extends Importer
         return [
             'category' => Category::query()->where('outlet_id', $outletId)->orderBy('sort')->pluck('name')->all(),
             'available' => ['ya', 'tidak'],
+            'show_in_qr' => ['ya', 'tidak'],
         ];
     }
 
@@ -98,12 +108,17 @@ class ProductsImporter extends Importer
             $stockRaw = $c['stock'] ?? null;
             $stock = ImportNumber::money($stockRaw);
             $avail = $this->bool($c['available'] ?? null);
+            $inQr = $this->bool($c['show_in_qr'] ?? null);
+            [$fromSet, $from, $fromBad] = $this->date($c['sell_from'] ?? null);
+            [$untilSet, $until, $untilBad] = $this->date($c['sell_until'] ?? null);
             $found = $name !== null ? $byName->get(mb_strtolower($name)) : null;
             $sku = $found?->sku;
             $photoName = $c['photo'] ?? null;
             $photoError = $this->photoError($photoName, $sku, $name, $ctx);
             $photo = $photoError === null ? $this->photo($photoName, $sku, $name, $ctx) : null;
             $key = $found ? 'p'.$found->id : 'n'.mb_strtolower((string) $name);
+            $effFrom = $fromSet ? $from : $found?->sell_from?->toDateString();
+            $effUntil = $untilSet ? $until : $found?->sell_until?->toDateString();
 
             $error = match (true) {
                 $name === null => 'Nama menu kosong.',
@@ -112,6 +127,9 @@ class ProductsImporter extends Importer
                 $price === null || $price < 0 => 'Harga harus angka 0 atau lebih.',
                 $stockRaw !== null && ($stock === null || $stock < 0) => 'Stok porsi harus angka 0 atau lebih.',
                 ($c['available'] ?? null) !== null && $avail === null => 'Tersedia diisi "ya" atau "tidak".',
+                ($c['show_in_qr'] ?? null) !== null && $inQr === null => 'Tampil di QR diisi "ya" atau "tidak".',
+                $fromBad || $untilBad => 'Tanggal tidak terbaca (pakai 2027-01-31 atau 31/01/2027).',
+                $effFrom !== null && $effUntil !== null && $effUntil < $effFrom => 'Sampai tanggal tidak boleh lebih awal dari Dijual dari.',
                 $photoError !== null => $photoError,
                 isset($seen[$key]) => "Menu \"{$name}\" muncul dua kali di file.",
                 default => null,
@@ -130,6 +148,7 @@ class ProductsImporter extends Importer
                 'id' => $found?->id, 'name' => $name, 'category' => $category, 'price' => $price,
                 'stock_set' => $stockRaw !== null, 'stock' => $stock, 'description' => $c['description'] ?? null, 'available' => $avail,
                 'photo' => $photo['path'] ?? null,
+                'show_in_qr' => $inQr, 'sell_from_set' => $fromSet, 'sell_from' => $from, 'sell_until_set' => $untilSet, 'sell_until' => $until,
             ]);
         }
 
@@ -155,7 +174,7 @@ class ProductsImporter extends Importer
                 $fields['image_path'] = app(ImageOptimizer::class)->store(new UploadedFile($rec['photo'], basename((string) $rec['photo']), null, null, true));
             }
             if ($rec['id'] === null) {
-                Product::create($fields + ['outlet_id' => $ctx->outletId, 'sku' => ProductSku::next($ctx->outletId), 'stock_qty' => $rec['stock'], 'is_available' => $rec['available'] ?? true]);
+                Product::create($fields + ['outlet_id' => $ctx->outletId, 'sku' => ProductSku::next($ctx->outletId), 'stock_qty' => $rec['stock'], 'is_available' => $rec['available'] ?? true, 'show_in_qr' => $rec['show_in_qr'] ?? true, 'sell_from' => $rec['sell_from'], 'sell_until' => $rec['sell_until']]);
                 $new++;
 
                 continue;
@@ -169,6 +188,15 @@ class ProductsImporter extends Importer
             }
             if ($rec['available'] !== null) {
                 $fields['is_available'] = $rec['available'];
+            }
+            if ($rec['show_in_qr'] !== null) {
+                $fields['show_in_qr'] = $rec['show_in_qr'];
+            }
+            if ($rec['sell_from_set']) {
+                $fields['sell_from'] = $rec['sell_from'];
+            }
+            if ($rec['sell_until_set']) {
+                $fields['sell_until'] = $rec['sell_until'];
             }
             if ($product->base_price !== $rec['price']) {
                 Audit::log('product.price_changed', $product, ['from' => $product->base_price, 'to' => $rec['price'], 'via' => 'import'], $ctx->user);
@@ -204,6 +232,28 @@ class ProductsImporter extends Importer
         }
 
         return $ctx->photos->missing($wanted);
+    }
+
+    /**
+     * "-" clears a date, an empty cell leaves it alone.
+     *
+     * @return array{0: bool, 1: string|null, 2: bool} set, value (Y-m-d), unreadable
+     */
+    private function date(?string $v): array
+    {
+        if ($v === null) {
+            return [false, null, false];
+        }
+        if (in_array(mb_strtolower(trim($v)), ['-', 'hapus', 'kosong'], true)) {
+            return [true, null, false];
+        }
+        try {
+            $day = str_contains($v, '/') ? Carbon::createFromFormat('d/m/Y', trim($v)) : Carbon::parse($v);
+
+            return $day ? [true, $day->toDateString(), false] : [true, null, true];
+        } catch (Throwable) {
+            return [true, null, true];
+        }
     }
 
     private function bool(?string $v): ?bool

@@ -15,6 +15,7 @@ const LABELS: Record<string, string> = {
     day: 'Per hari',
     hour: 'Per jam',
     product: 'Per produk',
+    menu_all: 'Menu + isi paket',
     variant: 'Per varian',
     modifier: 'Per modifier / opsi',
     category: 'Per kategori',
@@ -36,10 +37,18 @@ type Row = {
     refunds: number;
     average: number;
     net_sales: number;
+    direct: number;
+    bundle: number;
 };
 
 type Props = {
-    filters: { from: string; to: string; dimension: string };
+    filters: {
+        from: string;
+        to: string;
+        dimension: string;
+        product: number | null;
+    };
+    menus: { id: number; name: string }[];
     summary: {
         orders: number;
         subtotal: number;
@@ -72,6 +81,7 @@ type Props = {
 
 export default function SalesReport({
     filters,
+    menus,
     summary,
     members,
     rows,
@@ -88,8 +98,16 @@ export default function SalesReport({
     const canReceipts =
         !!user?.roles?.includes('owner') ||
         !!user?.permissions?.includes('export-receipts');
-    const qs = (extra: Record<string, string> = {}) =>
-        new URLSearchParams({ ...filters, ...extra }).toString();
+    const qs = (extra: Record<string, string> = {}) => {
+        const { product, ...rest } = filters;
+
+        return new URLSearchParams({
+            ...rest,
+            ...(product ? { product: String(product) } : {}),
+            ...extra,
+        }).toString();
+    };
+    const menuFilterable = ['variant', 'modifier'];
 
     return (
         <>
@@ -204,6 +222,11 @@ export default function SalesReport({
                                 from: filters.from,
                                 to: filters.to,
                                 dimension: d,
+                                // the menu filter only makes sense for option and variant views
+                                ...(menuFilterable.includes(d) &&
+                                filters.product
+                                    ? { product: filters.product }
+                                    : {}),
                             },
                             { preserveState: true },
                         )
@@ -213,6 +236,46 @@ export default function SalesReport({
                         label: LABELS[d] ?? d,
                     }))}
                 />
+                {menuFilterable.includes(filters.dimension) && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-[14px] border bg-card p-3">
+                        <label
+                            htmlFor="menu-filter"
+                            className="text-sm font-semibold"
+                        >
+                            Menu
+                        </label>
+                        <select
+                            id="menu-filter"
+                            className="h-11 min-w-56 rounded-md border bg-background px-3 text-sm"
+                            value={filters.product ?? ''}
+                            onChange={(e) =>
+                                router.get(
+                                    '/admin/reports/sales',
+                                    {
+                                        from: filters.from,
+                                        to: filters.to,
+                                        dimension: filters.dimension,
+                                        ...(e.target.value
+                                            ? { product: e.target.value }
+                                            : {}),
+                                    },
+                                    { preserveState: true },
+                                )
+                            }
+                        >
+                            <option value="">Semua menu</option>
+                            {menus.map((m) => (
+                                <option key={m.id} value={m.id}>
+                                    {m.name}
+                                </option>
+                            ))}
+                        </select>
+                        <span className="text-xs text-muted-foreground">
+                            Lihat opsi atau varian yang dipilih untuk satu menu
+                            saja.
+                        </span>
+                    </div>
+                )}
                 <section className="rounded-[14px] border bg-card p-4">
                     <h2 className="mb-2 text-sm font-semibold">
                         Dari Gross Sales ke Total diterima
@@ -375,6 +438,39 @@ export default function SalesReport({
                             ),
                         ]}
                     />
+                ) : filters.dimension === 'menu_all' ? (
+                    <>
+                        <p className="text-sm text-muted-foreground">
+                            Setiap menu dihitung sekali: yang dijual sendiri
+                            ditambah yang ada di dalam paket. Paket tidak jadi
+                            baris sendiri, dan rupiah hanya dari penjualan
+                            langsung karena harga paket tidak dibagi ke isinya.
+                        </p>
+                        <ResponsiveTable
+                            headers={[
+                                'Menu',
+                                'Qty total',
+                                'Langsung',
+                                'Lewat paket',
+                                'Penjualan langsung',
+                            ]}
+                            numeric={[1, 2, 3, 4]}
+                            rows={rows.map((r) => [
+                                r.display,
+                                r.orders,
+                                r.direct,
+                                r.bundle,
+                                rupiah(r.total),
+                            ])}
+                            footer={[
+                                'Total',
+                                totalOrders,
+                                sum('direct'),
+                                sum('bundle'),
+                                rupiah(sum('total')),
+                            ]}
+                        />
+                    </>
                 ) : (
                     <ResponsiveTable
                         headers={[

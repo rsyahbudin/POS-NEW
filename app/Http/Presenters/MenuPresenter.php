@@ -6,9 +6,11 @@ use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Floor\Models\Area;
 use App\Domain\Floor\Models\ServiceCall;
+use App\Domain\Floor\Models\Table;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderRound;
+use App\Support\BusinessDate;
 use App\Support\MediaUrl;
 
 class MenuPresenter
@@ -16,12 +18,16 @@ class MenuPresenter
     /**
      * Sold-out products, variants and options stay in the list, flagged, for the cashier and the QR menu alike.
      *
+     * $forQr leaves out what is sold at the cashier only (event and buffet menus).
+     *
      * @return array<int, array<string, mixed>>
      */
-    public static function categories(int $outletId): array
+    public static function categories(int $outletId, bool $forQr = false): array
     {
-        return Category::query()->where('outlet_id', $outletId)->orderBy('sort')
-            ->with(['products' => fn ($q) => $q->where('is_active', true)->orderBy('sort')->with(['variants', 'modifierGroups.modifiers', 'bundleItems.product.variants', 'bundleItems.product.modifierGroups.modifiers', 'bundleItems.variant'])])
+        $today = BusinessDate::for();
+
+        return Category::query()->where('outlet_id', $outletId)->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->orderBy('sort')
+            ->with(['products' => fn ($q) => $q->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->orderBy('sort')->with(['variants', 'modifierGroups.modifiers', 'bundleItems.product.variants', 'bundleItems.product.modifierGroups.modifiers', 'bundleItems.variant'])])
             ->get()
             ->map(fn (Category $c) => [
                 'id' => $c->id,
@@ -65,7 +71,7 @@ class MenuPresenter
     {
         $openOrders = Order::query()->where('outlet_id', $outletId)->whereIn('status', ['open', 'partially_paid'])->whereNotNull('table_id')->get();
         $openByTable = $openOrders->keyBy('table_id');
-        $grouped = \App\Domain\Floor\Models\Table::query()->where('outlet_id', $outletId)->whereNotNull('group_id')->get(['id', 'name', 'group_id']);
+        $grouped = Table::query()->where('outlet_id', $outletId)->whereNotNull('group_id')->get(['id', 'name', 'group_id']);
         $groupOf = $grouped->pluck('group_id', 'id');
         $matesByGroup = [];
         foreach ($grouped as $row) {

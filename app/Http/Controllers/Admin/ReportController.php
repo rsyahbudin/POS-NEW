@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Catalog\Models\Product;
 use App\Domain\Inventory\Models\Supplier;
 use App\Domain\Member\MemberService;
 use App\Domain\Notification\ReportDelivery;
@@ -21,12 +22,13 @@ use App\Support\ReportFile;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ReportController extends Controller
 {
-    public const DIMENSION_LABELS = ['day' => 'Hari', 'hour' => 'Jam', 'product' => 'Produk', 'category' => 'Kategori', 'method' => 'Metode bayar', 'cashier' => 'Pencatat order', 'receiver' => 'Penerima pembayaran', 'type' => 'Tipe order'];
+    public const DIMENSION_LABELS = ['day' => 'Hari', 'hour' => 'Jam', 'product' => 'Produk', 'menu_all' => 'Menu termasuk isi paket', 'variant' => 'Varian', 'modifier' => 'Opsi', 'category' => 'Kategori', 'method' => 'Metode bayar', 'cashier' => 'Pencatat order', 'receiver' => 'Penerima pembayaran', 'type' => 'Tipe order'];
 
     public function __construct(private SalesReports $reports) {}
 
@@ -86,12 +88,16 @@ class ReportController extends Controller
     public function sales(Request $request): Response
     {
         [$from, $to, $dimension] = $this->params($request);
+        $product = $this->productFilter($request, $dimension);
 
         return Inertia::render('admin/reports/sales', [
-            'filters' => ['from' => $from, 'to' => $to, 'dimension' => $dimension],
+            'filters' => ['from' => $from, 'to' => $to, 'dimension' => $dimension, 'product' => $product],
+            'menus' => in_array($dimension, SalesReports::MENU_FILTER_DIMENSIONS, true)
+                ? Product::withTrashed()->where('outlet_id', app(OutletContext::class)->id())->orderBy('name')->get(['id', 'name'])
+                : [],
             'summary' => $this->reports->summary($from, $to),
             'members' => app(MemberService::class)->enabled() ? $this->reports->memberSummary($from, $to) : null,
-            'rows' => $this->reports->by($dimension, $from, $to),
+            'rows' => $this->reports->by($dimension, $from, $to, null, $product),
             'detailed' => in_array($dimension, SalesReports::ORDER_DIMENSIONS, true),
             'dimensions' => SalesReports::DIMENSIONS,
         ]);
@@ -277,6 +283,7 @@ class ReportController extends Controller
     public function export(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         [$from, $to, $dimension] = $this->params($request);
+        $product = $this->productFilter($request, 'modifier');
         $format = (string) $request->input('format', 'xlsx');
         $range = $this->rangeLabel($from, $to);
 
@@ -292,12 +299,12 @@ class ReportController extends Controller
 
         // The PDF follows the screen (one grouping); Excel is the whole pack so nothing needs a second download.
         if ($format === 'pdf') {
-            return ReportFile::download($format, "Sales Recapitulation {$label} {$from} {$to}", [$this->salesSheet($dimension, $from, $to, $range), $this->summarySheet($from, $to, $range)], $title);
+            return ReportFile::download($format, "Sales Recapitulation {$label} {$from} {$to}", [$this->salesSheet($dimension, $from, $to, $range, $product), $this->summarySheet($from, $to, $range)], $title);
         }
 
         $sheets = [$this->summarySheet($from, $to, $range), $this->detailSheet($from, $to, $range)];
         foreach (array_keys(self::DIMENSION_LABELS) as $dim) {
-            $sheets[] = $this->salesSheet($dim, $from, $to, $range);
+            $sheets[] = $this->salesSheet($dim, $from, $to, $range, $product);
         }
         $sheets[] = $this->transactionSheet($from, $to, $range);
         array_push($sheets, ...$this->adjustmentSheets($from, $to, "Periode {$range}"));
@@ -306,11 +313,14 @@ class ReportController extends Controller
         return ReportFile::download($format, "Sales Recapitulation {$from} {$to}", $sheets, 'Sales Recapitulation');
     }
 
-    private function salesSheet(string $dimension, string $from, string $to, string $range): ReportSheet
+    private function salesSheet(string $dimension, string $from, string $to, string $range, ?int $productId = null): ReportSheet
     {
         $label = self::DIMENSION_LABELS[$dimension];
-        $rows = $this->reports->by($dimension, $from, $to);
-        $qtyDim = in_array($dimension, ['product', 'category'], true);
+        $rows = $this->reports->by($dimension, $from, $to, null, $productId);
+        if ($productId !== null && in_array($dimension, SalesReports::MENU_FILTER_DIMENSIONS, true)) {
+            $range .= ' · Menu: '.(Product::withTrashed()->whereKey($productId)->value('name') ?? '-');
+        }
+        $qtyDim = in_array($dimension, ['product', 'menu_all', 'variant', 'modifier', 'category'], true);
         $orders = (int) $rows->sum('orders');
 
         if (in_array($dimension, SalesReports::ORDER_DIMENSIONS, true)) {
@@ -318,6 +328,12 @@ class ReportController extends Controller
                 $rows->map(fn ($r) => [$r->display, $r->orders, $r->subtotal, $r->discount, $r->net_sales, $r->charges, $r->rounding, $r->refunds, $r->total, $r->average])->all(),
                 ['Total', $orders, (int) $rows->sum('subtotal'), (int) $rows->sum('discount'), (int) $rows->sum('net_sales'), (int) $rows->sum('charges'), (int) $rows->sum('rounding'), (int) $rows->sum('refunds'), (int) $rows->sum('total'),
                     $orders > 0 ? intdiv((int) $rows->sum('net_sales'), $orders) : 0]);
+        }
+
+        if ($dimension === 'menu_all') {
+            return new ReportSheet("Per {$label}", "Periode {$range}", [$label, 'Qty total', 'Terjual langsung', 'Lewat paket', 'Penjualan langsung (Rp)'],
+                $rows->map(fn ($r) => [$r->display, $r->orders, $r->direct, $r->bundle, $r->total])->all(),
+                ['Total', $orders, (int) $rows->sum('direct'), (int) $rows->sum('bundle'), (int) $rows->sum('total')]);
         }
 
         $net = (int) $rows->sum('total');
@@ -488,6 +504,15 @@ class ReportController extends Controller
     private function rangeLabel(string $from, string $to): string
     {
         return CarbonImmutable::parse($from)->translatedFormat('d M Y').' s/d '.CarbonImmutable::parse($to)->translatedFormat('d M Y');
+    }
+
+    /** The menu item a sambal/option report is narrowed to, when the chosen grouping allows it. */
+    private function productFilter(Request $request, string $dimension): ?int
+    {
+        $request->validate(['product' => ['nullable', 'integer', Rule::exists('products', 'id')->where('outlet_id', app(OutletContext::class)->id())]]);
+        $id = $request->input('product');
+
+        return $id !== null && $id !== '' && in_array($dimension, SalesReports::MENU_FILTER_DIMENSIONS, true) ? (int) $id : null;
     }
 
     /** @return array{0: string, 1: string, 2: string} */

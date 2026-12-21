@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AccountingController;
 use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\CashLedgerController;
+use App\Http\Controllers\Admin\DataResetController;
 use App\Http\Controllers\Admin\DayCloseController;
 use App\Http\Controllers\Admin\DiscountController;
 use App\Http\Controllers\Admin\DiscountPresetController;
@@ -297,6 +298,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::put('stations/{station}', [MenuController::class, 'saveStation'])->name('stations.update');
             Route::post('products', [MenuController::class, 'saveProduct'])->name('products.store');
             Route::post('products/{product}', [MenuController::class, 'saveProduct'])->name('products.update'); // multipart needs POST
+            Route::get('products/{product}/detail', [MenuController::class, 'detail'])->name('products.detail');
             Route::post('products/{product}/active', [MenuController::class, 'setActive'])->name('products.active');
             Route::post('products/{product}/favorite', [MenuController::class, 'setFavorite'])->name('products.favorite');
             Route::delete('products/{product}', [MenuController::class, 'deleteProduct'])->name('products.destroy');
@@ -418,6 +420,10 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::post('tax-rules', [SettingsController::class, 'saveTaxRule'])->name('tax-rules.store');
             Route::put('tax-rules/{rule}', [SettingsController::class, 'saveTaxRule'])->name('tax-rules.update');
             Route::delete('tax-rules/{rule}', [SettingsController::class, 'deleteTaxRule'])->name('tax-rules.destroy');
+        });
+        Route::middleware('permission:reset-data')->group(function () {
+            Route::get('reset-data', [DataResetController::class, 'show'])->name('reset-data');
+            Route::post('reset-data', [DataResetController::class, 'store'])->name('reset-data.store');
         });
         Route::middleware('permission:manage-settings')->group(function () {
             Route::get('settings', [SettingsController::class, 'show'])->name('settings');

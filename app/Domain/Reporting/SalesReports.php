@@ -22,7 +22,10 @@ use stdClass;
  */
 class SalesReports
 {
-    public const DIMENSIONS = ['day', 'hour', 'product', 'variant', 'modifier', 'category', 'method', 'cashier', 'receiver', 'type'];
+    public const DIMENSIONS = ['day', 'hour', 'product', 'menu_all', 'variant', 'modifier', 'category', 'method', 'cashier', 'receiver', 'type'];
+
+    /** Item dimensions that can be narrowed to one menu item ("which sambal sells with the fried chicken"). */
+    public const MENU_FILTER_DIMENSIONS = ['variant', 'modifier'];
 
     /** Dimensions counted per order, which can show the full money breakdown (menu, discount, tax, refund). */
     public const ORDER_DIMENSIONS = ['day', 'hour', 'cashier', 'type'];
@@ -156,7 +159,7 @@ class SalesReports
     }
 
     /** @return Collection<int, stdClass> rows with `label`, `display`, `orders`, `total`, and for order dimensions `subtotal`, `discount`, `charges`, `rounding`, `refunds`, `average` */
-    public function by(string $dimension, string $from, string $to, ?int $cashierId = null): Collection
+    public function by(string $dimension, string $from, string $to, ?int $cashierId = null, ?int $productId = null): Collection
     {
         $q = match ($dimension) {
             'day' => $this->paidOrders($from, $to)->selectRaw("to_char(orders.business_date,'YYYY-MM-DD') label, COUNT(*) orders, SUM(grand_total - refunded_total) total, SUM(orders.subtotal) subtotal, SUM(orders.discount_total) discount, SUM(orders.charge_total) charges, SUM(orders.rounding) rounding, SUM(orders.refunded_total) refunds, ".self::netSalesSql())->groupByRaw('1')->orderByRaw('1'),
@@ -164,13 +167,12 @@ class SalesReports
             'type' => $this->paidOrders($from, $to)->selectRaw('orders.type label, COUNT(*) orders, SUM(grand_total - refunded_total) total, SUM(orders.subtotal) subtotal, SUM(orders.discount_total) discount, SUM(orders.charge_total) charges, SUM(orders.rounding) rounding, SUM(orders.refunded_total) refunds, '.self::netSalesSql())->groupByRaw('1')->orderByRaw('3 desc'),
             'cashier' => $this->paidOrders($from, $to)->join('users', 'users.id', '=', 'orders.opened_by')->selectRaw('users.name label, COUNT(*) orders, SUM(grand_total - refunded_total) total, SUM(orders.subtotal) subtotal, SUM(orders.discount_total) discount, SUM(orders.charge_total) charges, SUM(orders.rounding) rounding, SUM(orders.refunded_total) refunds, '.self::netSalesSql())->groupByRaw('1')->orderByRaw('3 desc'),
             'product' => $this->itemQuery($from, $to)->selectRaw('order_items.name_snapshot label, SUM(order_items.qty) orders, SUM(order_items.line_total) total')->groupByRaw('1')->orderByRaw('3 desc'),
+            // every menu item with what sold on its own and what sold inside bundles, as one number per item
+            'menu_all' => $this->menuWithBundles($from, $to),
             // sold variants, one row per menu item and variant ("Americano (Large)"); items without a variant are left out
-            'variant' => $this->itemQuery($from, $to)->whereNotNull('order_items.variant_id')->selectRaw('order_items.name_snapshot label, SUM(order_items.qty) orders, SUM(order_items.line_total) total')->groupByRaw('1')->orderByRaw('2 desc, 3 desc'),
+            'variant' => $this->variants($from, $to, $productId),
             // chosen options (sugar level, topping...) and the picks inside bundles: how often, and the extra money they brought in
-            'modifier' => $this->itemQuery($from, $to)->whereRaw("jsonb_typeof(order_items.modifiers_snapshot) = 'array'")
-                ->crossJoin(DB::raw('lateral jsonb_array_elements(order_items.modifiers_snapshot) as m(opt)'))
-                ->selectRaw("CASE WHEN COALESCE(m.opt->>'group', '') = '' THEN m.opt->>'name' ELSE (m.opt->>'group') || ': ' || (m.opt->>'name') END label, SUM(order_items.qty) orders, SUM(order_items.qty * COALESCE((m.opt->>'price_delta')::int, 0)) total")
-                ->groupByRaw('1')->orderByRaw('2 desc, 3 desc'),
+            'modifier' => $this->options($from, $to, $productId),
             'category' => $this->itemQuery($from, $to)->join('products', 'products.id', '=', 'order_items.product_id')->join('categories', 'categories.id', '=', 'products.category_id')
                 ->selectRaw('categories.name label, SUM(order_items.qty) orders, SUM(order_items.line_total) total')->groupByRaw('1')->orderByRaw('3 desc'),
             'method' => DB::table('payments')->join('orders', 'orders.id', '=', 'payments.order_id')->join('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
@@ -193,6 +195,8 @@ class SalesReports
             $row->rounding = (int) ($r->rounding ?? 0);
             $row->refunds = (int) ($r->refunds ?? 0);
             $row->net_sales = (int) ($r->net_sales ?? 0);
+            $row->direct = (int) ($r->direct_qty ?? 0);
+            $row->bundle = (int) ($r->bundle_qty ?? 0);
             $row->average = $row->orders > 0 ? intdiv($row->net_sales ?: $row->total, $row->orders) : 0;
             $row->display = $this->display($dimension, $row->label);
 
@@ -226,6 +230,72 @@ class SalesReports
             ->leftJoin('users as opener', 'opener.id', '=', 'orders.opened_by')->leftJoin('tables', 'tables.id', '=', 'orders.table_id')
             ->selectRaw("orders.number, orders.business_date, orders.closed_at, orders.type, orders.status, tables.name as table_name, orders.customer_name, (SELECT c.name FROM customers c WHERE c.id = orders.customer_id) as member_name, (SELECT COALESCE(SUM(d.amount),0) FROM discounts d WHERE d.order_id = orders.id AND d.removed_at IS NULL AND d.reason LIKE '{$like}') as points_amount, opener.name as recorder, {$receivers} as receiver, {$methods} as methods, {$items} as items, orders.subtotal, orders.discount_total, orders.charge_total, orders.rounding, orders.grand_total, orders.refunded_total")
             ->orderBy('orders.business_date')->orderBy('orders.closed_at')->orderBy('orders.id')->get();
+    }
+
+    /** Last business date a menu item was sold, on its own or inside a bundle; null when never. */
+    public function lastSoldOn(int $productId): ?string
+    {
+        $direct = DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.outlet_id', $this->outlet->id())->whereIn('orders.status', ['paid', 'refunded'])
+            ->where('order_items.status', '!=', 'voided')->whereNull('order_items.comp_type');
+        $own = (clone $direct)->where('order_items.product_id', $productId)->max('orders.business_date');
+        $inBundle = (clone $direct)->whereNotNull('order_items.bundle_snapshot')
+            ->whereRaw('EXISTS (SELECT 1 FROM jsonb_array_elements(order_items.bundle_snapshot::jsonb) p WHERE (p->>\'product_id\')::bigint = ?)', [$productId])->max('orders.business_date');
+        $latest = collect([$own, $inBundle])->filter()->max();
+
+        return $latest === null ? null : substr((string) $latest, 0, 10);
+    }
+
+    /** One row per menu item: portions sold on their own plus portions inside bundles. Bundles themselves are not rows. */
+    private function menuWithBundles(string $from, string $to): Builder
+    {
+        $direct = $this->itemQuery($from, $to)->whereNull('order_items.bundle_snapshot')
+            ->join('products as dp', 'dp.id', '=', 'order_items.product_id')
+            ->selectRaw('dp.name label, order_items.qty orders, order_items.line_total total, order_items.qty direct_qty, 0 bundle_qty');
+        $inBundle = $this->bundleParts($from, $to)
+            ->join('products as pp', fn ($j) => $j->whereRaw("pp.id = (bp.part->>'product_id')::bigint"))
+            ->selectRaw("pp.name label, order_items.qty * (bp.part->>'qty')::int orders, 0 total, 0 direct_qty, order_items.qty * (bp.part->>'qty')::int bundle_qty");
+
+        return DB::query()->fromSub($direct->unionAll($inBundle), 'u')
+            ->selectRaw('label, SUM(orders) orders, SUM(total) total, SUM(direct_qty) direct_qty, SUM(bundle_qty) bundle_qty')->groupByRaw('1')->orderByRaw('2 desc, 3 desc');
+    }
+
+    /** Sold variants; narrowed to one menu item it also counts the variants picked inside bundles. */
+    private function variants(string $from, string $to, ?int $productId): Builder
+    {
+        $direct = $this->itemQuery($from, $to)->whereNotNull('order_items.variant_id')->when($productId, fn (Builder $q) => $q->where('order_items.product_id', $productId))
+            ->selectRaw('order_items.name_snapshot label, order_items.qty orders, order_items.line_total total');
+        if ($productId !== null) {
+            $direct->unionAll($this->bundleParts($from, $to)->whereRaw("(bp.part->>'product_id')::bigint = ?", [$productId])->whereRaw("bp.part->>'variant_id' IS NOT NULL")
+                ->selectRaw("bp.part->>'name' label, order_items.qty * (bp.part->>'qty')::int orders, 0 total"));
+        }
+
+        return DB::query()->fromSub($direct, 'u')->selectRaw('label, SUM(orders) orders, SUM(total) total')->groupByRaw('1')->orderByRaw('2 desc, 3 desc');
+    }
+
+    /** Chosen options; narrowed to one menu item it also counts the options picked for it inside bundles. */
+    private function options(string $from, string $to, ?int $productId): Builder
+    {
+        $direct = $this->itemQuery($from, $to)->when($productId, fn (Builder $q) => $q->where('order_items.product_id', $productId))
+            ->whereRaw("jsonb_typeof(order_items.modifiers_snapshot) = 'array'")
+            ->crossJoin(DB::raw('lateral jsonb_array_elements(order_items.modifiers_snapshot) as m(opt)'))
+            ->selectRaw("CASE WHEN COALESCE(m.opt->>'group', '') = '' THEN m.opt->>'name' ELSE (m.opt->>'group') || ': ' || (m.opt->>'name') END label, order_items.qty orders, order_items.qty * COALESCE((m.opt->>'price_delta')::int, 0) total");
+        if ($productId !== null) {
+            $direct->unionAll($this->bundleParts($from, $to)->whereRaw("(bp.part->>'product_id')::bigint = ?", [$productId])
+                ->crossJoin(DB::raw("lateral jsonb_array_elements_text(COALESCE(bp.part->'modifier_ids', '[]'::jsonb)) as mid(id)"))
+                ->join('modifiers', fn ($j) => $j->whereRaw('modifiers.id = mid.id::bigint'))
+                ->join('modifier_groups', 'modifier_groups.id', '=', 'modifiers.modifier_group_id')
+                ->selectRaw("modifier_groups.name || ': ' || modifiers.name label, order_items.qty * (bp.part->>'qty')::int orders, order_items.qty * (bp.part->>'qty')::int * modifiers.price_delta total"));
+        }
+
+        return DB::query()->fromSub($direct, 'u')->selectRaw('label, SUM(orders) orders, SUM(total) total')->groupByRaw('1')->orderByRaw('2 desc, 3 desc');
+    }
+
+    /** Sold bundle lines, one row per menu item inside (alias bp.part holds that item's snapshot). */
+    private function bundleParts(string $from, string $to): Builder
+    {
+        return $this->itemQuery($from, $to)->whereNotNull('order_items.bundle_snapshot')
+            ->crossJoin(DB::raw('lateral jsonb_array_elements(order_items.bundle_snapshot::jsonb) as bp(part)'));
     }
 
     private function itemQuery(string $from, string $to): Builder

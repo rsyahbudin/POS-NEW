@@ -13,6 +13,8 @@ use App\Domain\Reporting\SalesReports;
 use App\Domain\Settings\Models\Outlet;
 use App\Http\Presenters\MenuPresenter;
 use App\Models\User;
+use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Spatie\Permission\Models\Role;
 
 function bundlePrinter(): Printer
@@ -246,4 +248,120 @@ it('reports how often each variant and each option was sold', function () {
 
     $options = app(SalesReports::class)->by('modifier', $today, $today);
     expect($options->first()->label)->toBe("{$group->name}: {$option->name}")->and($options->first()->orders)->toBe(2)->and($options->first()->total)->toBe(2 * $option->price_delta);
+});
+
+it('narrows the option and variant reports to one menu item', function () {
+    $latte = product('Caffe Latte');
+    $other = product('Americano');
+    $group = $latte->modifierGroups()->with('modifiers')->first();
+    $option = $group->modifiers->first();
+
+    openShiftFor($cashier = userWithRole('cashier'), 0);
+    pay(placeOrder($cashier, [['product_id' => $latte->id, 'variant_id' => $latte->variants()->first()->id, 'qty' => 2, 'modifier_ids' => [$option->id]]], 'takeaway'), $cashier);
+    pay(placeOrder($cashier, [['product_id' => $other->id, 'qty' => 1]], 'takeaway'), $cashier);
+    $today = now()->toDateString();
+    $reports = app(SalesReports::class);
+
+    expect($reports->by('modifier', $today, $today, null, $latte->id)->first()->orders)->toBe(2)
+        ->and($reports->by('modifier', $today, $today, null, $other->id))->toBeEmpty()
+        ->and($reports->by('variant', $today, $today, null, $other->id))->toBeEmpty()
+        ->and($reports->by('variant', $today, $today, null, $latte->id))->not->toBeEmpty();
+
+    $owner = userWithRole('owner');
+    $this->actingAs($owner)->get("/admin/reports/sales?from={$today}&to={$today}&dimension=modifier&product={$latte->id}")
+        ->assertInertia(fn ($p) => $p->where('filters.product', $latte->id)->has('menus')->has('rows', 1));
+    $this->actingAs($owner)->get("/admin/reports/sales?from={$today}&to={$today}&dimension=day&product={$latte->id}")
+        ->assertInertia(fn ($p) => $p->where('filters.product', null)->where('menus', []));
+    $this->actingAs($owner)->get('/admin/reports/sales?dimension=modifier&product=999999')->assertSessionHasErrors('product');
+});
+
+it('keeps event menus off the table QR while the cashier can still sell them', function () {
+    $event = product('Americano');
+    $event->category->update(['show_in_qr' => false]);
+    $table = Table::query()->firstOrFail();
+
+    $qrNames = collect(MenuPresenter::categories($event->outlet_id, true))->flatMap(fn ($c) => $c['products'])->pluck('name');
+    $posNames = collect(MenuPresenter::categories($event->outlet_id))->flatMap(fn ($c) => $c['products'])->pluck('name');
+    expect($qrNames)->not->toContain('Americano')->and($posNames)->toContain('Americano');
+
+    $this->postJson("/m/{$table->qr_token}/order", ['customer_name' => 'Budi', 'items' => [['product_id' => $event->id, 'qty' => 1]]])->assertStatus(422);
+    expect(fn () => placeOrder(items: [['product_id' => $event->id, 'qty' => 1]]))->not->toThrow(OrderException::class);
+
+    // a single menu item can be hidden from the QR too, and a switched-off category is gone from both
+    $event->category->update(['show_in_qr' => true]);
+    $event->update(['show_in_qr' => false]);
+    expect(collect(MenuPresenter::categories($event->outlet_id, true))->flatMap(fn ($c) => $c['products'])->pluck('name'))->not->toContain('Americano');
+    $event->category->update(['is_active' => false]);
+    expect(collect(MenuPresenter::categories($event->outlet_id))->flatMap(fn ($c) => $c['products'])->pluck('name'))->not->toContain('Americano');
+    expect(fn () => placeOrder(items: [['product_id' => $event->id, 'qty' => 1]], tableId: Table::query()->skip(1)->value('id')))->toThrow(OrderException::class, 'tidak dijual');
+});
+
+it('counts a menu item sold alone and inside bundles as one number, and keeps its option picks inside bundles', function () {
+    $tea = product('Americano');
+    $chicken = product('Nasi Goreng');
+    $sambal = ModifierGroup::create(['outlet_id' => $tea->outlet_id, 'name' => 'Sambal', 'min_select' => 0, 'max_select' => 1, 'is_required' => false]);
+    $matah = $sambal->modifiers()->create(['name' => 'Matah', 'price_delta' => 0]);
+    $chicken->modifierGroups()->sync([$sambal->id]);
+    $owner = userWithRole('owner');
+    $this->actingAs($owner)->post('/admin/products', [
+        'name' => 'Paket 1', 'category_id' => $tea->category_id, 'base_price' => 30000, 'is_bundle' => true,
+        'components' => [['product_id' => $chicken->id, 'qty' => 1, 'ask_modifiers' => true], ['product_id' => $tea->id, 'qty' => 1, 'ask_modifiers' => false]],
+    ])->assertSessionHasNoErrors();
+    $bundle = Product::query()->where('name', 'Paket 1')->firstOrFail();
+
+    openShiftFor($cashier = userWithRole('cashier'), 0);
+    pay(placeOrder($cashier, [['product_id' => $bundle->id, 'qty' => 3, 'parts' => [['product_id' => $chicken->id, 'modifier_ids' => [$matah->id]], ['product_id' => $tea->id]]]], 'takeaway'), $cashier);
+    pay(placeOrder($cashier, [['product_id' => $chicken->id, 'qty' => 2, 'modifier_ids' => [$matah->id]]], 'takeaway'), $cashier);
+    $today = now()->toDateString();
+    $reports = app(SalesReports::class);
+
+    $row = $reports->by('menu_all', $today, $today)->firstWhere('label', 'Nasi Goreng');
+    expect($row->orders)->toBe(5)->and($row->direct)->toBe(2)->and($row->bundle)->toBe(3)
+        ->and($reports->by('menu_all', $today, $today)->pluck('label'))->not->toContain('Paket 1');
+
+    $sambalRows = $reports->by('modifier', $today, $today, null, $chicken->id);
+    expect($sambalRows->firstWhere('label', 'Sambal: Matah')->orders)->toBe(5);
+
+    $this->actingAs($owner)->get("/admin/reports/sales?from={$today}&to={$today}&dimension=menu_all")->assertOk();
+    $this->actingAs($owner)->get("/admin/reports/export?from={$today}&to={$today}&dimension=menu_all&format=pdf")->assertOk();
+    $this->actingAs($owner)->get("/admin/reports/export?from={$today}&to={$today}&dimension=modifier&format=xlsx&product={$chicken->id}")->assertOk();
+});
+
+it('sells a menu item or a whole category only inside its dates', function () {
+    $item = product('Americano');
+    $today = CarbonImmutable::parse(BusinessDate::for());
+    $names = fn () => collect(MenuPresenter::categories($item->outlet_id))->flatMap(fn ($c) => $c['products'])->pluck('name');
+    $placing = fn (int $n) => fn () => placeOrder(items: [['product_id' => $item->id, 'qty' => 1]], tableId: Table::query()->skip($n)->value('id'));
+
+    // not started yet / already over: gone from the menu and refused at the till
+    $item->update(['sell_from' => $today->addDays(3)->toDateString()]);
+    expect($names())->not->toContain('Americano');
+    expect($placing(0))->toThrow(OrderException::class, 'tidak dijual');
+    $item->update(['sell_from' => null, 'sell_until' => $today->subDay()->toDateString()]);
+    expect($names())->not->toContain('Americano');
+    expect($placing(1))->toThrow(OrderException::class, 'tidak dijual');
+
+    // today is inside the window on both ends, and no dates means always
+    $item->update(['sell_from' => $today->toDateString(), 'sell_until' => $today->toDateString()]);
+    expect($names())->toContain('Americano');
+    expect($placing(2))->not->toThrow(OrderException::class);
+    $item->update(['sell_from' => null, 'sell_until' => null]);
+    expect($names())->toContain('Americano');
+
+    // the same dates work on the category
+    $item->category->update(['sell_until' => $today->subDay()->toDateString()]);
+    expect($names())->not->toContain('Americano');
+    expect($placing(3))->toThrow(OrderException::class, 'tidak dijual');
+});
+
+it('saves the sell dates from the menu forms and refuses an end before the start', function () {
+    $owner = userWithRole('owner');
+    $item = product('Americano');
+    $category = $item->category;
+
+    $this->actingAs($owner)->put("/admin/categories/{$category->id}", ['name' => $category->name, 'sell_from' => '2027-01-01', 'sell_until' => '2027-01-31'])->assertSessionHasNoErrors();
+    expect($category->fresh()->sell_until->toDateString())->toBe('2027-01-31');
+    $this->actingAs($owner)->put("/admin/categories/{$category->id}", ['name' => $category->name, 'sell_from' => '2027-02-01', 'sell_until' => '2027-01-01'])->assertSessionHasErrors('sell_until');
+
+    $this->actingAs($owner)->get('/admin/menu')->assertInertia(fn ($p) => $p->where('categories.0.sell_from', fn ($v) => $v === null || is_string($v)));
 });

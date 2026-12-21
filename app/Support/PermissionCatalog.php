@@ -87,6 +87,7 @@ final class PermissionCatalog
                 'manage-pricing' => ['label' => 'Pembayaran & pajak', 'hint' => 'Halaman Pembayaran & Pajak: metode bayar, pajak, dan service charge.'],
                 'manage-settings' => ['label' => 'Pengaturan outlet', 'hint' => 'Profil outlet, metode bayar, pajak, promo, notifikasi.'],
                 'manage-users' => ['label' => 'Kelola user', 'hint' => 'Buat user, nonaktifkan, reset password, set PIN.'],
+                'reset-data' => ['label' => 'Reset data latihan', 'hint' => 'Menghapus semua transaksi, shift, kas, pembelian, member, dan log untuk memulai dari nol sebelum toko buka. Menu, user, dan pengaturan tidak terhapus. Hanya owner.'],
                 'view-staff-pins' => ['label' => 'Lihat PIN staf', 'hint' => 'Menampilkan PIN 6 digit semua staf di halaman User. Hanya PIN yang dibuat atau diatur ulang setelah fitur ini aktif yang bisa dilihat. Berikan hanya ke owner.'],
                 'manage-roles' => ['label' => 'Kelola peran & akses', 'hint' => 'Mengatur izin tiap peran (halaman ini). Sebaiknya hanya owner.'],
             ]],

@@ -6,6 +6,7 @@ import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
 import { MenuSetupWizard } from '@/components/pos/menu-setup-wizard';
 import { Modal } from '@/components/pos/modal';
+import { ProductDetailSheet } from '@/components/pos/product-detail';
 import {
     Field,
     MoneyInput,
@@ -21,7 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
-import { rupiah } from '@/lib/format';
+import { dateId, rupiah } from '@/lib/format';
 import { InfoNote } from '@/components/pos/info-tip';
 import {
     CategoriesTab,
@@ -50,6 +51,9 @@ type Product = {
     target_margin: number | null;
     is_available: boolean;
     is_active: boolean;
+    show_in_qr: boolean;
+    sell_from: string | null;
+    sell_until: string | null;
     is_favorite: boolean;
     stock_qty: number | null;
     sort: number;
@@ -84,6 +88,10 @@ type Props = {
         sort: number;
         station_id: number | null;
         target_margin: number | null;
+        show_in_qr: boolean;
+        is_active: boolean;
+        sell_from: string | null;
+        sell_until: string | null;
         printer_ids: number[];
     }[];
     printers: { id: number; name: string }[];
@@ -113,12 +121,50 @@ type Draft = {
     stock_qty: number | '';
     is_available: boolean;
     is_favorite: boolean;
+    show_in_qr: boolean;
+    sell_from: string;
+    sell_until: string;
     variants: Variant[];
     modifier_group_ids: number[];
     is_bundle: boolean;
     components: Component[];
     image: File | null;
 };
+
+/** The edit form filled with a menu item as it is now. */
+function toDraft(p: Product): Draft {
+    return {
+        id: p.id,
+        name: p.name,
+        sku: p.sku ?? '',
+        description: p.description ?? '',
+        category_id: p.category_id,
+        station_id: p.station_id ?? '',
+        printer_ids: p.printer_ids,
+        base_price: p.base_price,
+        target_margin: p.target_margin ?? '',
+        stock_qty: p.stock_qty ?? '',
+        is_available: p.is_available,
+        is_favorite: p.is_favorite,
+        show_in_qr: p.show_in_qr,
+        sell_from: p.sell_from ?? '',
+        sell_until: p.sell_until ?? '',
+        variants: p.variants,
+        modifier_group_ids: p.modifier_group_ids,
+        is_bundle: p.is_bundle,
+        components: p.components,
+        image: null,
+    };
+}
+
+/** "Mulai 1 Jan 2027", "Sampai 31 Jan 2027" or both, for menu that is not sold all year. */
+function saleWindowLabel(from: string | null, until: string | null): string {
+    if (from && until) {
+        return `Dijual ${dateId(from)} – ${dateId(until)}`;
+    }
+
+    return from ? `Mulai ${dateId(from)}` : `Berakhir ${dateId(until)}`;
+}
 
 const blank = (cat?: number): Draft => ({
     name: '',
@@ -132,6 +178,9 @@ const blank = (cat?: number): Draft => ({
     stock_qty: '',
     is_available: true,
     is_favorite: false,
+    show_in_qr: true,
+    sell_from: '',
+    sell_until: '',
     variants: [],
     modifier_group_ids: [],
     is_bundle: false,
@@ -159,6 +208,7 @@ export default function MenuPage({
         'products' | 'categories' | 'modifiers' | 'stations'
     >('products');
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [detailId, setDetailId] = useState<number | null>(null);
     const [wizard, setWizard] = useState<{
         productId?: number;
         name?: string;
@@ -170,9 +220,9 @@ export default function MenuPage({
             qty: number;
         }[];
     } | null>(null);
-    const [importing, setImporting] = useState<'products' | 'menu-options' | null>(
-        null,
-    );
+    const [importing, setImporting] = useState<
+        'products' | 'menu-options' | null
+    >(null);
     const [group, setGroup] = useState<Group | null>(null);
     const errors = usePage().props.errors as Record<string, string>;
     const perms = importPermissions(
@@ -228,6 +278,9 @@ export default function MenuPage({
             stock_qty: draft.stock_qty === '' ? null : draft.stock_qty,
             is_available: draft.is_available ? 1 : 0,
             is_favorite: draft.is_favorite ? 1 : 0,
+            show_in_qr: draft.show_in_qr ? 1 : 0,
+            sell_from: draft.sell_from || null,
+            sell_until: draft.sell_until || null,
             variants: draft.variants,
             modifier_group_ids: draft.modifier_group_ids,
             printer_ids: draft.printer_ids,
@@ -429,6 +482,7 @@ export default function MenuPage({
                         ]}
                         numeric={[2, 3]}
                         empty="Belum ada menu."
+                        onRowClick={(i) => setDetailId(shown[i].id)}
                         rows={shown.map((p) => {
                             const on = local[p.id] ?? p.is_available;
 
@@ -454,6 +508,14 @@ export default function MenuPage({
                                             )}
                                             {p.name}
                                         </span>
+                                        {(p.sell_from || p.sell_until) && (
+                                            <span className="block text-xs font-medium text-info">
+                                                {saleWindowLabel(
+                                                    p.sell_from,
+                                                    p.sell_until,
+                                                )}
+                                            </span>
+                                        )}
                                         <span className="block text-xs text-muted-foreground">
                                             {categories.find(
                                                 (c) => c.id === p.category_id,
@@ -577,30 +639,7 @@ export default function MenuPage({
                                         size="sm"
                                         variant="outline"
                                         className="h-9"
-                                        onClick={() =>
-                                            setDraft({
-                                                id: p.id,
-                                                name: p.name,
-                                                sku: p.sku ?? '',
-                                                description:
-                                                    p.description ?? '',
-                                                category_id: p.category_id,
-                                                station_id: p.station_id ?? '',
-                                                printer_ids: p.printer_ids,
-                                                base_price: p.base_price,
-                                                target_margin:
-                                                    p.target_margin ?? '',
-                                                stock_qty: p.stock_qty ?? '',
-                                                is_available: p.is_available,
-                                                is_favorite: p.is_favorite,
-                                                variants: p.variants,
-                                                modifier_group_ids:
-                                                    p.modifier_group_ids,
-                                                is_bundle: p.is_bundle,
-                                                components: p.components,
-                                                image: null,
-                                            })
-                                        }
+                                        onClick={() => setDraft(toDraft(p))}
                                     >
                                         Ubah
                                     </Button>
@@ -645,6 +684,20 @@ export default function MenuPage({
                 )}
             </div>
 
+            {detailId !== null && (
+                <ProductDetailSheet
+                    productId={detailId}
+                    onClose={() => setDetailId(null)}
+                    onEdit={(id) => {
+                        const p = products.find((x) => x.id === id);
+                        setDetailId(null);
+
+                        if (p) {
+                            setDraft(toDraft(p));
+                        }
+                    }}
+                />
+            )}
             {draft && (
                 <Modal
                     open
@@ -1251,6 +1304,45 @@ export default function MenuPage({
                             </Field>
                         )}
                     </FormSection>
+                    <FormSection
+                        title="Periode jual (opsional)"
+                        defaultOpen={!!(draft.sell_from || draft.sell_until)}
+                    >
+                        <p className="text-xs text-muted-foreground">
+                            Untuk menu musiman atau event. Di luar tanggal ini
+                            menu hilang dari kasir dan QR otomatis. Kosongkan
+                            untuk menjual terus.
+                        </p>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Field label="Dijual dari">
+                                <Input
+                                    className="h-11"
+                                    type="date"
+                                    value={draft.sell_from}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            sell_from: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label="Sampai tanggal">
+                                <Input
+                                    className="h-11"
+                                    type="date"
+                                    value={draft.sell_until}
+                                    min={draft.sell_from || undefined}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            sell_until: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                        </div>
+                    </FormSection>
                     <div className="grid gap-2 sm:grid-cols-2">
                         <label className="flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3 text-sm">
                             <input
@@ -1280,6 +1372,26 @@ export default function MenuPage({
                             />
                             <Star className="size-4 fill-amber-400 text-warning" />
                             Favorit (tampil di QR)
+                        </label>
+                        <label className="flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3 text-sm sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="size-5"
+                                checked={draft.show_in_qr}
+                                onChange={(e) =>
+                                    setDraft({
+                                        ...draft,
+                                        show_in_qr: e.target.checked,
+                                    })
+                                }
+                            />
+                            <span className="grid">
+                                <span>Tampil di QR meja</span>
+                                <span className="text-xs text-muted-foreground">
+                                    Matikan untuk menu event atau prasmanan yang
+                                    hanya dijual lewat kasir.
+                                </span>
+                            </span>
                         </label>
                     </div>
                     <Button className="h-12" onClick={save}>

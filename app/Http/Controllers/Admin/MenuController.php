@@ -8,6 +8,7 @@ use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\Station;
 use App\Domain\Catalog\PricingMargin;
+use App\Domain\Catalog\ProductDetail;
 use App\Domain\Catalog\ProductSku;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
@@ -47,7 +48,7 @@ class MenuController extends Controller
         $canRecipe = (bool) $user?->can('manage-inventory');
 
         return Inertia::render('admin/menu', [
-            'categories' => Category::query()->where('outlet_id', $id)->with('printers:id')->orderBy('sort')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sort' => $c->sort, 'station_id' => $c->station_id, 'target_margin' => $c->target_margin, 'printer_ids' => $c->printers->pluck('id')->all()]),
+            'categories' => Category::query()->where('outlet_id', $id)->with('printers:id')->orderBy('sort')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sort' => $c->sort, 'show_in_qr' => $c->show_in_qr, 'is_active' => $c->is_active, 'sell_from' => $c->sell_from?->toDateString(), 'sell_until' => $c->sell_until?->toDateString(), 'station_id' => $c->station_id, 'target_margin' => $c->target_margin, 'printer_ids' => $c->printers->pluck('id')->all()]),
             'printers' => Printer::query()->where('outlet_id', $id)->forRole('ticket')->orderBy('id')->get(['id', 'name']),
             'stations' => Station::query()->where('outlet_id', $id)->orderBy('sort')->get(['id', 'name', 'is_active']),
             'products' => Product::query()->where('outlet_id', $id)->with(array_filter([
@@ -55,7 +56,7 @@ class MenuController extends Controller
                 $canRecipe ? 'recipeLines' : null,
             ]))->orderBy('category_id')->orderBy('sort')->get()->map(fn ($p) => [
                 'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'description' => $p->description, 'category_id' => $p->category_id, 'station_id' => $p->station_id,
-                'base_price' => $p->base_price, 'target_margin' => $p->target_margin, 'is_available' => $p->is_available, 'is_active' => $p->is_active, 'is_favorite' => $p->is_favorite, 'stock_qty' => $p->stock_qty, 'sort' => $p->sort,
+                'base_price' => $p->base_price, 'target_margin' => $p->target_margin, 'is_available' => $p->is_available, 'is_active' => $p->is_active, 'show_in_qr' => $p->show_in_qr, 'sell_from' => $p->sell_from?->toDateString(), 'sell_until' => $p->sell_until?->toDateString(), 'is_favorite' => $p->is_favorite, 'stock_qty' => $p->stock_qty, 'sort' => $p->sort,
                 'image' => MediaUrl::public($p->image_path),
                 'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price])->all(),
                 'modifier_group_ids' => $p->modifierGroups->pluck('id')->all(),
@@ -84,9 +85,17 @@ class MenuController extends Controller
         ]);
     }
 
+    /** One menu item in full, for the detail sheet. */
+    public function detail(Product $product, ProductDetail $detail): JsonResponse
+    {
+        abort_unless($product->outlet_id === $this->outlet->id(), 404);
+
+        return response()->json($detail->for($product, request()->user()));
+    }
+
     public function saveCategory(Request $request, ?Category $category = null): RedirectResponse
     {
-        $data = $request->validate(['name' => 'required|string|max:60', 'sort' => 'nullable|integer|min:0', 'target_margin' => 'nullable|integer|between:10,90', 'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $this->outlet->id())]]);
+        $data = $request->validate(['name' => 'required|string|max:60', 'sort' => 'nullable|integer|min:0', 'show_in_qr' => 'sometimes|boolean', 'is_active' => 'sometimes|boolean', 'sell_from' => 'sometimes|nullable|date', 'sell_until' => 'sometimes|nullable|date|after_or_equal:sell_from', 'target_margin' => 'nullable|integer|between:10,90', 'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $this->outlet->id())]]);
         $category ? $category->update($data) : Category::create($data + ['outlet_id' => $this->outlet->id()]);
 
         return back()->with('success', 'Kategori disimpan.');
@@ -134,6 +143,9 @@ class MenuController extends Controller
             'stock_qty' => 'nullable|integer|min:0',
             'is_available' => 'boolean',
             'is_favorite' => 'boolean',
+            'show_in_qr' => 'boolean',
+            'sell_from' => 'nullable|date',
+            'sell_until' => 'nullable|date|after_or_equal:sell_from',
             'sort' => 'nullable|integer|min:0',
             'image' => 'nullable|image|max:15360',
             'variants' => 'nullable|array', 'variants.*.name' => 'required|string|max:40', 'variants.*.price' => 'required|integer|min:0',

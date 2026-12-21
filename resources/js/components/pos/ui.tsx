@@ -19,7 +19,12 @@ import {
     useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import type { ComponentProps, ReactNode } from 'react';
+import type {
+    ComponentProps,
+    KeyboardEvent,
+    MouseEvent,
+    ReactNode,
+} from 'react';
 import { InfoTip } from '@/components/pos/info-tip';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -561,6 +566,30 @@ const FREE_TEXT = [
  * `toolbar` hides search and filters (when the page has its own); `sortable={false}` keeps the given order
  * (statements with subtotals). The "Aksi" column is never searched, filtered or sorted.
  */
+const INTERACTIVE =
+    'button, a, input, select, textarea, label, [role="button"]';
+
+/** Click and Enter on a row open it, unless the click landed on a control inside the row. */
+function rowOpener(row: number, onRowClick?: (row: number) => void) {
+    if (!onRowClick) {
+        return {};
+    }
+
+    return {
+        tabIndex: 0,
+        onClick: (e: MouseEvent<HTMLElement>) => {
+            if (!(e.target as HTMLElement).closest(INTERACTIVE)) {
+                onRowClick(row);
+            }
+        },
+        onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+            if (e.key === 'Enter' && e.target === e.currentTarget) {
+                onRowClick(row);
+            }
+        },
+    };
+}
+
 export function ResponsiveTable({
     headers,
     rows,
@@ -569,6 +598,7 @@ export function ResponsiveTable({
     toolbar,
     sortable = true,
     footer,
+    onRowClick,
 }: {
     headers: string[];
     rows: ReactNode[][];
@@ -578,6 +608,8 @@ export function ResponsiveTable({
     sortable?: boolean;
     /** A totals row shown under the table (and as the last card on phones). */
     footer?: ReactNode[];
+    /** Makes each row open something; gets the row's index in `rows`. Clicks on buttons and links inside the row keep their own job. */
+    onRowClick?: (row: number) => void;
 }) {
     const [query, setQuery] = useState('');
     const [filters, setFilters] = useState<Record<number, string>>({});
@@ -889,7 +921,11 @@ export function ResponsiveTable({
                                 {order.map((r) => (
                                     <tr
                                         key={r}
-                                        className="border-t transition-colors first:border-t-0 hover:bg-muted/40"
+                                        className={cn(
+                                            'border-t transition-colors first:border-t-0 hover:bg-muted/40',
+                                            onRowClick && 'cursor-pointer',
+                                        )}
+                                        {...rowOpener(r, onRowClick)}
                                     >
                                         {rows[r].map((cell, i) => (
                                             <td
@@ -934,7 +970,12 @@ export function ResponsiveTable({
                         {order.map((r) => (
                             <div
                                 key={r}
-                                className="min-w-0 rounded-[14px] border bg-card p-3.5"
+                                className={cn(
+                                    'min-w-0 rounded-[14px] border bg-card p-3.5',
+                                    onRowClick &&
+                                        'cursor-pointer active:bg-muted/40',
+                                )}
+                                {...rowOpener(r, onRowClick)}
                             >
                                 <p className="min-w-0 font-semibold break-words">
                                     {rows[r][0]}

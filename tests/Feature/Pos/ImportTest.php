@@ -18,13 +18,13 @@ use App\Domain\Settings\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use ZipArchive;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use ZipArchive;
 
 function sheetFile(array $matrix): UploadedFile
 {
@@ -447,4 +447,34 @@ it('imports suppliers and updates existing names', function () {
     $this->actingAs($manager)->postJson('/import/suppliers/apply', ['rows' => $preview['payload']])->assertOk();
     expect(Supplier::query()->where('name', 'Toko Lama')->value('phone'))->toBe('0812999')
         ->and(Supplier::query()->where('name', 'Pemasok Baru')->exists())->toBeTrue();
+});
+
+it('imports QR visibility and the sell dates of a menu item, leaving them alone when the cells are empty', function () {
+    $manager = userWithRole('manager');
+    $americano = product('Americano');
+    $americano->update(['show_in_qr' => false, 'sell_from' => '2027-01-01', 'sell_until' => '2027-01-31']);
+
+    $file = sheetFile([
+        ['Menu *', 'Kategori *', 'Harga *', 'Stok porsi', 'Deskripsi', 'Tersedia', 'Foto', 'Tampil di QR', 'Dijual dari', 'Sampai tanggal'],
+        ['Americano', 'Kopi', '25000', '', '', '', '', '', '', ''],                                  // nothing given: nothing changes
+        ['Prasmanan', 'Event', '75000', '', '', '', '', 'tidak', '2027-02-01', '28/02/2027'],      // new, both date styles
+        ['Nasi Goreng', 'Makanan', '35000', '', '', '', '', 'ya', '-', ''],                        // "-" clears a limit, "ya" shows in QR
+        ['Roti', 'Makanan', '15000', '', '', '', '', 'mungkin', '', ''],                           // bad yes/no
+        ['Kentang', 'Makanan', '15000', '', '', '', '', '', '2027-03-10', '2027-03-01'],           // ends before it starts
+        ['Donat', 'Makanan', '15000', '', '', '', '', '', 'besok lusa?', ''],                      // unreadable date
+    ]);
+    $preview = previewOf($this, 'products', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 6, 'new' => 1, 'update' => 2, 'error' => 3]);
+
+    $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $preview['payload']])->assertOk();
+
+    $kept = $americano->fresh();
+    expect($kept->show_in_qr)->toBeFalse()->and($kept->sell_from->toDateString())->toBe('2027-01-01')->and($kept->sell_until->toDateString())->toBe('2027-01-31');
+    $event = Product::query()->where('name', 'Prasmanan')->firstOrFail();
+    expect($event->show_in_qr)->toBeFalse()->and($event->sell_from->toDateString())->toBe('2027-02-01')->and($event->sell_until->toDateString())->toBe('2027-02-28');
+    $nasi = product('Nasi Goreng')->fresh();
+    expect($nasi->show_in_qr)->toBeTrue()->and($nasi->sell_from)->toBeNull();
+
+    // a plain menu item imported the old way is shown in the QR and not limited by date
+    expect(Product::query()->where('name', 'Roti')->exists())->toBeFalse();
 });

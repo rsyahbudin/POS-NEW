@@ -4,6 +4,7 @@ namespace App\Domain\Ordering;
 
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Ordering\Exceptions\OrderException;
+use App\Support\BusinessDate;
 
 /**
  * Turns client item requests into trusted order-item rows. Prices, availability
@@ -15,7 +16,7 @@ class ItemBuilder
      * @param  array<int, array<string, mixed>>  $requests
      * @return list<array<string, mixed>>
      */
-    public function build(array $requests, int $outletId): array
+    public function build(array $requests, int $outletId, bool $fromQr = false): array
     {
         if ($requests === []) {
             throw new OrderException('Pesanan kosong.');
@@ -27,6 +28,7 @@ class ItemBuilder
             ->findMany(array_values(array_unique(array_map(fn (array $r) => (int) $r['product_id'], $requests))))
             ->keyBy('id');
 
+        $today = BusinessDate::for();
         $rows = [];
         $demand = [];
         foreach ($requests as $req) {
@@ -34,8 +36,11 @@ class ItemBuilder
             if (! $product) {
                 throw new OrderException('Produk tidak ditemukan.');
             }
-            if (! $product->is_active) {
+            if (! $product->is_active || ! $product->category->is_active || ! $product->isOnSale($today) || ! $product->category->isOnSale($today)) {
                 throw new OrderException("{$product->name} tidak dijual.");
+            }
+            if ($fromQr && (! $product->show_in_qr || ! $product->category->show_in_qr)) {
+                throw new OrderException("{$product->name} tidak dijual lewat QR. Pesan lewat kasir.");
             }
             if (! $product->is_available) {
                 throw new OrderException("{$product->name} sedang habis.");
@@ -161,7 +166,7 @@ class ItemBuilder
         $extra = 0;
         foreach ($bundle->bundleItems as $line) {
             $part = $line->product;
-            if ($part->trashed() || ! $part->is_active) {
+            if ($part->trashed() || ! $part->is_active || ! $part->isOnSale(BusinessDate::for())) {
                 throw new OrderException("{$part->name} dalam {$bundle->name} tidak dijual.");
             }
             if (! $part->is_available) {

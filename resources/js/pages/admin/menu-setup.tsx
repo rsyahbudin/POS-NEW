@@ -15,6 +15,10 @@ export type CategoryRow = {
     sort: number;
     station_id: number | null;
     target_margin: number | null;
+    show_in_qr: boolean;
+    is_active: boolean;
+    sell_from: string | null;
+    sell_until: string | null;
     printer_ids: number[];
 };
 export type PrinterRow = { id: number; name: string };
@@ -206,6 +210,89 @@ export function CategoriesTab({
                                     )
                                 }
                             />
+                        </div>
+                        <div className="grid gap-2">
+                            {(
+                                [
+                                    [
+                                        'is_active',
+                                        'Dijual',
+                                        'Matikan untuk menyembunyikan seluruh kategori dari kasir dan QR, misalnya menu event di luar hari event.',
+                                    ],
+                                    [
+                                        'show_in_qr',
+                                        'Tampil di QR meja',
+                                        'Matikan agar kategori ini hanya muncul di kasir.',
+                                    ],
+                                ] as const
+                            ).map(([field, label, hint]) => (
+                                <label
+                                    key={field}
+                                    className="flex min-h-11 items-start gap-2 rounded-lg border px-3 py-2 text-sm"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        className="mt-0.5 size-5 shrink-0"
+                                        checked={c[field]}
+                                        onChange={(e) =>
+                                            router.put(
+                                                `/admin/categories/${c.id}`,
+                                                {
+                                                    name: c.name,
+                                                    [field]: e.target.checked,
+                                                },
+                                                keep,
+                                            )
+                                        }
+                                    />
+                                    <span className="grid">
+                                        <span>{label}</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {hint}
+                                        </span>
+                                    </span>
+                                </label>
+                            ))}
+                        </div>
+                        <div className="grid gap-1.5">
+                            <span className="text-xs font-medium text-muted-foreground">
+                                Periode jual (opsional)
+                            </span>
+                            <div className="grid grid-cols-2 gap-2">
+                                {(
+                                    [
+                                        ['sell_from', 'Dari'],
+                                        ['sell_until', 'Sampai'],
+                                    ] as const
+                                ).map(([field, label]) => (
+                                    <label
+                                        key={field}
+                                        className="grid gap-1 text-xs"
+                                    >
+                                        {label}
+                                        <Input
+                                            className="h-11"
+                                            type="date"
+                                            aria-label={`${label} tanggal ${c.name}`}
+                                            defaultValue={c[field] ?? ''}
+                                            onBlur={(e) => {
+                                                const v =
+                                                    e.target.value || null;
+                                                if (v !== c[field]) {
+                                                    router.put(
+                                                        `/admin/categories/${c.id}`,
+                                                        {
+                                                            name: c.name,
+                                                            [field]: v,
+                                                        },
+                                                        keep,
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                    </label>
+                                ))}
+                            </div>
                         </div>
                         {showMargin && (
                             <div className="grid gap-1.5">

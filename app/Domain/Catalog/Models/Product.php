@@ -4,6 +4,7 @@ namespace App\Domain\Catalog\Models;
 
 use App\Domain\Inventory\Models\RecipeLine;
 use App\Domain\Printing\Models\Printer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -25,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property bool $is_available
  * @property bool $is_active
  * @property bool $is_bundle
+ * @property bool $show_in_qr
+ * @property Carbon|null $sell_from
+ * @property Carbon|null $sell_until
  * @property bool $is_favorite
  * @property int|null $stock_qty
  * @property int $sort
@@ -41,7 +45,25 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['is_available' => 'boolean', 'is_active' => 'boolean', 'is_bundle' => 'boolean', 'is_favorite' => 'boolean', 'base_price' => 'integer', 'stock_qty' => 'integer'];
+        return ['is_available' => 'boolean', 'is_active' => 'boolean', 'is_bundle' => 'boolean', 'show_in_qr' => 'boolean', 'sell_from' => 'date', 'sell_until' => 'date', 'is_favorite' => 'boolean', 'base_price' => 'integer', 'stock_qty' => 'integer'];
+    }
+
+    /**
+     * Inside the sell window on the given business date (Y-m-d); an empty bound is no limit.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeOnSale($query, string $date)
+    {
+        return $query->where(fn ($q) => $q->whereNull('sell_from')->orWhere('sell_from', '<=', $date))
+            ->where(fn ($q) => $q->whereNull('sell_until')->orWhere('sell_until', '>=', $date));
+    }
+
+    public function isOnSale(string $date): bool
+    {
+        return ($this->sell_from === null || $this->sell_from->toDateString() <= $date)
+            && ($this->sell_until === null || $this->sell_until->toDateString() >= $date);
     }
 
     /** @return BelongsTo<Category, $this> */

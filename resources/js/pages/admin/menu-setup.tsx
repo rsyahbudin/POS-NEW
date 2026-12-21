@@ -16,6 +16,7 @@ export type CategoryRow = {
     station_id: number | null;
     target_margin: number | null;
     show_in_qr: boolean;
+    tax_exempt: boolean;
     is_active: boolean;
     sell_from: string | null;
     sell_until: string | null;
@@ -223,6 +224,11 @@ export function CategoriesTab({
                                         'show_in_qr',
                                         'Tampil di QR meja',
                                         'Matikan agar kategori ini hanya muncul di kasir.',
+                                    ],
+                                    [
+                                        'tax_exempt',
+                                        'Bebas pajak dan service',
+                                        'Semua menu di kategori ini tidak dikenai pajak dan service, misalnya menu event.',
                                     ],
                                 ] as const
                             ).map(([field, label, hint]) => (

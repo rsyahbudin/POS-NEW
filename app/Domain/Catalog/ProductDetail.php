@@ -38,6 +38,7 @@ class ProductDetail
             'is_active' => $product->is_active && $product->category->is_active,
             'is_available' => $product->is_available,
             'show_in_qr' => $product->show_in_qr && $product->category->show_in_qr,
+            'tax_exempt' => $product->tax_exempt || $product->category->tax_exempt,
             'sell_from' => $product->sell_from?->toDateString(), 'sell_until' => $product->sell_until?->toDateString(),
             'category_sell_from' => $product->category->sell_from?->toDateString(), 'category_sell_until' => $product->category->sell_until?->toDateString(),
             'on_sale_today' => $onSale,

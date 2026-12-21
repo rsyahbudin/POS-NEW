@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property array<int, int>|null $modifier_ids
  * @property int $cogs
  * @property bool $inventory_consumed
+ * @property bool $tax_exempt
  * @property CompType|null $comp_type
  * @property string|null $comp_reason
  * @property int|null $comp_approved_by
@@ -61,6 +62,7 @@ class OrderItem extends Model
             'stock_reserved' => 'boolean',
             'modifier_ids' => 'array',
             'inventory_consumed' => 'boolean',
+            'tax_exempt' => 'boolean',
         ];
     }
 

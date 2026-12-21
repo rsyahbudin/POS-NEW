@@ -46,6 +46,8 @@ class RecalculateOrderAction
             $discounts = Discount::query()->where('order_id', $order->id)->whereNull('removed_at')->get();
 
             $subtotal = (int) $items->sum('line_total');
+            $exemptSubtotal = (int) $items->where('tax_exempt', true)->sum('line_total');
+            $exemptDiscount = 0;
             $itemDiscountTotal = 0;
             $taken = []; // several discounts on one item add up but never exceed its price
             foreach ($discounts->whereNotNull('order_item_id') as $d) {
@@ -62,6 +64,9 @@ class RecalculateOrderAction
                 $taken[$item->id] = ($taken[$item->id] ?? 0) + $amount;
                 $d->update(['amount' => $amount]);
                 $itemDiscountTotal += $amount;
+                if ($item->tax_exempt) {
+                    $exemptDiscount += $amount;
+                }
             }
 
             $orderDiscounts = $discounts->whereNull('order_item_id')
@@ -80,6 +85,8 @@ class RecalculateOrderAction
                 $orderDiscounts,
                 $rules,
                 (int) $this->settings->get('pricing.rounding', 0),
+                $exemptSubtotal,
+                $exemptDiscount,
             );
 
             // Persist order-level discount amounts (proportional to calculator result for display).

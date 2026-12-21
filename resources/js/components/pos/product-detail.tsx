@@ -30,6 +30,7 @@ type Detail = {
     is_active: boolean;
     is_available: boolean;
     show_in_qr: boolean;
+    tax_exempt: boolean;
     sell_from: string | null;
     sell_until: string | null;
     category_sell_from: string | null;
@@ -208,6 +209,14 @@ export function ProductDetailSheet({
                             label="QR meja"
                             value={
                                 data.show_in_qr ? 'Ya' : 'Tidak, hanya kasir'
+                            }
+                        />
+                        <Row
+                            label="Pajak"
+                            value={
+                                data.tax_exempt
+                                    ? 'Bebas pajak dan service'
+                                    : 'Kena pajak sesuai pengaturan'
                             }
                         />
                         <Row

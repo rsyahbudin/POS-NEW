@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $station_id
  * @property bool $show_in_qr
  * @property bool $is_active
+ * @property bool $tax_exempt
  * @property Carbon|null $sell_from
  * @property Carbon|null $sell_until
  * @property int|null $target_margin
@@ -29,7 +30,7 @@ class Category extends Model
 
     protected function casts(): array
     {
-        return ['show_in_qr' => 'boolean', 'is_active' => 'boolean', 'sell_from' => 'date', 'sell_until' => 'date'];
+        return ['show_in_qr' => 'boolean', 'is_active' => 'boolean', 'tax_exempt' => 'boolean', 'sell_from' => 'date', 'sell_until' => 'date'];
     }
 
     /**

@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_active
  * @property bool $is_bundle
  * @property bool $show_in_qr
+ * @property bool $tax_exempt
  * @property Carbon|null $sell_from
  * @property Carbon|null $sell_until
  * @property bool $is_favorite
@@ -45,7 +46,7 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['is_available' => 'boolean', 'is_active' => 'boolean', 'is_bundle' => 'boolean', 'show_in_qr' => 'boolean', 'sell_from' => 'date', 'sell_until' => 'date', 'is_favorite' => 'boolean', 'base_price' => 'integer', 'stock_qty' => 'integer'];
+        return ['is_available' => 'boolean', 'is_active' => 'boolean', 'is_bundle' => 'boolean', 'show_in_qr' => 'boolean', 'tax_exempt' => 'boolean', 'sell_from' => 'date', 'sell_until' => 'date', 'is_favorite' => 'boolean', 'base_price' => 'integer', 'stock_qty' => 'integer'];
     }
 
     /**

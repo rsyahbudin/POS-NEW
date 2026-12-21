@@ -478,3 +478,21 @@ it('imports QR visibility and the sell dates of a menu item, leaving them alone 
     // a plain menu item imported the old way is shown in the QR and not limited by date
     expect(Product::query()->where('name', 'Roti')->exists())->toBeFalse();
 });
+
+it('imports the tax-exempt flag of a menu item and leaves it alone when the cell is empty', function () {
+    $manager = userWithRole('manager');
+    $americano = product('Americano');
+    $americano->update(['tax_exempt' => true]);
+
+    $file = sheetFile([
+        ['Menu *', 'Kategori *', 'Harga *', 'Bebas pajak'],
+        ['Americano', 'Kopi', '22000', ''],        // empty: stays exempt
+        ['Prasmanan', 'Event', '75000', 'ya'],      // new and exempt
+        ['Roti', 'Makanan', '15000', 'mungkin'],    // bad yes/no
+    ]);
+    $preview = previewOf($this, 'products', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 3, 'new' => 1, 'update' => 1, 'error' => 1]);
+    $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $preview['payload']])->assertOk();
+
+    expect($americano->fresh()->tax_exempt)->toBeTrue()->and(Product::query()->where('name', 'Prasmanan')->value('tax_exempt'))->toBeTrue();
+});

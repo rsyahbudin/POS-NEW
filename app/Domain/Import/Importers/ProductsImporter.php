@@ -46,6 +46,7 @@ class ProductsImporter extends Importer
             'available' => ['label' => 'Tersedia', 'aliases' => ['aktif', 'ada']],
             'photo' => ['label' => 'Foto', 'aliases' => ['gambar', 'image', 'foto menu']],
             'show_in_qr' => ['label' => 'Tampil di QR', 'aliases' => ['qr', 'tampil qr', 'tampil di qr meja']],
+            'tax_exempt' => ['label' => 'Bebas pajak', 'aliases' => ['tanpa pajak', 'bebas pajak dan service']],
             'sell_from' => ['label' => 'Dijual dari', 'aliases' => ['mulai', 'dari tanggal', 'mulai dijual']],
             'sell_until' => ['label' => 'Sampai tanggal', 'aliases' => ['berakhir', 'sampai', 'hingga']],
         ];
@@ -62,16 +63,17 @@ class ProductsImporter extends Importer
             '6. Foto: unggah ZIP berisi JPG/PNG/WEBP bersama file Excel. Isi kolom Foto dengan nama file, misalnya caffe-latte.jpg. Kalau kolom Foto kosong, dicari file yang namanya sama dengan SKU menu atau nama menu. Foto kosong dan tidak ketemu: foto lama tidak diubah.',
             '7. Tampil di QR: "ya" atau "tidak". "tidak" = hanya dijual lewat kasir (menu event). Kosong = tidak diubah (menu baru otomatis tampil).',
             '8. Dijual dari / Sampai tanggal: tulis 2027-01-01 atau 01/01/2027. Di luar tanggal itu menu hilang dari kasir dan QR. Kosong = tidak diubah (menu baru tanpa batas). Tulis tanda minus "-" untuk menghapus batas yang sudah ada.',
-            '9. Stasiun dapur tidak lewat file ini. Varian & opsi (goreng/bakar, sambal): pakai Impor varian & opsi. Resep/HPP: impor terpisah di Resep & HPP.',
+            '9. Bebas pajak: "ya" atau "tidak". "ya" = tanpa pajak dan service (menu event). Kosong = tidak diubah (menu baru kena pajak). Kategori yang bebas pajak tetap berlaku untuk semua menunya.',
+            '10. Stasiun dapur tidak lewat file ini. Varian & opsi (goreng/bakar, sambal): pakai Impor varian & opsi. Resep/HPP: impor terpisah di Resep & HPP.',
         ];
     }
 
     public function exampleRows(): array
     {
         return [
-            ['Es Kopi Susu', 'Minuman', 28000, '', 'Susu oat', 'ya', 'es-kopi-susu.jpg', 'ya', '', ''],
-            ['Nasi Goreng Spesial', 'Makanan', 35000, 20, '', 'ya', 'nasi-goreng-spesial.png', 'ya', '', ''],
-            ['Paket Prasmanan Event', 'Event', 75000, '', 'Per orang', 'ya', '', 'tidak', '2027-01-01', '2027-01-31'],
+            ['Es Kopi Susu', 'Minuman', 28000, '', 'Susu oat', 'ya', 'es-kopi-susu.jpg', 'ya', '', '', 'tidak'],
+            ['Nasi Goreng Spesial', 'Makanan', 35000, 20, '', 'ya', 'nasi-goreng-spesial.png', 'ya', '', '', 'tidak'],
+            ['Paket Prasmanan Event', 'Event', 75000, '', 'Per orang', 'ya', '', 'tidak', '2027-01-01', '2027-01-31', 'ya'],
         ];
     }
 
@@ -81,7 +83,7 @@ class ProductsImporter extends Importer
 
         return Product::query()->where('outlet_id', $outletId)->orderBy('category_id')->orderBy('sort')->get()->map(fn (Product $p) => [
             $p->name, $categories[$p->category_id] ?? '', $p->base_price, $p->stock_qty ?? '', $p->description ?? '', $p->is_available ? 'ya' : 'tidak', '',
-            $p->show_in_qr ? 'ya' : 'tidak', $p->sell_from?->toDateString() ?? '', $p->sell_until?->toDateString() ?? '',
+            $p->show_in_qr ? 'ya' : 'tidak', $p->sell_from?->toDateString() ?? '', $p->sell_until?->toDateString() ?? '', $p->tax_exempt ? 'ya' : 'tidak',
         ])->all();
     }
 
@@ -91,6 +93,7 @@ class ProductsImporter extends Importer
             'category' => Category::query()->where('outlet_id', $outletId)->orderBy('sort')->pluck('name')->all(),
             'available' => ['ya', 'tidak'],
             'show_in_qr' => ['ya', 'tidak'],
+            'tax_exempt' => ['ya', 'tidak'],
         ];
     }
 
@@ -109,6 +112,7 @@ class ProductsImporter extends Importer
             $stock = ImportNumber::money($stockRaw);
             $avail = $this->bool($c['available'] ?? null);
             $inQr = $this->bool($c['show_in_qr'] ?? null);
+            $exempt = $this->bool($c['tax_exempt'] ?? null);
             [$fromSet, $from, $fromBad] = $this->date($c['sell_from'] ?? null);
             [$untilSet, $until, $untilBad] = $this->date($c['sell_until'] ?? null);
             $found = $name !== null ? $byName->get(mb_strtolower($name)) : null;
@@ -128,6 +132,7 @@ class ProductsImporter extends Importer
                 $stockRaw !== null && ($stock === null || $stock < 0) => 'Stok porsi harus angka 0 atau lebih.',
                 ($c['available'] ?? null) !== null && $avail === null => 'Tersedia diisi "ya" atau "tidak".',
                 ($c['show_in_qr'] ?? null) !== null && $inQr === null => 'Tampil di QR diisi "ya" atau "tidak".',
+                ($c['tax_exempt'] ?? null) !== null && $exempt === null => 'Bebas pajak diisi "ya" atau "tidak".',
                 $fromBad || $untilBad => 'Tanggal tidak terbaca (pakai 2027-01-31 atau 31/01/2027).',
                 $effFrom !== null && $effUntil !== null && $effUntil < $effFrom => 'Sampai tanggal tidak boleh lebih awal dari Dijual dari.',
                 $photoError !== null => $photoError,
@@ -148,7 +153,7 @@ class ProductsImporter extends Importer
                 'id' => $found?->id, 'name' => $name, 'category' => $category, 'price' => $price,
                 'stock_set' => $stockRaw !== null, 'stock' => $stock, 'description' => $c['description'] ?? null, 'available' => $avail,
                 'photo' => $photo['path'] ?? null,
-                'show_in_qr' => $inQr, 'sell_from_set' => $fromSet, 'sell_from' => $from, 'sell_until_set' => $untilSet, 'sell_until' => $until,
+                'show_in_qr' => $inQr, 'tax_exempt' => $exempt, 'sell_from_set' => $fromSet, 'sell_from' => $from, 'sell_until_set' => $untilSet, 'sell_until' => $until,
             ]);
         }
 
@@ -174,7 +179,7 @@ class ProductsImporter extends Importer
                 $fields['image_path'] = app(ImageOptimizer::class)->store(new UploadedFile($rec['photo'], basename((string) $rec['photo']), null, null, true));
             }
             if ($rec['id'] === null) {
-                Product::create($fields + ['outlet_id' => $ctx->outletId, 'sku' => ProductSku::next($ctx->outletId), 'stock_qty' => $rec['stock'], 'is_available' => $rec['available'] ?? true, 'show_in_qr' => $rec['show_in_qr'] ?? true, 'sell_from' => $rec['sell_from'], 'sell_until' => $rec['sell_until']]);
+                Product::create($fields + ['outlet_id' => $ctx->outletId, 'sku' => ProductSku::next($ctx->outletId), 'stock_qty' => $rec['stock'], 'is_available' => $rec['available'] ?? true, 'show_in_qr' => $rec['show_in_qr'] ?? true, 'tax_exempt' => $rec['tax_exempt'] ?? false, 'sell_from' => $rec['sell_from'], 'sell_until' => $rec['sell_until']]);
                 $new++;
 
                 continue;
@@ -191,6 +196,9 @@ class ProductsImporter extends Importer
             }
             if ($rec['show_in_qr'] !== null) {
                 $fields['show_in_qr'] = $rec['show_in_qr'];
+            }
+            if ($rec['tax_exempt'] !== null) {
+                $fields['tax_exempt'] = $rec['tax_exempt'];
             }
             if ($rec['sell_from_set']) {
                 $fields['sell_from'] = $rec['sell_from'];

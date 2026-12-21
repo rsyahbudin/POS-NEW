@@ -52,6 +52,7 @@ type Product = {
     is_available: boolean;
     is_active: boolean;
     show_in_qr: boolean;
+    tax_exempt: boolean;
     sell_from: string | null;
     sell_until: string | null;
     is_favorite: boolean;
@@ -89,6 +90,7 @@ type Props = {
         station_id: number | null;
         target_margin: number | null;
         show_in_qr: boolean;
+        tax_exempt: boolean;
         is_active: boolean;
         sell_from: string | null;
         sell_until: string | null;
@@ -122,6 +124,7 @@ type Draft = {
     is_available: boolean;
     is_favorite: boolean;
     show_in_qr: boolean;
+    tax_exempt: boolean;
     sell_from: string;
     sell_until: string;
     variants: Variant[];
@@ -147,6 +150,7 @@ function toDraft(p: Product): Draft {
         is_available: p.is_available,
         is_favorite: p.is_favorite,
         show_in_qr: p.show_in_qr,
+        tax_exempt: p.tax_exempt,
         sell_from: p.sell_from ?? '',
         sell_until: p.sell_until ?? '',
         variants: p.variants,
@@ -179,6 +183,7 @@ const blank = (cat?: number): Draft => ({
     is_available: true,
     is_favorite: false,
     show_in_qr: true,
+    tax_exempt: false,
     sell_from: '',
     sell_until: '',
     variants: [],
@@ -279,6 +284,7 @@ export default function MenuPage({
             is_available: draft.is_available ? 1 : 0,
             is_favorite: draft.is_favorite ? 1 : 0,
             show_in_qr: draft.show_in_qr ? 1 : 0,
+            tax_exempt: draft.tax_exempt ? 1 : 0,
             sell_from: draft.sell_from || null,
             sell_until: draft.sell_until || null,
             variants: draft.variants,
@@ -1390,6 +1396,27 @@ export default function MenuPage({
                                 <span className="text-xs text-muted-foreground">
                                     Matikan untuk menu event atau prasmanan yang
                                     hanya dijual lewat kasir.
+                                </span>
+                            </span>
+                        </label>
+                        <label className="flex min-h-11 items-center gap-2 rounded-lg border bg-card px-3 text-sm sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="size-5"
+                                checked={draft.tax_exempt}
+                                onChange={(e) =>
+                                    setDraft({
+                                        ...draft,
+                                        tax_exempt: e.target.checked,
+                                    })
+                                }
+                            />
+                            <span className="grid">
+                                <span>Bebas pajak dan service</span>
+                                <span className="text-xs text-muted-foreground">
+                                    Untuk menu event. Harga menu tidak ditambah
+                                    pajak atau service, dan pesanan campuran
+                                    hanya dipajaki pada menu lainnya.
                                 </span>
                             </span>
                         </label>

@@ -93,6 +93,7 @@ class ItemBuilder
                 // a bundle with no station of its own shows on the kitchen screen of its first menu item
                 'station_id' => $product->effectiveStationId() ?? ($components[0]['station_id'] ?? null),
                 'name_snapshot' => $name,
+                'tax_exempt' => $product->tax_exempt || $product->category->tax_exempt,
                 'unit_price' => $price,
                 'qty' => $qty,
                 'variant_id' => ! empty($req['variant_id']) && $components === null ? (int) $req['variant_id'] : null,

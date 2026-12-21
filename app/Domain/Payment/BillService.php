@@ -34,11 +34,17 @@ class BillService
 
         $subtotal = 0;
         $itemDiscount = 0;
+        $exemptSubtotal = 0;
+        $exemptDiscount = 0;
         foreach ($itemQty as $id => $qty) {
             $item = $items->get($id) ?? throw new LogicException("Item {$id} tidak ditemukan.");
-            $subtotal += $this->carve($item->line_total, $item->qty, $qty);
+            $line = $this->carve($item->line_total, $item->qty, $qty);
+            $subtotal += $line;
+            $exemptSubtotal += $item->tax_exempt ? $line : 0;
             foreach ($itemDiscounts->get($id, []) as $d) {
-                $itemDiscount += $this->carve($d->amount, $item->qty, $qty);
+                $cut = $this->carve($d->amount, $item->qty, $qty);
+                $itemDiscount += $cut;
+                $exemptDiscount += $item->tax_exempt ? $cut : 0;
             }
         }
 
@@ -60,7 +66,7 @@ class BillService
                 'sequence' => $r->sequence, 'base' => $r->base, 'is_inclusive' => $r->is_inclusive,
             ])->all();
 
-        return $this->calculator->calculate($subtotal, $itemDiscount, $orderDiscounts, $rules, (int) $this->settings->get('pricing.rounding', 0));
+        return $this->calculator->calculate($subtotal, $itemDiscount, $orderDiscounts, $rules, (int) $this->settings->get('pricing.rounding', 0), $exemptSubtotal, $exemptDiscount);
     }
 
     /** Fixed (rupiah) order discounts, to be shared by net value across item bills. */

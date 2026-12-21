@@ -209,9 +209,6 @@ export function ProductGrid({
                             </button>
                         ))}
                     </div>
-                    <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
-                        {t('Ketuk = tambah · Tahan = ubah pilihan')}
-                    </span>
                 </div>
 
                 <div
@@ -295,7 +292,7 @@ export function ProductGrid({
                                     }
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] touch-manipulation',
+                                    'group relative flex touch-manipulation flex-col overflow-hidden rounded-xl border bg-card text-left transition outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
                                     n > 0 &&
                                         'border-primary shadow-[inset_0_0_0_1px_var(--primary)]',
                                     out &&

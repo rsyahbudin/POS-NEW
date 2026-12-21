@@ -282,12 +282,11 @@ function TableCard({
     const st = STATUS[tb.status];
     const o = tb.order;
     const age = since(o?.opened_at);
-    const guests =
-        o?.guest_names?.length
-            ? o.guest_names
-            : o?.customer_name
-              ? [o.customer_name]
-              : [];
+    const guests = o?.guest_names?.length
+        ? o.guest_names
+        : o?.customer_name
+          ? [o.customer_name]
+          : [];
 
     // One badge for the most urgent state; anything else that needs action stays as a small extra badge below.
     const urgent: { text: string; tone: string; pulse?: boolean }[] = [];
@@ -331,7 +330,7 @@ function TableCard({
             onClick={() => onSelect(tb)}
             aria-pressed={selected}
             className={cn(
-                'relative flex min-h-[7.75rem] flex-col justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring',
+                'relative flex min-h-[6.5rem] flex-col justify-between gap-2 rounded-xl border p-3 text-left transition-colors outline-none hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring',
                 st.card,
                 tb.calling && 'border-danger',
                 selected &&
@@ -341,7 +340,7 @@ function TableCard({
             <span className="flex flex-wrap items-start justify-between gap-2">
                 <span
                     className={cn(
-                        'min-w-0 font-display text-3xl leading-none font-semibold tracking-tight break-words tabular-nums',
+                        'min-w-0 font-display text-xl leading-tight font-semibold tracking-tight break-words tabular-nums md:text-lg xl:text-xl',
                         !o && 'text-muted-foreground',
                     )}
                 >

@@ -298,7 +298,7 @@ function OptionRow({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'flex h-[52px] items-center gap-2.5 rounded-xl border px-3.5 text-left text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                'flex min-h-[52px] items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left text-[15px] leading-snug transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                 on
                     ? 'border-primary bg-accent font-semibold text-accent-foreground'
                     : 'bg-card font-medium hover:bg-muted',
@@ -318,8 +318,10 @@ function OptionRow({
             >
                 {on && kind === 'check' && <Check className="size-3" />}
             </span>
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-            {price && <span className="text-sm tabular-nums">{price}</span>}
+            <span className="min-w-0 flex-1 break-words">{label}</span>
+            {price && (
+                <span className="shrink-0 text-sm tabular-nums">{price}</span>
+            )}
         </button>
     );
 }

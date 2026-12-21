@@ -22,6 +22,8 @@ export function canImport(
             return has('manage-menu') && has('import-data');
         case 'assets':
             return has('manage-assets') && has('import-data');
+        case 'tables':
+            return has('manage-tables') && has('import-data');
         case 'suppliers':
             return has('manage-suppliers') && has('import-data');
         default:

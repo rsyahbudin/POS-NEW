@@ -1,6 +1,15 @@
-import { Head, router } from '@inertiajs/react';
-import { MoreVertical, Plus, Printer, RefreshCw } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import {
+    Copy,
+    ExternalLink,
+    FileSpreadsheet,
+    MoreVertical,
+    Plus,
+    Printer,
+    RefreshCw,
+} from 'lucide-react';
 import { useState } from 'react';
+import { ImportDialog } from '@/components/pos/import-dialog';
 import { Modal } from '@/components/pos/modal';
 import { Field, PageHeader, Select, Tabs } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +21,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { canImport, importPermissions } from '@/lib/can-import';
+import { toast } from 'sonner';
 
 type Table = {
     id: number;
@@ -25,6 +36,10 @@ type Area = { id: number; name: string; tables: Table[] };
 
 export default function TablesPage({ areas }: { areas: Area[] }) {
     const [area, setArea] = useState('');
+    const perms = importPermissions(
+        usePage().props.auth.user as { permissions?: string[] } | null,
+    );
+    const [importing, setImporting] = useState(false);
     const [newArea, setNewArea] = useState(false);
     const [picked, setPicked] = useState('');
     const cur = areas.some((a) => String(a.id) === picked)
@@ -62,6 +77,15 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                             >
                                 <Plus /> Area
                             </Button>
+                            {canImport('tables', perms) && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    onClick={() => setImporting(true)}
+                                >
+                                    <FileSpreadsheet /> Impor Excel
+                                </Button>
+                            )}
                             <Button asChild variant="outline" className="h-11">
                                 <a
                                     href="/admin/tables-qr.pdf"
@@ -281,6 +305,40 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                                                         </a>
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
+                                                        asChild
+                                                        className="h-11"
+                                                    >
+                                                        <a
+                                                            href={t.qr_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                        >
+                                                            <ExternalLink />{' '}
+                                                            Buka menu QR (tes)
+                                                        </a>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        className="h-11"
+                                                        onSelect={() =>
+                                                            navigator.clipboard
+                                                                .writeText(
+                                                                    t.qr_url,
+                                                                )
+                                                                .then(
+                                                                    () =>
+                                                                        toast.success(
+                                                                            `Link ${t.name} disalin.`,
+                                                                        ),
+                                                                    () =>
+                                                                        toast.error(
+                                                                            'Gagal menyalin link.',
+                                                                        ),
+                                                                )
+                                                        }
+                                                    >
+                                                        <Copy /> Salin link QR
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
                                                         className="h-11"
                                                         onSelect={() =>
                                                             confirm(
@@ -323,6 +381,14 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                         </section>
                     ))}
             </div>
+
+            {importing && (
+                <ImportDialog
+                    type="tables"
+                    onClose={() => setImporting(false)}
+                    onDone={() => router.reload()}
+                />
+            )}
 
             {newArea && (
                 <Modal open onClose={() => setNewArea(false)} title="Area baru">

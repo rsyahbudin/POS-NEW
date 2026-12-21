@@ -8,6 +8,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useCartQuote } from '@/hooks/use-cart-quote';
 import { t } from '@/lang';
 import { rupiah, timeId } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -118,6 +119,7 @@ export function OrderPanel({
     onOrder?: (order: Order) => void;
 }) {
     const cartTotal = cart.reduce((s, l) => s + l.unitPrice * l.qty, 0);
+    const quote = useCartQuote(cart, order?.id ?? null);
     const editable = !order || order.is_editable;
     const liveItems =
         order?.rounds
@@ -587,10 +589,50 @@ export function OrderPanel({
 
                 {cart.length > 0 && (
                     <>
-                        <p className="text-xs text-muted-foreground">
-                            {t('Estimasi item baru')}: {rupiah(cartTotal)} ·{' '}
-                            {t('total final dihitung server')}
-                        </p>
+                        {quote ? (
+                            <dl className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
+                                <Row
+                                    label={t('Subtotal setelah kirim')}
+                                    value={rupiah(quote.subtotal)}
+                                />
+                                {quote.discount_total > 0 && (
+                                    <Row
+                                        label={t('Diskon')}
+                                        value={`-${rupiah(quote.discount_total)}`}
+                                    />
+                                )}
+                                {quote.charges
+                                    .filter((c) => c.amount > 0)
+                                    .map((c) => (
+                                        <Row
+                                            key={c.name}
+                                            label={
+                                                c.is_inclusive
+                                                    ? `${c.name} (${t('termasuk')})`
+                                                    : c.name
+                                            }
+                                            value={rupiah(c.amount)}
+                                        />
+                                    ))}
+                                {quote.rounding !== 0 && (
+                                    <Row
+                                        label={t('Pembulatan')}
+                                        value={rupiah(quote.rounding)}
+                                    />
+                                )}
+                                <div className="flex items-baseline justify-between border-t pt-1.5 font-semibold">
+                                    <dt>{t('Total setelah kirim')}</dt>
+                                    <dd className="tabular-nums">
+                                        {rupiah(quote.grand_total)}
+                                    </dd>
+                                </div>
+                            </dl>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">
+                                {t('Estimasi item baru')}: {rupiah(cartTotal)} ·{' '}
+                                {t('total final dihitung server')}
+                            </p>
+                        )}
                         <Button
                             type="button"
                             className="h-14 rounded-xl text-base font-bold md:h-10 md:rounded-lg md:text-sm xl:h-14 xl:rounded-xl xl:text-base"
@@ -660,43 +702,23 @@ export function OrderPanel({
                                     {t('Tutup order (Rp0)')}
                                 </Button>
                             )}
-                            <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto md:grid md:grid-cols-2 md:overflow-visible">
+                            <div className="flex flex-wrap gap-2">
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
+                                    className="h-10 flex-1 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                     onClick={actions.billRequest}
                                 >
                                     {t('Pre-bill')}
                                 </Button>
-                                {can.discount && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
-                                        onClick={() => actions.discount(null)}
-                                    >
-                                        {t('Diskon')}
-                                    </Button>
-                                )}
                                 {can.pay && (
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
+                                        className="h-10 flex-1 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                         onClick={actions.split}
                                     >
                                         {t('Split bill')}
-                                    </Button>
-                                )}
-                                {order.table && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
-                                        onClick={actions.move}
-                                    >
-                                        {t('Pindah / gabung')}
                                     </Button>
                                 )}
                                 {unallocated &&
@@ -711,7 +733,7 @@ export function OrderPanel({
                                                 key={b.id}
                                                 type="button"
                                                 variant="outline"
-                                                className="h-10 shrink-0 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
+                                                className="h-10 flex-1 px-3 md:h-9 md:text-xs xl:h-11 xl:text-sm"
                                                 onClick={() =>
                                                     actions.allocate(b)
                                                 }
@@ -719,14 +741,48 @@ export function OrderPanel({
                                                 {t('Alokasi ke')} {b.label}
                                             </Button>
                                         ))}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    className="h-10 shrink-0 px-3 text-destructive md:h-9 md:text-xs xl:h-11 xl:text-sm"
-                                    onClick={actions.voidOrder}
-                                >
-                                    {t('Batalkan order')}
-                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="size-10 shrink-0 md:size-9 xl:size-11"
+                                            aria-label={t('Aksi lain')}
+                                        >
+                                            <MoreVertical />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent
+                                        align="end"
+                                        className="min-w-48"
+                                    >
+                                        {can.discount && (
+                                            <DropdownMenuItem
+                                                className="h-11 text-base md:h-9 md:text-sm xl:h-11 xl:text-base"
+                                                onSelect={() =>
+                                                    actions.discount(null)
+                                                }
+                                            >
+                                                {t('Diskon')}
+                                            </DropdownMenuItem>
+                                        )}
+                                        {order.table && (
+                                            <DropdownMenuItem
+                                                className="h-11 text-base md:h-9 md:text-sm xl:h-11 xl:text-base"
+                                                onSelect={actions.move}
+                                            >
+                                                {t('Pindah / gabung')}
+                                            </DropdownMenuItem>
+                                        )}
+                                        <DropdownMenuItem
+                                            className="h-11 text-base text-destructive focus:text-destructive md:h-9 md:text-sm xl:h-11 xl:text-base"
+                                            onSelect={actions.voidOrder}
+                                        >
+                                            {t('Batalkan order')}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
                         </div>
                     )}

@@ -6,6 +6,8 @@ use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Floor\Models\Area;
+use App\Domain\Floor\Models\Table;
 use App\Domain\Import\ImportNumber;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\Ingredient;
@@ -88,7 +90,7 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     ing('Biji kopi', 'g', 100, 200);
     $manager = userWithRole('manager');
 
-    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'menu-options', 'assets', 'suppliers'] as $type) {
+    foreach (['ingredients', 'purchase', 'count', 'recipes', 'products', 'menu-options', 'assets', 'suppliers', 'tables'] as $type) {
         $res = $this->actingAs($manager)->get("/import/{$type}/template");
         $res->assertOk();
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
@@ -104,7 +106,7 @@ it('serves templates prefilled with what exists, with a drop-down list and instr
     expect($data->getCell('A2')->getValue())->toBe('Biji kopi')->and($data->getCell('B2')->getValue())->toBe('g');
     expect(IOFactory::load($path)->getSheetNames())->toContain('Daftar');
 
-    foreach (['ingredients', 'products', 'recipes', 'menu-options', 'purchase', 'count', 'assets', 'suppliers'] as $type) {
+    foreach (['ingredients', 'products', 'recipes', 'menu-options', 'purchase', 'count', 'assets', 'suppliers', 'tables'] as $type) {
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
         file_put_contents($path, $this->actingAs($manager)->get("/import/{$type}/template")->streamedContent());
         $book = IOFactory::load($path);
@@ -389,7 +391,7 @@ it('imports equipment: new ones get a code, existing codes are updated, labels a
 
 it('checks the permission of each import type', function () {
     $cashier = userWithRole('cashier');
-    foreach (['ingredients', 'purchase', 'recipes', 'products', 'menu-options', 'assets', 'suppliers'] as $type) {
+    foreach (['ingredients', 'purchase', 'recipes', 'products', 'menu-options', 'assets', 'suppliers', 'tables'] as $type) {
         $this->actingAs($cashier)->get("/import/{$type}/template")->assertForbidden();
         $this->actingAs($cashier)->postJson("/import/{$type}/apply", ['rows' => [['line' => 2, 'cells' => ['name' => 'x']]]])->assertForbidden();
     }
@@ -495,4 +497,30 @@ it('imports the tax-exempt flag of a menu item and leaves it alone when the cell
     $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $preview['payload']])->assertOk();
 
     expect($americano->fresh()->tax_exempt)->toBeTrue()->and(Product::query()->where('name', 'Prasmanan')->value('tax_exempt'))->toBeTrue();
+});
+
+it('imports tables: creates areas, moves existing tables, keeps capacity when empty, and gives each new table a QR token', function () {
+    $manager = userWithRole('manager');
+    $outletId = (int) Outlet::query()->value('id');
+    $indoor = Area::create(['outlet_id' => $outletId, 'name' => 'Indoor', 'sort' => 1]);
+    $old = Table::create(['outlet_id' => $outletId, 'area_id' => $indoor->id, 'name' => 'T1', 'capacity' => 6]);
+
+    $file = sheetFile([
+        ['Area *', 'Meja *', 'Kapasitas'],
+        ['Indoor', '1', '4'],
+        ['Teras', 't1', ''],        // existing table (any case) moves to a new area, capacity kept
+        ['Teras', 'T2', '99'],      // capacity out of range
+        ['', 'T3', '2'],            // no area
+        ['Teras', '1', '2'],        // duplicate of row 1
+    ]);
+    $preview = previewOf($this, 'tables', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 5, 'new' => 1, 'update' => 1, 'error' => 3]);
+
+    $this->actingAs($manager)->postJson('/import/tables/apply', ['rows' => $preview['payload']])->assertOk();
+
+    $teras = Area::query()->where('name', 'Teras')->first();
+    expect($teras)->not->toBeNull()
+        ->and($old->fresh()->area_id)->toBe($teras->id)->and($old->fresh()->capacity)->toBe(6);
+    $new = Table::query()->where('name', '1')->first();
+    expect($new->capacity)->toBe(4)->and($new->qr_token)->toHaveLength(32);
 });

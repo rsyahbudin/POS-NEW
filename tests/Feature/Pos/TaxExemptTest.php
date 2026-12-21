@@ -100,3 +100,31 @@ it('saves the tax-exempt switch from the menu forms', function () {
     $this->actingAs($owner)->get('/admin/menu')->assertInertia(fn ($p) => $p->where('categories.0.tax_exempt', fn ($v) => is_bool($v)));
     $this->actingAs($owner)->getJson("/admin/products/{$item->id}/detail")->assertOk()->assertJsonPath('tax_exempt', true);
 });
+
+it('quotes the cart total with tax before the order is sent, matching the real order', function () {
+    $cashier = userWithRole('cashier');
+    $americano = product('Americano');
+    $event = product('Nasi Goreng');
+    $event->update(['tax_exempt' => true]);
+    $items = [['product_id' => $americano->id, 'qty' => 2], ['product_id' => $event->id, 'qty' => 1]];
+
+    $quote = $this->actingAs($cashier)->postJson('/pos/orders/quote', ['type' => 'takeaway', 'items' => $items])
+        ->assertOk()->json('quote');
+    $real = takeaway($items);
+
+    expect($quote['subtotal'])->toBe($real->subtotal)
+        ->and($quote['grand_total'])->toBe($real->grand_total)
+        ->and(collect($quote['charges'])->sum('amount'))->toBeGreaterThan(0)
+        ->and($quote['grand_total'])->toBeGreaterThan($quote['subtotal']);
+});
+
+it('includes the open order when quoting an add-on round', function () {
+    $cashier = userWithRole('cashier');
+    $first = takeaway([['product_id' => product('Americano')->id, 'qty' => 1]]);
+
+    $quote = $this->actingAs($cashier)->postJson('/pos/orders/quote', [
+        'type' => 'takeaway', 'order_id' => $first->id, 'items' => [['product_id' => product('Americano')->id, 'qty' => 1]],
+    ])->assertOk()->json('quote');
+
+    expect($quote['subtotal'])->toBe($first->subtotal * 2);
+});

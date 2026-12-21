@@ -8,12 +8,15 @@ type Subscription = { channel: string; private?: boolean; events: string[] };
 /**
  * Subscribes to Reverb channels and calls `onEvent` for every event. When the
  * socket is down it polls `refresh` every 10 s and reports `online = false`
- * (PRD 7.5: "Offline" indicator + polling fallback).
+ * (PRD 7.5: "Offline" indicator + polling fallback). A channel the server refuses to subscribe the user to (the
+ * socket is up but no event will ever arrive) counts as down too, so that screen keeps polling instead of going silent.
+ * `safetyPollMs` adds a slow refresh even while everything looks fine, for screens where a missed event costs a guest waiting.
  */
 export function useRealtime(
     subs: Subscription[],
     onEvent: (event: string, payload: unknown) => void,
     refresh: () => void,
+    options: { safetyPollMs?: number } = {},
 ) {
     const cfg = usePage().props.realtime as RealtimeConfig | null;
     const [online, setOnline] = useState(false);
@@ -29,20 +32,35 @@ export function useRealtime(
     useEffect(() => {
         const echo = getEcho(cfg);
         let socketUp = false;
+        let refused = false;
+        const live = () => socketUp && !refused;
         const timer = window.setInterval(() => {
-            if (!socketUp) {
+            if (!live()) {
                 refreshRef.current();
             }
         }, 10000);
+        const safety = options.safetyPollMs
+            ? window.setInterval(
+                  () => refreshRef.current(),
+                  options.safetyPollMs,
+              )
+            : null;
+        const stop = () => {
+            window.clearInterval(timer);
+
+            if (safety !== null) {
+                window.clearInterval(safety);
+            }
+        };
 
         if (!echo) {
-            return () => window.clearInterval(timer);
+            return stop;
         }
 
         const conn = echo.connector.pusher.connection;
         const onState = (state: { current: string }) => {
             socketUp = state.current === 'connected';
-            setOnline(socketUp);
+            setOnline(live());
 
             if (socketUp) {
                 refreshRef.current();
@@ -57,6 +75,12 @@ export function useRealtime(
                     ? echo.channel(s.channel)
                     : echo.private(s.channel);
 
+            ch.error(() => {
+                refused = true;
+                setOnline(false);
+                refreshRef.current();
+            });
+
             for (const ev of s.events) {
                 ch.listen(`.${ev}`, (payload: unknown) =>
                     handler.current(ev, payload),
@@ -67,7 +91,7 @@ export function useRealtime(
         });
 
         return () => {
-            window.clearInterval(timer);
+            stop();
             conn.unbind('state_change', onState);
             channels.forEach((s) => echo.leave(s.channel));
         };

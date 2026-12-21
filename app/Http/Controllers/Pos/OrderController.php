@@ -28,10 +28,13 @@ use App\Domain\Payment\Models\Payment;
 use App\Domain\Pricing\Actions\ApplyDiscountAction;
 use App\Domain\Pricing\Models\Discount;
 use App\Domain\Pricing\Models\DiscountPreset;
+use App\Domain\Pricing\QuoteCart;
+use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\OrderPresenter;
 use App\Http\Requests\PayRequest;
 use App\Http\Requests\PlaceOrderRequest;
+use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,6 +60,21 @@ class OrderController extends Controller
     public function store(PlaceOrderRequest $request, PlaceOrderAction $action): JsonResponse
     {
         return $this->respond($action->handle($this->actor($request), $request->validated()), 201);
+    }
+
+    /** Price preview of the cart (tax, service, rounding) before it is sent. Nothing is saved. */
+    public function quote(PlaceOrderRequest $request, QuoteCart $quote, OutletContext $outlet): JsonResponse
+    {
+        $order = $request->filled('order_id') ? Order::query()->where('outlet_id', $outlet->id())->findOrFail($request->integer('order_id')) : null;
+        $r = $quote->handle($request->validated()['items'], $outlet->id(), $order);
+
+        return response()->json(['quote' => [
+            'subtotal' => $r->subtotal,
+            'discount_total' => $r->discountTotal(),
+            'charges' => array_map(fn ($c) => ['name' => $c['name'], 'amount' => $c['amount'], 'is_inclusive' => $c['is_inclusive']], $r->charges),
+            'rounding' => $r->rounding,
+            'grand_total' => $r->grandTotal,
+        ]]);
     }
 
     public function requestBill(Order $order, Request $request, RequestBillAction $action): JsonResponse
@@ -258,7 +276,7 @@ class OrderController extends Controller
         return $this->respond($payment->order);
     }
 
-    private function canManageFloor(\App\Models\User $actor): bool
+    private function canManageFloor(User $actor): bool
     {
         return $actor->can('create-order')
             || $actor->can('receive-payment')

@@ -10,6 +10,7 @@ use App\Domain\Import\Importers\ProductsImporter;
 use App\Domain\Import\Importers\PurchaseImporter;
 use App\Domain\Import\Importers\RecipesImporter;
 use App\Domain\Import\Importers\SuppliersImporter;
+use App\Domain\Import\Importers\TablesImporter;
 use App\Domain\Ordering\Exceptions\OrderException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -19,7 +20,7 @@ class ImportService
     /** @return array<string, Importer> */
     public function importers(): array
     {
-        $all = [new IngredientsImporter, new PurchaseImporter, new CountImporter, new RecipesImporter, new ProductsImporter, new MenuOptionsImporter, new AssetsImporter, new SuppliersImporter];
+        $all = [new IngredientsImporter, new PurchaseImporter, new CountImporter, new RecipesImporter, new ProductsImporter, new MenuOptionsImporter, new AssetsImporter, new SuppliersImporter, new TablesImporter];
 
         return collect($all)->keyBy(fn (Importer $i) => $i->key())->all();
     }

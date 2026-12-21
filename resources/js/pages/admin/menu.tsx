@@ -237,7 +237,6 @@ export default function MenuPage({
     const [show, setShow] = useState<
         'all' | 'active' | 'inactive' | 'favorite'
     >('all');
-    const [q, setQ] = useState('');
     const [cat, setCat] = useState<number | 'noprice' | null>(null);
     const useWizard = inventoryEnabled && canRecipe;
     const shown = products.filter(
@@ -251,9 +250,7 @@ export default function MenuPage({
             (show === 'all' ||
                 (show === 'favorite'
                     ? p.is_favorite
-                    : (show === 'active') === p.is_active)) &&
-            (!q.trim() ||
-                p.name.toLowerCase().includes(q.trim().toLowerCase())),
+                    : (show === 'active') === p.is_active)),
     );
     const waitingPrice = (p: Product) =>
         !p.is_active &&
@@ -423,14 +420,6 @@ export default function MenuPage({
 
                 {tab === 'products' && (
                     <div className="flex flex-wrap items-center gap-2">
-                        <input
-                            type="search"
-                            value={q}
-                            onChange={(e) => setQ(e.target.value)}
-                            placeholder="Cari menu"
-                            aria-label="Cari menu"
-                            className="h-11 max-w-sm min-w-48 flex-1 rounded-[10px] border bg-card px-3 text-sm"
-                        />
                         {[
                             { id: null, label: 'Semua' },
                             ...categories.map((c) => ({

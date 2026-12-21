@@ -8,6 +8,7 @@ use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -102,7 +103,7 @@ final class TemplateBuilder
     /**
      * @param  array<string, array{label: string, aliases: list<string>, required?: bool}>  $columns
      */
-    private static function writeHeader(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, array $columns): void
+    private static function writeHeader(Worksheet $sheet, array $columns): void
     {
         $keys = array_keys($columns);
         foreach ($keys as $i => $key) {

@@ -97,6 +97,8 @@ export function useServiceCalls(
             : [],
         () => void refresh(),
         refresh,
+        // a guest is waiting: never rely on the socket alone
+        { safetyPollMs: 15000 },
     );
 
     const done = async (id: number) => {

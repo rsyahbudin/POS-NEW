@@ -108,6 +108,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::delete('orders/{order}/redeem', [PosMemberController::class, 'unredeem'])->name('orders.redeem.undo');
         });
         Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
+        Route::post('orders/quote', [OrderController::class, 'quote'])->name('orders.quote');
         Route::post('offline-sales', [OfflineSaleController::class, 'sync'])->middleware('permission:sell-offline')->name('offline-sales');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::post('orders/{order}/bill-request', [OrderController::class, 'requestBill'])->name('orders.bill-request');

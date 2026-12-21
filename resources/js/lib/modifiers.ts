@@ -32,9 +32,10 @@ export function flatModifierIds(groups: ModifierGroup[]): number[] {
 }
 
 /**
- * Kasir can add with one tap: no variants/bundle choices, and every required
- * group has enough available options (defaults or first picks). Optional
- * modifiers are skipped on the fast path — long-press opens the sheet.
+ * One tap may add a menu item straight away only when there is nothing left to choose: no variants, no bundle choices,
+ * and every option group is either empty or already preset by the owner (marked default) in enough numbers. Any group
+ * with options to pick from, required or not, opens the choice sheet, so the cashier never adds the wrong sambal by accident.
+ * Long-press or right-click always opens the sheet.
  */
 export function canQuickAdd(product: Product): boolean {
     if ((product.variants?.length ?? 0) > 0 || bundleNeedsChoice(product)) {
@@ -42,15 +43,19 @@ export function canQuickAdd(product: Product): boolean {
     }
 
     for (const g of product.modifier_groups ?? []) {
-        if (g.min <= 0) {
+        const available = (g.modifiers ?? []).filter((m) => m.is_available);
+
+        if (g.min > 0 && available.length < g.min) {
+            return false;
+        }
+
+        if (available.length === 0) {
             continue;
         }
 
-        const available = (g.modifiers ?? []).filter(
-            (m) => m.is_available,
-        ).length;
+        const preset = available.filter((m) => m.is_default).length;
 
-        if (available < g.min) {
+        if (preset === 0 || preset < g.min) {
             return false;
         }
     }

@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Pos;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Floor\ServiceCalls;
 use App\Domain\Member\MemberService;
+use App\Domain\Ordering\Actions\SubmitQrOrderAction;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderRound;
 use App\Domain\Ordering\StationLabels;
 use App\Domain\Payment\Models\PaymentMethod;
+use App\Domain\Payment\Online\OnlinePaymentService;
 use App\Domain\Pricing\Models\DiscountPreset;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
@@ -61,6 +63,8 @@ class PosController extends Controller
                 'keep_ringing' => (bool) $this->settings->get('alert.keep_ringing', true),
                 'repeat_seconds' => max(2, (int) $this->settings->get('alert.repeat_seconds', 5)),
                 'qr_alert_seconds' => (int) $this->settings->get('qr.confirm_alert_seconds', 180),
+                // QR orders go straight to the kitchen, so the cashier has nothing to confirm and the inbox button is hidden.
+                'qr_auto' => SubmitQrOrderAction::autoConfirms($this->settings, app(OnlinePaymentService::class)),
                 'kds_enabled' => (bool) $this->settings->get('kitchen.enabled', false),
                 'quick_cash' => array_values(array_filter(array_map('intval', explode(',', (string) $this->settings->get('pos.quick_cash', '50000,100000,150000,200000'))))),
                 'receipt_whatsapp' => (bool) $this->settings->get('pos.receipt_whatsapp', false),

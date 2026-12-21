@@ -53,3 +53,23 @@ export function useIsCompactShell(): boolean {
         () => false,
     );
 }
+
+/** Below this width the cashier is a phone: one pane at a time. From here up (tablets, portrait too) it shows the table/menu and the order side by side. */
+export const PHONE_BREAKPOINT = 600;
+
+const phoneMql =
+    typeof window === 'undefined'
+        ? undefined
+        : window.matchMedia(`(max-width: ${PHONE_BREAKPOINT - 1}px)`);
+
+export function useIsPhone(): boolean {
+    return useSyncExternalStore(
+        (callback) => {
+            phoneMql?.addEventListener('change', callback);
+
+            return () => phoneMql?.removeEventListener('change', callback);
+        },
+        () => phoneMql?.matches ?? false,
+        () => false,
+    );
+}

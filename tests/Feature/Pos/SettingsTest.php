@@ -131,3 +131,11 @@ it('customises the receipt from settings: header, toggles and digital link', fun
     expect($r['header'])->toBe('WA 0812-0000-0000')->and($r['cashier'])->toBeNull()->and($r['table'])->toBeNull()
         ->and($r['outlet']['npwp'])->toBeNull()->and($r['show_link'])->toBeTrue()->and($r['footer'])->toBe('Sampai jumpa lagi');
 });
+
+it('tells the cashier screen when QR orders skip confirmation so the inbox button can go away', function () {
+    $cashier = userWithRole('cashier');
+    $this->actingAs($cashier)->get('/pos')->assertInertia(fn ($p) => $p->where('settings.qr_auto', false));
+
+    setting('qr.auto_confirm', true);
+    $this->actingAs($cashier)->get('/pos')->assertInertia(fn ($p) => $p->where('settings.qr_auto', true));
+});

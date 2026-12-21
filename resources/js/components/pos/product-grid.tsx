@@ -1,4 +1,4 @@
-import { Search, Star, X } from 'lucide-react';
+import { Plus, Search, Star, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { ProductArt } from '@/components/pos/product-art';
 import { t } from '@/lang';
@@ -136,7 +136,7 @@ export function ProductGrid({
                             enterKeyHint="search"
                             autoCapitalize="off"
                             autoCorrect="off"
-                            className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm md:h-11 xl:h-[52px]"
+                            className="h-12 w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm md:h-11 md:h-[52px] xl:h-[52px]"
                             placeholder={t('Cari nama / kode produk')}
                             aria-label={t('Cari produk')}
                             value={q}
@@ -198,7 +198,7 @@ export function ProductGrid({
                                 disabled={searching}
                                 onClick={() => setCat(c.id)}
                                 className={cn(
-                                    'h-11 shrink-0 rounded-full border px-[18px] text-sm font-medium whitespace-nowrap transition-colors md:h-9 md:px-3.5 xl:h-11 xl:px-[18px]',
+                                    'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors md:h-9 md:px-3.5 xl:h-11 xl:px-[18px]',
                                     !searching && cat === c.id
                                         ? 'border-foreground bg-foreground text-background'
                                         : 'bg-card text-secondary-foreground hover:bg-muted',
@@ -317,14 +317,14 @@ export function ProductGrid({
                                     className={cn(
                                         'grid gap-1 p-3',
                                         compact &&
-                                            'min-h-[7.25rem] content-between p-3.5',
+                                            'min-h-[6rem] content-between p-3.5',
                                         compact && out && 'opacity-40',
                                     )}
                                 >
                                     <span
                                         className={cn(
                                             'line-clamp-2 min-h-9 text-sm leading-[1.15rem] font-semibold',
-                                            compact && 'text-[15px]',
+                                            compact && 'pr-6 text-[15px]',
                                         )}
                                     >
                                         {p.is_favorite && (
@@ -348,6 +348,14 @@ export function ProductGrid({
                                         )}
                                     </span>
                                 </div>
+                                {compact && n === 0 && !out && (
+                                    <span
+                                        aria-hidden
+                                        className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-secondary text-muted-foreground"
+                                    >
+                                        <Plus className="size-3.5" />
+                                    </span>
+                                )}
                                 {n > 0 && (
                                     <span className="absolute right-3 bottom-3 grid h-7 min-w-7 place-items-center rounded-full bg-primary px-2 text-[13px] font-bold text-primary-foreground tabular-nums">
                                         {n}

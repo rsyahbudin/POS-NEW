@@ -48,7 +48,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsPhone } from '@/hooks/use-mobile';
 import { useRealtime } from '@/hooks/use-realtime';
 import { useServiceCalls } from '@/hooks/use-service-calls';
 import { useKeepAwake } from '@/hooks/use-keep-awake';
@@ -180,7 +180,7 @@ export default function PosPage(props: Props) {
     const [inbox, setInbox] = useState(false);
     const [sheet, setSheet] = useState(false);
     const [cartBump, setCartBump] = useState(false);
-    const isMobile = useIsMobile();
+    const isPhone = useIsPhone();
     // A cashier who arrives without an open shift is asked once per session to open one, right here.
     const [openingShift, setOpeningShift] = useState(() => {
         try {
@@ -1131,12 +1131,12 @@ export default function PosPage(props: Props) {
         <>
             <Head title="Kasir" />
             <div className="flex h-dvh flex-col bg-background">
-                <header className="flex min-h-16 flex-wrap items-center gap-x-2 gap-y-1.5 border-b bg-card px-3 py-2 md:min-h-12 md:gap-x-1.5 md:px-3 md:py-1.5 xl:min-h-16 xl:gap-x-2 xl:px-5 xl:py-2">
+                <header className="flex min-h-16 flex-wrap items-center gap-x-2 gap-y-1.5 border-b bg-card px-3 py-2 min-[600px]:min-h-12 min-[600px]:gap-x-1.5 min-[600px]:px-3 min-[600px]:py-1.5 xl:min-h-16 xl:gap-x-2 xl:px-5 xl:py-2">
                     {view === 'menu' && (ctx || order) ? (
                         <button
                             type="button"
                             onClick={() => setView('tables')}
-                            className="flex h-11 shrink-0 items-center gap-0.5 rounded-[10px] border bg-card px-2.5 pr-3.5 text-sm font-semibold md:h-10 xl:h-11"
+                            className="flex h-11 shrink-0 items-center gap-0.5 rounded-[10px] border bg-card px-2.5 pr-3.5 text-sm font-semibold min-[600px]:h-10 xl:h-11"
                             aria-label={t('Kembali ke meja')}
                         >
                             <ChevronLeft className="size-5" aria-hidden />
@@ -1144,7 +1144,7 @@ export default function PosPage(props: Props) {
                         </button>
                     ) : null}
                     <div className="flex min-w-0 flex-1 flex-col leading-tight sm:flex-initial">
-                        {isMobile && view === 'menu' && (ctx || order) ? (
+                        {isPhone && view === 'menu' && (ctx || order) ? (
                             <>
                                 <span className="truncate font-display text-lg font-semibold">
                                     {title}
@@ -1419,11 +1419,11 @@ export default function PosPage(props: Props) {
                     </div>
                 )}
 
-                <main className="grid min-h-0 flex-1 gap-4 p-3 md:grid-cols-[minmax(0,1fr)_272px] md:gap-3 md:p-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:p-5 2xl:grid-cols-[minmax(0,1fr)_392px]">
+                <main className="grid min-h-0 flex-1 gap-4 p-3 min-[600px]:grid-cols-[minmax(0,1fr)_272px] min-[600px]:gap-3 min-[600px]:p-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:p-5 2xl:grid-cols-[minmax(0,1fr)_392px]">
                     <div className="flex min-h-0 flex-col gap-3">
                         <div
                             role="tablist"
-                            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 md:hidden"
+                            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 min-[600px]:hidden"
                         >
                             {(
                                 [
@@ -1437,9 +1437,14 @@ export default function PosPage(props: Props) {
                                     aria-selected={view === id}
                                     type="button"
                                     onClick={() => setView(id)}
-                                    className={`h-11 rounded-[9px] text-sm font-semibold transition-colors ${view === id ? 'bg-card text-foreground shadow-sm' : 'text-secondary-foreground active:bg-card/60'}`}
+                                    className={`flex h-10 items-center justify-center gap-1.5 rounded-[9px] text-sm font-semibold transition-colors ${view === id ? 'bg-card text-foreground shadow-sm' : 'text-secondary-foreground active:bg-card/60'}`}
                                 >
                                     {label}
+                                    {id === 'menu' && cartCount > 0 && (
+                                        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+                                            {cartCount}
+                                        </span>
+                                    )}
                                 </button>
                             ))}
                         </div>
@@ -1591,12 +1596,14 @@ export default function PosPage(props: Props) {
                         )}
                     </div>
 
-                    <aside className="hidden min-h-0 md:block">{panel}</aside>
+                    <aside className="hidden min-h-0 min-[600px]:block">
+                        {panel}
+                    </aside>
                 </main>
 
                 {/* Phone: cart is a bottom sheet opened from a floating total button (PRD 6.1). */}
                 {(ctx || cart.length > 0) && (
-                    <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 md:hidden">
+                    <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 min-[600px]:hidden">
                         <Button
                             type="button"
                             className={cn(
@@ -1685,7 +1692,7 @@ export default function PosPage(props: Props) {
                         setPickOn(true);
                         setPickQty({});
                         setSheet(
-                            window.matchMedia('(max-width: 767px)').matches,
+                            window.matchMedia('(max-width: 599px)').matches,
                         );
                     }}
                     onClose={() => setDialog(null)}
@@ -1725,7 +1732,7 @@ export default function PosPage(props: Props) {
                         setPickQty({});
                         // phone: bring the order sheet back so items can be ticked
                         setSheet(
-                            window.matchMedia('(max-width: 767px)').matches,
+                            window.matchMedia('(max-width: 599px)').matches,
                         );
                     }}
                     onClose={() => setDialog(null)}

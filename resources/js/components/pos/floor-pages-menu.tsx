@@ -88,18 +88,18 @@ export function FloorPagesMenu() {
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
-                className="max-h-[80dvh] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto p-2"
+                className="max-h-[85dvh] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto p-2.5 sm:w-[min(34rem,calc(100vw-1.5rem))]"
             >
                 {groups.map((g) => (
                     <div key={g.title} className="pb-2">
-                        <DropdownMenuLabel className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        <DropdownMenuLabel className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                             {g.title}
                         </DropdownMenuLabel>
-                        <div className="grid grid-cols-3 gap-2 pt-1">
+                        <div className="grid grid-cols-3 gap-2 pt-1.5 sm:grid-cols-4">
                             {g.items.map((i) => {
                                 const active = isHere(i, path);
                                 const tile =
-                                    'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-center text-xs font-semibold leading-tight';
+                                    'flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-2.5 text-center text-[13px] font-semibold leading-snug break-words';
 
                                 if (active) {
                                     return (

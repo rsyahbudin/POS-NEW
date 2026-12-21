@@ -33,3 +33,9 @@ it('drops the cashier lists of payment methods and discounts when a row changes'
     DiscountPreset::create(['outlet_id' => $outlet->id, 'name' => 'Promo tes', 'type' => 'percent', 'value' => 10, 'sort' => 1]);
     expect(Cache::has(DiscountPreset::cacheKey($outlet->id)))->toBeFalse();
 });
+
+it('reports how long the server took to a signed-in person, and to nobody else', function () {
+    $this->actingAs(userWithRole('owner'))->get('/dashboard')->assertHeader('Server-Timing');
+    auth()->logout();
+    expect($this->get('/login')->headers->has('Server-Timing'))->toBeFalse();
+});

@@ -80,7 +80,7 @@ Route::get('r/{publicId}', [ReceiptController::class, 'show'])->middleware('thro
 | Staff
 |--------------------------------------------------------------------------
 */
-Route::post('login/pin', [PinLoginController::class, 'store'])->middleware(['guest', 'throttle:6,1'])->name('login.pin');
+Route::post('login/pin', [PinLoginController::class, 'store'])->middleware(['guest', 'throttle:60,1'])->name('login.pin');
 
 Route::get('/', function () {
     $user = auth()->user();

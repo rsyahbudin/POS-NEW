@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Support\BusinessDate;
 use App\Support\RealtimeConfig;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -235,11 +236,29 @@ it('lets the owner choose per role who may use PIN login, or turn it off', funct
     $this->post('/login/pin', ['pin' => '222222'])->assertSessionHasErrors('pin');
 });
 
-it('throttles PIN guessing', function () {
-    foreach (range(1, 6) as $i) {
-        $this->post('/login/pin', ['pin' => '00000'.$i]);
+it('blocks PIN guessing after ten wrong PINs, with a message instead of an error page', function () {
+    RateLimiter::clear('pin-login:127.0.0.1');
+    $cashier = userWithRole('cashier');
+    $cashier->forceFill(['pin_hash' => Hash::make('123456')])->save();
+
+    foreach (range(1, 10) as $i) {
+        $this->post('/login/pin', ['pin' => sprintf('%06d', $i)])->assertSessionHasErrors('pin');
     }
-    $this->post('/login/pin', ['pin' => '000007'])->assertStatus(429);
+
+    $this->post('/login/pin', ['pin' => '123456'])->assertSessionHasErrors('pin');
+    expect(session('errors')->first('pin'))->toContain('Terlalu banyak PIN salah');
+    $this->assertGuest();
+    RateLimiter::clear('pin-login:127.0.0.1');
+});
+
+it('does not count right PINs, so a whole shift can sign in from one Wi-Fi', function () {
+    RateLimiter::clear('pin-login:127.0.0.1');
+    foreach (range(1, 15) as $i) {
+        $user = userWithRole('cashier');
+        $user->forceFill(['pin_hash' => Hash::make(sprintf('%06d', 100000 + $i))])->save();
+        $this->post('/login/pin', ['pin' => sprintf('%06d', 100000 + $i)])->assertRedirect('/');
+        $this->post('/logout');
+    }
 });
 
 it('leaves owner 2FA off unless Pengaturan > Keamanan turns it on', function () {

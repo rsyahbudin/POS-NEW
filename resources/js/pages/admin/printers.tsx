@@ -11,6 +11,11 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
+import {
+    downloadText,
+    macInstaller,
+    windowsInstaller,
+} from '@/lib/bridge-installers';
 import { dateId, timeId } from '@/lib/format';
 import { Input } from '@/components/ui/input';
 import { InfoNote } from '@/components/pos/info-tip';
@@ -93,31 +98,6 @@ export default function PrintersPage({
         router.reload({ only: ['bridge'] });
     };
     const command = `node print-bridge.mjs --url ${bridge.url} --token ${token ?? 'TOKEN'}`;
-    // The same start script as bridge/start-print-bridge.bat with the address and token already filled in.
-    const downloadBat = () => {
-        const bat = [
-            '@echo off',
-            `set PRINT_BRIDGE_URL=${bridge.url}`,
-            `set PRINT_BRIDGE_TOKEN=${token}`,
-            '',
-            'set NODE=node',
-            'where node >nul 2>nul || set "NODE=%ProgramFiles%\\nodejs\\node.exe"',
-            'cd /d "%~dp0"',
-            ':loop',
-            '"%NODE%" print-bridge.mjs >> print-bridge.log 2>&1',
-            'rem Exit code 2 means the token was rejected: stop instead of retrying forever.',
-            'if %errorlevel%==2 exit /b 2',
-            'ping -n 6 127.0.0.1 >nul',
-            'goto loop',
-            '',
-        ].join('\r\n');
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([bat], { type: 'text/plain' }));
-        a.download = 'start-print-bridge.bat';
-        a.click();
-        URL.revokeObjectURL(a.href);
-    };
-
     const save = () => {
         if (!form) {
             return;
@@ -165,8 +145,7 @@ export default function PrintersPage({
                     tablet masing-masing agar pre-bill keluar dari printer
                     waiter yang menekannya. Tombol Cetak tes mengirim sampel
                     sesuai role (tiket station / bill / struk) tanpa membuat
-                    order — pastikan jembatan atau Stasiun Cetak sedang
-                    menyala.
+                    order — pastikan jembatan atau Stasiun Cetak sedang menyala.
                 </InfoNote>
 
                 {printers.length === 0 ? (
@@ -259,29 +238,27 @@ export default function PrintersPage({
                     </div>
                     <ol className="grid list-decimal gap-1 pl-5 text-sm">
                         <li>
-                            Pasang Node.js 18 atau lebih baru di perangkat itu,
-                            lalu unduh{' '}
+                            Pasang{' '}
                             <a
                                 className="underline"
-                                href="/print-bridge/print-bridge.mjs"
-                                download
+                                href="https://nodejs.org"
+                                target="_blank"
+                                rel="noreferrer"
                             >
-                                print-bridge.mjs
-                            </a>
-                            .
+                                Node.js
+                            </a>{' '}
+                            versi 18 atau lebih baru di perangkat yang selalu
+                            menyala di cafe (cukup sekali).
                         </li>
                         <li>
                             Beri IP tetap ke tiap printer LAN, tambahkan di
                             tabel di atas dengan alamat IP dan port 9100.
                         </li>
                         <li>
-                            Di Windows, taruh semua file di satu folder, mis.{' '}
-                            <code>C:\pos-bridge</code> (jangan di System32).
-                        </li>
-                        <li>
-                            Buat token, lalu unduh start-print-bridge.bat yang
-                            sudah berisi token itu, taruh di folder yang sama,
-                            dan jalankan.
+                            Buat token, lalu unduh installer untuk Windows atau
+                            Mac dan jalankan satu kali. Sesudah itu jembatan
+                            hidup sendiri setiap perangkat menyala, tanpa perlu
+                            dibuka lagi.
                         </li>
                     </ol>
                     <div className="flex flex-wrap gap-2">
@@ -295,20 +272,50 @@ export default function PrintersPage({
                         </Button>
                     </div>
                     {token && (
-                        <div className="grid gap-2 rounded-lg bg-muted p-3">
+                        <div className="grid gap-3 rounded-lg bg-muted p-3">
                             <InfoNote>
-                                Token hanya tampil sekali. Salin sekarang.
+                                Token hanya tampil sekali dan sudah ada di dalam
+                                installer. Unduh sekarang sebelum menutup
+                                halaman ini.
                             </InfoNote>
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    className="h-10 w-fit"
-                                    onClick={downloadBat}
-                                >
-                                    Unduh start-print-bridge.bat
-                                </Button>
+                            <div className="grid gap-1.5">
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        className="h-10 w-fit"
+                                        onClick={() =>
+                                            downloadText(
+                                                'pasang-jembatan-cetak.bat',
+                                                windowsInstaller(
+                                                    bridge.url,
+                                                    token,
+                                                ),
+                                            )
+                                        }
+                                    >
+                                        Unduh installer Windows
+                                    </Button>
+                                    <Button
+                                        className="h-10 w-fit"
+                                        onClick={() =>
+                                            downloadText(
+                                                'pasang-jembatan-cetak.command',
+                                                macInstaller(bridge.url, token),
+                                            )
+                                        }
+                                    >
+                                        Unduh installer Mac
+                                    </Button>
+                                </div>
+                                <InfoNote>
+                                    Windows: klik dua kali file .bat, lalu pilih
+                                    Ya saat diminta izin Administrator. Mac:
+                                    buka Terminal, ketik <code>bash </code>{' '}
+                                    (dengan spasi), seret file .command ke
+                                    jendela Terminal, lalu tekan Enter.
+                                </InfoNote>
                             </div>
                             <InfoNote>
-                                Atau jalankan manual dari folder jembatan:
+                                Cara manual, dari folder jembatan:
                             </InfoNote>
                             <code className="text-sm break-all">{command}</code>
                             <Button

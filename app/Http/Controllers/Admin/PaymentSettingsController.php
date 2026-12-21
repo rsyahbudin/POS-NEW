@@ -21,7 +21,7 @@ class PaymentSettingsController extends Controller
         $id = $this->outlet->id();
 
         return Inertia::render('admin/payments-tax', [
-            'paymentMethods' => PaymentMethod::query()->where('outlet_id', $id)->orderBy('sort')->get(['id', 'name', 'type', 'account_id', 'is_active']),
+            'paymentMethods' => PaymentMethod::query()->where('outlet_id', $id)->orderBy('sort')->get(['id', 'name', 'type', 'account_id', 'fee_bp', 'is_active']),
             'cashAccounts' => Account::query()->where('outlet_id', $id)->where('type', 'asset')->where('is_active', true)
                 ->where(fn ($q) => $q->whereNull('system_key')->orWhereIn('system_key', [SystemAccount::CashDrawer->value, SystemAccount::PurchasePayment->value]))
                 ->orderBy('name')->get(['id', 'name']),

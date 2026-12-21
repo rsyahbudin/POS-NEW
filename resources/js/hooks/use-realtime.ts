@@ -19,7 +19,10 @@ export function useRealtime(
     options: { safetyPollMs?: number } = {},
 ) {
     const cfg = usePage().props.realtime as RealtimeConfig | null;
-    const [online, setOnline] = useState(false);
+    // the socket outlives a screen: coming back to it, it is usually connected already and no event will announce that
+    const [online, setOnline] = useState(
+        () => getEcho(cfg)?.connector.pusher.connection.state === 'connected',
+    );
     const handler = useRef(onEvent);
     const refreshRef = useRef(refresh);
     const key = JSON.stringify(subs);
@@ -68,6 +71,7 @@ export function useRealtime(
         };
         conn.bind('state_change', onState);
         socketUp = conn.state === 'connected';
+        setOnline(live());
 
         const channels = (JSON.parse(key) as Subscription[]).map((s) => {
             const ch =

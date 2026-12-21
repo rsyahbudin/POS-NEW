@@ -21,6 +21,7 @@ use App\Exports\ReportSheet;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\PermissionCatalog;
 use App\Support\ReportFile;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -277,15 +278,25 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function faces(): Response
+    /**
+     * Back-office people (owner, manager) enrol anyone. Floor staff who were given face enrolment only enrol other floor
+     * staff: they cannot put a back-office account's face in or take it out.
+     */
+    private function mayEnrol(?User $actor, User $target): bool
+    {
+        return PermissionCatalog::shellFor($actor) === 'office' || PermissionCatalog::shellFor($target) === 'floor';
+    }
+
+    public function faces(Request $request): Response
     {
         $id = $this->outlet->id();
         $counts = FaceTemplate::query()->where('outlet_id', $id)->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
 
         return Inertia::render('staffing/faces', [
-            'people' => User::query()->where('outlet_id', $id)->where('is_active', true)->with('roles:name')->orderBy('name')->get()->map(fn (User $u) => [
-                'id' => $u->id, 'name' => $u->name, 'role' => $u->getRoleNames()->first(), 'samples' => (int) ($counts[$u->id] ?? 0),
-            ])->all(),
+            'people' => User::query()->where('outlet_id', $id)->where('is_active', true)->with('roles.permissions')->orderBy('name')->get() // whole roles: the shell check reads their permissions
+                ->filter(fn (User $u) => $this->mayEnrol($request->user(), $u))->values()->map(fn (User $u) => [
+                    'id' => $u->id, 'name' => $u->name, 'role' => $u->getRoleNames()->first(), 'samples' => (int) ($counts[$u->id] ?? 0),
+                ])->all(),
             'max_samples' => self::MAX_SAMPLES,
         ]);
     }
@@ -294,6 +305,7 @@ class AttendanceController extends Controller
     {
         $id = $this->outlet->id();
         abort_unless($user->outlet_id === $id, 404);
+        abort_unless($this->mayEnrol($request->user(), $user), 403, 'Akun back office hanya bisa didaftarkan oleh manager atau owner.');
         $data = $request->validate([
             'consent' => 'accepted', 'samples' => 'required|array|min:3|max:'.self::MAX_SAMPLES, 'samples.*' => 'required|array|size:128', 'samples.*.*' => 'required|numeric',
         ]);
@@ -316,6 +328,7 @@ class AttendanceController extends Controller
     public function forget(Request $request, User $user): RedirectResponse
     {
         abort_unless($user->outlet_id === $this->outlet->id(), 404);
+        abort_unless($this->mayEnrol($request->user(), $user), 403, 'Akun back office hanya bisa dihapus wajahnya oleh manager atau owner.');
         FaceTemplate::query()->where('user_id', $user->id)->delete();
         Audit::log('face.deleted', $user, ['user' => $user->name], $request->user());
 

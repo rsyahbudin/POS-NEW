@@ -58,6 +58,7 @@ export function PaymentDialog({
     const method = methods.find((m) => m.id === methodId);
     const remaining = bill?.remaining ?? 0;
     const isCash = method?.type === 'cash';
+    const isCard = method?.type === 'card';
 
     useEffect(() => {
         setAmount(bill?.remaining ?? '');
@@ -71,6 +72,11 @@ export function PaymentDialog({
     const tendered = typeof amount === 'number' ? amount : 0;
     const change = isCash ? Math.max(0, tendered - remaining) : 0;
     const valid = tendered > 0 && (isCash || tendered <= remaining);
+    const fee = isCard
+        ? Math.round(
+              (Math.min(tendered, remaining) * (method?.fee_bp ?? 0)) / 10000,
+          )
+        : 0;
     const place =
         order.table?.name ??
         order.call_number ??
@@ -244,10 +250,18 @@ export function PaymentDialog({
 
                     {!isCash && (
                         <Field
-                            label={t('Nomor referensi (opsional)')}
-                            hint={t(
-                                'Tidak ada verifikasi otomatis ke bank. Pastikan dana sudah masuk.',
-                            )}
+                            label={
+                                isCard
+                                    ? t('Kode approval EDC (opsional)')
+                                    : t('Nomor referensi (opsional)')
+                            }
+                            hint={
+                                isCard
+                                    ? `${t('Lihat di struk mesin EDC setelah kartu disetujui.')}${fee > 0 ? ` ${t('Potongan bank (MDR)')} ${rupiah(fee)}.` : ''}`
+                                    : t(
+                                          'Tidak ada verifikasi otomatis ke bank. Pastikan dana sudah masuk.',
+                                      )
+                            }
                         >
                             <Input
                                 className="h-11"
@@ -308,18 +322,28 @@ export function PaymentDialog({
 
                 {isCash && (
                     <div className="hidden grid-cols-3 gap-2.5 md:grid">
-                        {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0'].map(
-                            (d) => (
-                                <button
-                                    key={d}
-                                    type="button"
-                                    className="flex h-[72px] items-center justify-center rounded-xl border bg-card font-display text-2xl font-semibold tabular-nums hover:bg-muted"
-                                    onClick={() => appendDigit(d)}
-                                >
-                                    {d}
-                                </button>
-                            ),
-                        )}
+                        {[
+                            '1',
+                            '2',
+                            '3',
+                            '4',
+                            '5',
+                            '6',
+                            '7',
+                            '8',
+                            '9',
+                            '000',
+                            '0',
+                        ].map((d) => (
+                            <button
+                                key={d}
+                                type="button"
+                                className="flex h-[72px] items-center justify-center rounded-xl border bg-card font-display text-2xl font-semibold tabular-nums hover:bg-muted"
+                                onClick={() => appendDigit(d)}
+                            >
+                                {d}
+                            </button>
+                        ))}
                         <button
                             type="button"
                             aria-label={t('Hapus')}
@@ -336,7 +360,9 @@ export function PaymentDialog({
                 {shift && (
                     <span className="hidden text-[13px] text-muted-foreground md:inline">
                         {t('Shift')}
-                        {shift.owner && !shift.mine ? ` ${shift.owner}` : ''} ·{' '}
+                        {shift.owner && !shift.mine
+                            ? ` ${shift.owner}`
+                            : ''} ·{' '}
                         {t('dibuka')} {timeId(shift.opened_at)}
                     </span>
                 )}

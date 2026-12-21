@@ -4,6 +4,7 @@ namespace App\Domain\Payment\Actions;
 
 use App\Domain\Accounting\Actions\PostJournalAction;
 use App\Domain\Accounting\Models\JournalEntry;
+use App\Domain\Accounting\SystemAccount;
 use App\Domain\Member\MemberService;
 use App\Domain\Notification\Notifier;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -93,7 +94,8 @@ class RefundPaymentAction
             ->with('lines')->firstOrFail();
 
         $paymentAccounts = Payment::query()->where('bill_id', $bill->id)->pluck('account_id')->all();
-        $component = $original->lines->reject(fn ($l) => $l->debit > 0 && in_array($l->account_id, $paymentAccounts, true));
+        $feeAccountId = $payment->fee > 0 ? SystemAccount::CardFee->resolve($order->outlet_id)->id : null;
+        $component = $original->lines->reject(fn ($l) => $l->debit > 0 && (in_array($l->account_id, $paymentAccounts, true) || $l->account_id === $feeAccountId));
 
         // Scale every non-cash line by refund / bill total; cash line absorbs the net so the entry balances.
         $scaled = [];
@@ -109,7 +111,12 @@ class RefundPaymentAction
             $scaled[$revenueLine->account_id] += $diff;
         }
 
-        $lines = [['account_id' => $payment->account_id, 'credit' => $amount]];
+        // the bank gives back the share of the card fee that belongs to the refunded part
+        $feeShare = $payment->fee > 0 ? min($payment->fee, (int) round($payment->fee * $amount / $payment->amount)) : 0;
+        $lines = [['account_id' => $payment->account_id, 'credit' => $amount - $feeShare]];
+        if ($feeShare > 0 && $feeAccountId !== null) {
+            $lines[] = ['account_id' => $feeAccountId, 'credit' => $feeShare];
+        }
         foreach ($scaled as $accountId => $creditPositive) {
             // Reverse: an original credit becomes a debit.
             $lines[] = $creditPositive >= 0

@@ -1,4 +1,11 @@
-import { MoreVertical, Minus, Plus, Printer, Trash2 } from 'lucide-react';
+import {
+    ChevronDown,
+    MoreVertical,
+    Minus,
+    Plus,
+    Printer,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { MemberBar } from '@/components/pos/member-bar';
 import { Button } from '@/components/ui/button';
@@ -120,6 +127,8 @@ export function OrderPanel({
 }) {
     const cartTotal = cart.reduce((s, l) => s + l.unitPrice * l.qty, 0);
     const quote = useCartQuote(cart, order?.id ?? null);
+    const showQuote = cart.length > 0 && quote !== null;
+    const [open, setOpen] = useState(false);
     const editable = !order || order.is_editable;
     const liveItems =
         order?.rounds
@@ -280,7 +289,7 @@ export function OrderPanel({
                                     <li
                                         key={i.id}
                                         className={cn(
-                                            'px-3 py-2.5 text-sm',
+                                            'px-3 py-2 text-sm',
                                             i.status === 'voided' &&
                                                 'opacity-60',
                                         )}
@@ -523,111 +532,146 @@ export function OrderPanel({
             </div>
 
             <footer className="grid gap-2 border-t p-3 md:gap-1.5 md:p-2.5 xl:gap-2 xl:p-4">
-                {order && liveItems.length > 0 && (
-                    <dl className="grid gap-0.5 text-sm">
-                        <Row
-                            label={t('Subtotal')}
-                            value={rupiah(order.subtotal)}
-                        />
-                        {order.discounts.map((d) => (
-                            <div
-                                key={d.id}
-                                className="flex items-center justify-between text-success"
-                            >
-                                <dt>
-                                    {t('Diskon')}: {d.reason}
-                                    {editable && (
-                                        <button
-                                            type="button"
-                                            className="ml-1 underline"
-                                            onClick={() =>
-                                                actions.removeDiscount(d.id)
-                                            }
-                                        >
-                                            {t('hapus')}
-                                        </button>
+                {(showQuote || (order && liveItems.length > 0)) && (
+                    <div className="grid gap-1 text-sm">
+                        <button
+                            type="button"
+                            aria-expanded={open}
+                            onClick={() => setOpen(!open)}
+                            className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-1 text-left md:min-h-9 xl:min-h-11"
+                        >
+                            <span className="flex items-center gap-1 font-display text-base font-semibold">
+                                <ChevronDown
+                                    className={cn(
+                                        'size-4 text-muted-foreground transition-transform',
+                                        open && 'rotate-180',
                                     )}
-                                </dt>
-                                <dd className="tabular-nums">
-                                    -{rupiah(d.amount)}
-                                </dd>
-                            </div>
-                        ))}
-                        {order.charges
-                            .filter((c) => c.amount > 0)
-                            .map((c) => (
-                                <Row
-                                    key={c.name}
-                                    label={
-                                        c.is_inclusive
-                                            ? `${c.name} (${t('termasuk')})`
-                                            : c.name
-                                    }
-                                    value={rupiah(c.amount)}
                                 />
-                            ))}
-                        {order.rounding !== 0 && (
-                            <Row
-                                label={t('Pembulatan')}
-                                value={rupiah(order.rounding)}
-                            />
+                                {showQuote
+                                    ? t('Total setelah kirim')
+                                    : t('Total')}
+                            </span>
+                            <span className="font-display text-xl font-semibold tracking-tight tabular-nums">
+                                {rupiah(
+                                    showQuote && quote
+                                        ? quote.grand_total
+                                        : (order?.grand_total ?? 0),
+                                )}
+                            </span>
+                        </button>
+                        {!showQuote && order && order.paid_total > 0 && (
+                            <p className="px-1 text-xs text-muted-foreground">
+                                {t('Sudah dibayar')} {rupiah(order.paid_total)}
+                            </p>
                         )}
-                        <div className="mt-1 flex items-baseline justify-between border-t pt-2 font-display text-xl font-semibold tracking-tight md:mt-0.5 md:pt-1.5 md:text-lg xl:mt-1 xl:pt-2 xl:text-[28px]">
-                            <dt>{t('Total')}</dt>
-                            <dd className="tabular-nums">
-                                {rupiah(order.grand_total)}
-                            </dd>
-                        </div>
-                        {order.paid_total > 0 && (
-                            <Row
-                                label={t('Sudah dibayar')}
-                                value={rupiah(order.paid_total)}
-                            />
+                        {open && (
+                            <dl className="grid gap-0.5 rounded-lg bg-muted/40 p-2">
+                                {showQuote && quote ? (
+                                    <>
+                                        <Row
+                                            label={t('Subtotal')}
+                                            value={rupiah(quote.subtotal)}
+                                        />
+                                        {quote.discount_total > 0 && (
+                                            <Row
+                                                label={t('Diskon')}
+                                                value={`-${rupiah(quote.discount_total)}`}
+                                            />
+                                        )}
+                                        {quote.charges
+                                            .filter((c) => c.amount > 0)
+                                            .map((c) => (
+                                                <Row
+                                                    key={c.name}
+                                                    label={
+                                                        c.is_inclusive
+                                                            ? `${c.name} (${t('termasuk')})`
+                                                            : c.name
+                                                    }
+                                                    value={rupiah(c.amount)}
+                                                />
+                                            ))}
+                                        {quote.rounding !== 0 && (
+                                            <Row
+                                                label={t('Pembulatan')}
+                                                value={rupiah(quote.rounding)}
+                                            />
+                                        )}
+                                    </>
+                                ) : (
+                                    order && (
+                                        <>
+                                            <Row
+                                                label={t('Subtotal')}
+                                                value={rupiah(order.subtotal)}
+                                            />
+                                            {order.discounts.map((d) => (
+                                                <div
+                                                    key={d.id}
+                                                    className="flex items-center justify-between text-success"
+                                                >
+                                                    <dt>
+                                                        {t('Diskon')}:{' '}
+                                                        {d.reason}
+                                                        {editable && (
+                                                            <button
+                                                                type="button"
+                                                                className="ml-1 underline"
+                                                                onClick={() =>
+                                                                    actions.removeDiscount(
+                                                                        d.id,
+                                                                    )
+                                                                }
+                                                            >
+                                                                {t('hapus')}
+                                                            </button>
+                                                        )}
+                                                    </dt>
+                                                    <dd className="tabular-nums">
+                                                        -{rupiah(d.amount)}
+                                                    </dd>
+                                                </div>
+                                            ))}
+                                            {order.charges
+                                                .filter((c) => c.amount > 0)
+                                                .map((c) => (
+                                                    <Row
+                                                        key={c.name}
+                                                        label={
+                                                            c.is_inclusive
+                                                                ? `${c.name} (${t('termasuk')})`
+                                                                : c.name
+                                                        }
+                                                        value={rupiah(c.amount)}
+                                                    />
+                                                ))}
+                                            {order.rounding !== 0 && (
+                                                <Row
+                                                    label={t('Pembulatan')}
+                                                    value={rupiah(
+                                                        order.rounding,
+                                                    )}
+                                                />
+                                            )}
+                                            {order.paid_total > 0 && (
+                                                <Row
+                                                    label={t('Sudah dibayar')}
+                                                    value={rupiah(
+                                                        order.paid_total,
+                                                    )}
+                                                />
+                                            )}
+                                        </>
+                                    )
+                                )}
+                            </dl>
                         )}
-                    </dl>
+                    </div>
                 )}
 
                 {cart.length > 0 && (
                     <>
-                        {quote ? (
-                            <dl className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
-                                <Row
-                                    label={t('Subtotal setelah kirim')}
-                                    value={rupiah(quote.subtotal)}
-                                />
-                                {quote.discount_total > 0 && (
-                                    <Row
-                                        label={t('Diskon')}
-                                        value={`-${rupiah(quote.discount_total)}`}
-                                    />
-                                )}
-                                {quote.charges
-                                    .filter((c) => c.amount > 0)
-                                    .map((c) => (
-                                        <Row
-                                            key={c.name}
-                                            label={
-                                                c.is_inclusive
-                                                    ? `${c.name} (${t('termasuk')})`
-                                                    : c.name
-                                            }
-                                            value={rupiah(c.amount)}
-                                        />
-                                    ))}
-                                {quote.rounding !== 0 && (
-                                    <Row
-                                        label={t('Pembulatan')}
-                                        value={rupiah(quote.rounding)}
-                                    />
-                                )}
-                                <div className="flex items-baseline justify-between border-t pt-1.5 font-semibold">
-                                    <dt>{t('Total setelah kirim')}</dt>
-                                    <dd className="tabular-nums">
-                                        {rupiah(quote.grand_total)}
-                                    </dd>
-                                </div>
-                            </dl>
-                        ) : (
+                        {!quote && (
                             <p className="text-xs text-muted-foreground">
                                 {t('Estimasi item baru')}: {rupiah(cartTotal)} ·{' '}
                                 {t('total final dihitung server')}
@@ -645,25 +689,29 @@ export function OrderPanel({
                                   ? t('Tambah pesanan')
                                   : t('Kirim pesanan')}
                         </Button>
-                        {can.pay && (
+                        <div className="flex gap-2">
+                            {can.pay && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="h-11 flex-1 rounded-xl border-primary text-primary md:h-9 md:rounded-lg md:text-sm xl:h-11 xl:rounded-xl xl:text-base"
+                                    disabled={actions.sending}
+                                    onClick={actions.sendAndPay}
+                                >
+                                    {t('Kirim & bayar langsung')}
+                                </Button>
+                            )}
                             <Button
                                 type="button"
-                                variant="outline"
-                                className="h-12 rounded-xl border-primary text-primary md:h-10 md:rounded-lg md:text-sm xl:h-12 xl:rounded-xl xl:text-base"
-                                disabled={actions.sending}
-                                onClick={actions.sendAndPay}
+                                variant="ghost"
+                                size="icon"
+                                className="size-11 shrink-0 text-muted-foreground md:size-9 xl:size-11"
+                                aria-label={t('Kosongkan keranjang')}
+                                onClick={actions.clear}
                             >
-                                {t('Kirim & bayar langsung')}
+                                <Trash2 />
                             </Button>
-                        )}
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            className="h-11 md:h-9 xl:h-11"
-                            onClick={actions.clear}
-                        >
-                            {t('Kosongkan keranjang')}
-                        </Button>
+                        </div>
                     </>
                 )}
 
@@ -864,7 +912,7 @@ function CartRow({
     const [note, setNote] = useState(l.note !== '');
 
     return (
-        <li className="px-3 py-2.5 text-sm">
+        <li className="px-3 py-2 text-sm">
             <div className="flex justify-between gap-3">
                 <p className="min-w-0 font-medium">{l.label}</p>
                 <p className="shrink-0 font-semibold tabular-nums">
@@ -883,12 +931,12 @@ function CartRow({
                     className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-2.5 text-base sm:text-sm"
                 />
             )}
-            <div className="mt-1.5 flex items-center gap-1">
+            <div className="mt-1 flex items-center gap-1">
                 <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="size-10 md:size-9 xl:size-10"
+                    className="size-9 xl:size-10"
                     aria-label={t('Kurangi')}
                     onClick={() => actions.setQty(l.key, -1)}
                 >
@@ -904,7 +952,7 @@ function CartRow({
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="size-10 md:size-9 xl:size-10"
+                    className="size-9 xl:size-10"
                     aria-label={t('Tambah')}
                     onClick={() => actions.setQty(l.key, 1)}
                 >
@@ -913,7 +961,7 @@ function CartRow({
                 {!note && (
                     <button
                         type="button"
-                        className="ml-2 h-10 px-1 text-sm text-primary underline-offset-2 hover:underline"
+                        className="ml-2 h-9 px-1 text-sm text-primary underline-offset-2 hover:underline"
                         onClick={() => setNote(true)}
                     >
                         {t('Catatan')}

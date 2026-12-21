@@ -114,6 +114,14 @@ final class PermissionCatalog
         'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members',
     ];
 
+    /**
+     * Rights that belong to the people on the floor even though they sit on the back-office list: a staff member who is
+     * given face enrolment or member handling still works from the plain top bar. They do not open the sidebar alone.
+     *
+     * @var list<string>
+     */
+    public const STAFF_DESK = ['manage-attendance', 'view-members', 'manage-members'];
+
     /** The page a person lands on, and returns to with the Layar kerja button. */
     public static function homeFor(?User $user): string
     {
@@ -133,7 +141,9 @@ final class PermissionCatalog
             return 'floor';
         }
 
-        return $user->hasRole('owner') || collect(self::OFFICE)->contains(fn (string $p) => $user->can($p)) ? 'office' : 'floor';
+        $backOffice = array_diff(self::OFFICE, self::STAFF_DESK);
+
+        return $user->hasRole('owner') || collect($backOffice)->contains(fn (string $p) => $user->can($p)) ? 'office' : 'floor';
     }
 
     /** Roles shipped with the app: cannot be deleted; owner cannot be edited. */

@@ -85,6 +85,7 @@ class RecordPaymentAction
                 throw new OrderException('Nominal melebihi sisa tagihan.');
             }
             $applied = min($amount, $remaining);
+            $isCard = $method->type === PaymentMethodType::Card;
 
             $payment = Payment::create([
                 'order_id' => $order->id,
@@ -94,6 +95,7 @@ class RecordPaymentAction
                 'amount' => $applied,
                 'tendered' => $amount,
                 'change' => $isCash ? $amount - $applied : 0,
+                'fee' => $isCard ? (int) round($applied * $method->fee_bp / 10000) : 0,
                 'reference' => $reference,
                 'idempotency_key' => $idempotencyKey,
                 'shift_id' => $shift->id,

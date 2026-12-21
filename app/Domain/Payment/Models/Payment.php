@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount
  * @property int $tendered
  * @property int $change
+ * @property int $fee MDR kept by the bank
  * @property string|null $reference
  * @property string $idempotency_key
  * @property int $shift_id

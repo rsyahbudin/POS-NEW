@@ -37,7 +37,7 @@ class PosController extends Controller
 
         return Inertia::render('pos/index', [
             'menu' => MenuPresenter::categories($outletId),
-            'paymentMethods' => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->get(['id', 'name', 'type']),
+            'paymentMethods' => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->get(['id', 'name', 'type', 'fee_bp']),
             'shift' => $shift ? ['id' => $shift->id, 'opened_at' => $shift->opened_at->toIso8601String(), 'mine' => $shift->user_id === $user->id, 'owner' => $shift->user?->name] : null,
             'suggestedOpening' => app(OpenShiftAction::class)->suggestedOpeningCash(),
             'can' => [

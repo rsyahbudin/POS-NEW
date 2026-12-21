@@ -138,9 +138,35 @@ function tryResume() {
         .catch(() => undefined);
 }
 
+/** Primes the <audio> path too (iOS Safari only trusts a play() made inside a tap). */
+function primeAudio() {
+    void new Audio(wavFor('order', 0.0001))
+        .play()
+        .then(() => markUnlocked())
+        .catch(() => undefined);
+}
+
+/**
+ * Any tap, on any screen, unlocks sound for the whole tab. Listening here and not inside a screen means a tap on
+ * Absensi or Stok counts too, so coming back to Kasir never asks again. `touchend` and `click` are included because
+ * iOS Safari ignores `touchstart` and `pointerdown` for audio.
+ */
+function onGesture() {
+    if (shared.unlocked && shared.ctx?.state === 'running') {
+        return;
+    }
+
+    tryResume();
+    primeAudio();
+}
+
 if (typeof window !== 'undefined') {
     // A page that already had a tap (or a trusted site) starts unlocked without any hint.
     tryResume();
+
+    for (const e of ['pointerdown', 'touchend', 'click', 'keydown'] as const) {
+        window.addEventListener(e, onGesture, { passive: true, capture: true });
+    }
 }
 
 /**
@@ -216,11 +242,7 @@ export function useSound() {
         askStaffAlerts();
         tryResume();
 
-        // Also prime the <audio> path (iOS Safari): a silent-ish play inside the gesture.
-        void new Audio(wavFor('order', 0.0001))
-            .play()
-            .then(() => markUnlocked())
-            .catch(() => undefined);
+        primeAudio();
     }, []);
 
     const dismissHint = useCallback(() => {
@@ -235,21 +257,12 @@ export function useSound() {
         emit();
     }, []);
 
-    // First interaction anywhere unlocks audio.
+    // A screen opened later in the same tab: if the browser already lets sound play, no hint at all.
     useEffect(() => {
-        if (unlocked) {
-            return;
+        if (shared.ctx?.state === 'running') {
+            markUnlocked();
         }
-
-        const events = ['pointerdown', 'keydown', 'touchstart'] as const;
-        const handler = () => unlock();
-        events.forEach((e) =>
-            window.addEventListener(e, handler, { passive: true }),
-        );
-
-        return () =>
-            events.forEach((e) => window.removeEventListener(e, handler));
-    }, [unlocked, unlock]);
+    }, []);
 
     const beep = useCallback((kind: Kind = 'order') => play(kind), [play]);
 

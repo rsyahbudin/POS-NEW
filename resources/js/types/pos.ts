@@ -227,7 +227,8 @@ export type PosState = {
 export type PaymentMethod = {
     id: number;
     name: string;
-    type: 'cash' | 'qris' | 'transfer';
+    type: 'cash' | 'qris' | 'transfer' | 'card';
+    fee_bp: number;
 };
 
 export type CartLine = {

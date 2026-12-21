@@ -27,12 +27,14 @@ class SeedChartOfAccountsAction
         );
         $qris = $bank('1-1210', 'Bank — QRIS');
         $transfer = $bank('1-1220', 'Bank — Transfer');
+        $edc = $bank('1-1240', 'Bank — EDC');
 
         $cash = SystemAccount::CashDrawer->resolve($outletId);
         foreach ([
             ['Tunai', PaymentMethodType::Cash, $cash, 1],
             ['QRIS', PaymentMethodType::Qris, $qris, 2],
             ['Transfer Bank', PaymentMethodType::Transfer, $transfer, 3],
+            ['EDC', PaymentMethodType::Card, $edc, 4],
         ] as [$name, $type, $account, $sort]) {
             PaymentMethod::firstOrCreate(
                 ['outlet_id' => $outletId, 'name' => $name],

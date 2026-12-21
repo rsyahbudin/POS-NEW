@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import {
     Banknote,
     Landmark,
+    CreditCard,
     Pencil,
     Percent,
     Plus,
@@ -24,6 +25,7 @@ type PM = {
     name: string;
     type: string;
     account_id: number;
+    fee_bp: number;
     is_active: boolean;
 };
 type Tax = {
@@ -43,11 +45,13 @@ const TYPE_LABEL: Record<string, string> = {
     cash: 'Tunai',
     qris: 'QRIS',
     transfer: 'Transfer bank',
+    card: 'Kartu (EDC)',
 };
 const TYPE_ICON: Record<string, ComponentType<{ className?: string }>> = {
     cash: Banknote,
     qris: QrCode,
     transfer: Landmark,
+    card: CreditCard,
 };
 
 const percentToBp = (percent: string): number =>
@@ -185,8 +189,10 @@ function Methods({ methods, accounts }: { methods: PM[]; accounts: Acc[] }) {
                                     {m.name}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {TYPE_LABEL[m.type] ?? m.type} · masuk ke{' '}
-                                    {accountName(m.account_id)}
+                                    {TYPE_LABEL[m.type] ?? m.type}
+                                    {m.type === 'card' &&
+                                        ` · MDR ${ratePercent(m.fee_bp)}`}{' '}
+                                    · masuk ke {accountName(m.account_id)}
                                 </p>
                             </div>
                         </div>
@@ -249,9 +255,16 @@ function MethodForm({
         account_id: method?.account_id ?? accounts[0]?.id ?? 0,
         is_active: method?.is_active ?? true,
     });
+    const [mdr, setMdr] = useState(
+        method ? String((method.fee_bp ?? 0) / 100) : '0',
+    );
     const [busy, setBusy] = useState(false);
     const save = () => {
         setBusy(true);
+        const payload = {
+            ...f,
+            fee_bp: f.type === 'card' ? percentToBp(mdr || '0') : 0,
+        };
         const done = {
             ...opts,
             onSuccess: onClose,
@@ -259,9 +272,9 @@ function MethodForm({
         };
 
         if (method) {
-            router.put(`/admin/payment-methods/${method.id}`, f, done);
+            router.put(`/admin/payment-methods/${method.id}`, payload, done);
         } else {
-            router.post('/admin/payment-methods', f, done);
+            router.post('/admin/payment-methods', payload, done);
         }
     };
 
@@ -293,6 +306,19 @@ function MethodForm({
                         ))}
                     </Select>
                 </Field>
+                {f.type === 'card' && (
+                    <Field
+                        label="Potongan bank / MDR (%)"
+                        hint="Boleh 0 kalau belum tahu: pembayaran EDC tetap tercatat penuh. Kalau nanti sudah tahu persen potongan banknya (mis. 0,7 atau 1,5), isi di sini. Berlaku untuk pembayaran berikutnya dan dicatat sebagai biaya."
+                    >
+                        <Input
+                            className="h-11"
+                            inputMode="decimal"
+                            value={mdr}
+                            onChange={(e) => setMdr(e.target.value)}
+                        />
+                    </Field>
+                )}
                 <Field
                     label="Uang masuk ke"
                     hint="Rekening atau kas yang menerima uangnya. Tambah rekening baru di Akuntansi › Akun."

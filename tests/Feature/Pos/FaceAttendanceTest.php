@@ -8,6 +8,7 @@ use App\Domain\Staffing\Models\FaceTemplate;
 use App\Domain\Staffing\Models\WorkSchedule;
 use App\Domain\Staffing\Models\WorkShiftType;
 use App\Models\User;
+use App\Support\PermissionCatalog;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -405,4 +406,29 @@ it('gives the kiosk page the geofence state', function () {
     setting('attendance.geofence', true);
     setting('attendance.radius_m', 300);
     $this->actingAs(userWithRole('manager'))->get('/attendance/kiosk')->assertInertia(fn ($p) => $p->where('geofence', true)->where('radius', 300));
+});
+
+it('lets floor staff with face enrolment enrol floor staff only, never a back-office account', function () {
+    attendanceOn();
+    $role = Role::create(['name' => 'Admin absensi', 'guard_name' => 'web']);
+    $role->givePermissionTo(['manage-attendance', 'view-own-attendance']);
+    $registrar = userWithRole('waiter');
+    $registrar->syncRoles([$role]);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $waiter = userWithRole('cashier');
+    $manager = userWithRole('manager');
+    $samples = [face(5), face(5, 0.2), face(5, 0.4)];
+
+    // enrolment rights alone keep the plain staff shell, no sidebar
+    expect(PermissionCatalog::shellFor($registrar->fresh()))->toBe('floor');
+
+    $names = collect($this->actingAs($registrar)->get('/attendance/faces')->viewData('page')['props']['people'])->pluck('id');
+    expect($names->contains($waiter->id))->toBeTrue()->and($names->contains($manager->id))->toBeFalse();
+
+    $this->actingAs($registrar)->post("/attendance/faces/{$waiter->id}", ['consent' => true, 'samples' => $samples])->assertSessionHasNoErrors();
+    $this->actingAs($registrar)->post("/attendance/faces/{$manager->id}", ['consent' => true, 'samples' => [face(9), face(9, 0.2), face(9, 0.4)]])->assertForbidden();
+    $this->actingAs($registrar)->delete("/attendance/faces/{$manager->id}")->assertForbidden();
+
+    // a manager still enrols anyone
+    $this->actingAs($manager)->post("/attendance/faces/{$registrar->id}", ['consent' => true, 'samples' => [face(11), face(11, 0.2), face(11, 0.4)]])->assertSessionHasNoErrors();
 });

@@ -14,12 +14,20 @@ class BillJournal
         $outletId = $bill->order->outlet_id;
         $lines = [];
 
+        // the account receives the payment minus the card fee the bank keeps; the fee is an expense
         $byAccount = [];
+        $fee = 0;
         foreach ($bill->payments as $p) {
-            $byAccount[$p->account_id] = ($byAccount[$p->account_id] ?? 0) + $p->amount;
+            $byAccount[$p->account_id] = ($byAccount[$p->account_id] ?? 0) + $p->amount - $p->fee;
+            $fee += $p->fee;
         }
         foreach ($byAccount as $accountId => $amount) {
-            $lines[] = ['account_id' => $accountId, 'debit' => $amount];
+            if ($amount > 0) {
+                $lines[] = ['account_id' => $accountId, 'debit' => $amount];
+            }
+        }
+        if ($fee > 0) {
+            $lines[] = ['account_id' => SystemAccount::CardFee->resolve($outletId)->id, 'debit' => $fee];
         }
 
         if ($bill->discount_total > 0) {

@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property PaymentMethodType $type
  * @property int $account_id
+ * @property int $fee_bp MDR in basis points (card methods)
  * @property bool $is_active
  * @property int $sort
  * @property Carbon|null $created_at

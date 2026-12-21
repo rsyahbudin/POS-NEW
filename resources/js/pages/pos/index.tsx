@@ -1131,7 +1131,7 @@ export default function PosPage(props: Props) {
         <>
             <Head title="Kasir" />
             <div className="flex h-dvh flex-col bg-background">
-                <header className="flex min-h-16 flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:min-h-12 md:gap-1.5 md:px-3 md:py-1.5 xl:min-h-16 xl:gap-2 xl:px-5 xl:py-2">
+                <header className="flex min-h-16 flex-wrap items-center gap-x-2 gap-y-1.5 border-b bg-card px-3 py-2 md:min-h-12 md:gap-x-1.5 md:px-3 md:py-1.5 xl:min-h-16 xl:gap-x-2 xl:px-5 xl:py-2">
                     {view === 'menu' && (ctx || order) ? (
                         <button
                             type="button"
@@ -1143,10 +1143,10 @@ export default function PosPage(props: Props) {
                             {t('Meja')}
                         </button>
                     ) : null}
-                    <div className="flex min-w-0 shrink-0 flex-col leading-tight">
+                    <div className="flex min-w-0 flex-1 flex-col leading-tight sm:flex-initial">
                         {isMobile && view === 'menu' && (ctx || order) ? (
                             <>
-                                <span className="font-display text-lg font-semibold">
+                                <span className="truncate font-display text-lg font-semibold">
                                     {title}
                                 </span>
                                 <span className="truncate text-xs text-muted-foreground">
@@ -1158,9 +1158,9 @@ export default function PosPage(props: Props) {
                         ) : (
                             <Link
                                 href="/"
-                                className="flex flex-col leading-tight"
+                                className="flex min-w-0 flex-col leading-tight"
                             >
-                                <span className="font-display text-lg font-semibold">
+                                <span className="truncate font-display text-lg font-semibold">
                                     {t('Kasir')}
                                 </span>
                                 <span className="hidden max-w-40 truncate text-xs text-muted-foreground sm:block">
@@ -1169,58 +1169,64 @@ export default function PosPage(props: Props) {
                             </Link>
                         )}
                     </div>
-                    {(props.shift || can.pay) && (
-                        <Link
-                            href="/shift"
-                            title={t('Kas masuk/keluar dan tutup shift')}
-                            className={cn(
-                                'flex h-9 min-w-0 items-center gap-1.5 truncate rounded-full px-3 text-xs font-semibold sm:ml-2',
-                                props.shift
-                                    ? 'bg-success-soft text-success'
-                                    : 'bg-warning-soft text-warning',
-                            )}
-                        >
-                            <span
-                                aria-hidden
+                    {/* status pills: on a narrow screen they sit on their own row under the title, wider they follow it */}
+                    <div className="order-last flex basis-full items-center gap-2 sm:order-none sm:basis-auto">
+                        {(props.shift || can.pay) && (
+                            <Link
+                                href="/shift"
+                                title={t('Kas masuk/keluar dan tutup shift')}
                                 className={cn(
-                                    'size-1.5 shrink-0 rounded-full',
-                                    props.shift ? 'bg-success' : 'bg-warning',
+                                    'flex h-9 min-w-0 items-center gap-1.5 truncate rounded-full px-3 text-xs font-semibold sm:ml-2',
+                                    props.shift
+                                        ? 'bg-success-soft text-success'
+                                        : 'bg-warning-soft text-warning',
                                 )}
-                            />
-                            <span className="hidden xl:inline">
-                                {props.shift
-                                    ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}${
-                                          !props.shift.mine && props.shift.owner
-                                              ? ` · ${props.shift.owner}`
-                                              : ''
-                                      }`
-                                    : t('Shift belum dibuka')}
+                            >
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        'size-1.5 shrink-0 rounded-full',
+                                        props.shift
+                                            ? 'bg-success'
+                                            : 'bg-warning',
+                                    )}
+                                />
+                                <span className="hidden xl:inline">
+                                    {props.shift
+                                        ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}${
+                                              !props.shift.mine &&
+                                              props.shift.owner
+                                                  ? ` · ${props.shift.owner}`
+                                                  : ''
+                                          }`
+                                        : t('Shift belum dibuka')}
+                                </span>
+                                <span className="hidden sm:inline xl:hidden">
+                                    {props.shift
+                                        ? t('Shift buka')
+                                        : t('Belum buka')}
+                                </span>
+                                <span className="sm:hidden">
+                                    {props.shift
+                                        ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}`
+                                        : t('Belum buka')}
+                                </span>
+                            </Link>
+                        )}
+                        {!online && (
+                            <span
+                                role="status"
+                                aria-label="Offline"
+                                className="flex h-7 items-center gap-1 rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger"
+                            >
+                                <WifiOff className="size-3" />{' '}
+                                <span className="hidden min-[400px]:inline">
+                                    Offline
+                                </span>
                             </span>
-                            <span className="hidden sm:inline xl:hidden">
-                                {props.shift
-                                    ? t('Shift buka')
-                                    : t('Belum buka')}
-                            </span>
-                            <span className="sm:hidden">
-                                {props.shift
-                                    ? `${t('Shift buka')} · ${timeId(props.shift.opened_at)}`
-                                    : t('Belum buka')}
-                            </span>
-                        </Link>
-                    )}
-                    {!online && (
-                        <span
-                            role="status"
-                            aria-label="Offline"
-                            className="flex h-7 items-center gap-1 rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger"
-                        >
-                            <WifiOff className="size-3" />{' '}
-                            <span className="hidden min-[400px]:inline">
-                                Offline
-                            </span>
-                        </span>
-                    )}
-                    <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+                        )}
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
                         {props.offline.enabled && (
                             <OfflineSales
                                 menu={props.menu}
@@ -1237,7 +1243,7 @@ export default function PosPage(props: Props) {
                                 aria-label={`${t('Pesanan QR')}: ${pendingCount}`}
                             >
                                 <QrCode />
-                                <span className="hidden md:inline">
+                                <span className="hidden lg:inline">
                                     {t('Pesanan QR')}
                                 </span>
                                 {pendingCount > 0 && (
@@ -1258,7 +1264,7 @@ export default function PosPage(props: Props) {
                                 aria-label={t('Stok & menu habis')}
                             >
                                 <Ban />
-                                <span className="hidden md:inline">
+                                <span className="hidden lg:inline">
                                     {t('Stok habis')}
                                 </span>
                             </Button>

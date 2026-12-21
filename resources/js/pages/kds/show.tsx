@@ -307,62 +307,68 @@ export default function KdsPage({
                         <ChevronLeft className="size-5" aria-hidden />
                         {t('Layar kerja')}
                     </Link>
-                    <span className="font-display text-xl font-semibold">
+                    <span className="min-w-0 truncate font-display text-xl font-semibold">
                         {station.name}
                     </span>
-                    <nav
-                        className="flex gap-1 rounded-xl bg-card p-1"
-                        aria-label={t('Stasiun')}
-                    >
-                        {stations.map((s) => (
-                            <Link
-                                key={s.id}
-                                href={`/kds/${s.id}`}
-                                aria-current={s.id === station.id}
-                                className={cn(
-                                    'flex h-10 items-center rounded-[9px] px-[18px] text-sm font-semibold',
-                                    s.id === station.id
-                                        ? 'bg-secondary text-foreground'
-                                        : 'text-muted-foreground hover:text-foreground',
-                                )}
-                            >
-                                {s.name}
-                            </Link>
-                        ))}
-                    </nav>
-                    <div className="flex gap-4 text-sm text-muted-foreground">
-                        <span>
-                            <strong className="font-semibold text-foreground tabular-nums">
-                                {counts.neu}
-                            </strong>{' '}
-                            {t('baru')}
-                        </span>
-                        <span>
-                            <strong className="font-semibold text-warning tabular-nums">
-                                {counts.prep}
-                            </strong>{' '}
-                            {t('dibuat')}
-                        </span>
-                        <span>
-                            <strong className="font-semibold text-success tabular-nums">
-                                {counts.ready}
-                            </strong>{' '}
-                            {t('siap')}
-                        </span>
-                    </div>
-                    {!online && (
-                        <span
-                            role="status"
-                            className="flex h-7 items-center gap-1 rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger"
+                    {/* stations, counts and the offline note: under the title on a narrow screen, beside it when wide */}
+                    <div className="order-last flex min-w-0 basis-full flex-wrap items-center gap-x-4 gap-y-2 lg:order-none lg:basis-auto">
+                        <nav
+                            className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-card p-1"
+                            aria-label={t('Stasiun')}
                         >
-                            <WifiOff className="size-3" /> Offline
-                        </span>
-                    )}
-                    <div className="ml-auto flex items-center gap-2">
+                            {stations.map((s) => (
+                                <Link
+                                    key={s.id}
+                                    href={`/kds/${s.id}`}
+                                    aria-current={s.id === station.id}
+                                    className={cn(
+                                        'flex h-10 items-center rounded-[9px] px-[18px] text-sm font-semibold',
+                                        s.id === station.id
+                                            ? 'bg-secondary text-foreground'
+                                            : 'text-muted-foreground hover:text-foreground',
+                                    )}
+                                >
+                                    {s.name}
+                                </Link>
+                            ))}
+                        </nav>
+                        <div className="flex gap-4 text-sm text-muted-foreground">
+                            <span>
+                                <strong className="font-semibold text-foreground tabular-nums">
+                                    {counts.neu}
+                                </strong>{' '}
+                                {t('baru')}
+                            </span>
+                            <span>
+                                <strong className="font-semibold text-warning tabular-nums">
+                                    {counts.prep}
+                                </strong>{' '}
+                                {t('dibuat')}
+                            </span>
+                            <span>
+                                <strong className="font-semibold text-success tabular-nums">
+                                    {counts.ready}
+                                </strong>{' '}
+                                {t('siap')}
+                            </span>
+                        </div>
+                        {!online && (
+                            <span
+                                role="status"
+                                className="flex h-7 items-center gap-1 rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger"
+                            >
+                                <WifiOff className="size-3" /> Offline
+                            </span>
+                        )}
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
                         <span className="hidden font-display text-[22px] font-semibold tabular-nums sm:inline">
                             {clock}
                         </span>
-                        <label className="flex items-center gap-1 text-xs">
+                        <label
+                            className="flex items-center gap-1 text-xs"
+                            title={t('Cetak otomatis')}
+                        >
                             <input
                                 type="checkbox"
                                 className="size-5"
@@ -379,7 +385,10 @@ export default function KdsPage({
                                     }
                                 }}
                             />
-                            <Printer className="size-4" /> {t('Cetak otomatis')}
+                            <Printer className="size-4" />{' '}
+                            <span className="hidden md:inline">
+                                {t('Cetak otomatis')}
+                            </span>
                         </label>
                         <Button
                             type="button"

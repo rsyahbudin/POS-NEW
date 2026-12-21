@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Asset\AssetController;
+use App\Http\Controllers\Auth\PinChangeController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Kds\KdsController;
@@ -87,6 +88,12 @@ Route::get('/', function () {
 
     return $user ? redirect(PermissionCatalog::homeFor($user)) : redirect()->route('login');
 })->name('home');
+
+// Any signed-in person with a PIN may replace it (forced first when a manager handed out a temporary one).
+Route::middleware('auth')->group(function () {
+    Route::get('pin/change', [PinChangeController::class, 'show'])->name('pin.change');
+    Route::put('pin/change', [PinChangeController::class, 'update'])->middleware('throttle:20,1')->name('pin.update');
+});
 
 Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('today', TodayController::class)->middleware('permission:view-today-summary')->name('today');

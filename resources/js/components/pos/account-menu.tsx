@@ -7,6 +7,7 @@ import {
     Printer,
     Volume2,
     VolumeX,
+    KeyRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -150,6 +151,17 @@ export function AccountMenu({
                     >
                         <Printer className="mr-2" />
                         {t('Pengaturan printer')}
+                    </DropdownMenuItem>
+                )}
+                {(user as unknown as { has_pin?: boolean }).has_pin && (
+                    <DropdownMenuItem asChild className="h-11 text-base">
+                        <Link
+                            className="block w-full cursor-pointer"
+                            href="/pin/change"
+                        >
+                            <KeyRound className="mr-2" />
+                            {t('Ubah PIN')}
+                        </Link>
                     </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />

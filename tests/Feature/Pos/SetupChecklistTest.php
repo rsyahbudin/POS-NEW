@@ -18,12 +18,15 @@ it('keeps the setup guide away from staff who cannot change settings', function 
 
 it('lets a PIN-login role be created without a password but still demands one otherwise', function () {
     $owner = userWithRole('owner');
-    $base = ['name' => 'Dina', 'username' => 'dina', 'role' => 'cashier'];
 
-    $this->actingAs($owner)->post('/admin/users', $base)->assertSessionHasErrors();
-    $this->actingAs($owner)->post('/admin/users', $base + ['pin' => '482913'])->assertSessionDoesntHaveErrors();
+    // a role that signs in with a PIN needs no password: without a typed PIN it gets a temporary one
+    $this->actingAs($owner)->post('/admin/users', ['name' => 'Dina', 'username' => 'dina', 'role' => 'cashier'])->assertSessionDoesntHaveErrors();
+    expect(User::query()->where('username', 'dina')->firstOrFail()->pin_must_change)->toBeTrue();
+    $this->actingAs($owner)->post('/admin/users', ['name' => 'Rani', 'username' => 'rani', 'role' => 'cashier', 'pin' => '482913'])->assertSessionDoesntHaveErrors();
+    expect(User::query()->where('username', 'rani')->exists())->toBeTrue();
 
-    expect(User::query()->where('username', 'dina')->exists())->toBeTrue();
+    // a role that signs in with username and password still needs a password
+    $this->actingAs($owner)->post('/admin/users', ['name' => 'Joko', 'username' => 'joko', 'role' => 'manager'])->assertSessionHasErrors('password');
 });
 
 it('lets only a permitted user read staff PINs, audits it, and only for PINs saved readable', function () {

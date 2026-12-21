@@ -30,6 +30,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
  * @property int|null $outlet_id
+ * @property string|null $full_name
  * @property string|null $pin_hash
  * @property string|null $pin_encrypted
  * @property int $pin_attempts
@@ -38,7 +39,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'username', 'email', 'password', 'outlet_id', 'pin_hash', 'pin_encrypted', 'is_active'])]
+#[Fillable(['name', 'full_name', 'username', 'email', 'password', 'outlet_id', 'pin_hash', 'pin_encrypted', 'pin_must_change', 'is_active'])]
 #[Hidden(['password', 'pin_hash', 'pin_encrypted', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -111,6 +112,7 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'is_active' => 'boolean',
             'pin_locked_until' => 'datetime',
+            'pin_must_change' => 'boolean',
         ];
     }
 }

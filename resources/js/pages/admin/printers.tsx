@@ -16,7 +16,7 @@ import {
     macInstaller,
     windowsInstaller,
 } from '@/lib/bridge-installers';
-import { dateId, timeId } from '@/lib/format';
+import { dateId, dateTimeSecId, timeId } from '@/lib/format';
 import { Input } from '@/components/ui/input';
 import { InfoNote } from '@/components/pos/info-tip';
 import { SubNav, settingsTabs } from '@/components/pos/sub-nav';
@@ -337,10 +337,19 @@ export default function PrintersPage({
                             Gagal dicetak lewat jembatan
                         </h2>
                         <ResponsiveTable
-                            headers={['Printer', 'Cetakan', 'Sebab', 'Aksi']}
+                            headers={[
+                                'Waktu',
+                                'Printer',
+                                'Cetakan',
+                                'Sebab',
+                                'Aksi',
+                            ]}
                             numeric={[]}
                             empty=""
                             rows={failed.map((j) => [
+                                <span key="t" className="tabular-nums">
+                                    {dateTimeSecId(j.at)}
+                                </span>,
                                 j.printer ?? '-',
                                 `${j.kind} ${j.reference ?? ''}`,
                                 j.error ?? '-',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Floor\Models\Table;
 use Illuminate\Http\UploadedFile;
@@ -87,7 +88,7 @@ it('marks a product as favorite and exposes it on the QR and POS menus', functio
 
 it('saves a default modifier option and exposes it on the menu', function () {
     $owner = userWithRole('owner');
-    $group = \App\Domain\Catalog\Models\ModifierGroup::query()->where('name', 'Sugar Level')->firstOrFail();
+    $group = ModifierGroup::query()->where('name', 'Sugar Level')->firstOrFail();
 
     $this->actingAs($owner)->put("/admin/modifier-groups/{$group->id}", [
         'name' => 'Sugar Level',

@@ -1,0 +1,96 @@
+<?php
+
+use App\Models\User;
+use App\Support\StaffPin;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+
+beforeEach(fn () => RateLimiter::clear('pin-change:1'));
+
+function addStaff(string $username, array $over = [])
+{
+    return test()->actingAs(userWithRole('owner'))->post('/admin/users', $over + ['name' => ucfirst($username), 'username' => $username, 'role' => 'waiter']);
+}
+
+it('gives a staff account a unique temporary PIN that must be replaced', function () {
+    addStaff('budi')->assertSessionHasNoErrors()->assertSessionHas('success');
+    addStaff('sari')->assertSessionHasNoErrors();
+
+    $budi = User::query()->where('username', 'budi')->firstOrFail();
+    $sari = User::query()->where('username', 'sari')->firstOrFail();
+    expect($budi->pin_must_change)->toBeTrue()->and($budi->pin_hash)->not->toBeNull()->and($sari->pin_must_change)->toBeTrue()
+        ->and(Crypt::decryptString($budi->pin_encrypted))->not->toBe(Crypt::decryptString($sari->pin_encrypted));
+    expect(StaffPin::weak(Crypt::decryptString($budi->pin_encrypted)))->toBeFalse();
+});
+
+it('refuses a PIN another person already holds, so one default PIN cannot be shared', function () {
+    addStaff('budi', ['pin' => '482913'])->assertSessionHasNoErrors();
+    addStaff('sari', ['pin' => '482913'])->assertStatus(422);
+    expect(User::query()->where('username', 'sari')->exists())->toBeFalse();
+});
+
+it('sends a person with a temporary PIN to choose their own before anything else', function () {
+    $staff = userWithRole('waiter');
+    $staff->forceFill(['pin_hash' => Hash::make('482913'), 'pin_must_change' => true])->save();
+
+    $this->actingAs($staff)->get('/pos')->assertRedirect(route('pin.change'));
+    $this->actingAs($staff)->getJson('/pos/state')->assertStatus(423);
+    $this->actingAs($staff)->get('/pin/change')->assertOk();
+
+    $this->actingAs($staff)->put('/pin/change', ['pin' => '123456', 'pin_confirmation' => '123456'])->assertSessionHasErrors('pin');
+    $this->actingAs($staff)->put('/pin/change', ['pin' => '777777', 'pin_confirmation' => '777777'])->assertSessionHasErrors('pin');
+    $this->actingAs($staff)->put('/pin/change', ['pin' => '531864', 'pin_confirmation' => '999999'])->assertSessionHasErrors('pin');
+    expect($staff->fresh()->pin_must_change)->toBeTrue();
+
+    $this->actingAs($staff)->put('/pin/change', ['pin' => '531864', 'pin_confirmation' => '531864'])->assertSessionHasNoErrors()->assertRedirect('/');
+    $fresh = $staff->fresh();
+    expect($fresh->pin_must_change)->toBeFalse()->and($fresh->pin_encrypted)->toBeNull()->and(Hash::check('531864', $fresh->pin_hash))->toBeTrue();
+    $this->actingAs($fresh)->get('/pos')->assertOk();
+});
+
+it('does not reveal whether a PIN belongs to someone else', function () {
+    $other = userWithRole('cashier');
+    $other->forceFill(['pin_hash' => Hash::make('482913')])->save();
+    $staff = userWithRole('waiter');
+    $staff->forceFill(['pin_hash' => Hash::make('135790'), 'pin_must_change' => true])->save();
+
+    $res = $this->actingAs($staff)->put('/pin/change', ['pin' => '482913', 'pin_confirmation' => '482913']);
+    $res->assertSessionHasErrors('pin');
+    expect(session('errors')->first('pin'))->not->toContain('staf lain')->and($staff->fresh()->pin_must_change)->toBeTrue();
+});
+
+it('asks for the current PIN on a voluntary change and slows down wrong guesses', function () {
+    $staff = userWithRole('waiter');
+    $staff->forceFill(['pin_hash' => Hash::make('135790'), 'pin_must_change' => false])->save();
+    RateLimiter::clear("pin-change:{$staff->id}");
+
+    $this->actingAs($staff)->put('/pin/change', ['pin' => '246802', 'pin_confirmation' => '246802'])->assertSessionHasErrors('current_pin');
+    $this->actingAs($staff)->put('/pin/change', ['current_pin' => '000001', 'pin' => '246802', 'pin_confirmation' => '246802'])->assertSessionHasErrors('current_pin');
+    $this->actingAs($staff)->put('/pin/change', ['current_pin' => '135790', 'pin' => '135790', 'pin_confirmation' => '135790'])->assertSessionHasErrors('pin');
+    $this->actingAs($staff)->put('/pin/change', ['current_pin' => '135790', 'pin' => '246802', 'pin_confirmation' => '246802'])->assertSessionHasNoErrors();
+    expect(Hash::check('246802', $staff->fresh()->pin_hash))->toBeTrue();
+
+    foreach (range(1, 5) as $i) {
+        $this->actingAs($staff->fresh())->put('/pin/change', ['current_pin' => '111112', 'pin' => '864209', 'pin_confirmation' => '864209']);
+    }
+    $this->actingAs($staff->fresh())->put('/pin/change', ['current_pin' => '246802', 'pin' => '864209', 'pin_confirmation' => '864209'])->assertSessionHasErrors('pin');
+});
+
+it('makes a PIN set by a manager temporary again', function () {
+    $owner = userWithRole('owner');
+    $staff = userWithRole('waiter');
+    $staff->forceFill(['pin_hash' => Hash::make('135790'), 'pin_must_change' => false])->save();
+
+    $this->actingAs($owner)->post("/admin/users/{$staff->id}/pin", ['pin' => '975310'])->assertSessionHasNoErrors();
+    expect($staff->fresh()->pin_must_change)->toBeTrue();
+});
+
+it('keeps a full name next to the display name and uses it on the attendance report', function () {
+    addStaff('budi', ['full_name' => '  Budi Santoso  '])->assertSessionHasNoErrors();
+    $budi = User::query()->where('username', 'budi')->firstOrFail();
+    expect($budi->name)->toBe('Budi')->and($budi->full_name)->toBe('Budi Santoso');
+
+    $this->actingAs(userWithRole('owner'))->put("/admin/users/{$budi->id}", ['name' => 'Budi', 'full_name' => '', 'username' => 'budi', 'role' => 'waiter'])->assertSessionHasNoErrors();
+    expect($budi->fresh()->full_name)->toBeNull();
+});

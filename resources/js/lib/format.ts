@@ -47,6 +47,18 @@ export function timeId(value: string | Date | null | undefined): string {
     });
 }
 
+/** Date and clock time down to the second, 24-hour: "21 Des 14:03:27". For logs where the exact moment matters. */
+export function dateTimeSecId(value: string | Date | null | undefined): string {
+    if (!value) {
+        return '-';
+    }
+
+    const d = typeof value === 'string' ? new Date(value) : value;
+    const two = (n: number) => String(n).padStart(2, '0');
+
+    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+}
+
 export function ageMinutes(iso: string, now: number = Date.now()): number {
     return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
 }

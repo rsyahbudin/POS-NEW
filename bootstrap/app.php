@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthenticatePrintBridge;
 use App\Http\Middleware\EnsureAttendanceEnabled;
 use App\Http\Middleware\EnsureKitchenEnabled;
+use App\Http\Middleware\EnsurePinChanged;
 use App\Http\Middleware\EnsureScheduleEnabled;
 use App\Http\Middleware\EnsureStaffAccess;
 use App\Http\Middleware\EnsureStaffingEnabled;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            EnsurePinChanged::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })

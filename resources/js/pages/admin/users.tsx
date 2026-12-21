@@ -19,11 +19,13 @@ import { Input } from '@/components/ui/input';
 type U = {
     id: number;
     name: string;
+    full_name: string | null;
     username: string;
     email: string | null;
     is_active: boolean;
     role: string | null;
     has_pin: boolean;
+    pin_temp: boolean;
     pin_login: boolean;
     has_2fa: boolean;
     face_samples: number;
@@ -48,6 +50,7 @@ export default function UsersPage({
     const [form, setForm] = useState<{
         id?: number;
         name: string;
+        full_name: string;
         username: string;
         email: string;
         role: string;
@@ -57,7 +60,7 @@ export default function UsersPage({
     } | null>(null);
     const pinOnly =
         !!form &&
-        form.pin.length === 6 &&
+        (form.pin.length === 6 || form.pin === '') &&
         !!roles.find((r) => r.name === form.role)?.pin_login;
     // null = hidden; otherwise the PIN of each user that can still be read (a PIN saved before this feature cannot).
     const [pins, setPins] = useState<Record<string, string | null> | null>(
@@ -107,6 +110,7 @@ export default function UsersPage({
                                 onClick={() =>
                                     setForm({
                                         name: '',
+                                        full_name: '',
                                         username: '',
                                         email: '',
                                         role: 'cashier',
@@ -155,7 +159,14 @@ export default function UsersPage({
                                     .map((w) => w[0]?.toUpperCase())
                                     .join('')}
                             </span>
-                            {u.name}
+                            <span className="grid">
+                                {u.name}
+                                {u.full_name && (
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                        {u.full_name}
+                                    </span>
+                                )}
+                            </span>
                         </span>,
                         <span key="e" className="grid text-muted-foreground">
                             <span>{u.username}</span>
@@ -187,11 +198,17 @@ export default function UsersPage({
                                     key="p"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Atur ulang PIN agar terbaca
+                                    PIN pribadi, tidak terbaca
                                 </span>
                             )
                         ) : u.has_pin ? (
-                            'Sudah'
+                            u.pin_temp ? (
+                                <span key="p" className="text-warning">
+                                    Sementara
+                                </span>
+                            ) : (
+                                'Sudah'
+                            )
                         ) : u.pin_login ? (
                             <span key="p" className="text-warning">
                                 Belum (belum bisa login)
@@ -234,6 +251,7 @@ export default function UsersPage({
                                     setForm({
                                         id: u.id,
                                         name: u.name,
+                                        full_name: u.full_name ?? '',
                                         username: u.username,
                                         email: u.email ?? '',
                                         role: u.role ?? 'cashier',
@@ -341,12 +359,31 @@ export default function UsersPage({
                     onClose={() => setForm(null)}
                     title={form.id ? 'Ubah user' : 'User baru'}
                 >
-                    <Field label="Nama">
+                    <Field
+                        label="Nama"
+                        hint="Nama panggilan yang tampil di layar kasir, jadwal, dan absensi."
+                    >
                         <Input
                             className="h-11"
                             value={form.name}
                             onChange={(e) =>
                                 setForm({ ...form, name: e.target.value })
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Nama lengkap"
+                        hint="Opsional. Dipakai di laporan absensi yang diunduh."
+                    >
+                        <Input
+                            className="h-11"
+                            value={form.full_name}
+                            maxLength={120}
+                            onChange={(e) =>
+                                setForm({
+                                    ...form,
+                                    full_name: e.target.value,
+                                })
                             }
                         />
                     </Field>
@@ -438,7 +475,7 @@ export default function UsersPage({
                             </Field>
                             <Field
                                 label="PIN 6 digit"
-                                hint="Untuk staf (kasir, waiter, dapur): PIN ini dipakai login. Untuk manager/owner: dipakai menyetujui pembatalan & diskon. Harus unik per orang."
+                                hint="Staf (kasir, waiter, dapur): kosongkan, sistem membuat PIN sementara yang unik. Staf menggantinya sendiri saat masuk pertama kali. Manager/owner: dipakai menyetujui pembatalan & diskon. PIN harus unik per orang."
                             >
                                 <Input
                                     className="h-11"

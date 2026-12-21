@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\PermissionCatalog;
+use App\Support\StaffPin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,8 +41,8 @@ class UserController extends Controller
             'stations' => Station::query()->where('outlet_id', $outlet->id())->where('is_active', true)->orderBy('sort')->get(['id', 'name']),
             'users' => User::query()->where(fn ($q) => $q->whereNull('email')->orWhere('email', '!=', OnlineActor::EMAIL))->with('stations:id')->orderBy('name')->get()->map(fn (User $u) => [
                 'pin_login' => $u->roles()->where('allow_pin_login', true)->exists(),
-                'id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'is_active' => $u->is_active, 'face_samples' => (int) ($samples[$u->id] ?? 0),
-                'station_ids' => $u->stations->pluck('id')->all(), 'role' => $u->getRoleNames()->first(), 'has_pin' => $u->pin_hash !== null, 'has_2fa' => $u->two_factor_confirmed_at !== null,
+                'id' => $u->id, 'name' => $u->name, 'full_name' => $u->full_name, 'username' => $u->username, 'email' => $u->email, 'is_active' => $u->is_active, 'face_samples' => (int) ($samples[$u->id] ?? 0),
+                'station_ids' => $u->stations->pluck('id')->all(), 'role' => $u->getRoleNames()->first(), 'has_pin' => $u->pin_hash !== null, 'pin_temp' => (bool) $u->pin_must_change, 'has_2fa' => $u->two_factor_confirmed_at !== null,
             ]),
             'canViewPins' => (bool) $request->user()?->can('view-staff-pins'),
             'roles' => Role::query()->orderBy('id')->pluck('name')->map(fn (string $n) => ['name' => $n, 'label' => PermissionCatalog::BUILT_IN[$n] ?? $n, 'pin_login' => in_array($n, $pinRoles, true)])->all(),
@@ -52,11 +53,16 @@ class UserController extends Controller
     {
         $this->normalizeAccount($request);
         $data = $request->validate([
-            'name' => 'required|string|max:80', 'username' => User::usernameRules(), 'email' => User::optionalEmailRules(),
+            'name' => 'required|string|max:80', 'full_name' => 'nullable|string|max:120', 'username' => User::usernameRules(), 'email' => User::optionalEmailRules(),
             'password' => ['nullable', 'string', 'min:8'], 'role' => ['required', Rule::exists('roles', 'name')],
             'pin' => 'nullable|digits:6', 'station_ids' => 'nullable|array', 'station_ids.*' => ['integer', Rule::exists('stations', 'id')->where('outlet_id', $outlet->id())],
         ]);
         $this->guardRoleAssignment($request, $data['role']);
+        // A role that signs in with a PIN gets a temporary one when none is typed; its owner replaces it at the first sign-in.
+        $signsInWithPin = Role::query()->where('name', $data['role'])->where('allow_pin_login', true)->exists();
+        if (blank($data['pin'] ?? null) && $signsInWithPin) {
+            $data['pin'] = StaffPin::generate();
+        }
         $this->guardPinUnique($data['pin'] ?? null);
 
         // Staff who sign in with a PIN never type a password, so they need none: the account gets one nobody knows (an owner can still reset it).
@@ -69,21 +75,25 @@ class UserController extends Controller
         }
 
         $user = User::create([
-            'name' => $data['name'], 'username' => $data['username'], 'email' => $data['email'] ?? null, 'password' => $data['password'], 'outlet_id' => $outlet->id(),
-            'pin_hash' => isset($data['pin']) ? Hash::make($data['pin']) : null, 'pin_encrypted' => isset($data['pin']) ? Crypt::encryptString($data['pin']) : null, 'email_verified_at' => isset($data['email']) ? now() : null,
+            'name' => $data['name'], 'full_name' => User::blankToNull($data['full_name'] ?? null), 'username' => $data['username'], 'email' => $data['email'] ?? null, 'password' => $data['password'], 'outlet_id' => $outlet->id(),
+            'pin_hash' => isset($data['pin']) ? Hash::make($data['pin']) : null, 'pin_encrypted' => isset($data['pin']) ? Crypt::encryptString($data['pin']) : null, 'pin_must_change' => $signsInWithPin && isset($data['pin']), 'email_verified_at' => isset($data['email']) ? now() : null,
         ]);
         $user->syncRoles([$data['role']]);
         $user->stations()->sync($data['station_ids'] ?? []);
         Audit::log('user.created', $user, ['role' => $data['role']]);
 
-        return back()->with('success', 'User dibuat.');
+        $shown = $signsInWithPin && isset($data['pin']) && $this->actor($request)->can('view-staff-pins')
+            ? " PIN sementara: {$data['pin']}. Staf menggantinya saat masuk pertama kali."
+            : '';
+
+        return back()->with('success', 'User dibuat.'.$shown);
     }
 
     public function update(Request $request, User $user, OutletContext $outlet): RedirectResponse
     {
         $this->normalizeAccount($request);
         $data = $request->validate([
-            'name' => 'required|string|max:80', 'username' => User::usernameRules($user->id), 'email' => User::optionalEmailRules($user->id),
+            'name' => 'required|string|max:80', 'full_name' => 'nullable|string|max:120', 'username' => User::usernameRules($user->id), 'email' => User::optionalEmailRules($user->id),
             'role' => ['required', Rule::exists('roles', 'name')],
             'station_ids' => 'nullable|array', 'station_ids.*' => ['integer', Rule::exists('stations', 'id')->where('outlet_id', $outlet->id())],
         ]);
@@ -92,6 +102,7 @@ class UserController extends Controller
         $email = $data['email'] ?? null;
         $user->update([
             'name' => $data['name'],
+            'full_name' => User::blankToNull($data['full_name'] ?? null),
             'username' => $data['username'],
             'email' => $email,
             'email_verified_at' => $email === null ? null : ($user->email === $email ? $user->email_verified_at : now()),
@@ -142,10 +153,10 @@ class UserController extends Controller
     {
         $data = $request->validate(['pin' => 'required|digits:6']);
         $this->guardPinUnique($data['pin'], $user->id);
-        $user->forceFill(['pin_hash' => Hash::make($data['pin']), 'pin_encrypted' => Crypt::encryptString($data['pin']), 'pin_attempts' => 0, 'pin_locked_until' => null])->save();
+        $user->forceFill(['pin_hash' => Hash::make($data['pin']), 'pin_encrypted' => Crypt::encryptString($data['pin']), 'pin_must_change' => true, 'pin_attempts' => 0, 'pin_locked_until' => null])->save();
         Audit::log('user.pin_set', $user);
 
-        return back()->with('success', 'PIN disimpan.');
+        return back()->with('success', 'PIN disimpan. Pemiliknya menggantinya saat masuk berikutnya.');
     }
 
     private function normalizeAccount(Request $request): void
@@ -167,8 +178,6 @@ class UserController extends Controller
         if ($pin === null) {
             return;
         }
-        $clash = User::query()->whereNotNull('pin_hash')->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))->get()
-            ->contains(fn (User $u) => Hash::check($pin, (string) $u->pin_hash));
-        abort_if($clash, 422, 'PIN sudah dipakai staf lain. Pilih PIN lain.');
+        abort_if(StaffPin::taken($pin, $exceptId), 422, 'PIN sudah dipakai staf lain. Pilih PIN lain.');
     }
 }

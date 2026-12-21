@@ -141,9 +141,22 @@ final class PermissionCatalog
             return 'floor';
         }
 
+        if ($user->hasRole('owner')) {
+            return 'office';
+        }
+
+        // a role can say outright which shell it gets (Peran & Akses); otherwise the permissions decide
+        $chosen = $user->roles->map(fn ($r) => $r->getAttribute('shell'))->filter();
+        if ($chosen->contains('office')) {
+            return 'office';
+        }
+        if ($chosen->contains('floor')) {
+            return 'floor';
+        }
+
         $backOffice = array_diff(self::OFFICE, self::STAFF_DESK);
 
-        return $user->hasRole('owner') || collect($backOffice)->contains(fn (string $p) => $user->can($p)) ? 'office' : 'floor';
+        return collect($backOffice)->contains(fn (string $p) => $user->can($p)) ? 'office' : 'floor';
     }
 
     /** Roles shipped with the app: cannot be deleted; owner cannot be edited. */

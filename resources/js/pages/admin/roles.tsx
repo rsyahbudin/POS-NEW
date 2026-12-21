@@ -17,6 +17,7 @@ type Role = {
     built_in: boolean;
     locked: boolean;
     pin_login: boolean;
+    shell: 'floor' | 'office' | null;
     users_count: number;
     permissions: string[];
 };
@@ -36,6 +37,9 @@ export default function RolesPage({
     const active = roles.find((r) => r.id === activeId) ?? roles[0];
     const [drafts, setDrafts] = useState<Record<number, string[]>>({});
     const [pinDrafts, setPinDrafts] = useState<Record<number, boolean>>({});
+    const [shellDrafts, setShellDrafts] = useState<
+        Record<number, 'floor' | 'office' | ''>
+    >({});
     const [newName, setNewName] = useState('');
 
     if (!active) {
@@ -46,12 +50,14 @@ export default function RolesPage({
         ? groups.flatMap((g) => g.items.map((i) => i.name))
         : (drafts[active.id] ?? active.permissions);
     const pinLogin = pinDrafts[active.id] ?? active.pin_login;
+    const shell = shellDrafts[active.id] ?? active.shell ?? '';
     const dirty =
         !active.locked &&
         ((drafts[active.id] !== undefined &&
             [...drafts[active.id]].sort().join() !==
                 [...active.permissions].sort().join()) ||
-            pinLogin !== active.pin_login);
+            pinLogin !== active.pin_login ||
+            shell !== (active.shell ?? ''));
 
     const toggle = (name: string) => {
         if (active.locked) {
@@ -223,6 +229,7 @@ export default function RolesPage({
                                                 {
                                                     permissions: current,
                                                     pin_login: pinLogin,
+                                                    shell: shell || null,
                                                 },
                                                 {
                                                     preserveScroll: true,
@@ -233,6 +240,11 @@ export default function RolesPage({
                                                             return n;
                                                         });
                                                         setPinDrafts((d) => {
+                                                            const n = { ...d };
+                                                            delete n[active.id];
+                                                            return n;
+                                                        });
+                                                        setShellDrafts((d) => {
                                                             const n = { ...d };
                                                             delete n[active.id];
                                                             return n;
@@ -252,6 +264,45 @@ export default function RolesPage({
                                 Owner selalu punya semua izin dan tidak bisa
                                 diubah.
                             </p>
+                        )}
+
+                        {!active.locked && (
+                            <label className="grid gap-1.5 rounded-[14px] border bg-card p-3">
+                                <span className="text-sm font-medium">
+                                    Tampilan
+                                </span>
+                                <select
+                                    className="h-11 rounded-lg border bg-background px-3 text-sm"
+                                    value={shell}
+                                    onChange={(e) =>
+                                        setShellDrafts((d) => ({
+                                            ...d,
+                                            [active.id]: e.target.value as
+                                                | 'floor'
+                                                | 'office'
+                                                | '',
+                                        }))
+                                    }
+                                >
+                                    <option value="">
+                                        Otomatis (ikut izin yang dipegang)
+                                    </option>
+                                    <option value="floor">
+                                        Staf: bilah atas, tanpa sidebar
+                                    </option>
+                                    <option value="office">
+                                        Back office: dengan sidebar
+                                    </option>
+                                </select>
+                                <span className="text-xs text-muted-foreground">
+                                    Staf lapangan memakai tampilan ringkas dan
+                                    membuka halaman lain lewat tombol Menu.
+                                    Pilih Staf supaya peran ini tidak pernah
+                                    mendapat sidebar, walau punya izin back
+                                    office. Otomatis: sidebar muncul begitu satu
+                                    izin back office dipegang.
+                                </span>
+                            </label>
                         )}
 
                         {!active.locked && (

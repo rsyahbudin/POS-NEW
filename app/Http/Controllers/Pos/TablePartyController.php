@@ -8,6 +8,7 @@ use App\Domain\Floor\Models\Table;
 use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MenuPresenter;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -52,7 +53,7 @@ class TablePartyController extends Controller
         ]);
     }
 
-    private function canManageFloor(\App\Models\User $actor): bool
+    private function canManageFloor(User $actor): bool
     {
         return $actor->can('create-order')
             || $actor->can('receive-payment')

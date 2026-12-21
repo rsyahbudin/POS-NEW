@@ -34,6 +34,7 @@ class RoleController extends Controller
                 'built_in' => array_key_exists($r->name, PermissionCatalog::BUILT_IN),
                 'locked' => $r->name === 'owner',
                 'pin_login' => (bool) $r->getAttribute('allow_pin_login'),
+                'shell' => $r->getAttribute('shell'),
                 'users_count' => $r->users_count,
                 'permissions' => $r->permissions->pluck('name')->sort()->values()->all(),
             ])->all(),
@@ -58,12 +59,16 @@ class RoleController extends Controller
         if ($role->name === 'owner') {
             return back()->with('error', 'Izin owner tidak bisa diubah.');
         }
-        $data = $request->validate(['permissions' => 'array', 'permissions.*' => Rule::in(PermissionCatalog::all()), 'pin_login' => 'nullable|boolean']);
+        $data = $request->validate(['permissions' => 'array', 'permissions.*' => Rule::in(PermissionCatalog::all()), 'pin_login' => 'nullable|boolean', 'shell' => ['nullable', Rule::in(['floor', 'office'])]]);
         $before = $role->permissions->pluck('name')->sort()->values()->all();
         $role->syncPermissions($data['permissions'] ?? []);
         if (array_key_exists('pin_login', $data) && (bool) $role->getAttribute('allow_pin_login') !== (bool) $data['pin_login']) {
             $role->forceFill(['allow_pin_login' => (bool) $data['pin_login']])->save();
             Audit::log('role.pin_login_changed', null, ['role' => $role->name, 'allowed' => (bool) $data['pin_login']]);
+        }
+        if (array_key_exists('shell', $data) && $role->getAttribute('shell') !== $data['shell']) {
+            Audit::log('role.shell_changed', null, ['role' => $role->name, 'from' => $role->getAttribute('shell'), 'to' => $data['shell']]);
+            $role->forceFill(['shell' => $data['shell']])->save();
         }
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $after = array_values($data['permissions'] ?? []);

@@ -37,3 +37,34 @@ it('sends each role to its own work screen, and the Layar kerja button goes the 
     $this->actingAs(userWithRole('owner'))->get('/')->assertRedirect('/dashboard');
     $this->actingAs(userWithRole('kitchen'))->get('/')->assertRedirect('/kds');
 });
+
+it('lets a role pick its shell outright, whatever back-office rights it holds', function () {
+    $role = Role::create(['name' => 'Mod kantor', 'guard_name' => 'web']);
+    $role->givePermissionTo(['manage-suppliers', 'view-purchase-report', 'manage-online-payments', 'manage-schedule']);
+    $user = userWithRole('waiter');
+    $user->syncRoles([$role]);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    expect(PermissionCatalog::shellFor($user->fresh()))->toBe('office');          // auto: back-office rights open the sidebar
+    $role->forceFill(['shell' => 'floor'])->save();
+    expect(PermissionCatalog::shellFor($user->fresh()))->toBe('floor');           // chosen: staff shell stays
+    $role->forceFill(['shell' => 'office'])->save();
+    $role->syncPermissions(['view-schedule']);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    expect(PermissionCatalog::shellFor($user->fresh()))->toBe('office');          // chosen: sidebar even without back-office rights
+
+    $owner = userWithRole('owner');
+    Role::findByName('owner')->forceFill(['shell' => 'floor'])->save();
+    expect(PermissionCatalog::shellFor($owner->fresh()))->toBe('office');         // the owner always has the sidebar
+});
+
+it('saves a role shell from Peran & Akses and rejects anything but staff or back office', function () {
+    $owner = userWithRole('owner');
+    $role = Role::create(['name' => 'Admin gudang', 'guard_name' => 'web']);
+
+    $this->actingAs($owner)->put("/admin/roles/{$role->id}", ['permissions' => ['view-stock'], 'shell' => 'floor'])->assertSessionHasNoErrors();
+    expect($role->fresh()->getAttribute('shell'))->toBe('floor');
+    $this->actingAs($owner)->put("/admin/roles/{$role->id}", ['permissions' => ['view-stock'], 'shell' => null])->assertSessionHasNoErrors();
+    expect($role->fresh()->getAttribute('shell'))->toBeNull();
+    $this->actingAs($owner)->put("/admin/roles/{$role->id}", ['permissions' => ['view-stock'], 'shell' => 'dashboard'])->assertSessionHasErrors('shell');
+});

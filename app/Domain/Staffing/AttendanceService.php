@@ -8,6 +8,7 @@ use App\Domain\Staffing\Models\WorkSchedule;
 use App\Domain\Staffing\Models\WorkShiftType;
 use App\Models\User;
 use App\Support\Audit;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -242,9 +243,9 @@ class AttendanceService
         return $open;
     }
 
-    private function shiftEndAt(Attendance $a): ?\Carbon\CarbonImmutable
+    private function shiftEndAt(Attendance $a): ?CarbonImmutable
     {
-        $day = \Carbon\CarbonImmutable::parse($a->work_date->toDateString())->startOfDay();
+        $day = CarbonImmutable::parse($a->work_date->toDateString())->startOfDay();
         $chosen = $a->type ?? ($a->work_shift_type_id ? WorkShiftType::query()->find($a->work_shift_type_id) : null);
         if ($chosen !== null) {
             return $day->addMinutes($chosen->endMinute());
@@ -255,7 +256,7 @@ class AttendanceService
             return $day->addMinutes((int) $scheduled);
         }
 
-        return \Carbon\CarbonImmutable::parse($a->clock_in_at)->addMinutes($this->longshift->standardMinutes());
+        return CarbonImmutable::parse($a->clock_in_at)->addMinutes($this->longshift->standardMinutes());
     }
 
     /**

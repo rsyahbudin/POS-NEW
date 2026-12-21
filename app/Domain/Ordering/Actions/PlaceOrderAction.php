@@ -4,6 +4,7 @@ namespace App\Domain\Ordering\Actions;
 
 use App\Domain\Floor\Actions\SyncTableStatusAction;
 use App\Domain\Floor\Models\Table;
+use App\Domain\Floor\TableParty;
 use App\Domain\Ordering\DailyCounter;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Enums\OrderType;
@@ -113,7 +114,7 @@ class PlaceOrderAction
 
         if ($type === OrderType::DineIn && ! empty($data['table_id'])) {
             $table = Table::query()->lockForUpdate()->whereKey((int) $data['table_id'])->firstOrFail();
-            $memberIds = \App\Domain\Floor\TableParty::memberIds($table);
+            $memberIds = TableParty::memberIds($table);
             Table::query()->whereIn('id', $memberIds)->lockForUpdate()->get();
             $existing = Order::query()
                 ->whereIn('table_id', $memberIds)

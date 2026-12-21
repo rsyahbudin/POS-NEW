@@ -378,3 +378,39 @@ it('shows the Absen button only to someone with a face on file, and hides the ki
     setting('attendance.shared_kiosk', true);
     $this->actingAs($cashier)->get('/attendance/mine')->assertInertia(fn ($p) => $p->where('clock.enrolled', true)->where('can.kiosk', true));
 });
+
+it('lets someone still at work leave the clock-out empty and empty a clock-out filled by mistake', function () {
+    setting('attendance.enabled', true);
+    $waiter = userWithRole('waiter');
+    $mod = userWithRole('mod');
+    $day = now()->toDateString();
+    $shift = requestShift($waiter);
+    $a = Attendance::create(['outlet_id' => $waiter->outlet_id, 'user_id' => $waiter->id, 'work_date' => $day, 'clock_in_at' => now()->subHours(3), 'method_in' => 'face']);
+    $ask = fn (array $over = []) => $this->actingAs($waiter)->post('/attendance/requests', $over + ['work_date' => $day, 'work_shift_type_id' => $shift->id, 'clock_in' => now()->subHours(4)->format('H:i'), 'clock_out' => null, 'reason' => 'Salah jam masuk tadi']);
+
+    // still working: only the clock-in is wrong, clock-out stays empty
+    $ask()->assertSessionHasNoErrors()->assertSessionHas('success');
+    $req = AttendanceRequest::query()->firstOrFail();
+    expect($req->kind)->toBe('edit')->and($req->clock_out)->toBeNull();
+    $this->actingAs($mod)->post("/attendance/requests/{$req->id}/decide", ['approve' => true])->assertSessionHas('success');
+    expect($a->fresh()->clock_out_at)->toBeNull();
+
+    // clock-out filled by mistake, then emptied again
+    $a->update(['clock_out_at' => now()->subMinutes(5), 'method_out' => 'manual']);
+    $this->actingAs($waiter)->post('/attendance/requests', ['work_date' => $day, 'work_shift_type_id' => $shift->id, 'clock_in' => $a->clock_in_at->format('H:i'), 'clock_out' => null, 'clear_out' => true, 'reason' => 'Tidak sengaja keisi jam pulang'])->assertSessionHasNoErrors()->assertSessionHas('success');
+    $clear = AttendanceRequest::query()->where('status', 'pending')->firstOrFail();
+    expect($clear->kind)->toBe('clear_out');
+    $this->actingAs($mod)->post("/attendance/requests/{$clear->id}/decide", ['approve' => true])->assertSessionHas('success');
+    expect($a->fresh()->clock_out_at)->toBeNull()->and($a->fresh()->method_out)->toBeNull()->and($a->fresh()->note)->toContain('Tidak sengaja keisi');
+});
+
+it('does not let an old finished day be emptied of its clock-out', function () {
+    setting('attendance.enabled', true);
+    $waiter = userWithRole('waiter');
+    $day = now()->subDays(3)->toDateString();
+    $shift = requestShift($waiter);
+    Attendance::create(['outlet_id' => $waiter->outlet_id, 'user_id' => $waiter->id, 'work_date' => $day, 'clock_in_at' => "{$day} 09:00", 'clock_out_at' => "{$day} 17:00", 'method_in' => 'face', 'method_out' => 'face']);
+
+    $this->actingAs($waiter)->post('/attendance/requests', ['work_date' => $day, 'work_shift_type_id' => $shift->id, 'clock_in' => '09:00', 'clock_out' => null, 'clear_out' => true, 'reason' => 'Mau kosongkan pulang'])->assertSessionHasErrors('clock_out');
+    expect(AttendanceRequest::query()->count())->toBe(0);
+});

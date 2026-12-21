@@ -26,7 +26,7 @@ type Req = {
     id: number;
     name: string;
     work_date: string;
-    kind: 'missing_out' | 'both' | 'shift' | 'edit';
+    kind: 'missing_out' | 'both' | 'shift' | 'edit' | 'clear_out';
     shift: string | null;
     clock_in: string | null;
     clock_out: string | null;
@@ -138,9 +138,11 @@ export default function Longshift({
                                                 q.current?.clock_in ??
                                                 '-'}
                                             , pulang{' '}
-                                            {q.clock_out ??
-                                                q.current?.clock_out ??
-                                                'belum'}
+                                            {q.kind === 'clear_out'
+                                                ? 'dikosongkan (masih bekerja)'
+                                                : (q.clock_out ??
+                                                  q.current?.clock_out ??
+                                                  'belum')}
                                         </b>
                                     </p>
                                     <p className="text-sm text-muted-foreground tabular-nums">

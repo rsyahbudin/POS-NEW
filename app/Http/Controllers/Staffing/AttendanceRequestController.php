@@ -45,6 +45,7 @@ class AttendanceRequestController extends Controller
             'work_shift_type_id' => ['required', 'integer', Rule::exists('work_shift_types', 'id')->where('outlet_id', $id)->where('is_active', true)],
             'clock_in' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
             'clock_out' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+            'clear_out' => 'nullable|boolean',
             'reason' => 'required|string|min:5|max:200',
         ]);
         $date = CarbonImmutable::parse($data['work_date']);
@@ -67,15 +68,23 @@ class AttendanceRequestController extends Controller
             $kind = 'both';
         } else {
             $open = $record->clock_out_at === null;
-            if ($open && $out === null && $this->attendance->currentOpen($user->id)?->id !== $record->id) {
+            // Still at work: today's record, or the open one the clock still counts as running. Only then may the clock-out stay empty.
+            $stillWorking = $date->isToday() || $this->attendance->currentOpen($user->id)?->id === $record->id;
+            if ($open && $out === null && ! $stillWorking) {
                 throw ValidationException::withMessages(['clock_out' => 'Isi jam pulang.']);
+            }
+            // A clock-out that was filled by mistake can be emptied again, but only while the person may still be at work.
+            $clear = ! $open && $out === null && $request->boolean('clear_out');
+            if ($clear && ! $stillWorking && $record->clock_in_at->diffInHours(now(), true) >= AttendanceService::STALE_HOURS) {
+                throw ValidationException::withMessages(['clock_out' => 'Jam pulang hanya bisa dikosongkan untuk absen yang masih berjalan. Isi jam pulang yang benar.']);
             }
             $in = $in === $record->clock_in_at->format('H:i') ? null : $in;
             $out = $out === $record->clock_out_at?->format('H:i') ? null : $out;
-            if ($in === null && $out === null && $shiftId === $record->work_shift_type_id) {
+            if ($in === null && $out === null && ! $clear && $shiftId === $record->work_shift_type_id) {
                 throw new OrderException('Belum ada yang berubah dari catatan absen tanggal itu.');
             }
             $kind = match (true) {
+                $clear => 'clear_out',
                 $in === null && $out === null => 'shift',
                 $in === null && $open => 'missing_out',
                 default => 'edit',
@@ -96,6 +105,7 @@ class AttendanceRequestController extends Controller
             'both' => 'lupa masuk dan pulang',
             'shift' => 'salah pilih shift',
             'missing_out' => 'lupa pulang',
+            'clear_out' => 'kosongkan jam pulang',
             default => 'ubah jam absen',
         };
         $this->notifier->notify(
@@ -196,6 +206,11 @@ class AttendanceRequestController extends Controller
             $out = $out->lte($open->clock_in_at) ? $out->addDay() : $out;
             $open->update(['clock_out_at' => $out, 'method_out' => 'manual', 'note' => $note, 'edited_by' => $by->id, 'work_shift_type_id' => $r->work_shift_type_id ?? $open->work_shift_type_id]);
             $record = $open;
+        } elseif ($r->kind === 'clear_out') {
+            $record = Attendance::query()->where('user_id', $r->user_id)->whereKey($r->attendance_id)->lockForUpdate()->first()
+                ?? throw new OrderException('Catatan absen pada tanggal itu sudah tidak ada.');
+            [$in] = self::times($date, $r->clock_in, null, $record);
+            $record->update(['clock_in_at' => $in, 'clock_out_at' => null, 'method_out' => null, 'work_shift_type_id' => $r->work_shift_type_id ?? $record->work_shift_type_id, 'note' => $note, 'edited_by' => $by->id]);
         } elseif ($r->kind === 'edit') {
             $record = Attendance::query()->where('user_id', $r->user_id)->whereKey($r->attendance_id)->lockForUpdate()->first()
                 ?? throw new OrderException('Catatan absen pada tanggal itu sudah tidak ada.');

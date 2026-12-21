@@ -58,7 +58,7 @@ type Props = {
     requests: {
         id: number;
         work_date: string;
-        kind: 'missing_out' | 'both' | 'shift' | 'edit';
+        kind: 'missing_out' | 'both' | 'shift' | 'edit' | 'clear_out';
         shift: string | null;
         clock_in: string | null;
         clock_out: string | null;
@@ -334,6 +334,8 @@ export default function Mine({
                                                         `masuk ${q.clock_in}`,
                                                     q.clock_out &&
                                                         `pulang ${q.clock_out}`,
+                                                    q.kind === 'clear_out' &&
+                                                        'kosongkan jam pulang',
                                                 ]
                                                     .filter(Boolean)
                                                     .join(' · ')}
@@ -672,9 +674,12 @@ export default function Mine({
                         min={minDate}
                         max={today}
                         outHint={
-                            ask.date === today
+                            ask.date === today ||
+                            ask.date === open_since?.slice(0, 10)
                                 ? 'Kosongkan bila masih bekerja.'
-                                : undefined
+                                : filed?.clock_out
+                                  ? 'Hapus isian untuk mengosongkan jam pulang.'
+                                  : undefined
                         }
                     />
                     <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground tabular-nums">
@@ -705,6 +710,7 @@ export default function Mine({
                             !ask.shift_id ||
                             !ask.clock_in ||
                             (!ask.clock_out &&
+                                !filed?.clock_out &&
                                 ask.date !== today &&
                                 ask.date !== open_since?.slice(0, 10)) ||
                             unchanged ||
@@ -718,6 +724,8 @@ export default function Mine({
                                     work_shift_type_id: ask.shift_id,
                                     clock_in: ask.clock_in,
                                     clock_out: ask.clock_out || null,
+                                    clear_out:
+                                        !ask.clock_out && !!filed?.clock_out,
                                     reason: ask.reason,
                                 },
                                 {

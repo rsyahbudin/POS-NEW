@@ -151,3 +151,13 @@ it('answers a waiting bridge at once when a job exists, and holds the request on
     $this->getJson('/bridge/print/jobs', $h)->assertOk();
     expect(microtime(true) - $start)->toBeLessThan(1.0);
 });
+
+it('refuses a LAN printer address that is not a full IPv4 address', function () {
+    $owner = userWithRole('owner');
+    $base = ['name' => 'Bar - Struk', 'roles' => ['receipt'], 'paper_width' => 80, 'copies' => 1, 'port' => 9100, 'is_active' => true];
+
+    $this->actingAs($owner)->post('/admin/printers', $base + ['host' => '192.168.100'])->assertSessionHasErrors('host');
+    $this->actingAs($owner)->post('/admin/printers', $base + ['host' => '192.168.100.256'])->assertSessionHasErrors('host');
+    $this->actingAs($owner)->post('/admin/printers', $base + ['host' => '192.168.100.20'])->assertSessionDoesntHaveErrors();
+    $this->actingAs($owner)->post('/admin/printers', $base + ['name' => 'Dapur', 'host' => 'printer-dapur.local'])->assertSessionDoesntHaveErrors();
+});

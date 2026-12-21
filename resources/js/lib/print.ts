@@ -259,7 +259,8 @@ export async function printRaw(
 async function rawPrint(data: string[]): Promise<void> {
     const prefs = getPrinterPrefs();
 
-    if (!prefs.enabled) {
+    // Bluetooth and RawBT are picked on purpose, so they never need the separate "print directly" switch (QZ does).
+    if (!prefs.enabled && prefs.method === 'qz') {
         throw new Error('Printer belum diatur di perangkat ini.');
     }
 

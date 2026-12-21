@@ -774,14 +774,27 @@ export default function PosPage(props: Props) {
         }
     };
 
+    /** The job is queued either way; warn when the print bridge on the PC is not polling, since nothing prints until it is. */
+    const queuedToast = (bridgeOnline: boolean) =>
+        bridgeOnline
+            ? toast.success(t('Struk dikirim ke antrean printer.'))
+            : toast.warning(
+                  t(
+                      'Struk masuk antrean, tapi jembatan printer di PC tidak aktif. Nyalakan jembatan agar struk tercetak.',
+                  ),
+              );
+
     const showReceipt = async (bill: Bill, copy: boolean) => {
         if (copy && routing.receipt) {
             const q = await guard(() =>
-                api<{ queued: number }>('POST', `/pos/bills/${bill.id}/print`),
+                api<{ queued: number; bridge_online: boolean }>(
+                    'POST',
+                    `/pos/bills/${bill.id}/print`,
+                ),
             );
 
             if (q) {
-                toast.success(t('Struk dikirim ke antrean printer.'));
+                queuedToast(q.bridge_online);
             }
 
             return;
@@ -1913,17 +1926,28 @@ export default function PosPage(props: Props) {
                             className="h-12"
                             onClick={() =>
                                 routing.receipt && dialog.billId
-                                    ? void api(
+                                    ? void api<{ bridge_online: boolean }>(
                                           'POST',
                                           `/pos/bills/${dialog.billId}/print`,
-                                      ).then(() =>
-                                          toast.success(
-                                              t(
-                                                  'Struk dikirim ke antrean printer.',
-                                              ),
-                                          ),
+                                      ).then((r) =>
+                                          queuedToast(r.bridge_online),
                                       )
-                                    : void printReceipt(dialog.receipt)
+                                    : void printReceipt(dialog.receipt).then(
+                                          (how) =>
+                                              how === 'qz'
+                                                  ? toast.success(
+                                                        t(
+                                                            'Struk dikirim ke printer.',
+                                                        ),
+                                                    )
+                                                  : getPrinterPrefs().method !==
+                                                        'qz' &&
+                                                    toast.error(
+                                                        t(
+                                                            'Printer tidak terhubung. Cek pengaturan printer perangkat ini.',
+                                                        ),
+                                                    ),
+                                      )
                             }
                         >
                             {dialog.prebillOrderId && routing.bill
@@ -2219,6 +2243,9 @@ function PrinterDialog({ onClose }: { onClose: () => void }) {
                         setPrefs({
                             ...prefs,
                             method: e.target.value as PrinterPrefs['method'],
+                            // Bluetooth / RawBT print straight to the printer, so the direct-print switch follows the choice.
+                            enabled:
+                                e.target.value === 'qz' ? prefs.enabled : true,
                         })
                     }
                 >
@@ -2330,7 +2357,9 @@ function PrinterDialog({ onClose }: { onClose: () => void }) {
                     <option value={80}>80 mm</option>
                 </Select>
             </Field>
-            <label className="flex items-center gap-2 text-sm">
+            <label
+                className={`items-center gap-2 text-sm ${prefs.method === 'qz' ? 'flex' : 'hidden'}`}
+            >
                 <input
                     type="checkbox"
                     className="size-5"

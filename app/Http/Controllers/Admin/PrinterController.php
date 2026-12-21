@@ -13,6 +13,7 @@ use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
 use App\Support\BusinessDate;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -140,7 +141,12 @@ class PrinterController extends Controller
             'station_id' => ['nullable', 'integer', Rule::exists('stations', 'id')->where('outlet_id', $this->outlet->id())],
             'paper_width' => ['required', Rule::in([58, 80])],
             'copies' => 'required|integer|min:1|max:5',
-            'host' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/'],
+            'host' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/',
+                // Digits and dots only means the person meant an IP address; "192.168.100" would otherwise pass as a hostname and fail at print time (ENOTFOUND).
+                fn (string $attribute, mixed $value, Closure $fail) => is_string($value) && preg_match('/^[0-9.]+$/', $value) === 1 && filter_var($value, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false
+                    ? $fail('Alamat IP harus lengkap 4 angka, contoh 192.168.1.50.')
+                    : null,
+            ],
             'port' => 'nullable|integer|min:1|max:65535',
             'is_active' => 'boolean',
         ]);

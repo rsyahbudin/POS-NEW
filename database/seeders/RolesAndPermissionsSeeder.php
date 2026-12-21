@@ -35,7 +35,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'serve-members', 'sell-offline',
             'reprint-receipt', 'reprint-ticket', 'handle-calls', 'view-today-summary', 'create-order', 'receive-payment', 'discount-within-limit', 'discount-custom', 'void', 'cancel-order',
             'open-close-shift', 'manage-shifts-any', 'reopen-shift', 'update-kitchen-status', 'input-expense', 'use-print-station',
-            'view-stock', 'count-stock', 'view-assets', 'view-schedule', 'manage-schedule', 'approve-longshift', 'approve-attendance', 'use-attendance-kiosk', 'view-own-attendance', 'clock-own-attendance',
+            'view-stock', 'count-stock', 'view-assets', 'view-schedule', 'manage-schedule', 'approve-longshift', 'approve-attendance', 'use-attendance-kiosk', 'view-own-attendance', 'clock-own-attendance', 'enroll-faces',
         ],
         'kitchen' => ['handle-calls', 'view-schedule', 'view-own-attendance', 'clock-own-attendance', 'view-today-summary', 'update-kitchen-status', 'use-print-station', 'view-stock', 'count-stock', 'view-assets'],
     ];

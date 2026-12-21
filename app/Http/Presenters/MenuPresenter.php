@@ -105,7 +105,7 @@ class MenuPresenter
         return Area::query()->where('outlet_id', $outletId)->orderBy('sort')->with('tables')->get()->map(fn ($a) => [
             'id' => $a->id,
             'name' => $a->name,
-            'tables' => $a->tables->map(function ($t) use ($openByTable, $openByGroup, $calling, $lines, $waiting, $guests, $groupOf, $matesByGroup) {
+            'tables' => Table::naturalOrder($a->tables)->map(function ($t) use ($openByTable, $openByGroup, $calling, $lines, $waiting, $guests, $groupOf, $matesByGroup) {
                 $gid = $t->group_id ?: ($groupOf[$t->id] ?? null);
                 $o = $openByTable->get($t->id) ?? ($gid ? ($openByGroup[$gid] ?? null) : null);
                 $names = $o ? array_values($guests[$o->id] ?? []) : [];

@@ -7,6 +7,7 @@ use App\Support\Audit;
 use App\Support\StaffPin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -64,7 +65,7 @@ class PinChangeController extends Controller
             throw ValidationException::withMessages(['pin' => 'PIN ini tidak bisa dipakai. Pilih yang lain.']);
         }
 
-        $user->forceFill(['pin_hash' => Hash::make($data['pin']), 'pin_encrypted' => null, 'pin_must_change' => false, 'pin_attempts' => 0, 'pin_locked_until' => null])->save();
+        $user->forceFill(['pin_hash' => Hash::make($data['pin']), 'pin_encrypted' => Crypt::encryptString($data['pin']), 'pin_must_change' => false, 'pin_attempts' => 0, 'pin_locked_until' => null])->save();
         RateLimiter::clear($key);
         Audit::log('user.pin_changed_self', $user);
 

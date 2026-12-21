@@ -18,6 +18,7 @@ class SectionHomeController extends Controller
             $attendance && ($u?->can('view-own-attendance') || $u?->can('use-attendance-kiosk')) => '/attendance/mine',
             $schedule && $u?->can('view-schedule') => '/schedule',
             $attendance && $u?->can('manage-attendance') => '/attendance',
+            $attendance && $u?->can('enroll-faces') => '/attendance/faces',
             ($attendance || $schedule) && $u?->can('approve-longshift') => '/longshift',
             default => null,
         };

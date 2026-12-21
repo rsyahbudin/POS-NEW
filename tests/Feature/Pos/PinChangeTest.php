@@ -45,19 +45,24 @@ it('sends a person with a temporary PIN to choose their own before anything else
 
     $this->actingAs($staff)->put('/pin/change', ['pin' => '531864', 'pin_confirmation' => '531864'])->assertSessionHasNoErrors()->assertRedirect('/');
     $fresh = $staff->fresh();
-    expect($fresh->pin_must_change)->toBeFalse()->and($fresh->pin_encrypted)->toBeNull()->and(Hash::check('531864', $fresh->pin_hash))->toBeTrue();
+    expect($fresh->pin_must_change)->toBeFalse()->and(Crypt::decryptString($fresh->pin_encrypted))->toBe('531864')->and(Hash::check('531864', $fresh->pin_hash))->toBeTrue();
     $this->actingAs($fresh)->get('/pos')->assertOk();
 });
 
 it('does not reveal whether a PIN belongs to someone else', function () {
     $other = userWithRole('cashier');
-    $other->forceFill(['pin_hash' => Hash::make('482913')])->save();
+    $other->forceFill(['pin_hash' => Hash::make('482913'), 'pin_encrypted' => Crypt::encryptString('482913')])->save();
+    $legacy = userWithRole('kitchen');
+    $legacy->forceFill(['pin_hash' => Hash::make('357159'), 'pin_encrypted' => null])->save(); // an older PIN that was never stored readable
     $staff = userWithRole('waiter');
     $staff->forceFill(['pin_hash' => Hash::make('135790'), 'pin_must_change' => true])->save();
 
     $res = $this->actingAs($staff)->put('/pin/change', ['pin' => '482913', 'pin_confirmation' => '482913']);
     $res->assertSessionHasErrors('pin');
     expect(session('errors')->first('pin'))->not->toContain('staf lain')->and($staff->fresh()->pin_must_change)->toBeTrue();
+
+    // an older PIN that cannot be read back is still protected
+    $this->actingAs($staff)->put('/pin/change', ['pin' => '357159', 'pin_confirmation' => '357159'])->assertSessionHasErrors('pin');
 });
 
 it('asks for the current PIN on a voluntary change and slows down wrong guesses', function () {
@@ -93,4 +98,15 @@ it('keeps a full name next to the display name and uses it on the attendance rep
 
     $this->actingAs(userWithRole('owner'))->put("/admin/users/{$budi->id}", ['name' => 'Budi', 'full_name' => '', 'username' => 'budi', 'role' => 'waiter'])->assertSessionHasNoErrors();
     expect($budi->fresh()->full_name)->toBeNull();
+});
+
+it('keeps a self-chosen PIN readable for people who may view staff PINs', function () {
+    $owner = userWithRole('owner');
+    $this->actingAs($owner)->post('/admin/users', ['name' => 'Dina', 'username' => 'dina', 'role' => 'cashier'])->assertSessionDoesntHaveErrors();
+    $dina = User::query()->where('username', 'dina')->firstOrFail();
+
+    $this->actingAs($dina)->put('/pin/change', ['pin' => '531864', 'pin_confirmation' => '531864'])->assertSessionHasNoErrors();
+
+    expect($this->actingAs($owner)->getJson('/admin/users/pins')->assertOk()->json((string) $dina->id))->toBe('531864');
+    $this->actingAs(userWithRole('cashier'))->getJson('/admin/users/pins')->assertForbidden();
 });

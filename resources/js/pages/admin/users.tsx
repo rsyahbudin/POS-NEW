@@ -224,7 +224,8 @@ export default function UsersPage({
                                     key="p"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    PIN pribadi, tidak terbaca
+                                    PIN lama, belum tersimpan. Atur ulang
+                                    PIN-nya
                                 </span>
                             )
                         ) : u.has_pin ? (

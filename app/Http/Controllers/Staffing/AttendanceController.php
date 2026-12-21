@@ -298,6 +298,7 @@ class AttendanceController extends Controller
                     'id' => $u->id, 'name' => $u->name, 'role' => $u->getRoleNames()->first(), 'samples' => (int) ($counts[$u->id] ?? 0),
                 ])->all(),
             'max_samples' => self::MAX_SAMPLES,
+            'can_forget' => (bool) $request->user()?->can('manage-attendance'),
         ]);
     }
 

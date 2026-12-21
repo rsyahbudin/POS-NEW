@@ -29,7 +29,7 @@ class FloorController extends Controller
         return Inertia::render('admin/tables', [
             'areas' => Area::query()->where('outlet_id', $this->outlet->id())->orderBy('sort')->with('tables')->get()->map(fn ($a) => [
                 'id' => $a->id, 'name' => $a->name,
-                'tables' => $a->tables->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'capacity' => $t->capacity, 'qr_enabled' => $t->qr_enabled, 'status' => $t->status->value, 'qr_url' => route('qr.show', $t->qr_token)])->all(),
+                'tables' => Table::naturalOrder($a->tables)->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'capacity' => $t->capacity, 'qr_enabled' => $t->qr_enabled, 'status' => $t->status->value, 'qr_url' => route('qr.show', $t->qr_token)])->all(),
             ]),
         ]);
     }
@@ -94,7 +94,7 @@ class FloorController extends Controller
         $tables = Table::query()->where('outlet_id', $this->outlet->id())
             ->when($request->integer('area_id'), fn ($q, $a) => $q->where('area_id', $a))
             ->when($request->integer('table_id'), fn ($q, $t) => $q->whereKey($t))
-            ->orderBy('area_id')->orderBy('name')->get();
+            ->orderBy('area_id')->get()->groupBy('area_id')->flatMap(fn ($group) => Table::naturalOrder($group));
 
         $writer = new Writer(new ImageRenderer(new RendererStyle(360, 1), new SvgImageBackEnd));
         $cards = $tables->map(fn ($t) => [

@@ -29,7 +29,13 @@ import type { NavItem } from '@/types';
 
 export type Item = NavItem & {
     permission?: string | string[];
-    feature?: 'kds' | 'inventory' | 'schedule' | 'attendance' | 'staffing' | 'member';
+    feature?:
+        | 'kds'
+        | 'inventory'
+        | 'schedule'
+        | 'attendance'
+        | 'staffing'
+        | 'member';
     /**
      * When one nav entry covers several routes with different permissions,
      * pick the first href the user may open.
@@ -76,6 +82,7 @@ export const top: Item[] = [
             'use-attendance-kiosk',
             'view-schedule',
             'manage-attendance',
+            'enroll-faces',
             'approve-longshift',
             'approve-attendance',
         ],
@@ -200,10 +207,7 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 href: '/admin/reports/purchases',
                 icon: ShoppingBasket,
                 permission: ['view-purchase-report', 'view-waste-report'],
-                match: [
-                    '/admin/reports/purchases',
-                    '/admin/reports/waste',
-                ],
+                match: ['/admin/reports/purchases', '/admin/reports/waste'],
                 paths: [
                     {
                         href: '/admin/reports/purchases',
@@ -330,8 +334,7 @@ function hasPerm(user: Who, p?: string | string[]): boolean {
 /** Whether this person may see the item: permission and, when the item depends on one, its feature switched on. */
 export function canSee(user: Who, features: Features, i: Item): boolean {
     return (
-        hasPerm(user, i.permission) &&
-        (!i.feature || !!features?.[i.feature])
+        hasPerm(user, i.permission) && (!i.feature || !!features?.[i.feature])
     );
 }
 

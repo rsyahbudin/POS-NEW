@@ -432,3 +432,27 @@ it('lets floor staff with face enrolment enrol floor staff only, never a back-of
     // a manager still enrols anyone
     $this->actingAs($manager)->post("/attendance/faces/{$registrar->id}", ['consent' => true, 'samples' => [face(11), face(11, 0.2), face(11, 0.4)]])->assertSessionHasNoErrors();
 });
+
+it('lets a MOD register staff faces with the face-only right, without the team recap, the log, or removing faces', function () {
+    attendanceOn();
+    $mod = userWithRole('mod');
+    $mod->getRoleNames(); // the seeded MOD role carries enroll-faces and not manage-attendance
+    expect($mod->can('enroll-faces'))->toBeTrue()->and($mod->can('manage-attendance'))->toBeFalse();
+    $cashier = userWithRole('cashier');
+    $manager = userWithRole('manager');
+    $samples = [face(21), face(21, 0.2), face(21, 0.4)];
+
+    expect(PermissionCatalog::shellFor($mod->fresh()))->toBe('floor');
+
+    $page = $this->actingAs($mod)->get('/attendance/faces')->assertOk()->viewData('page')['props'];
+    $ids = collect($page['people'])->pluck('id');
+    expect($ids->contains($cashier->id))->toBeTrue()->and($ids->contains($manager->id))->toBeFalse()->and($page['can_forget'])->toBeFalse();
+
+    $this->actingAs($mod)->post("/attendance/faces/{$cashier->id}", ['consent' => true, 'samples' => $samples])->assertSessionHasNoErrors();
+    $this->actingAs($mod)->post("/attendance/faces/{$manager->id}", ['consent' => true, 'samples' => [face(22), face(22, 0.2), face(22, 0.4)]])->assertForbidden();
+
+    $this->actingAs($mod)->get('/attendance')->assertForbidden();
+    $this->actingAs($mod)->get('/attendance/export')->assertForbidden();
+    $this->actingAs($mod)->delete("/attendance/faces/{$cashier->id}")->assertForbidden();
+    $this->actingAs($manager)->get('/attendance/faces')->assertOk()->assertInertia(fn ($p) => $p->where('can_forget', true));
+});

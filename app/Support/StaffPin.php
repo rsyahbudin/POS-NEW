@@ -15,8 +15,11 @@ final class StaffPin
     /** Whether another person already holds this PIN. */
     public static function taken(string $pin, ?int $exceptUserId = null): bool
     {
-        return User::query()->whereNotNull('pin_hash')->when($exceptUserId, fn ($q) => $q->where('id', '!=', $exceptUserId))->get()
-            ->contains(fn (User $u) => Hash::check($pin, (string) $u->pin_hash));
+        // a readable PIN is compared as plain text; only PINs that were never stored readable need the slow hash check
+        return User::query()->whereNotNull('pin_hash')->when($exceptUserId, fn ($q) => $q->where('id', '!=', $exceptUserId))->get(['id', 'pin_hash', 'pin_encrypted'])
+            ->contains(fn (User $u) => $u->pin_encrypted !== null
+                ? hash_equals(Crypt::decryptString($u->pin_encrypted), $pin)
+                : Hash::check($pin, (string) $u->pin_hash));
     }
 
     /** All one digit (111111) or a straight run up or down (123456, 654321). */

@@ -202,11 +202,14 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::post('me/reason', [AttendanceController::class, 'meReason'])->middleware('throttle:60,1')->name('me.reason');
         });
         Route::get('mine', [AttendanceController::class, 'mine'])->middleware('permission:view-own-attendance|use-attendance-kiosk')->name('mine');
+        // enrolling faces has its own right, so a MOD can register staff without seeing the team recap
+        Route::middleware('permission:manage-attendance|enroll-faces')->group(function () {
+            Route::get('faces', [AttendanceController::class, 'faces'])->name('faces');
+            Route::post('faces/{user}', [AttendanceController::class, 'enroll'])->name('faces.enroll');
+        });
         Route::middleware('permission:manage-attendance')->group(function () {
             Route::get('/', [AttendanceController::class, 'index'])->name('index');
             Route::get('export', [AttendanceController::class, 'export'])->name('export');
-            Route::get('faces', [AttendanceController::class, 'faces'])->name('faces');
-            Route::post('faces/{user}', [AttendanceController::class, 'enroll'])->name('faces.enroll');
             Route::delete('faces/{user}', [AttendanceController::class, 'forget'])->name('faces.forget');
             Route::post('records', [AttendanceController::class, 'saveRecord'])->name('records.store');
             Route::put('records/{attendance}', [AttendanceController::class, 'saveRecord'])->name('records.update');

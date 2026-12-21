@@ -4,6 +4,7 @@ namespace App\Domain\Floor\Models;
 
 use App\Domain\Floor\Enums\TableStatus;
 use App\Domain\Ordering\Models\Order;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,6 +30,17 @@ use Illuminate\Support\Str;
  */
 class Table extends Model
 {
+    /**
+     * Tables the way people count them: Kiri-2 before Kiri-10 (a plain A-Z sort puts Kiri-10 right after Kiri-1).
+     *
+     * @param  Collection<int, Table>  $tables
+     * @return Collection<int, Table>
+     */
+    public static function naturalOrder(Collection $tables): Collection
+    {
+        return $tables->sort(fn (Table $a, Table $b) => strnatcasecmp($a->name, $b->name) ?: $a->id <=> $b->id)->values();
+    }
+
     use SoftDeletes;
 
     protected $table = 'tables';

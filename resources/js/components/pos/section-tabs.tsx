@@ -90,7 +90,7 @@ export function StaffingTabs() {
                 {
                     label: 'Wajah',
                     href: '/attendance/faces',
-                    show: att && can('manage-attendance'),
+                    show: att && can('manage-attendance', 'enroll-faces'),
                 },
             ]}
         />

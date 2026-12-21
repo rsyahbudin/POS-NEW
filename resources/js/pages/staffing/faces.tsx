@@ -16,9 +16,11 @@ type Person = {
 export default function Faces({
     people,
     max_samples,
+    can_forget,
 }: {
     people: Person[];
     max_samples: number;
+    can_forget: boolean;
 }) {
     const errors = usePage().props.errors as Record<string, string>;
     const [who, setWho] = useState<Person | null>(null);
@@ -72,7 +74,7 @@ export default function Faces({
                                         ? 'Daftar ulang'
                                         : 'Daftarkan'}
                                 </Button>
-                                {p.samples > 0 && (
+                                {can_forget && p.samples > 0 && (
                                     <Button
                                         className="h-11"
                                         variant="ghost"

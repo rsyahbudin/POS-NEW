@@ -307,11 +307,11 @@ export default function PrintersPage({
                                     </Button>
                                 </div>
                                 <InfoNote>
-                                    Windows: klik dua kali file .bat, lalu pilih
-                                    Ya saat diminta izin Administrator. Mac:
-                                    buka Terminal, ketik <code>bash </code>{' '}
-                                    (dengan spasi), seret file .command ke
-                                    jendela Terminal, lalu tekan Enter.
+                                    Windows: klik kanan file .bat, pilih Run as
+                                    administrator, lalu Ya. Mac: buka Terminal,
+                                    ketik <code>bash </code> (dengan spasi),
+                                    seret file .command ke jendela Terminal,
+                                    lalu tekan Enter.
                                 </InfoNote>
                             </div>
                             <InfoNote>

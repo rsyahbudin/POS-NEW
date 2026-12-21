@@ -52,7 +52,8 @@ class MenuOptionsImporter extends Importer
         return [
             '1. Menu harus sudah ada (impor Daftar menu dulu). Lihat sheet Contoh untuk pola Ayam + Goreng/Bakar + Sambal.',
             '2. Baris Varian: isi Menu + Varian + Harga varian. Semua baris varian untuk satu menu MENGGANTI daftar varian menu itu.',
-            '3. Baris Opsi: isi Menu + Grup opsi + Opsi (+ Harga opsi). Opsi dalam satu grup DIGANTI penuh; grup dilampirkan ke menu di baris itu.',
+            '3. Baris Opsi: isi Menu + Grup opsi + Opsi (+ Harga opsi). Opsi dalam satu grup DIGANTI penuh; grup dilampirkan ke menu di baris itu. Satu grup boleh dipakai banyak menu (mis. Pilihan Sambal): tulis ulang baris opsinya untuk tiap menu, dengan pengaturan Wajib/Min/Max dan harga yang sama.',
+            '3b. Harga varian boleh dikosongkan: varian dijual dengan harga menu.',
             '4. Satu baris boleh berisi varian dan opsi sekaligus, atau terpisah. Baris kosong (hanya nama menu) dilewati.',
             '5. Wajib: ya/tidak (default tidak). Min default 0, Max default 1. Harga: 25000 atau 25.000.',
             '6. Resep per varian/opsi tetap di Impor resep / halaman Resep & HPP.',
@@ -131,6 +132,8 @@ class MenuOptionsImporter extends Importer
             ->keyBy(fn (Product $p) => mb_strtolower($p->name));
         $seenVariant = [];
         $seenOption = [];
+        $groupConfig = []; // shared group: one setting for every menu that uses it
+        $optionPrice = []; // shared option: one price for every menu that uses it
         $out = [];
 
         foreach ($rows as $row) {
@@ -149,12 +152,29 @@ class MenuOptionsImporter extends Importer
 
             $product = $name === null ? null : $products->get(mb_strtolower($name));
             $vPrice = ImportNumber::money($c['variant_price'] ?? null);
+            if (($c['variant_price'] ?? null) === null && $hasVariant && $product !== null) {
+                $vPrice = (int) $product->base_price; // no price given: the variant sells at the menu price
+            }
             $oPrice = ImportNumber::money($c['option_price'] ?? null);
             $required = $this->bool($c['required'] ?? null);
             $min = ImportNumber::money($c['min'] ?? null);
             $max = ImportNumber::money($c['max'] ?? null);
             $vKey = $product && $hasVariant ? $product->id.'|'.mb_strtolower($variant) : null;
-            $oKey = $hasGroup && $hasOption ? mb_strtolower($group).'|'.mb_strtolower($option) : null;
+            $oKey = $product && $hasGroup && $hasOption ? $product->id.'|'.mb_strtolower($group).'|'.mb_strtolower($option) : null;
+            $gKey = $hasGroup ? mb_strtolower($group) : null;
+            $pKey = $hasGroup && $hasOption ? mb_strtolower($group).'|'.mb_strtolower($option) : null;
+            $setting = ['required' => $required, 'min' => $min, 'max' => $max];
+            $clash = null;
+            if ($gKey !== null) {
+                foreach ($setting as $k => $v) {
+                    $had = $groupConfig[$gKey][$k] ?? null;
+                    if ($v !== null && $had !== null && $had !== $v) {
+                        $clash = "Grup \"{$group}\" dipakai beberapa menu dan harus punya pengaturan yang sama, tapi {$k} di sini berbeda dari baris sebelumnya. Beri nama grup yang lain untuk menu ini.";
+
+                        break;
+                    }
+                }
+            }
 
             $error = match (true) {
                 $name === null => 'Nama menu kosong.',
@@ -170,7 +190,9 @@ class MenuOptionsImporter extends Importer
                 ($c['max'] ?? null) !== null && ($max === null || $max < 1) => 'Max harus angka 1 atau lebih.',
                 $min !== null && $max !== null && $max < $min => 'Max harus ≥ Min.',
                 $vKey !== null && isset($seenVariant[$vKey]) => "Varian \"{$variant}\" muncul dua kali untuk {$name}.",
-                $oKey !== null && isset($seenOption[$oKey]) => "Opsi \"{$option}\" muncul dua kali di grup {$group}.",
+                $oKey !== null && isset($seenOption[$oKey]) => "Opsi \"{$option}\" muncul dua kali di grup {$group} untuk {$name}.",
+                $clash !== null => $clash,
+                $pKey !== null && isset($optionPrice[$pKey]) && $optionPrice[$pKey] !== ($oPrice ?? 0) => "Opsi \"{$option}\" di grup {$group} dipakai beberapa menu dan harus berharga sama, tapi harganya berbeda dari baris sebelumnya.",
                 ! $hasVariant && ! $hasGroup => 'Isi Varian atau Grup opsi + Opsi.',
                 default => null,
             };
@@ -186,6 +208,14 @@ class MenuOptionsImporter extends Importer
             }
             if ($oKey !== null) {
                 $seenOption[$oKey] = true;
+                $optionPrice[$pKey] = $oPrice ?? 0;
+            }
+            if ($gKey !== null) {
+                foreach ($setting as $k => $v) {
+                    if ($v !== null) {
+                        $groupConfig[$gKey][$k] = $v;
+                    }
+                }
             }
 
             $hadOptions = (int) $product->variants_count > 0 || (int) $product->modifier_groups_count > 0;
@@ -253,10 +283,13 @@ class MenuOptionsImporter extends Importer
                 if ($rec['max'] !== null) {
                     $groups[$key]['max'] = (int) $rec['max'];
                 }
-                $groups[$key]['options'][] = [
-                    'name' => $rec['option'],
-                    'price' => (int) $rec['option_price'],
-                ];
+                $known = array_map(fn ($o) => mb_strtolower($o['name']), $groups[$key]['options']);
+                if (! in_array(mb_strtolower((string) $rec['option']), $known, true)) {
+                    $groups[$key]['options'][] = [
+                        'name' => $rec['option'],
+                        'price' => (int) $rec['option_price'],
+                    ];
+                }
                 $groups[$key]['product_ids'][] = $pid;
             }
         }

@@ -279,6 +279,37 @@ it('imports variants and sambal options for an existing menu, replacing variants
         ->and($ayam->modifierGroups->pluck('id')->contains($sambal->id))->toBeTrue();
 });
 
+it('links one shared option group to many menus, defaults a blank variant price to the menu price, and rejects conflicting shared settings', function () {
+    $outletId = (int) Outlet::query()->value('id');
+    $cat = Category::query()->where('outlet_id', $outletId)->first()
+        ?? Category::create(['outlet_id' => $outletId, 'name' => 'Makanan', 'sort' => 0]);
+    $make = fn (string $name, int $price) => Product::create(['outlet_id' => $outletId, 'category_id' => $cat->id, 'name' => $name, 'base_price' => $price, 'sort' => 0]);
+    [$goreng, $bakar, $soto] = [$make('Ayam Goreng', 25000), $make('Ayam Bakar', 28000), $make('Soto', 20000)];
+    $manager = userWithRole('manager');
+
+    $file = sheetFile([
+        ['Menu *', 'Varian', 'Harga varian', 'Grup opsi', 'Opsi', 'Harga opsi', 'Wajib', 'Min', 'Max'],
+        ['Ayam Goreng', '', '', 'Sambal', 'Bawang', '0', 'ya', '1', '1'],
+        ['Ayam Goreng', '', '', 'Sambal', 'Ijo', '0', 'ya', '1', '1'],
+        ['Ayam Bakar', '', '', 'Sambal', 'Bawang', '0', 'ya', '1', '1'],   // same group + option for another menu: fine
+        ['Ayam Bakar', '', '', 'Sambal', 'Ijo', '0', 'ya', '1', '1'],
+        ['Soto', 'Soto Betawi', '', '', '', '', '', '', ''],               // blank price = menu price
+        ['Soto', '', '', 'Sambal', 'Bawang', '0', 'ya', '1', '2'],         // same group, different max: rejected
+        ['Soto', '', '', 'Sambal', 'Ijo', '500', 'ya', '1', '1'],          // same option, different price: rejected
+        ['Ayam Goreng', '', '', 'Sambal', 'Ijo', '0', 'ya', '1', '1'],     // twice for the same menu: rejected
+    ]);
+    $preview = previewOf($this, 'menu-options', $file, $manager)->assertOk()->json();
+    expect($preview['summary'])->toMatchArray(['total' => 8, 'error' => 3]);
+
+    $this->actingAs($manager)->postJson('/import/menu-options/apply', ['rows' => $preview['payload']])->assertOk();
+    $sambal = ModifierGroup::query()->where('outlet_id', $outletId)->where('name', 'Sambal')->with('modifiers')->first();
+    expect($sambal->modifiers->pluck('name')->all())->toBe(['Bawang', 'Ijo']);  // no duplicated options
+    foreach ([$goreng, $bakar] as $p) {
+        expect($p->refresh()->modifierGroups->pluck('id')->contains($sambal->id))->toBeTrue();
+    }
+    expect($soto->refresh()->variants->firstWhere('name', 'Soto Betawi')->price)->toBe(20000);
+});
+
 // ---------------------------------------------------------------- products
 
 it('updates prices in bulk, adds new menu items and categories, and assigns automatic SKUs', function () {

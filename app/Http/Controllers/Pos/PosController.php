@@ -54,6 +54,7 @@ class PosController extends Controller
                 'reprint_receipt' => $user->canAny(['receive-payment', 'reprint-receipt']),
                 'reprint_ticket' => $user->can('reprint-ticket'),
                 'group_tables' => $user->canAny(['create-order', 'receive-payment', 'manage-shifts-any']),
+                'create_order' => $user->can('create-order'),
             ],
             'settings' => [
                 'discount_limit_percent' => (int) $this->settings->get('discount.cashier_limit_percent', 10),

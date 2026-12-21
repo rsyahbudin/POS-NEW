@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AccountMenu } from '@/components/pos/account-menu';
 import { FloorPagesMenu } from '@/components/pos/floor-pages-menu';
+import { CallModal } from '@/components/pos/call-modal';
 import { CallsBar } from '@/components/pos/calls-bar';
 import { IncomingBar, type Incoming } from '@/components/pos/incoming-bar';
 import { SoldOutDialog } from '@/components/pos/sold-out-dialog';
@@ -112,6 +113,7 @@ type Props = {
         reprint_receipt: boolean;
         reprint_ticket: boolean;
         group_tables: boolean;
+        create_order: boolean;
     };
     settings: {
         discount_limit_percent: number;
@@ -488,6 +490,69 @@ export default function PosPage(props: Props) {
 
     const soldOut = state.sold_out;
 
+    // A call the cashier postponed stays hidden until the table rings again; answering it anywhere closes the modal.
+    const [postponed, setPostponed] = useState<Record<number, string>>({});
+    const callQueue = can.handle_calls
+        ? serviceCalls.calls.filter((c) => postponed[c.id] !== c.rang_at)
+        : [];
+    const activeCall = callQueue[0] ?? null;
+    const callTable = activeCall
+        ? state.floor
+              .flatMap((a) => a.tables)
+              .find((tb) => tb.id === activeCall.table_id)
+        : undefined;
+    const laterCall = (c: ServiceCall) =>
+        setPostponed((m) => ({ ...m, [c.id]: c.rang_at }));
+
+    /** Pre-bill of an order: asks for the bill, then shows it (and offers the bill printer). */
+    const requestBillFor = async (orderId: number): Promise<boolean> => {
+        const r = await guard(() =>
+            api<{ order: Order }>(
+                'POST',
+                `/pos/orders/${orderId}/bill-request`,
+            ),
+        );
+
+        if (r) {
+            apply(r.order);
+            const open = r.order.bills.filter(
+                (b) => b.status === 'unpaid' && !b.is_unallocated,
+            );
+
+            if (open.length > 1) {
+                toast.success(
+                    t(
+                        'Bill diminta. Ketuk Bill di tiap tagihan untuk mencetak.',
+                    ),
+                );
+
+                return true;
+            }
+
+            const bill = open[0] ?? r.order.bills[0];
+            const rc = await guard(() =>
+                api<{ receipt: Receipt }>(
+                    'GET',
+                    `/pos/bills/${bill.id}/receipt`,
+                ),
+            );
+
+            if (rc) {
+                setDialog({
+                    kind: 'receipt',
+                    prebillOrderId: r.order.id,
+                    prebillBillId: open.length === 1 ? bill.id : undefined,
+                    receipt: {
+                        ...rc.receipt,
+                        footer: t('PRE-BILL: belum dibayar'),
+                    },
+                });
+            }
+        }
+
+        return !!r;
+    };
+
     const selectTable = (tb: FloorTable) => {
         setCtx({
             type: 'dine_in',
@@ -810,50 +875,8 @@ export default function PosPage(props: Props) {
         split: () => setDialog({ kind: 'split' }),
         allocate: (bill) => setDialog({ kind: 'allocate', bill }),
         billRequest: async () => {
-            const r =
-                order &&
-                (await guard(() =>
-                    api<{ order: Order }>(
-                        'POST',
-                        `/pos/orders/${order.id}/bill-request`,
-                    ),
-                ));
-
-            if (r) {
-                apply(r.order);
-                const open = r.order.bills.filter(
-                    (b) => b.status === 'unpaid' && !b.is_unallocated,
-                );
-
-                if (open.length > 1) {
-                    toast.success(
-                        t(
-                            'Bill diminta. Ketuk Bill di tiap tagihan untuk mencetak.',
-                        ),
-                    );
-
-                    return;
-                }
-
-                const bill = open[0] ?? r.order.bills[0];
-                const rc = await guard(() =>
-                    api<{ receipt: Receipt }>(
-                        'GET',
-                        `/pos/bills/${bill.id}/receipt`,
-                    ),
-                );
-
-                if (rc) {
-                    setDialog({
-                        kind: 'receipt',
-                        prebillOrderId: r.order.id,
-                        prebillBillId: open.length === 1 ? bill.id : undefined,
-                        receipt: {
-                            ...rc.receipt,
-                            footer: t('PRE-BILL: belum dibayar'),
-                        },
-                    });
-                }
+            if (order) {
+                await requestBillFor(order.id);
             }
         },
         voidOrder: () => setDialog({ kind: 'void-order' }),
@@ -1260,6 +1283,42 @@ export default function PosPage(props: Props) {
                         />
                     </div>
                 </header>
+
+                {can.handle_calls && (
+                    <CallModal
+                        call={activeCall}
+                        more={Math.max(0, callQueue.length - 1)}
+                        hasOrder={!!callTable?.order}
+                        billAsked={!!callTable?.order?.bill_requested}
+                        canBill={can.create_order}
+                        onBill={() => {
+                            if (!activeCall || !callTable?.order) {
+                                return;
+                            }
+
+                            const id = activeCall.id;
+                            const orderId = callTable.order.id;
+                            selectTable(callTable);
+                            void requestBillFor(orderId).then((ok) => {
+                                if (ok) {
+                                    void serviceCalls.done(id);
+                                }
+                            });
+                        }}
+                        onOpenTable={() => {
+                            if (activeCall && callTable) {
+                                laterCall(activeCall);
+                                selectTable(callTable);
+                            }
+                        }}
+                        onDone={() => {
+                            if (activeCall) {
+                                void serviceCalls.done(activeCall.id);
+                            }
+                        }}
+                        onLater={() => activeCall && laterCall(activeCall)}
+                    />
+                )}
 
                 {can.handle_calls && (
                     <CallsBar

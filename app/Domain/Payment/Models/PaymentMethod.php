@@ -7,6 +7,7 @@ use App\Domain\Payment\Enums\PaymentMethodType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -23,6 +24,19 @@ use Illuminate\Support\Carbon;
  */
 class PaymentMethod extends Model
 {
+    /** Redis key of the cashier's list for an outlet; dropped whenever a row changes. */
+    public static function cacheKey(int $outletId): string
+    {
+        return 'payment.methods.'.$outletId;
+    }
+
+    protected static function booted(): void
+    {
+        $forget = static fn (self $m) => Cache::forget(self::cacheKey((int) $m->outlet_id));
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     protected $guarded = [];
 
     protected function casts(): array

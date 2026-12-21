@@ -4,6 +4,7 @@ namespace App\Domain\Settings\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -34,5 +35,21 @@ use Illuminate\Support\Carbon;
  */
 class Outlet extends Model
 {
+    /** The primary outlet row and the cafe's name and logo are read on every page, so they sit in Redis until the outlet changes. */
+    public const CACHE_PRIMARY = 'outlet.primary';
+
+    public const CACHE_BRANDING = ['branding.profile', 'branding.icon'];
+
     protected $guarded = [];
+
+    protected static function booted(): void
+    {
+        $forget = static function (): void {
+            foreach ([self::CACHE_PRIMARY, ...self::CACHE_BRANDING] as $key) {
+                Cache::forget($key);
+            }
+        };
+        static::saved($forget);
+        static::deleted($forget);
+    }
 }

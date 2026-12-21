@@ -11,7 +11,6 @@ use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderRound;
 use App\Domain\Payment\Models\PaymentMethod;
 use App\Domain\Pricing\Models\DiscountPreset;
-use App\Domain\Settings\Models\Outlet;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Shift\Actions\OpenShiftAction;
@@ -22,6 +21,7 @@ use App\Http\Presenters\OrderPresenter;
 use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +37,7 @@ class PosController extends Controller
 
         return Inertia::render('pos/index', [
             'menu' => MenuPresenter::categories($outletId),
-            'paymentMethods' => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->get(['id', 'name', 'type', 'fee_bp']),
+            'paymentMethods' => Cache::remember(PaymentMethod::cacheKey($outletId), 600, fn () => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->get(['id', 'name', 'type', 'fee_bp'])->toArray()),
             'shift' => $shift ? ['id' => $shift->id, 'opened_at' => $shift->opened_at->toIso8601String(), 'mine' => $shift->user_id === $user->id, 'owner' => $shift->user?->name] : null,
             'suggestedOpening' => app(OpenShiftAction::class)->suggestedOpeningCash(),
             'can' => [
@@ -64,8 +64,8 @@ class PosController extends Controller
                 'receipt_whatsapp' => (bool) $this->settings->get('pos.receipt_whatsapp', false),
                 'outlet_id' => $outletId,
             ],
-            'discountPresets' => DiscountPreset::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->orderBy('name')->get(['id', 'name', 'type', 'value', 'needs_pin', 'member_only']),
-            'offline' => ['enabled' => (bool) $this->settings->get('offline.enabled', false) && $user->can('sell-offline'), 'outlet' => Outlet::query()->whereKey($outletId)->value('name') ?? 'Outlet'],
+            'discountPresets' => Cache::remember(DiscountPreset::cacheKey($outletId), 600, fn () => DiscountPreset::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->orderBy('name')->get(['id', 'name', 'type', 'value', 'needs_pin', 'member_only'])->toArray()),
+            'offline' => ['enabled' => (bool) $this->settings->get('offline.enabled', false) && $user->can('sell-offline'), 'outlet' => $this->outlet->get()->name ?: 'Outlet'],
             'memberConfig' => app(MemberService::class)->publicConfig() + ['can_serve' => (bool) $user->can('serve-members')],
             'state' => $this->state(),
             'calls' => $user->can('handle-calls') ? $this->calls->pending('pos') : [],

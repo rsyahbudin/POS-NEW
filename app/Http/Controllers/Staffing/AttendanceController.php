@@ -212,7 +212,7 @@ class AttendanceController extends Controller
         $month = CarbonImmutable::parse(((string) $request->input('month', now()->format('Y-m'))).'-01')->startOfDay();
         $from = $month->toDateString();
         $to = $month->endOfMonth()->toDateString();
-        $mine = array_values(array_filter($this->records($from, $to), fn (array $r) => $r['user_id'] === $user->id));
+        $mine = $this->records($from, $to, $user->id);
         $open = $this->service->currentOpen($user->id);
 
         return Inertia::render('staffing/mine', [
@@ -492,13 +492,13 @@ class AttendanceController extends Controller
     }
 
     /** @return array<int, array<string, mixed>> */
-    private function records(string $from, string $to): array
+    private function records(string $from, string $to, ?int $userId = null): array
     {
         $grace = $this->grace();
-        $long = LongshiftApproval::query()->where('outlet_id', $this->outlet->id())->where('source', 'attendance')->whereBetween('work_date', [$from, $to])->get()
+        $long = LongshiftApproval::query()->where('outlet_id', $this->outlet->id())->when($userId !== null, fn ($q) => $q->where('user_id', $userId))->where('source', 'attendance')->whereBetween('work_date', [$from, $to])->get()
             ->keyBy(fn (LongshiftApproval $l) => $l->user_id.'|'.$l->work_date->toDateString());
 
-        $rows = Attendance::query()->where('outlet_id', $this->outlet->id())->whereBetween('work_date', [$from, $to])->with(['user:id,name', 'type:id,name,starts_at,ends_at'])->orderByDesc('work_date')->orderBy('clock_in_at')->get()
+        $rows = Attendance::query()->where('outlet_id', $this->outlet->id())->when($userId !== null, fn ($q) => $q->where('user_id', $userId))->whereBetween('work_date', [$from, $to])->with(['user:id,name', 'user.roles:id,name', 'type:id,name,starts_at,ends_at'])->orderByDesc('work_date')->orderBy('clock_in_at')->get()
             ->map(function (Attendance $a) use ($grace, $long) {
                 $l = $long[$a->user_id.'|'.$a->work_date->toDateString()] ?? null;
                 $hours = $a->clock_out_at ? round($a->clock_in_at->diffInMinutes($a->clock_out_at, true) / 60, 1) : null;

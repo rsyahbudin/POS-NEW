@@ -121,3 +121,22 @@ it('shows 14 days of daily sales on the dashboard for the trend chart', function
     $this->actingAs(userWithRole('owner'))->get('/dashboard')->assertInertia(fn ($p) => $p->has('daily')->has('hourly')->has('topProducts'));
     expect(SalesReports::DIMENSIONS)->toContain('day');
 });
+
+it('lets a role be renamed for display without touching its access name', function () {
+    $owner = userWithRole('owner');
+    $role = Role::findByName('cashier');
+    $role->syncPermissions(['receive-payment']);
+
+    $this->actingAs($owner)->put("/admin/roles/{$role->id}", ['label' => 'Kasir Depan', 'permissions' => ['receive-payment']])->assertRedirect();
+    expect($role->fresh()->name)->toBe('cashier')
+        ->and($role->fresh()->getAttribute('label'))->toBe('Kasir Depan')
+        ->and($role->fresh()->permissions->pluck('name')->all())->toBe(['receive-payment']);
+    $this->actingAs($owner)->get('/admin/roles')->assertInertia(fn ($p) => $p->where('roles', fn ($roles) => collect($roles)->firstWhere('name', 'cashier')['label'] === 'Kasir Depan'));
+
+    // another role cannot take a name already in use, and a blank name goes back to the built-in one
+    $other = Role::findByName('waiter');
+    $this->actingAs($owner)->put("/admin/roles/{$other->id}", ['label' => 'kasir depan', 'permissions' => []])->assertSessionHas('error');
+    expect($other->fresh()->getAttribute('label'))->toBeNull();
+    $this->actingAs($owner)->put("/admin/roles/{$role->id}", ['label' => '', 'permissions' => ['receive-payment']])->assertRedirect();
+    expect($role->fresh()->getAttribute('label'))->toBeNull();
+});

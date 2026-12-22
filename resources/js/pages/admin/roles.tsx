@@ -40,6 +40,7 @@ export default function RolesPage({
     const [shellDrafts, setShellDrafts] = useState<
         Record<number, 'floor' | 'office' | ''>
     >({});
+    const [labelDrafts, setLabelDrafts] = useState<Record<number, string>>({});
     const [newName, setNewName] = useState('');
 
     if (!active) {
@@ -51,12 +52,14 @@ export default function RolesPage({
         : (drafts[active.id] ?? active.permissions);
     const pinLogin = pinDrafts[active.id] ?? active.pin_login;
     const shell = shellDrafts[active.id] ?? active.shell ?? '';
+    const label = labelDrafts[active.id] ?? active.label;
     const dirty =
         !active.locked &&
         ((drafts[active.id] !== undefined &&
             [...drafts[active.id]].sort().join() !==
                 [...active.permissions].sort().join()) ||
             pinLogin !== active.pin_login ||
+            label.trim() !== active.label ||
             shell !== (active.shell ?? ''));
 
     const toggle = (name: string) => {
@@ -227,6 +230,7 @@ export default function RolesPage({
                                             router.put(
                                                 `/admin/roles/${active.id}`,
                                                 {
+                                                    label: label.trim(),
                                                     permissions: current,
                                                     pin_login: pinLogin,
                                                     shell: shell || null,
@@ -249,6 +253,11 @@ export default function RolesPage({
                                                             delete n[active.id];
                                                             return n;
                                                         });
+                                                        setLabelDrafts((d) => {
+                                                            const n = { ...d };
+                                                            delete n[active.id];
+                                                            return n;
+                                                        });
                                                     },
                                                 },
                                             )
@@ -259,6 +268,24 @@ export default function RolesPage({
                                 )}
                             </div>
                         </div>
+                        {!active.locked && (
+                            <Field
+                                label="Nama tampilan"
+                                hint="Nama yang tampil di daftar user dan laporan. Hak akses peran tidak berubah. Kosongkan untuk kembali ke nama awal."
+                            >
+                                <Input
+                                    className="h-11"
+                                    maxLength={60}
+                                    value={label}
+                                    onChange={(e) =>
+                                        setLabelDrafts((d) => ({
+                                            ...d,
+                                            [active.id]: e.target.value,
+                                        }))
+                                    }
+                                />
+                            </Field>
+                        )}
                         {active.locked && (
                             <p className="rounded-lg bg-muted p-3 text-sm">
                                 Owner selalu punya semua izin dan tidak bisa

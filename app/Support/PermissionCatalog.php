@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Domain\Settings\SettingsRepository;
 use App\Models\User;
+use Spatie\Permission\Models\Role;
 
 /**
  * Human-readable description of every permission, grouped for the role editor.
@@ -158,6 +159,20 @@ final class PermissionCatalog
         $backOffice = array_diff(self::OFFICE, self::STAFF_DESK);
 
         return collect($backOffice)->contains(fn (string $p) => $user->can($p)) ? 'office' : 'floor';
+    }
+
+    /** What people read for a role: the name set on the roles page, else the built-in name, else the role name. */
+    public static function roleLabel(string $name): string
+    {
+        // Kept in the container, so it lives for one request (or one test) and never goes stale.
+        $labels = app()->bound('role.labels') ? app('role.labels') : app()->instance('role.labels', Role::query()->whereNotNull('label')->pluck('label', 'name')->all());
+
+        return $labels[$name] ?? self::BUILT_IN[$name] ?? $name;
+    }
+
+    public static function forgetRoleLabels(): void
+    {
+        app()->forgetInstance('role.labels');
     }
 
     /** Roles shipped with the app: cannot be deleted; owner cannot be edited. */

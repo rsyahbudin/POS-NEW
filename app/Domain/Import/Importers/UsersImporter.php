@@ -166,7 +166,7 @@ class UsersImporter extends Importer
 
     private function roleLabel(string $name): string
     {
-        return PermissionCatalog::BUILT_IN[$name] ?? $name;
+        return PermissionCatalog::roleLabel($name);
     }
 
     /**

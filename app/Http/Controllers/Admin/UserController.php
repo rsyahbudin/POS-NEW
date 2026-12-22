@@ -47,7 +47,7 @@ class UserController extends Controller
                 'station_ids' => $u->stations->pluck('id')->all(), 'role' => $u->getRoleNames()->first(), 'has_pin' => $u->pin_hash !== null, 'pin_temp' => (bool) $u->pin_must_change, 'has_2fa' => $u->two_factor_confirmed_at !== null,
             ]),
             'canViewPins' => (bool) $request->user()?->can('view-staff-pins'),
-            'roles' => Role::query()->orderBy('id')->pluck('name')->map(fn (string $n) => ['name' => $n, 'label' => PermissionCatalog::BUILT_IN[$n] ?? $n, 'pin_login' => in_array($n, $pinRoles, true)])->all(),
+            'roles' => Role::query()->orderBy('id')->pluck('name')->map(fn (string $n) => ['name' => $n, 'label' => PermissionCatalog::roleLabel($n), 'pin_login' => in_array($n, $pinRoles, true)])->all(),
         ]);
     }
 
@@ -159,7 +159,7 @@ class UserController extends Controller
 
         return ReportFile::download('xlsx', 'PIN sementara staf', [
             new ReportSheet('PIN sementara', 'Berikan ke tiap staf. PIN ini diganti sendiri saat masuk pertama kali.', ['Nama', 'Nama lengkap', 'Username', 'Peran', 'PIN sementara'],
-                $users->map(fn (User $u) => [$u->name, $u->full_name ?? '', $u->username, PermissionCatalog::BUILT_IN[(string) $u->getRoleNames()->first()] ?? (string) $u->getRoleNames()->first(), Crypt::decryptString((string) $u->pin_encrypted)])->all()),
+                $users->map(fn (User $u) => [$u->name, $u->full_name ?? '', $u->username, PermissionCatalog::roleLabel((string) $u->getRoleNames()->first()), Crypt::decryptString((string) $u->pin_encrypted)])->all()),
         ]);
     }
 

@@ -30,7 +30,7 @@ class RoleController extends Controller
             'roles' => $roles->map(fn (Role $r) => [
                 'id' => $r->id,
                 'name' => $r->name,
-                'label' => PermissionCatalog::BUILT_IN[$r->name] ?? $r->name,
+                'label' => PermissionCatalog::roleLabel($r->name),
                 'built_in' => array_key_exists($r->name, PermissionCatalog::BUILT_IN),
                 'locked' => $r->name === 'owner',
                 'pin_login' => (bool) $r->getAttribute('allow_pin_login'),
@@ -59,7 +59,20 @@ class RoleController extends Controller
         if ($role->name === 'owner') {
             return back()->with('error', 'Izin owner tidak bisa diubah.');
         }
-        $data = $request->validate(['permissions' => 'array', 'permissions.*' => Rule::in(PermissionCatalog::all()), 'pin_login' => 'nullable|boolean', 'shell' => ['nullable', Rule::in(['floor', 'office'])]]);
+        $data = $request->validate(['label' => 'nullable|string|max:60', 'permissions' => 'array', 'permissions.*' => Rule::in(PermissionCatalog::all()), 'pin_login' => 'nullable|boolean', 'shell' => ['nullable', Rule::in(['floor', 'office'])]]);
+        if (array_key_exists('label', $data)) {
+            $label = trim((string) $data['label']);
+            $taken = Role::query()->whereKeyNot($role->id)->get()->contains(fn (Role $o) => mb_strtolower(PermissionCatalog::roleLabel($o->name)) === mb_strtolower($label));
+            if ($label !== '' && $taken) {
+                return back()->with('error', 'Nama peran itu sudah dipakai peran lain.');
+            }
+            $new = $label === '' || $label === (PermissionCatalog::BUILT_IN[$role->name] ?? $role->name) ? null : $label;
+            if ($new !== $role->getAttribute('label')) {
+                Audit::log('role.renamed', null, ['role' => $role->name, 'from' => PermissionCatalog::roleLabel($role->name), 'to' => $new ?? (PermissionCatalog::BUILT_IN[$role->name] ?? $role->name)]);
+                $role->forceFill(['label' => $new])->save();
+                PermissionCatalog::forgetRoleLabels();
+            }
+        }
         $before = $role->permissions->pluck('name')->sort()->values()->all();
         $role->syncPermissions($data['permissions'] ?? []);
         if (array_key_exists('pin_login', $data) && (bool) $role->getAttribute('allow_pin_login') !== (bool) $data['pin_login']) {

@@ -125,16 +125,15 @@ it('does not send the daily report when it is switched off', function () {
     Http::assertNothingSent();
 });
 
-it('can send a report for each closed shift, with sales per method and the cash difference', function () {
+it('sends nothing of its own when a shift closes: the shift recap travels with the daily report', function () {
     setUpChannels(true, false, false);
-    setting('report.send_shift', true);
     Http::fake(['*' => Http::response(['ok' => true])]);
     $cashier = userWithRole('cashier');
     openShiftFor($cashier, 100000);
     pay(placeOrder($cashier), $cashier);
 
     $this->actingAs($cashier)->post('/shift/close', ['counted_cash' => 140000, 'cash_left' => 0, 'close_key' => 'z3', 'difference_reason' => 'salah kembalian'])->assertSessionHasNoErrors();
-    Http::assertSent(fn ($r) => isset($r['text']) && str_contains($r['text'], 'Laporan shift '.$cashier->name) && str_contains($r['text'], 'Tunai: Rp44.000') && str_contains($r['text'], 'Kas seharusnya: Rp144.000') && str_contains($r['text'], 'Selisih: -Rp4.000') && str_contains($r['text'], 'salah kembalian'));
+    Http::assertNotSent(fn ($r) => isset($r['text']) && str_contains($r['text'], 'Laporan shift '));
 });
 
 it('forwards only important alerts, and only when asked to', function () {
@@ -290,4 +289,22 @@ it('lists every shift of the day in the daily report', function () {
     $this->actingAs($cashier)->post('/shift/close', ['counted_cash' => 144000, 'cash_left' => 0, 'close_key' => 'z9'])->assertSessionHasNoErrors();
 
     Http::assertSent(fn ($r) => isset($r['text']) && str_contains($r['text'], 'Laporan harian') && str_contains($r['text'], 'Shift:') && str_contains($r['text'], $cashier->name));
+});
+
+it('puts a recap of every closed shift in the daily report note and in its PDF layout', function () {
+    $cashier = userWithRole('cashier');
+    $shift = openShiftFor($cashier, 100000);
+    pay(placeOrder());
+    app(CloseShiftAction::class)->handle($shift, $cashier, 140000, 0, null, 'uang kembalian kurang');
+    $date = BusinessDate::for();
+    $summary = ZReportSummary::fromArray(app(ZReport::class)->build($date));
+    $delivery = app(ReportDelivery::class);
+
+    $rows = $delivery->shiftRows($date);
+    expect($rows)->toHaveCount(1)->and($rows[0]['who'])->toBe($cashier->name)->and($rows[0]['total'])->toBe(44000)
+        ->and($rows[0]['difference'])->toBe(-4000)->and($rows[0]['reason'])->toBe('uang kembalian kurang');
+
+    foreach ([$delivery->dailyHtml($date, $summary), view('emails.daily-report', ['pdf' => true] + $delivery->dailyData($date, $summary))->render()] as $html) {
+        expect($html)->toContain('Rekap per shift')->toContain($cashier->name)->toContain('uang kembalian kurang');
+    }
 });

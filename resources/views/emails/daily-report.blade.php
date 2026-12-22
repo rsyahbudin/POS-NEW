@@ -29,7 +29,8 @@
     <tr><td style="background:{{ $tint }};padding:18px 24px;">
         <div style="font-size:13px;color:{{ $ink }};">Net Sales</div>
         <div style="font-size:34px;font-weight:800;letter-spacing:-0.5px;color:{{ $ink }};">{{ $m($s->netSales) }}</div>
-        <div style="font-size:12px;color:#475569;margin-top:2px;">Setelah diskon, tanpa pajak dan service. Total diterima {{ $m($s->net) }}.</div>
+        <div style="font-size:12px;color:#475569;margin-top:2px;">Penjualan setelah diskon, sebelum pajak dan service.</div>
+        <div style="font-size:12px;color:#475569;margin-top:2px;">Total diterima (termasuk pajak dan service): <strong>{{ $m($s->net) }}</strong></div>
         <div style="margin-top:6px;">
         @if ($change === null)
             <span style="font-size:12px;color:#475569;">Belum ada pembanding minggu lalu</span>
@@ -191,6 +192,23 @@
         @endif
     </td></tr></table>
     </td></tr>
+    @if ($shifts !== [])
+    <tr><td style="padding:4px 24px 16px;"><div style="font-size:14px;font-weight:700;margin-bottom:8px;">Rekap per shift</div>
+        @foreach ($shifts as $sh)
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;margin-bottom:10px;page-break-inside:avoid;">
+            <tr><td colspan="2" style="padding:7px 10px;background:#f1f5f9;border-radius:6px 6px 0 0;font-weight:700;">{{ $sh['who'] }} <span style="font-weight:400;color:#64748b;">· {{ $sh['opened'] }} – {{ $sh['closed'] }}{{ $sh['closer'] ? ' (ditutup '.$sh['closer'].')' : '' }}</span></td></tr>
+            <tr><td style="padding:4px 10px;color:#475569;">Modal awal</td><td align="right" style="padding:4px 10px;">{{ $m($sh['opening']) }}</td></tr>
+            @foreach ($sh['methods'] as $name => $total)
+            <tr><td style="padding:4px 10px;color:#475569;">{{ $name }}</td><td align="right" style="padding:4px 10px;">{{ $m($total) }}</td></tr>
+            @endforeach
+            <tr><td style="padding:4px 10px;font-weight:600;">Total penjualan</td><td align="right" style="padding:4px 10px;font-weight:700;">{{ $m($sh['total']) }}</td></tr>
+            <tr><td style="padding:4px 10px;color:#475569;">Kas seharusnya</td><td align="right" style="padding:4px 10px;">{{ $m($sh['expected']) }}</td></tr>
+            <tr><td style="padding:4px 10px;color:#475569;">Kas dihitung</td><td align="right" style="padding:4px 10px;">{{ $m($sh['counted']) }}</td></tr>
+            <tr><td style="padding:4px 10px;color:#475569;">Selisih</td><td align="right" style="padding:4px 10px;font-weight:600;color:{{ $sh['difference'] === 0 ? '#047857' : '#be123c' }};">{{ $sh['difference'] === 0 ? 'Cocok' : $m($sh['difference']) }}{{ $sh['reason'] ? ' ('.$sh['reason'].')' : '' }}</td></tr>
+        </table>
+        @endforeach
+    </td></tr>
+    @endif
     <tr><td style="padding:4px 24px 16px;page-break-inside:avoid;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="page-break-inside:avoid;"><tr><td>
         <div style="font-size:14px;font-weight:700;margin-bottom:8px;">Perlu dicek</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">

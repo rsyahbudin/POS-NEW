@@ -19,6 +19,18 @@
     @if (count($expenses['items']) > 0)<li>Pengeluaran kas: {{ $m($expenses['total']) }} ({{ count($expenses['items']) }} catatan)</li>@endif
     <li>Selisih kas: {{ $s->cashDifference === 0 ? 'cocok' : $m($s->cashDifference) }}</li>
 </ul>
+@if ($shifts !== [])
+    <p style="margin:0 0 6px;"><strong>Rekap per shift</strong></p>
+    <ul style="margin:0 0 14px;padding-left:20px;">
+        @foreach ($shifts as $sh)
+            <li>
+                <strong>{{ $sh['who'] }}</strong> · {{ $sh['opened'] }} – {{ $sh['closed'] }}{{ $sh['closer'] ? ' (ditutup '.$sh['closer'].')' : '' }}<br>
+                Modal awal {{ $m($sh['opening']) }}@foreach ($sh['methods'] as $name => $total) · {{ $name }} {{ $m($total) }}@endforeach · Total penjualan {{ $m($sh['total']) }}<br>
+                Kas seharusnya {{ $m($sh['expected']) }} · kas dihitung {{ $m($sh['counted']) }} · selisih {{ $sh['difference'] === 0 ? 'cocok' : $m($sh['difference']) }}{{ $sh['reason'] ? ' ('.$sh['reason'].')' : '' }}
+            </li>
+        @endforeach
+    </ul>
+@endif
 <p style="margin:0 0 14px;">Rincian lengkap (grafik per jam, menu terlaris, staf, dan pengeluaran) ada di PDF terlampir.</p>
 <p style="margin:0;">Salam,<br>{{ $outlet }}</p>
 </body>

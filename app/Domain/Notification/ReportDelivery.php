@@ -106,6 +106,7 @@ class ReportDelivery
             'recorders' => $people('cashier'),
             'receivers' => $people('receiver'),
             'expenses' => $this->expenses($date),
+            'shifts' => $this->shiftRows($date),
             'weekLabel' => $day->translatedFormat('l, d M'),
             'pdf' => false,
             'url' => url("/admin/reports/sales?from={$date}&to={$date}"),
@@ -273,25 +274,35 @@ class ReportDelivery
         return implode("\n", $lines);
     }
 
-    public function shiftText(Shift $shift): string
+    /**
+     * Every closed shift of a business day, as the daily report shows it: who, when, what came in by method, and the cash count.
+     *
+     * @return list<array{who: string|null, closer: string|null, opened: string|null, closed: string|null, opening: int, methods: array<string, int>, total: int, expected: int, counted: int, difference: int, reason: string|null}>
+     */
+    public function shiftRows(string $date): array
     {
-        $m = fn (int $v) => Money::formatRupiah($v);
-        $cash = app(ShiftCash::class)->summarize($shift);
+        $shifts = Shift::query()->where('outlet_id', app(OutletContext::class)->id())->where('business_date', $date)->whereNotNull('closed_at')
+            ->orderBy('opened_at')->get();
+
+        return array_values($shifts->map(fn (Shift $s) => $this->shiftRecap($s))->all());
+    }
+
+    /** @return array{who: string|null, closer: string|null, opened: string|null, closed: string|null, opening: int, methods: array<string, int>, total: int, expected: int, counted: int, difference: int, reason: string|null} */
+    public function shiftRecap(Shift $shift): array
+    {
         $by = Payment::query()->where('payments.shift_id', $shift->id)->join('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
-            ->selectRaw('payment_methods.name as name, SUM(payments.amount) as total')->groupBy('payment_methods.name')->pluck('total', 'name');
+            ->selectRaw('payment_methods.name as name, SUM(payments.amount) as total')->groupBy('payment_methods.name')->pluck('total', 'name')
+            ->map(fn ($v) => (int) $v)->all();
         $who = User::query()->whereKey($shift->user_id)->value('name');
         $closer = $shift->closed_by ? User::query()->whereKey($shift->closed_by)->value('name') : null;
         $at = fn ($t) => $t?->setTimezone('Asia/Jakarta')->translatedFormat('d M H:i');
 
-        $lines = ["Laporan shift {$who}", 'Buka '.$at($shift->opened_at).' · tutup '.$at($shift->closed_at).($closer && $closer !== $who ? " (ditutup {$closer})" : ''), "Modal awal: {$m($shift->opening_cash)}"];
-        foreach ($by as $name => $total) {
-            $lines[] = "  {$name}: {$m((int) $total)}";
-        }
-        $lines[] = 'Total penjualan: '.$m((int) $by->sum());
-        $lines[] = "Kas seharusnya: {$m($cash['expected'])}";
-        $lines[] = 'Kas dihitung: '.$m((int) $shift->counted_cash);
-        $lines[] = 'Selisih: '.$m((int) $shift->difference).($shift->difference_reason ? " ({$shift->difference_reason})" : '');
-
-        return implode("\n", $lines);
+        return [
+            'who' => $who, 'closer' => $closer && $closer !== $who ? $closer : null,
+            'opened' => $at($shift->opened_at), 'closed' => $at($shift->closed_at),
+            'opening' => $shift->opening_cash, 'methods' => $by, 'total' => array_sum($by),
+            'expected' => app(ShiftCash::class)->summarize($shift)['expected'], 'counted' => (int) $shift->counted_cash,
+            'difference' => (int) $shift->difference, 'reason' => $shift->difference_reason ?: null,
+        ];
     }
 }

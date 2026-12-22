@@ -199,8 +199,7 @@ final class SettingsCatalog
             ['key' => 'notif', 'label' => 'Notifikasi', 'groups' => [[
                 'title' => 'Apa yang dikirim ke HP / email',
                 'fields' => [
-                    ['key' => 'report.send_daily', 'type' => 'bool', 'label' => 'Laporan harian', 'hint' => 'Ringkasan omzet per jam, metode bayar, diskon, pembatalan, dan selisih kas, dikirim otomatis begitu shift terakhir ditutup. Kalau toko buka lagi dan angkanya berubah, laporan diperbarui dikirim lagi.', 'default' => true],
-                    ['key' => 'report.send_shift', 'type' => 'bool', 'label' => 'Laporan tiap shift ditutup', 'hint' => 'Rincian penjualan dan selisih kas dikirim begitu kasir menutup shift. Dikirim tiap kali ada shift ditutup, terpisah dari Laporan harian.', 'default' => false],
+                    ['key' => 'report.send_daily', 'type' => 'bool', 'label' => 'Laporan harian', 'hint' => 'Ringkasan omzet per jam, metode bayar, diskon, pembatalan, dan rekap tiap shift (penjualan per metode, kas seharusnya, kas dihitung, selisih), dikirim otomatis begitu shift terakhir ditutup. Kalau toko buka lagi dan angkanya berubah, laporan diperbarui dikirim lagi.', 'default' => true],
                     ['key' => 'notify.forward_alerts', 'type' => 'bool', 'label' => 'Teruskan peringatan penting', 'hint' => 'Stok menipis, selisih kas, shift yang lupa ditutup, dan aset rusak ikut dikirim ke saluran di bawah (selain muncul di lonceng).', 'default' => false],
                 ],
             ], [

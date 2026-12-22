@@ -6,11 +6,9 @@ use App\Domain\Accounting\Actions\PostJournalAction;
 use App\Domain\Accounting\SystemAccount;
 use App\Domain\Notification\Jobs\SendDailyReportJob;
 use App\Domain\Notification\Notifier;
-use App\Domain\Notification\ReportDelivery;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Ordering\Models\Order;
-use App\Domain\Settings\SettingsRepository;
 use App\Domain\Shift\Models\Shift;
 use App\Domain\Shift\ShiftCash;
 use App\Models\User;
@@ -101,15 +99,8 @@ class CloseShiftAction
                 ], $shift, $user->id, false, $shift->outlet_id);
             }
 
-            $settings = app(SettingsRepository::class);
             $lastOfDay = ! Shift::query()->where('outlet_id', $shift->outlet_id)->whereNull('closed_at')->exists();
-            Notifier::later(function (Notifier $n) use ($shift, $settings) {
-                $n->resolve($shift->outlet_id, "shift.open:{$shift->id}");
-                if ((bool) $settings->get('report.send_shift', false)) {
-                    $delivery = app(ReportDelivery::class);
-                    $delivery->deliver('Laporan shift', $delivery->shiftText($shift->refresh()));
-                }
-            });
+            Notifier::later(fn (Notifier $n) => $n->resolve($shift->outlet_id, "shift.open:{$shift->id}"));
             // Nobody is left behind the counter: the day's report does not have to wait for the date to change.
             if ($lastOfDay) {
                 SendDailyReportJob::dispatch($shift->business_date->toDateString())->afterCommit();

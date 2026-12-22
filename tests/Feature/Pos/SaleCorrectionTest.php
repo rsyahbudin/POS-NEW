@@ -123,3 +123,21 @@ it('only dedupes options when no price is given, and rejects a bad --set', funct
     $this->artisan('pos:correct-sales', ['date' => $day, '--dedupe-options' => true, '--apply' => true, '--reason' => 'x', '--no-interaction' => true])->expectsOutputToContain('Tidak ada penjualan yang perlu dikoreksi')->assertSuccessful();
     expect($item->fresh()->unit_price)->toBe(22000);
 });
+
+it('renames an option in the history without touching any amount, payment or journal', function () {
+    openShiftFor(userWithRole('cashier'), 0);
+    $order = placeOrder();
+    $payment = pay($order);
+    $item = $order->items()->firstOrFail();
+    $item->update(['modifiers_snapshot' => [['group' => 'Sambal', 'name' => 'Bawang', 'price_delta' => 0]], 'modifier_ids' => [1]]);
+    $day = $order->business_date->toDateString();
+    $journals = DB::table('journal_entries')->count();
+    $before = $order->fresh()->only(['subtotal', 'grand_total', 'paid_total']);
+
+    $this->artisan('pos:correct-sales', ['date' => $day, '--rename-option' => ['Bawang=Goreng'], '--apply' => true, '--reason' => 'ganti nama', '--no-interaction' => true])->assertSuccessful();
+
+    expect($item->fresh()->modifiers_snapshot[0]['name'])->toBe('Goreng')
+        ->and($order->fresh()->only(['subtotal', 'grand_total', 'paid_total']))->toBe($before)
+        ->and($payment->fresh()->amount)->toBe($before['grand_total'])
+        ->and(DB::table('journal_entries')->count())->toBe($journals);
+});

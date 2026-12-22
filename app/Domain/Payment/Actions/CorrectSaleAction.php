@@ -39,7 +39,7 @@ class CorrectSaleAction
     ) {}
 
     /**
-     * @param  array<int, array{unit_price: int, keep?: list<int>|null}>  $lines  order_item_id => the new price of one unit and the option rows (by position) to keep
+     * @param  array<int, array{unit_price: int, keep?: list<int>|null, rename?: array<string, string>}>  $lines  order_item_id => the new price of one unit, the option rows (by position) to keep, and options to give another name (old name => new name)
      * @return array<string, mixed> before / after figures of the sale
      */
     public function handle(Order $order, array $lines, ?User $actor, string $reason, bool $dryRun = false): array
@@ -63,20 +63,19 @@ class CorrectSaleAction
     }
 
     /**
-     * @param  array<int, array{unit_price: int, keep?: list<int>|null}>  $lines
+     * @param  array<int, array{unit_price: int, keep?: list<int>|null, rename?: array<string, string>}>  $lines
      * @return array<string, mixed>
      */
     private function apply(Order $order, array $lines, ?User $actor, string $reason): array
     {
         $order = Order::query()->lockForUpdate()->findOrFail($order->id);
-        $this->guard($order);
-
         $bill = $order->bills()->where('status', '!=', 'void')->firstOrFail();
         /** @var Payment $payment */
         $payment = $order->payments()->with('method')->firstOrFail();
         $before = $this->figures($order, $bill, $payment);
 
         $changes = [];
+        $money = false;
         foreach ($order->items()->whereIn('id', array_keys($lines))->get() as $item) {
             $in = $lines[$item->id];
             $price = max(0, (int) $in['unit_price']);
@@ -92,9 +91,16 @@ class CorrectSaleAction
                 $newIds = $ids;
             }
 
+            // a new name for an option is only a label: the amounts stay as they are
+            $rename = $in['rename'] ?? [];
+            if ($rename !== []) {
+                $newSnapshot = array_map(fn (array $row) => isset($rename[$row['name'] ?? '']) ? ['name' => $rename[$row['name']]] + $row : $row, $newSnapshot);
+            }
+
             if ($price === $item->unit_price && $newSnapshot === $snapshot) {
                 continue;
             }
+            $money = $money || $price !== $item->unit_price || count($newSnapshot) !== count($snapshot);
             $changes[] = [
                 'item' => $item->name_snapshot, 'qty' => $item->qty,
                 'price_from' => $item->unit_price, 'price_to' => $price,
@@ -105,6 +111,14 @@ class CorrectSaleAction
         if ($changes === []) {
             throw new OrderException('Tidak ada yang berubah.');
         }
+
+        if (! $money) {
+            // names only: nothing about the money, payment, journal or shift needs to move
+            Audit::log('sale.corrected', $order, ['order' => $order->number, 'reason' => $reason, 'lines' => $changes, 'before' => $before, 'after' => $before, 'shift' => null], $actor);
+
+            return ['order' => $order->number, 'lines' => $changes, 'before' => $before, 'after' => $before, 'shift' => null];
+        }
+        $this->guard($order);
 
         // the same action that priced the order when it was placed works the totals, charges and rounding out again
         $result = $this->recalculate->handle($order) ?? throw new OrderException('Penjualan dengan tagihan terpisah (split) belum bisa dikoreksi.');

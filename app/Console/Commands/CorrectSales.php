@@ -21,6 +21,7 @@ class CorrectSales extends Command
         {date : Tanggal bisnis penjualan, format YYYY-MM-DD}
         {--list : Tampilkan nama menu, harga, dan opsi dobel di tanggal itu, lalu berhenti}
         {--set=* : Harga benar satu unit menu TANPA opsi, format "Nama menu=harga" (boleh diulang)}
+        {--rename-option=* : Ganti nama opsi di riwayat, format "Nama lama=Nama baru" (boleh diulang). Hanya nama, angka tidak berubah}
         {--dedupe-options : Hapus opsi yang tercatat dobel di satu item (harga item dikurangi harga opsi itu)}
         {--apply : Simpan perubahan. Tanpa ini hanya pratinjau}
         {--reason= : Alasan koreksi (wajib dengan --apply)}
@@ -50,13 +51,14 @@ class CorrectSales extends Command
             return self::SUCCESS;
         }
 
-        $set = $this->parseSet();
-        if ($set === null) {
+        $set = $this->parsePairs('set', true);
+        $rename = $this->parsePairs('rename-option', false);
+        if ($set === null || $rename === null) {
             return self::FAILURE;
         }
         $dedupe = (bool) $this->option('dedupe-options');
-        if ($set === [] && ! $dedupe) {
-            $this->error('Isi --set="Nama menu=harga" dan/atau --dedupe-options. Lihat isinya dulu dengan --list.');
+        if ($set === [] && $rename === [] && ! $dedupe) {
+            $this->error('Isi --set="Nama menu=harga", --rename-option="Lama=Baru", dan/atau --dedupe-options. Lihat isinya dulu dengan --list.');
 
             return self::FAILURE;
         }
@@ -85,7 +87,7 @@ class CorrectSales extends Command
         foreach ($orders as $order) {
             $lines = [];
             foreach ($order->items->whereNull('voided_at') as $item) {
-                $plan = $this->plan($item, $set, $dedupe);
+                $plan = $this->plan($item, $set, $rename, $dedupe);
                 if ($plan === null) {
                     continue;
                 }
@@ -134,42 +136,50 @@ class CorrectSales extends Command
         return self::SUCCESS;
     }
 
-    /** @return array<string, int>|null  lower-cased menu name => price */
-    private function parseSet(): ?array
+    /** @return array<string, int|string>|null  lower-cased name => price (price: true) or new name */
+    private function parsePairs(string $option, bool $price): ?array
     {
         $set = [];
-        foreach ((array) $this->option('set') as $pair) {
+        foreach ((array) $this->option($option) as $pair) {
             if (! is_string($pair) || ! str_contains($pair, '=')) {
-                $this->error("Format --set salah: \"{$pair}\". Pakai \"Nama menu=harga\".");
+                $this->error("Format --{$option} salah: \"{$pair}\". Pakai \"Nama=nilai\".");
 
                 return null;
             }
-            [$name, $price] = explode('=', $pair, 2);
-            $price = preg_replace('/[^\d]/', '', $price) ?? '';
-            if (trim($name) === '' || $price === '') {
-                $this->error("Format --set salah: \"{$pair}\".");
+            [$name, $value] = explode('=', $pair, 2);
+            $value = $price ? (preg_replace('/[^\d]/', '', $value) ?? '') : trim($value);
+            if (trim($name) === '' || $value === '') {
+                $this->error("Format --{$option} salah: \"{$pair}\".");
 
                 return null;
             }
-            $set[mb_strtolower(trim($name))] = (int) $price;
+            $set[mb_strtolower(trim($name))] = $price ? (int) $value : $value;
         }
 
         return $set;
     }
 
     /**
-     * @param  array<string, int>  $set
-     * @return array{unit_price: int, keep: list<int>}|null null when the line is fine as it is
+     * @param  array<string, int|string>  $set
+     * @param  array<string, int|string>  $rename
+     * @return array{unit_price: int, keep: list<int>, rename: array<string, string>}|null null when the line is fine as it is
      */
-    private function plan(OrderItem $item, array $set, bool $dedupe): ?array
+    private function plan(OrderItem $item, array $set, array $rename, bool $dedupe): ?array
     {
         $snapshot = is_array($item->modifiers_snapshot) ? array_values($item->modifiers_snapshot) : [];
         $keep = array_keys($snapshot);
+        $names = [];
+        foreach ($snapshot as $row) {
+            $old = (string) ($row['name'] ?? '');
+            if (isset($rename[mb_strtolower($old)])) {
+                $names[$old] = (string) $rename[mb_strtolower($old)];
+            }
+        }
         if ($dedupe) {
             $seen = [];
             $keep = [];
             foreach ($snapshot as $i => $row) {
-                $key = ($row['group'] ?? '').'|'.($row['name'] ?? '').'|'.($row['price_delta'] ?? 0);
+                $key = ($row['group'] ?? '').'|'.($names[$row['name'] ?? ''] ?? ($row['name'] ?? '')).'|'.($row['price_delta'] ?? 0);
                 if (! isset($seen[$key])) {
                     $seen[$key] = true;
                     $keep[] = $i;
@@ -178,10 +188,10 @@ class CorrectSales extends Command
         }
         $delta = fn (array $idx) => array_sum(array_map(fn (int $i) => (int) ($snapshot[$i]['price_delta'] ?? 0), $idx));
         $name = mb_strtolower($item->name_snapshot);
-        $base = $set[$name] ?? $item->unit_price - $delta(array_keys($snapshot));
+        $base = isset($set[$name]) ? (int) $set[$name] : $item->unit_price - $delta(array_keys($snapshot));
         $price = max(0, $base + $delta($keep));
 
-        return $price === $item->unit_price && count($keep) === count($snapshot) ? null : ['unit_price' => $price, 'keep' => $keep];
+        return $price === $item->unit_price && count($keep) === count($snapshot) && $names === [] ? null : ['unit_price' => $price, 'keep' => $keep, 'rename' => $names];
     }
 
     /** @param  Collection<int, Order>  $orders */

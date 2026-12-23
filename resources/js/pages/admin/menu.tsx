@@ -35,6 +35,8 @@ import type { RecipeIngredient } from '@/components/pos/recipe-lines';
 type Variant = { id?: number; name: string; price: number };
 type Component = {
     product_id: number | '';
+    /** Set: the line is open to a whole category and the guest picks one of its menu items. */
+    category_id?: number | null;
     variant_id: number | null;
     ask_modifiers: boolean;
     qty: number;
@@ -958,70 +960,22 @@ export default function MenuPage({
                                             agar pelanggan menentukan opsi menu
                                             itu (sambal, manis atau tidak); opsi
                                             berbayar menambah harga paket.
+                                            "Pilih 1 dari kategori": kasir
+                                            memilih satu menu dari kategori itu;
+                                            menu baru di kategori otomatis ikut.
                                         </InfoNote>
-                                        {draft.components.map((c, i) => (
-                                            <div
-                                                key={i}
-                                                className="flex flex-wrap items-center gap-2"
-                                            >
-                                                <Select
-                                                    value={c.product_id}
-                                                    onChange={(e) =>
-                                                        setDraft({
-                                                            ...draft,
-                                                            components:
-                                                                draft.components.map(
-                                                                    (x, j) =>
-                                                                        j === i
-                                                                            ? {
-                                                                                  ...x,
-                                                                                  variant_id:
-                                                                                      null,
-                                                                                  product_id:
-                                                                                      e
-                                                                                          .target
-                                                                                          .value
-                                                                                          ? Number(
-                                                                                                e
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                            )
-                                                                                          : '',
-                                                                              }
-                                                                            : x,
-                                                                ),
-                                                        })
-                                                    }
+                                        {draft.components.map((c, i) =>
+                                            c.category_id ? (
+                                                <div
+                                                    key={i}
+                                                    className="flex flex-wrap items-center gap-2"
                                                 >
-                                                    <option value="">
-                                                        Pilih menu
-                                                    </option>
-                                                    {products
-                                                        .filter(
-                                                            (p) =>
-                                                                !p.is_bundle &&
-                                                                p.id !==
-                                                                    draft.id,
-                                                        )
-                                                        .map((p) => (
-                                                            <option
-                                                                key={p.id}
-                                                                value={p.id}
-                                                            >
-                                                                {p.name}
-                                                            </option>
-                                                        ))}
-                                                </Select>
-                                                {(products.find(
-                                                    (p) =>
-                                                        p.id === c.product_id,
-                                                )?.variants.length ?? 0) >
-                                                    0 && (
+                                                    <span className="text-sm font-medium">
+                                                        Pilih 1 dari
+                                                    </span>
                                                     <Select
-                                                        value={
-                                                            c.variant_id ?? ''
-                                                        }
-                                                        aria-label="Varian"
+                                                        value={c.category_id}
+                                                        aria-label="Kategori"
                                                         onChange={(e) =>
                                                             setDraft({
                                                                 ...draft,
@@ -1035,74 +989,57 @@ export default function MenuPage({
                                                                             i
                                                                                 ? {
                                                                                       ...x,
-                                                                                      variant_id:
-                                                                                          e
-                                                                                              .target
-                                                                                              .value
-                                                                                              ? Number(
-                                                                                                    e
-                                                                                                        .target
-                                                                                                        .value,
-                                                                                                )
-                                                                                              : null,
+                                                                                      category_id:
+                                                                                          Number(
+                                                                                              e
+                                                                                                  .target
+                                                                                                  .value,
+                                                                                          ),
                                                                                   }
                                                                                 : x,
                                                                     ),
                                                             })
                                                         }
                                                     >
-                                                        <option value="">
-                                                            Pelanggan memilih
-                                                        </option>
-                                                        {products
-                                                            .find(
-                                                                (p) =>
-                                                                    p.id ===
-                                                                    c.product_id,
-                                                            )
-                                                            ?.variants.map(
-                                                                (v) => (
-                                                                    <option
-                                                                        key={
-                                                                            v.id
-                                                                        }
-                                                                        value={
-                                                                            v.id
-                                                                        }
-                                                                    >
-                                                                        {v.name}
-                                                                    </option>
-                                                                ),
-                                                            )}
+                                                        {categories.map(
+                                                            (cat) => (
+                                                                <option
+                                                                    key={cat.id}
+                                                                    value={
+                                                                        cat.id
+                                                                    }
+                                                                >
+                                                                    {cat.name}
+                                                                </option>
+                                                            ),
+                                                        )}
                                                     </Select>
-                                                )}
-                                                <MoneyInput
-                                                    value={c.qty}
-                                                    onChange={(n) =>
-                                                        setDraft({
-                                                            ...draft,
-                                                            components:
-                                                                draft.components.map(
-                                                                    (x, j) =>
-                                                                        j === i
-                                                                            ? {
-                                                                                  ...x,
-                                                                                  qty:
-                                                                                      n ===
-                                                                                      ''
-                                                                                          ? 1
-                                                                                          : n,
-                                                                              }
-                                                                            : x,
-                                                                ),
-                                                        })
-                                                    }
-                                                />
-                                                {(products.find(
-                                                    (p) =>
-                                                        p.id === c.product_id,
-                                                )?.modifier_group_ids.length ??
-                                                    0) > 0 && (
+                                                    <MoneyInput
+                                                        value={c.qty}
+                                                        onChange={(n) =>
+                                                            setDraft({
+                                                                ...draft,
+                                                                components:
+                                                                    draft.components.map(
+                                                                        (
+                                                                            x,
+                                                                            j,
+                                                                        ) =>
+                                                                            j ===
+                                                                            i
+                                                                                ? {
+                                                                                      ...x,
+                                                                                      qty:
+                                                                                          n ===
+                                                                                          ''
+                                                                                              ? 1
+                                                                                              : n,
+                                                                                  }
+                                                                                : x,
+                                                                    ),
+                                                            })
+                                                        }
+                                                    />
                                                     <label className="flex min-h-11 items-center gap-2 text-xs">
                                                         <input
                                                             type="checkbox"
@@ -1135,28 +1072,248 @@ export default function MenuPage({
                                                         />
                                                         Pelanggan memilih opsi
                                                     </label>
-                                                )}
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="size-11 shrink-0"
-                                                    aria-label="Hapus isi paket"
-                                                    onClick={() =>
-                                                        setDraft({
-                                                            ...draft,
-                                                            components:
-                                                                draft.components.filter(
-                                                                    (_, j) =>
-                                                                        j !== i,
-                                                                ),
-                                                        })
-                                                    }
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="size-11 shrink-0"
+                                                        aria-label="Hapus isi paket"
+                                                        onClick={() =>
+                                                            setDraft({
+                                                                ...draft,
+                                                                components:
+                                                                    draft.components.filter(
+                                                                        (
+                                                                            _,
+                                                                            j,
+                                                                        ) =>
+                                                                            j !==
+                                                                            i,
+                                                                    ),
+                                                            })
+                                                        }
+                                                    >
+                                                        <Trash2 />
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                <div
+                                                    key={i}
+                                                    className="flex flex-wrap items-center gap-2"
                                                 >
-                                                    <Trash2 />
-                                                </Button>
-                                            </div>
-                                        ))}
+                                                    <Select
+                                                        value={c.product_id}
+                                                        onChange={(e) =>
+                                                            setDraft({
+                                                                ...draft,
+                                                                components:
+                                                                    draft.components.map(
+                                                                        (
+                                                                            x,
+                                                                            j,
+                                                                        ) =>
+                                                                            j ===
+                                                                            i
+                                                                                ? {
+                                                                                      ...x,
+                                                                                      variant_id:
+                                                                                          null,
+                                                                                      product_id:
+                                                                                          e
+                                                                                              .target
+                                                                                              .value
+                                                                                              ? Number(
+                                                                                                    e
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                                )
+                                                                                              : '',
+                                                                                  }
+                                                                                : x,
+                                                                    ),
+                                                            })
+                                                        }
+                                                    >
+                                                        <option value="">
+                                                            Pilih menu
+                                                        </option>
+                                                        {products
+                                                            .filter(
+                                                                (p) =>
+                                                                    !p.is_bundle &&
+                                                                    p.id !==
+                                                                        draft.id,
+                                                            )
+                                                            .map((p) => (
+                                                                <option
+                                                                    key={p.id}
+                                                                    value={p.id}
+                                                                >
+                                                                    {p.name}
+                                                                </option>
+                                                            ))}
+                                                    </Select>
+                                                    {(products.find(
+                                                        (p) =>
+                                                            p.id ===
+                                                            c.product_id,
+                                                    )?.variants.length ?? 0) >
+                                                        0 && (
+                                                        <Select
+                                                            value={
+                                                                c.variant_id ??
+                                                                ''
+                                                            }
+                                                            aria-label="Varian"
+                                                            onChange={(e) =>
+                                                                setDraft({
+                                                                    ...draft,
+                                                                    components:
+                                                                        draft.components.map(
+                                                                            (
+                                                                                x,
+                                                                                j,
+                                                                            ) =>
+                                                                                j ===
+                                                                                i
+                                                                                    ? {
+                                                                                          ...x,
+                                                                                          variant_id:
+                                                                                              e
+                                                                                                  .target
+                                                                                                  .value
+                                                                                                  ? Number(
+                                                                                                        e
+                                                                                                            .target
+                                                                                                            .value,
+                                                                                                    )
+                                                                                                  : null,
+                                                                                      }
+                                                                                    : x,
+                                                                        ),
+                                                                })
+                                                            }
+                                                        >
+                                                            <option value="">
+                                                                Pelanggan
+                                                                memilih
+                                                            </option>
+                                                            {products
+                                                                .find(
+                                                                    (p) =>
+                                                                        p.id ===
+                                                                        c.product_id,
+                                                                )
+                                                                ?.variants.map(
+                                                                    (v) => (
+                                                                        <option
+                                                                            key={
+                                                                                v.id
+                                                                            }
+                                                                            value={
+                                                                                v.id
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                v.name
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                        </Select>
+                                                    )}
+                                                    <MoneyInput
+                                                        value={c.qty}
+                                                        onChange={(n) =>
+                                                            setDraft({
+                                                                ...draft,
+                                                                components:
+                                                                    draft.components.map(
+                                                                        (
+                                                                            x,
+                                                                            j,
+                                                                        ) =>
+                                                                            j ===
+                                                                            i
+                                                                                ? {
+                                                                                      ...x,
+                                                                                      qty:
+                                                                                          n ===
+                                                                                          ''
+                                                                                              ? 1
+                                                                                              : n,
+                                                                                  }
+                                                                                : x,
+                                                                    ),
+                                                            })
+                                                        }
+                                                    />
+                                                    {(products.find(
+                                                        (p) =>
+                                                            p.id ===
+                                                            c.product_id,
+                                                    )?.modifier_group_ids
+                                                        .length ?? 0) > 0 && (
+                                                        <label className="flex min-h-11 items-center gap-2 text-xs">
+                                                            <input
+                                                                type="checkbox"
+                                                                className="size-5"
+                                                                checked={
+                                                                    c.ask_modifiers
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setDraft({
+                                                                        ...draft,
+                                                                        components:
+                                                                            draft.components.map(
+                                                                                (
+                                                                                    x,
+                                                                                    j,
+                                                                                ) =>
+                                                                                    j ===
+                                                                                    i
+                                                                                        ? {
+                                                                                              ...x,
+                                                                                              ask_modifiers:
+                                                                                                  e
+                                                                                                      .target
+                                                                                                      .checked,
+                                                                                          }
+                                                                                        : x,
+                                                                            ),
+                                                                    })
+                                                                }
+                                                            />
+                                                            Pelanggan memilih
+                                                            opsi
+                                                        </label>
+                                                    )}
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="size-11 shrink-0"
+                                                        aria-label="Hapus isi paket"
+                                                        onClick={() =>
+                                                            setDraft({
+                                                                ...draft,
+                                                                components:
+                                                                    draft.components.filter(
+                                                                        (
+                                                                            _,
+                                                                            j,
+                                                                        ) =>
+                                                                            j !==
+                                                                            i,
+                                                                    ),
+                                                            })
+                                                        }
+                                                    >
+                                                        <Trash2 />
+                                                    </Button>
+                                                </div>
+                                            ),
+                                        )}
                                         {errors?.components && (
                                             <p className="text-sm text-destructive">
                                                 {errors.components}
@@ -1182,6 +1339,31 @@ export default function MenuPage({
                                             }
                                         >
                                             + Isi paket
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="h-10"
+                                            onClick={() =>
+                                                setDraft({
+                                                    ...draft,
+                                                    components: [
+                                                        ...draft.components,
+                                                        {
+                                                            product_id: '',
+                                                            category_id:
+                                                                categories[0]
+                                                                    ?.id ??
+                                                                null,
+                                                            variant_id: null,
+                                                            ask_modifiers: false,
+                                                            qty: 1,
+                                                        },
+                                                    ],
+                                                })
+                                            }
+                                        >
+                                            + Pilih 1 dari kategori
                                         </Button>
                                     </>
                                 )}

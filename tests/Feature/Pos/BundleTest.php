@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\ModifierGroup;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\Station;
@@ -364,4 +365,67 @@ it('saves the sell dates from the menu forms and refuses an end before the start
     $this->actingAs($owner)->put("/admin/categories/{$category->id}", ['name' => $category->name, 'sell_from' => '2027-02-01', 'sell_until' => '2027-01-01'])->assertSessionHasErrors('sell_until');
 
     $this->actingAs($owner)->get('/admin/menu')->assertInertia(fn ($p) => $p->where('categories.0.sell_from', fn ($v) => $v === null || is_string($v)));
+});
+
+it('lets a bundle line be open to a whole category: the guest picks one, and a new menu item of it is offered at once', function () {
+    $owner = userWithRole('owner');
+    $coffee = product('Americano');
+    $croissant = product('Croissant');
+    expect($croissant->category_id)->not->toBe($coffee->category_id);
+    $printer = bundlePrinter();
+    $coffee->printers()->sync([$printer->id]);
+
+    $body = ['name' => 'Paket Booking', 'category_id' => $croissant->category_id, 'base_price' => 100000, 'is_bundle' => true, 'show_in_qr' => false,
+        'components' => [['category_id' => $coffee->category_id, 'qty' => 1], ['product_id' => $croissant->id, 'qty' => 1]]];
+    $this->actingAs($owner)->post('/admin/products', $body)->assertSessionHasNoErrors();
+    $bundle = Product::query()->where('name', 'Paket Booking')->firstOrFail();
+    $line = $bundle->bundleItems->firstWhere('category_id', $coffee->category_id);
+    expect($line->product_id)->toBeNull();
+
+    // a menu item added later, one that is off sale and a sold-out one: the picker follows the category
+    $latte = product('Caffe Latte');
+    $hidden = Product::create(['outlet_id' => $coffee->outlet_id, 'category_id' => $coffee->category_id, 'name' => 'Kopi Mati', 'base_price' => 1000, 'is_active' => false]);
+    $fresh = Product::create(['outlet_id' => $coffee->outlet_id, 'category_id' => $coffee->category_id, 'name' => 'Kopi Baru', 'base_price' => 20000]);
+    $menu = collect(MenuPresenter::categories($coffee->outlet_id))->flatMap(fn ($c) => $c['products'])->firstWhere('id', $bundle->id);
+    $choices = collect($menu['bundle'])->firstWhere('line_id', $line->id)['category']['items'];
+    expect(collect($choices)->pluck('name'))->toContain('Americano', 'Kopi Baru')->not->toContain('Kopi Mati', 'Croissant');
+    unset($latte, $hidden);
+
+    // the guest must pick, from that category only
+    expect(fn () => placeOrder(items: [['product_id' => $bundle->id, 'qty' => 1]]))->toThrow(OrderException::class, 'Pilih menu dari');
+    expect(fn () => placeOrder(items: [['product_id' => $bundle->id, 'qty' => 1, 'parts' => [['line_id' => $line->id, 'product_id' => $croissant->id]]]], tableId: Table::query()->skip(1)->value('id')))->toThrow(OrderException::class, 'bukan dari');
+
+    $order = placeOrder(items: [['product_id' => $bundle->id, 'qty' => 1, 'parts' => [['line_id' => $line->id, 'product_id' => $fresh->id]]]], tableId: Table::query()->skip(2)->value('id'));
+    expect($order->subtotal)->toBe(100000);
+    $item = $order->items->first();
+    expect(collect($item->bundle_snapshot)->pluck('name')->all())->toContain('Kopi Baru', 'Croissant');
+    expect(collect($item->modifiers_snapshot)->firstWhere('group', $coffee->category->name)['name'])->toBe('Kopi Baru');
+});
+
+it('keeps a category that a bundle uses from being deleted', function () {
+    $owner = userWithRole('owner');
+    $coffee = product('Americano');
+    $empty = Category::create(['outlet_id' => $coffee->outlet_id, 'name' => 'Pilihan']);
+    $bundle = Product::create(['outlet_id' => $coffee->outlet_id, 'category_id' => $coffee->category_id, 'name' => 'Paket X', 'base_price' => 1, 'is_bundle' => true]);
+    $bundle->bundleItems()->create(['category_id' => $empty->id, 'qty' => 1, 'sort' => 0]);
+
+    $this->actingAs($owner)->delete("/admin/categories/{$empty->id}")->assertSessionHas('error');
+    expect(Category::query()->whereKey($empty->id)->exists())->toBeTrue();
+});
+
+it('lists menu items of the same position by name, so an imported menu comes out alphabetical', function () {
+    $coffee = product('Americano');
+    foreach (['Zebra Latte', 'Alpha Latte', 'Mocha Latte'] as $name) {
+        Product::create(['outlet_id' => $coffee->outlet_id, 'category_id' => $coffee->category_id, 'name' => $name, 'base_price' => 10000, 'sort' => 7]);
+    }
+    $names = collect(MenuPresenter::categories($coffee->outlet_id))->firstWhere('id', $coffee->category_id)['products'];
+    $sevens = collect($names)->pluck('name')->filter(fn ($n) => str_ends_with($n, ' Latte') && in_array($n, ['Zebra Latte', 'Alpha Latte', 'Mocha Latte'], true))->values()->all();
+    expect($sevens)->toBe(['Alpha Latte', 'Mocha Latte', 'Zebra Latte']);
+});
+
+it('puts recommended (favorite) menu items first in their category', function () {
+    $coffee = product('Americano');
+    $pick = Product::create(['outlet_id' => $coffee->outlet_id, 'category_id' => $coffee->category_id, 'name' => 'Zzz Rekomendasi', 'base_price' => 10000, 'is_favorite' => true, 'sort' => 9]);
+    $first = collect(MenuPresenter::categories($coffee->outlet_id))->firstWhere('id', $coffee->category_id)['products'][0];
+    expect($first['id'])->toBe($pick->id);
 });

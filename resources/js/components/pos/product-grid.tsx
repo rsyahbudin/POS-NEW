@@ -51,7 +51,7 @@ export function ProductGrid({
         const words = q.toLowerCase().split(/\s+/).filter(Boolean);
         const seen = new Set<number>();
 
-        return menu
+        const list = menu
             .filter(
                 (c) =>
                     searching ||
@@ -75,6 +75,17 @@ export function ProductGrid({
                     `${p.name} ${p.sku ?? ''}`.toLowerCase().includes(w),
                 );
             });
+
+        // recommended (favorite) menu items first; a mixed list (all, favorites, search) then reads A to Z, one category keeps its menu order
+        const fav = (x: { p: { is_favorite?: boolean } }) =>
+            x.p.is_favorite ? 0 : 1;
+
+        return searching || cat === 'all' || cat === 'favorites'
+            ? [...list].sort(
+                  (a, b) =>
+                      fav(a) - fav(b) || a.p.name.localeCompare(b.p.name, 'id'),
+              )
+            : [...list].sort((a, b) => fav(a) - fav(b));
     }, [menu, cat, q, tintOf, searching]);
 
     const cats: { id: CatFilter; name: string }[] = [

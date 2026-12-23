@@ -2,6 +2,7 @@
 
 namespace App\Domain\Ordering;
 
+use App\Domain\Catalog\Models\BundleItem;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Support\BusinessDate;
@@ -24,7 +25,7 @@ class ItemBuilder
 
         $products = Product::query()
             ->where('outlet_id', $outletId)
-            ->with(['category', 'variants', 'modifierGroups.modifiers', 'bundleItems.product.category', 'bundleItems.product.variants', 'bundleItems.product.modifierGroups.modifiers', 'bundleItems.variant'])
+            ->with(['category', 'variants', 'modifierGroups.modifiers', 'bundleItems.product.category', 'bundleItems.product.variants', 'bundleItems.product.modifierGroups.modifiers', 'bundleItems.variant', 'bundleItems.category'])
             ->findMany(array_values(array_unique(array_map(fn (array $r) => (int) $r['product_id'], $requests))))
             ->keyBy('id');
 
@@ -56,7 +57,7 @@ class ItemBuilder
                 throw new OrderException("Stok {$product->name} tinggal {$product->stock_qty}.");
             }
 
-            $bundle = $product->is_bundle ? $this->components($product, $qty, $demand, is_array($req['parts'] ?? null) ? $req['parts'] : []) : null;
+            $bundle = $product->is_bundle ? $this->components($product, $qty, $demand, is_array($req['parts'] ?? null) ? $req['parts'] : [], $outletId) : null;
             $components = $bundle['parts'] ?? null;
 
             $price = $product->base_price + ($bundle['extra'] ?? 0);
@@ -152,21 +153,24 @@ class ItemBuilder
      * Options that cost extra are added to the bundle price; the variant's own price is not used.
      *
      * @param  array<int, int>  $demand
-     * @param  array<int, mixed>  $chosen  what the guest picked, one entry per menu item: product_id, variant_id, modifier_ids
+     * @param  array<int, mixed>  $chosen  what the guest picked, one entry per menu item: product_id, variant_id, modifier_ids (line_id too for a line that is picked from a category)
      * @return array{parts: list<array<string, mixed>>, summary: list<array{group: string, name: string, price_delta: int}>, extra: int}
      */
-    private function components(Product $bundle, int $qty, array &$demand, array $chosen): array
+    private function components(Product $bundle, int $qty, array &$demand, array $chosen, int $outletId): array
     {
         if ($bundle->bundleItems->isEmpty()) {
             throw new OrderException("Paket {$bundle->name} belum berisi menu.");
         }
-        $picks = collect($chosen)->filter(fn ($c) => is_array($c))->keyBy(fn (array $c) => (int) ($c['product_id'] ?? 0));
+        $picks = collect($chosen)->filter(fn ($c) => is_array($c));
+        $byProduct = $picks->filter(fn (array $c) => empty($c['line_id']))->keyBy(fn (array $c) => (int) ($c['product_id'] ?? 0));
+        $byLine = $picks->filter(fn (array $c) => ! empty($c['line_id']))->keyBy(fn (array $c) => (int) $c['line_id']);
 
         $parts = [];
         $summary = [];
         $extra = 0;
         foreach ($bundle->bundleItems as $line) {
-            $part = $line->product;
+            $pick = $line->category_id === null ? $byProduct->get($line->product_id, []) : $byLine->get($line->id, []);
+            $part = ($line->category_id === null ? $line->product : $this->picked($line, $bundle, $pick, $outletId)) ?? throw new OrderException("Menu dalam {$bundle->name} tidak ditemukan.");
             if ($part->trashed() || ! $part->is_active || ! $part->isOnSale(BusinessDate::for())) {
                 throw new OrderException("{$part->name} dalam {$bundle->name} tidak dijual.");
             }
@@ -178,7 +182,6 @@ class ItemBuilder
                 throw new OrderException("Stok {$part->name} tinggal {$part->stock_qty}.");
             }
 
-            $pick = $picks->get($part->id, []);
             $variant = $line->variant;
             if ($variant === null && $part->variants->isNotEmpty()) {
                 $variant = $part->variants->firstWhere('id', (int) ($pick['variant_id'] ?? 0));
@@ -203,11 +206,34 @@ class ItemBuilder
                 'modifier_ids' => $options['ids'], 'modifiers' => $names,
             ];
             // what the guest chose for this item, shown on the receipt and reports like any option
-            if ($variant !== null || $names !== []) {
+            if ($line->category_id !== null) {
+                $summary[] = ['group' => $line->category->name ?? '-', 'name' => implode(', ', array_filter([$part->name, $variant?->name, ...$names])), 'price_delta' => 0];
+            } elseif ($variant !== null || $names !== []) {
                 $summary[] = ['group' => $part->name, 'name' => implode(', ', array_filter([$variant?->name, ...$names])), 'price_delta' => 0];
             }
         }
 
         return ['parts' => $parts, 'summary' => $summary, 'extra' => $extra];
+    }
+
+    /**
+     * The menu item a guest picked for a bundle line that is open to a whole category: it must be a plain menu item of that category.
+     *
+     * @param  array<string, mixed>|array{}  $pick
+     */
+    private function picked(BundleItem $line, Product $bundle, array $pick, int $outletId): Product
+    {
+        $name = $line->category->name ?? '-';
+        $id = (int) ($pick['product_id'] ?? 0);
+        if ($id < 1) {
+            throw new OrderException("Pilih menu dari {$name} untuk {$bundle->name}.");
+        }
+        $part = Product::query()->where('outlet_id', $outletId)->where('category_id', $line->category_id)->where('is_bundle', false)
+            ->with(['category', 'variants', 'modifierGroups.modifiers'])->find($id);
+        if ($part === null) {
+            throw new OrderException("Menu pilihan bukan dari {$name} (paket {$bundle->name}).");
+        }
+
+        return $part;
     }
 }

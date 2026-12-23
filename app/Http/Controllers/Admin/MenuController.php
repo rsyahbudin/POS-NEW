@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Catalog\Models\BundleItem;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Modifier;
 use App\Domain\Catalog\Models\ModifierGroup;
@@ -62,7 +63,7 @@ class MenuController extends Controller
                 'modifier_group_ids' => $p->modifierGroups->pluck('id')->all(),
                 'printer_ids' => $p->printers->pluck('id')->all(),
                 'is_bundle' => $p->is_bundle,
-                'components' => $p->bundleItems->map(fn ($b) => ['product_id' => $b->product_id, 'variant_id' => $b->variant_id, 'ask_modifiers' => $b->ask_modifiers, 'qty' => $b->qty])->all(),
+                'components' => $p->bundleItems->map(fn ($b) => ['product_id' => $b->product_id, 'category_id' => $b->category_id, 'variant_id' => $b->variant_id, 'ask_modifiers' => $b->ask_modifiers, 'qty' => $b->qty])->all(),
                 'recipe_lines' => $canRecipe
                     ? $p->recipeLines->map(fn (RecipeLine $l) => ['variant_id' => $l->variant_id, 'ingredient_id' => $l->ingredient_id, 'qty' => $l->qty])->values()->all()
                     : [],
@@ -117,6 +118,9 @@ class MenuController extends Controller
         if ($category->products()->withTrashed()->exists()) {
             return back()->with('error', 'Kategori masih punya produk.');
         }
+        if (BundleItem::query()->where('category_id', $category->id)->exists()) {
+            return back()->with('error', 'Kategori ini dipakai sebagai pilihan di sebuah paket. Ubah paketnya dulu.');
+        }
         $category->delete();
 
         return back()->with('success', 'Kategori dihapus.');
@@ -154,7 +158,8 @@ class MenuController extends Controller
             'printer_ids' => 'nullable|array', 'printer_ids.*' => ['integer', Printer::existsFor($outletId, 'ticket')],
             'is_bundle' => 'boolean',
             'components' => 'nullable|array|max:30',
-            'components.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('outlet_id', $outletId)],
+            'components.*.product_id' => ['nullable', 'required_without:components.*.category_id', 'integer', Rule::exists('products', 'id')->where('outlet_id', $outletId)],
+            'components.*.category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('outlet_id', $outletId)],
             'components.*.variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')],
             'components.*.ask_modifiers' => 'boolean',
             'components.*.qty' => 'required|integer|min:1|max:50',
@@ -219,15 +224,17 @@ class MenuController extends Controller
      * An item with variants either has the variant the bundle includes fixed (Es Teh Manis, Iced) or leaves it to the guest (no variant set).
      * The guest can also be given the item's own options (sambal, sweetness) to pick.
      *
-     * @param  array<int, array{product_id: int, variant_id?: int|null, ask_modifiers?: bool, qty: int}>  $components
-     * @return list<array{product_id: int, variant_id: int|null, ask_modifiers: bool, qty: int}>
+     * @param  array<int, array{product_id?: int|null, category_id?: int|null, variant_id?: int|null, ask_modifiers?: bool, qty: int}>  $components
+     * @return list<array{product_id: int|null, category_id: int|null, variant_id: int|null, ask_modifiers: bool, qty: int}>
      */
     private function bundleParts(array $components, ?Product $bundle): array
     {
         if ($components === []) {
             throw ValidationException::withMessages(['components' => 'Paket harus berisi minimal satu menu.']);
         }
-        $ids = array_map(fn (array $c): int => (int) $c['product_id'], $components);
+        // a line is a fixed menu item, or one menu item of a category that the guest picks
+        $fixed = array_values(array_filter($components, fn (array $c): bool => empty($c['category_id']) && ! empty($c['product_id'])));
+        $ids = array_map(fn (array $c): int => (int) $c['product_id'], $fixed);
         if (count($ids) !== count(array_unique($ids))) {
             throw ValidationException::withMessages(['components' => 'Satu menu hanya boleh sekali dalam paket; naikkan jumlahnya.']);
         }
@@ -237,7 +244,15 @@ class MenuController extends Controller
         $products = Product::query()->whereIn('id', $ids)->with('variants')->get()->keyBy('id');
         $parts = [];
         foreach ($components as $c) {
-            $p = $products->get((int) $c['product_id']);
+            if (! empty($c['category_id'])) {
+                $parts[] = [
+                    'product_id' => null, 'category_id' => (int) $c['category_id'], 'variant_id' => null, 'qty' => (int) $c['qty'],
+                    'ask_modifiers' => ! empty($c['ask_modifiers']),
+                ];
+
+                continue;
+            }
+            $p = $products->get((int) ($c['product_id'] ?? 0));
             if ($p === null) {
                 continue;
             }
@@ -249,7 +264,7 @@ class MenuController extends Controller
                 throw ValidationException::withMessages(['components' => "Varian bukan milik {$p->name}."]);
             }
             $parts[] = [
-                'product_id' => $p->id, 'variant_id' => $variantId, 'qty' => (int) $c['qty'],
+                'product_id' => $p->id, 'category_id' => null, 'variant_id' => $variantId, 'qty' => (int) $c['qty'],
                 'ask_modifiers' => ! empty($c['ask_modifiers']) && $p->modifierGroups()->exists(),
             ];
         }

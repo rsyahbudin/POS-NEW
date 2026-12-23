@@ -52,7 +52,7 @@ class MenuOptionsImporter extends Importer
         return [
             '1. Menu harus sudah ada (impor Daftar menu dulu). Lihat sheet Contoh untuk pola Ayam + Goreng/Bakar + Sambal.',
             '2. Baris Varian: isi Menu + Varian + Harga varian. Semua baris varian untuk satu menu MENGGANTI daftar varian menu itu.',
-            '3. Baris Opsi: isi Menu + Grup opsi + Opsi (+ Harga opsi). Opsi dalam satu grup DIGANTI penuh; grup dilampirkan ke menu di baris itu. Satu grup boleh dipakai banyak menu (mis. Pilihan Sambal): tulis ulang baris opsinya untuk tiap menu, dengan pengaturan Wajib/Min/Max dan harga yang sama.',
+            '3. Baris Opsi: isi Menu + Grup opsi + Opsi (+ Harga opsi). Opsi dalam satu grup DIGANTI penuh; grup dilampirkan ke menu di baris itu. Menu yang punya baris opsi di file MENGGANTI seluruh daftar grup-nya dengan grup di file (grup lain yang tadinya terpasang dilepas), jadi file hasil unduhan template adalah gambaran lengkapnya. Menu tanpa baris opsi tidak disentuh. Satu grup boleh dipakai banyak menu (mis. Pilihan Sambal): tulis ulang baris opsinya untuk tiap menu, dengan pengaturan Wajib/Min/Max dan harga yang sama.',
             '3b. Harga varian boleh dikosongkan: varian dijual dengan harga menu.',
             '4. Satu baris boleh berisi varian dan opsi sekaligus, atau terpisah. Baris kosong (hanya nama menu) dilewati.',
             '5. Wajib: ya/tidak (default tidak). Min default 0, Max default 1. Harga: 25000 atau 25.000.',
@@ -250,6 +250,7 @@ class MenuOptionsImporter extends Importer
         $variantsByProduct = [];
         /** @var array<string, array{required: bool, min: int, max: int, options: list<array{name: string, price: int}>, product_ids: list<int>}> $groups */
         $groups = [];
+        $groupedProducts = [];
 
         foreach ($results as $r) {
             $rec = $r['record'];
@@ -291,6 +292,7 @@ class MenuOptionsImporter extends Importer
                     ];
                 }
                 $groups[$key]['product_ids'][] = $pid;
+                $groupedProducts[$pid] = true;
             }
         }
 
@@ -312,6 +314,8 @@ class MenuOptionsImporter extends Importer
         $existingGroups = ModifierGroup::query()->where('outlet_id', $ctx->outletId)->get()
             ->keyBy(fn (ModifierGroup $g) => mb_strtolower($g->name));
         $optionGroups = 0;
+        /** @var array<int, list<int>> $attach the groups each menu ends up with */
+        $attach = [];
         foreach ($groups as $g) {
             $group = $existingGroups->get(mb_strtolower($g['name']));
             if ($group === null) {
@@ -342,10 +346,14 @@ class MenuOptionsImporter extends Importer
             }
             $productIds = array_values(array_unique($g['product_ids']));
             foreach ($productIds as $productId) {
-                $product = Product::query()->where('outlet_id', $ctx->outletId)->findOrFail($productId);
-                $product->modifierGroups()->syncWithoutDetaching([$group->id]);
+                $attach[$productId][] = $group->id;
             }
             $optionGroups++;
+        }
+        // a menu in the file gets exactly the groups the file lists for it
+        foreach (array_keys($groupedProducts) as $productId) {
+            $product = Product::query()->where('outlet_id', $ctx->outletId)->findOrFail($productId);
+            $product->modifierGroups()->sync(array_values(array_unique($attach[$productId] ?? [])));
         }
 
         Audit::log('import.menu_options', null, [

@@ -2,8 +2,10 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Catalog\Models\BundleItem;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\ModifierGroup;
+use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Floor\Models\Area;
 use App\Domain\Floor\Models\ServiceCall;
 use App\Domain\Floor\Models\Table;
@@ -26,8 +28,8 @@ class MenuPresenter
     {
         $today = BusinessDate::for();
 
-        return Category::query()->where('outlet_id', $outletId)->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->orderBy('sort')
-            ->with(['products' => fn ($q) => $q->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->orderBy('sort')->with(['variants', 'modifierGroups.modifiers', 'bundleItems.product.variants', 'bundleItems.product.modifierGroups.modifiers', 'bundleItems.variant'])])
+        return Category::query()->where('outlet_id', $outletId)->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->orderBy('sort')->orderBy('id')
+            ->with(['products' => fn ($q) => $q->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->orderByDesc('is_favorite')->orderBy('sort')->orderBy('name')->with(['variants', 'modifierGroups.modifiers', 'bundleItems.product.variants', 'bundleItems.product.modifierGroups.modifiers', 'bundleItems.variant', 'bundleItems.category.products' => fn ($pq) => $pq->where('is_active', true)->where('is_bundle', false)->onSale($today)->orderBy('sort')->orderBy('name')->with(['variants', 'modifierGroups.modifiers'])])])
             ->get()
             ->map(fn (Category $c) => [
                 'id' => $c->id,
@@ -38,14 +40,49 @@ class MenuPresenter
                     'is_available' => $p->is_available, 'is_favorite' => (bool) $p->is_favorite, 'stock_qty' => $p->stock_qty,
                     'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'is_available' => $v->is_available])->all(),
                     'modifier_groups' => $p->is_bundle ? [] : self::groups($p->modifierGroups),
-                    'bundle' => $p->is_bundle ? $p->bundleItems->map(fn ($b) => [
-                        'product_id' => $b->product_id, 'name' => $b->product->name, 'qty' => $b->qty,
+                    'bundle' => $p->is_bundle ? $p->bundleItems->map(fn ($b) => $b->category_id !== null ? self::categoryLine($b) : [
+                        'key' => $b->product_id, 'line_id' => $b->id, 'product_id' => $b->product_id, 'name' => $b->product->name ?? '-', 'qty' => $b->qty,
                         'fixed_variant' => $b->variant?->name,
-                        'variants' => $b->variant === null ? $b->product->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'is_available' => $v->is_available])->all() : [],
-                        'modifier_groups' => $b->ask_modifiers ? self::groups($b->product->modifierGroups) : [],
+                        'variants' => $b->variant === null && $b->product ? self::variants($b->product->variants) : [],
+                        'modifier_groups' => $b->ask_modifiers && $b->product ? self::groups($b->product->modifierGroups) : [],
+                        'category' => null,
                     ])->all() : null,
                 ])->values()->all(),
             ])->filter(fn ($c) => $c['products'] !== [])->values()->all();
+    }
+
+    /**
+     * A bundle line that is open to a whole category: every menu item of it that is on sale, each with what the guest still picks.
+     *
+     * @return array<string, mixed>
+     */
+    private static function categoryLine(BundleItem $b): array
+    {
+        $items = ($b->category->products ?? collect())->map(fn ($item) => [
+            'product_id' => $item->id, 'name' => $item->name, 'is_available' => $item->is_available,
+            'variants' => self::variants($item->variants),
+            'modifier_groups' => $b->ask_modifiers ? self::groups($item->modifierGroups) : [],
+        ])->values()->all();
+
+        return [
+            'key' => -$b->id, 'line_id' => $b->id, 'product_id' => null, 'name' => $b->category->name ?? '-', 'qty' => $b->qty,
+            'fixed_variant' => null, 'variants' => [], 'modifier_groups' => [],
+            'category' => ['name' => $b->category->name ?? '-', 'items' => $items],
+        ];
+    }
+
+    /**
+     * @param  iterable<ProductVariant>  $variants
+     * @return array<int, array<string, mixed>>
+     */
+    private static function variants(iterable $variants): array
+    {
+        $out = [];
+        foreach ($variants as $v) {
+            $out[] = ['id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'is_available' => $v->is_available];
+        }
+
+        return $out;
     }
 
     /**

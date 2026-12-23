@@ -1221,17 +1221,24 @@ export default function QrMenu({
                                 aria-labelledby="qr-guest-title"
                                 className="mt-3 mb-4 rounded-2xl border border-[#E3E6EC] bg-white p-4 shadow-[0_1px_2px_rgba(15,17,21,0.04)]"
                             >
-                                <h2
-                                    id="qr-guest-title"
-                                    className="font-display text-base font-semibold"
-                                >
-                                    Data pemesan
-                                </h2>
-                                <p className="mb-3.5 text-[13px] text-[#5B616E]">
-                                    Supaya waiter tahu ke mana mengantar
-                                    pesanan.
-                                </p>
-                                <div className="grid gap-3.5">
+                                <div className="mb-4 flex items-center gap-3">
+                                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#EEF1FE] text-[#2340D9]">
+                                        <Ico name="user" className="size-5" />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <h2
+                                            id="qr-guest-title"
+                                            className="text-base leading-tight font-semibold"
+                                        >
+                                            Data pemesan
+                                        </h2>
+                                        <p className="text-[13px] leading-snug text-[#5B616E]">
+                                            Supaya waiter tahu ke mana mengantar
+                                            pesanan.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="grid gap-4">
                                     <GuestField
                                         id="qr-guest-name"
                                         label="Nama panggilan"
@@ -1257,7 +1264,7 @@ export default function QrMenu({
                                         hint={
                                             joining
                                                 ? 'Dipakai untuk mengenali member kamu.'
-                                                : 'Boleh dikosongkan.'
+                                                : undefined
                                         }
                                     />
                                 </div>
@@ -3245,9 +3252,6 @@ const FIELD_ICON: Record<string, keyof typeof ICONS> = {
     allergies: 'info',
 };
 
-const inputBase =
-    'h-12 w-full min-w-0 rounded-xl border border-transparent bg-[#F3F4F7] pr-3.5 text-base text-[#0F1115] outline-none transition-colors placeholder:text-[#8A909C] focus:border-[#2340D9] focus:bg-white focus:ring-4 focus:ring-[#2340D9]/15';
-
 /** Labelled input with a leading icon; the red star marks required fields and nothing marks optional ones. */
 function GuestField({
     id,
@@ -3274,20 +3278,32 @@ function GuestField({
 }) {
     return (
         <div className="grid gap-1.5">
-            <label htmlFor={id} className="text-sm font-semibold">
-                {label}
-                {required && (
-                    <span className="text-[#B42318]" aria-label="wajib diisi">
-                        {' '}
-                        *
+            <div className="flex items-center justify-between gap-2">
+                <label
+                    htmlFor={id}
+                    className="text-[13px] font-semibold text-[#2B303A]"
+                >
+                    {label}
+                    {required && (
+                        <span
+                            className="text-[#B42318]"
+                            aria-label="wajib diisi"
+                        >
+                            {' '}
+                            *
+                        </span>
+                    )}
+                </label>
+                {!required && (
+                    <span className="rounded-full bg-[#EEF0F4] px-2 py-0.5 text-[11px] font-medium text-[#5B616E]">
+                        Opsional
                     </span>
                 )}
-            </label>
-            <div className="relative">
-                <Ico
-                    name={icon}
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-[#6B7280]"
-                />
+            </div>
+            <div className="group flex h-[52px] items-center overflow-hidden rounded-2xl border border-[#D5D9E2] bg-white transition-colors focus-within:border-[#2340D9] focus-within:ring-4 focus-within:ring-[#2340D9]/15">
+                <span className="grid h-full w-12 shrink-0 place-items-center border-r border-[#EDEFF3] bg-[#F7F8FA] text-[#5B616E] transition-colors group-focus-within:text-[#2340D9]">
+                    <Ico name={icon} className="size-[18px]" />
+                </span>
                 <input
                     id={id}
                     type={type}
@@ -3295,7 +3311,7 @@ function GuestField({
                     value={value}
                     required={required}
                     onChange={(e) => onChange(e.target.value)}
-                    className={`${inputBase} pl-11`}
+                    className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-base text-[#0F1115] outline-none placeholder:text-[#9AA0AC]"
                     {...rest}
                 />
             </div>
@@ -3373,35 +3389,24 @@ function QrMemberBox({
             {member.points_enabled && (
                 <ul
                     aria-label="Cara kerja poin"
-                    className="mx-4 mb-4 grid gap-1.5 rounded-xl bg-white/80 p-3 text-[13px] leading-snug text-[#4A505C] ring-1 ring-[#E3E6EC]"
+                    className="mx-4 mb-4 grid gap-2.5 border-t border-[#E3E6EC] pt-3.5 text-[13px] leading-snug text-[#4A505C]"
                 >
-                    <li className="flex gap-2">
-                        <Ico
-                            name="check"
-                            className="mt-0.5 size-4 text-[#2340D9]"
-                        />
-                        Setiap belanja {rp(member.points_per)} dapat 1 poin.
-                    </li>
-                    <li className="flex gap-2">
-                        <Ico
-                            name="check"
-                            className="mt-0.5 size-4 text-[#2340D9]"
-                        />
-                        1 poin = potongan {rp(member.point_value)}. Minimal
-                        tukar {member.min_redeem} poin.
-                    </li>
-                    <li className="flex gap-2">
-                        <Ico
-                            name="check"
-                            className="mt-0.5 size-4 text-[#2340D9]"
-                        />
-                        Poin masuk setelah pesanan dibayar. Tukar di kasir saat
-                        membayar.
-                    </li>
+                    {[
+                        `Setiap belanja ${rp(member.points_per)} dapat 1 poin.`,
+                        `1 poin = potongan ${rp(member.point_value)}. Minimal tukar ${member.min_redeem} poin.`,
+                        'Poin masuk setelah pesanan dibayar. Tukar di kasir saat membayar.',
+                    ].map((t) => (
+                        <li key={t} className="flex items-start gap-2.5">
+                            <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#E4E9FD] text-[#2340D9]">
+                                <Ico name="check" className="size-3" />
+                            </span>
+                            {t}
+                        </li>
+                    ))}
                 </ul>
             )}
             {joining && (
-                <div className="grid gap-3.5 border-t border-[#DCE3FC] p-4">
+                <div className="grid gap-4 border-t border-[#DCE3FC] p-4">
                     <div
                         role="tablist"
                         className="grid grid-cols-2 gap-1 rounded-xl bg-[#E4E9FD] p-1 text-sm font-semibold"
@@ -3507,7 +3512,7 @@ function QrMemberBox({
                                     />
                                 ),
                             )}
-                            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl bg-white p-3 text-[13px] leading-snug text-[#4A505C]">
+                            <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border border-[#D5D9E2] bg-white p-3.5 text-[13px] leading-snug text-[#4A505C] transition-colors has-[:checked]:border-[#2340D9]">
                                 <input
                                     type="checkbox"
                                     className="mt-0.5 size-5 shrink-0 accent-[#2340D9]"

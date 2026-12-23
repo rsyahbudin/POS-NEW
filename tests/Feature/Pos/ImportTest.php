@@ -253,6 +253,8 @@ it('imports variants and sambal options for an existing menu, replacing variants
         'outlet_id' => $outletId, 'category_id' => $cat->id, 'name' => 'Ayam', 'base_price' => 20000, 'sort' => 0,
     ]);
     ProductVariant::create(['product_id' => $ayam->id, 'name' => 'Lama', 'price' => 20000, 'sort' => 0]);
+    $old = ModifierGroup::create(['outlet_id' => $outletId, 'name' => 'Grup Lama', 'min_select' => 0, 'max_select' => 1, 'is_required' => false]);
+    $ayam->modifierGroups()->attach($old->id);
     $manager = userWithRole('manager');
 
     $file = sheetFile([
@@ -277,7 +279,9 @@ it('imports variants and sambal options for an existing menu, replacing variants
     expect($sambal)->not->toBeNull()
         ->and($sambal->modifiers)->toHaveCount(2)
         ->and($sambal->modifiers->firstWhere('name', 'Terasi')->price_delta)->toBe(2000)
-        ->and($ayam->modifierGroups->pluck('id')->contains($sambal->id))->toBeTrue();
+        ->and($ayam->modifierGroups->pluck('id')->contains($sambal->id))->toBeTrue()
+        // the file lists the groups of this menu in full, so the one that was attached before is let go
+        ->and($ayam->modifierGroups->pluck('id')->contains($old->id))->toBeFalse();
 });
 
 it('links one shared option group to many menus, defaults a blank variant price to the menu price, and rejects conflicting shared settings', function () {

@@ -15,6 +15,7 @@ use App\Domain\Payment\Enums\PaymentMethodType;
 use App\Domain\Payment\Models\Bill;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\PaymentMethod;
+use App\Domain\Payment\Online\OnlinePaymentService;
 use App\Domain\Printing\PrintDispatcher;
 use App\Domain\Shift\Models\Shift;
 use App\Domain\Shift\ShiftResolver;
@@ -85,7 +86,7 @@ class RecordPaymentAction
                 throw new OrderException('Nominal melebihi sisa tagihan.');
             }
             $applied = min($amount, $remaining);
-            $isCard = $method->type === PaymentMethodType::Card;
+            $hasFee = $method->type->hasFee();
 
             $payment = Payment::create([
                 'order_id' => $order->id,
@@ -95,7 +96,7 @@ class RecordPaymentAction
                 'amount' => $applied,
                 'tendered' => $amount,
                 'change' => $isCash ? $amount - $applied : 0,
-                'fee' => $isCard ? (int) round($applied * $method->fee_bp / 10000) : 0,
+                'fee' => $hasFee ? (int) round($applied * $method->fee_bp / 10000) : 0,
                 'reference' => $reference,
                 'idempotency_key' => $idempotencyKey,
                 'shift_id' => $shift->id,
@@ -117,6 +118,10 @@ class RecordPaymentAction
                     BusinessDate::for(), "Penjualan {$order->number}".($bill->label ? " ({$bill->label})" : ''),
                     $this->billJournal->lines($bill), $bill, $user->id, false, $order->outlet_id,
                 );
+            }
+
+            if ($method->type !== PaymentMethodType::Online) {
+                app(OnlinePaymentService::class)->cancelPending($bill->id);
             }
 
             $this->updateOrder($order, $shift);

@@ -316,3 +316,13 @@ it('shows the stock value and last count date to managers only', function () {
     $this->actingAs(userWithRole('manager'))->get('/stock')->assertInertia(fn ($p) => $p->where('showValue', true)->where('ingredients.0.value', 500)->where('ingredients.0.counted_at', null));
     $this->actingAs(userWithRole('cashier'))->get('/stock')->assertInertia(fn ($p) => $p->where('showValue', false)->where('ingredients.0.value', null));
 });
+
+it('lets the cashier record a purchase and pay it from the drawer out of the box', function () {
+    $beans = stockItem('Biji kopi', 0, 50);
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier);
+
+    $this->actingAs($cashier)->post('/stock/purchase', ['purchased_on' => '2026-10-21', 'paid_from' => 'drawer', 'items' => [['ingredient_id' => $beans->id, 'qty' => 10, 'unit_cost' => 100]]])->assertSessionHasNoErrors();
+
+    expect(Purchase::query()->count())->toBe(1)->and(Purchase::query()->first()->cash_movement_id)->not->toBeNull();
+});

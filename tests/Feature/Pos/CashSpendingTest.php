@@ -10,6 +10,7 @@ use App\Domain\Shift\Actions\CloseShiftAction;
 use App\Domain\Shift\Models\CashMovement;
 use App\Domain\Shift\ShiftCash;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 function galon(): ExpenseCategory
@@ -150,4 +151,17 @@ it('refuses to pay an expense from stock or equipment accounts', function () {
     ])->assertRedirect('/admin/expenses')->assertSessionHasErrors('source_account_id');
 
     expect(Expense::query()->count())->toBe(0);
+});
+
+it('cancels a cost when the money comes back, so profit is not left lower', function () {
+    $cashier = userWithRole('cashier');
+    $shift = openShiftFor($cashier, 100000);
+    $other = Account::query()->where('name', 'Beban Lain-lain')->firstOrFail();
+
+    $this->actingAs(userWithRole('mod'))->post('/shift/movements', ['direction' => 'out', 'amount' => 50000, 'account_id' => $other->id, 'reason' => 'pinjam Eko'])->assertSessionHasNoErrors();
+    $this->actingAs($cashier)->post('/shift/movements', ['direction' => 'in', 'amount' => 50000, 'account_id' => $other->id, 'reason' => 'kembali pinjaman Eko'])->assertSessionHasNoErrors();
+
+    $lines = DB::table('journal_lines')->where('account_id', $other->id);
+    expect((int) $lines->sum('debit') - (int) (clone $lines)->sum('credit'))->toBe(0);
+    expect(app(ShiftCash::class)->summarize($shift)['expected'])->toBe(100000);
 });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\PermissionCatalog;
 use App\Support\StaffPin;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
@@ -109,4 +110,14 @@ it('keeps a self-chosen PIN readable for people who may view staff PINs', functi
 
     expect($this->actingAs($owner)->getJson('/admin/users/pins')->assertOk()->json((string) $dina->id))->toBe('531864');
     $this->actingAs(userWithRole('cashier'))->getJson('/admin/users/pins')->assertForbidden();
+});
+
+it('keeps a job title apart from the role, and reports show the title, falling back to the role name', function () {
+    addStaff('budi', ['job_title' => '  Barista  '])->assertSessionHasNoErrors();
+    $budi = User::query()->where('username', 'budi')->firstOrFail();
+    expect($budi->job_title)->toBe('Barista')->and($budi->jobTitle())->toBe('Barista');
+
+    // a new permission through the role never changes the title; clearing it falls back to the role's name
+    $this->actingAs(userWithRole('owner'))->put("/admin/users/{$budi->id}", ['name' => 'Budi', 'job_title' => '', 'username' => 'budi', 'role' => 'cashier'])->assertSessionHasNoErrors();
+    expect($budi->fresh()->job_title)->toBeNull()->and($budi->fresh()->jobTitle())->toBe(PermissionCatalog::roleLabel('cashier'));
 });

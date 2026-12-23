@@ -265,10 +265,10 @@ class AttendanceController extends Controller
 
         return ReportFile::download((string) $request->input('format', 'xlsx'), "Absensi {$from} {$to}", [
             new ReportSheet('Ringkasan', "Periode {$range}", ['Nama', 'Jabatan', 'Hari hadir', 'Total jam kerja', 'Kali terlambat', 'Total menit terlambat', 'Longshift disetujui (jam)', 'Belum pulang'], array_map(fn (array $p) => [
-                ($p['full_name'] ?? null) ?: $p['name'], $p['role'] ?? '', $p['days'], $p['hours'], $p['late'], $p['late_minutes'], $p['long_hours'], $p['open'],
+                ($p['full_name'] ?? null) ?: $p['name'], $p['title'] ?? '', $p['days'], $p['hours'], $p['late'], $p['late_minutes'], $p['long_hours'], $p['open'],
             ], $summary), ['Total', '', array_sum(array_column($summary, 'days')), round(array_sum(array_column($summary, 'hours')), 1), array_sum(array_column($summary, 'late')), array_sum(array_column($summary, 'late_minutes')), array_sum(array_column($summary, 'long_hours')), array_sum(array_column($summary, 'open'))]),
             new ReportSheet('Absensi', "Periode {$range}", ['Tanggal', 'Nama', 'Jabatan', 'Shift', 'Masuk', 'Pulang', 'Jam kerja', 'Jam diakui', 'Terlambat (menit)', 'Longshift disetujui (jam)', 'Alasan terlambat', 'Sumber', 'Catatan'], array_map(fn (array $r) => [
-                CarbonImmutable::parse($r['work_date'])->translatedFormat('d M Y'), ($r['full_name'] ?? null) ?: $r['name'], $r['role'] ?? '', $r['shift'] ?? '', CarbonImmutable::parse($r['clock_in_at'])->format('H:i'),
+                CarbonImmutable::parse($r['work_date'])->translatedFormat('d M Y'), ($r['full_name'] ?? null) ?: $r['name'], $r['title'] ?? '', $r['shift'] ?? '', CarbonImmutable::parse($r['clock_in_at'])->format('H:i'),
                 $r['clock_out_at'] ? CarbonImmutable::parse($r['clock_out_at'])->format('H:i') : 'Belum pulang', $r['hours'] ?? '', $r['recognized_hours'] ?? '', $r['late'] ?? '', ($r['longshift']['status'] ?? '') === 'approved' ? $r['longshift']['approved_hours'] : '',
                 ($r['late'] ?? 0) > 0 ? ($r['in_reason'] ?? '') : '',
                 match ($r['method_in']) {
@@ -295,7 +295,7 @@ class AttendanceController extends Controller
         return Inertia::render('staffing/faces', [
             'people' => User::query()->where('outlet_id', $id)->where('is_active', true)->with('roles.permissions')->orderBy('name')->get() // whole roles: the shell check reads their permissions
                 ->filter(fn (User $u) => $this->mayEnrol($request->user(), $u))->values()->map(fn (User $u) => [
-                    'id' => $u->id, 'name' => $u->name, 'role' => $u->getRoleNames()->first(), 'samples' => (int) ($counts[$u->id] ?? 0),
+                    'id' => $u->id, 'name' => $u->name, 'title' => $u->jobTitle(), 'samples' => (int) ($counts[$u->id] ?? 0),
                 ])->all(),
             'max_samples' => self::MAX_SAMPLES,
             'can_forget' => (bool) $request->user()?->can('manage-attendance'),
@@ -392,7 +392,7 @@ class AttendanceController extends Controller
     {
         $by = [];
         foreach ($records as $r) {
-            $p = $by[$r['user_id']] ??= ['user_id' => $r['user_id'], 'name' => $r['name'], 'full_name' => $r['full_name'] ?? null, 'role' => $r['role'], 'dates' => [], 'hours' => 0.0, 'late' => 0, 'late_minutes' => 0, 'long_hours' => 0, 'long_dates' => [], 'open' => 0];
+            $p = $by[$r['user_id']] ??= ['user_id' => $r['user_id'], 'name' => $r['name'], 'full_name' => $r['full_name'] ?? null, 'title' => $r['title'], 'dates' => [], 'hours' => 0.0, 'late' => 0, 'late_minutes' => 0, 'long_hours' => 0, 'long_dates' => [], 'open' => 0];
             $p['dates'][$r['work_date']] = true;
             $p['hours'] += (float) ($r['recognized_hours'] ?? $r['hours'] ?? 0);
             $p['late'] += ($r['late'] ?? 0) > 0 ? 1 : 0;
@@ -405,7 +405,7 @@ class AttendanceController extends Controller
             $by[$r['user_id']] = $p;
         }
 
-        return array_values(array_map(fn (array $p) => ['user_id' => $p['user_id'], 'name' => $p['name'], 'full_name' => $p['full_name'], 'role' => $p['role'], 'days' => count($p['dates']), 'hours' => round($p['hours'], 1), 'late' => $p['late'], 'late_minutes' => $p['late_minutes'], 'long_hours' => $p['long_hours'], 'open' => $p['open']], $by));
+        return array_values(array_map(fn (array $p) => ['user_id' => $p['user_id'], 'name' => $p['name'], 'full_name' => $p['full_name'], 'title' => $p['title'], 'days' => count($p['dates']), 'hours' => round($p['hours'], 1), 'late' => $p['late'], 'late_minutes' => $p['late_minutes'], 'long_hours' => $p['long_hours'], 'open' => $p['open']], $by));
     }
 
     /** @return array<int, array{name: string, since: string}> */
@@ -499,13 +499,13 @@ class AttendanceController extends Controller
         $long = LongshiftApproval::query()->where('outlet_id', $this->outlet->id())->when($userId !== null, fn ($q) => $q->where('user_id', $userId))->where('source', 'attendance')->whereBetween('work_date', [$from, $to])->get()
             ->keyBy(fn (LongshiftApproval $l) => $l->user_id.'|'.$l->work_date->toDateString());
 
-        $rows = Attendance::query()->where('outlet_id', $this->outlet->id())->when($userId !== null, fn ($q) => $q->where('user_id', $userId))->whereBetween('work_date', [$from, $to])->with(['user:id,name,full_name', 'user.roles:id,name', 'type:id,name,starts_at,ends_at'])->orderByDesc('work_date')->orderBy('clock_in_at')->get()
+        $rows = Attendance::query()->where('outlet_id', $this->outlet->id())->when($userId !== null, fn ($q) => $q->where('user_id', $userId))->whereBetween('work_date', [$from, $to])->with(['user:id,name,full_name,job_title', 'user.roles:id,name', 'type:id,name,starts_at,ends_at'])->orderByDesc('work_date')->orderBy('clock_in_at')->get()
             ->map(function (Attendance $a) use ($grace, $long) {
                 $l = $long[$a->user_id.'|'.$a->work_date->toDateString()] ?? null;
                 $hours = $a->clock_out_at ? round($a->clock_in_at->diffInMinutes($a->clock_out_at, true) / 60, 1) : null;
 
                 return [
-                    'id' => $a->id, 'user_id' => $a->user_id, 'name' => $a->user->name ?? '-', 'full_name' => $a->user?->full_name, 'role' => $a->user->getRoleNames()->first(), 'work_date' => $a->work_date->toDateString(),
+                    'id' => $a->id, 'user_id' => $a->user_id, 'name' => $a->user->name ?? '-', 'full_name' => $a->user?->full_name, 'title' => $a->user->jobTitle(), 'work_date' => $a->work_date->toDateString(),
                     'clock_in_at' => $a->clock_in_at->toIso8601String(), 'clock_out_at' => $a->clock_out_at?->toIso8601String(), 'method_in' => $a->method_in, 'note' => $a->note, 'shift' => $a->type?->name, 'shift_id' => $a->work_shift_type_id,
                     'hours' => $hours, 'recognized_hours' => $hours, 'late' => $this->service->lateMinutes($a, $grace),
                     'claim_hours' => 0, 'shift_end' => null,

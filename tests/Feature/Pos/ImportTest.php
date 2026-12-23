@@ -422,13 +422,13 @@ it('imports equipment: new ones get a code, existing codes are updated, labels a
 // ---------------------------------------------------------------- guards
 
 it('checks the permission of each import type', function () {
-    $cashier = userWithRole('cashier');
+    $staff = userWithRole('waiter'); // a waiter may count stock but not buy, import or edit anything else
     foreach (['ingredients', 'purchase', 'recipes', 'products', 'menu-options', 'assets', 'suppliers', 'tables'] as $type) {
-        $this->actingAs($cashier)->get("/import/{$type}/template")->assertForbidden();
-        $this->actingAs($cashier)->postJson("/import/{$type}/apply", ['rows' => [['line' => 2, 'cells' => ['name' => 'x']]]])->assertForbidden();
+        $this->actingAs($staff)->get("/import/{$type}/template")->assertForbidden();
+        $this->actingAs($staff)->postJson("/import/{$type}/apply", ['rows' => [['line' => 2, 'cells' => ['name' => 'x']]]])->assertForbidden();
     }
-    $this->actingAs($cashier)->get('/import/count/template')->assertOk();
-    $this->actingAs($cashier)->getJson('/import/bogus/template')->assertStatus(422);
+    $this->actingAs($staff)->get('/import/count/template')->assertOk();
+    $this->actingAs($staff)->getJson('/import/bogus/template')->assertStatus(422);
 });
 
 it('does not trust the preview: apply checks again and refuses rows with errors', function () {

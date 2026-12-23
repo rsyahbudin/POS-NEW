@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shift;
 
 use App\Domain\Accounting\Models\Account;
 use App\Domain\Expense\Models\ExpenseCategory;
+use App\Domain\Inventory\InventoryService;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Settings\OutletContext;
@@ -25,6 +26,9 @@ use Inertia\Response;
 
 class ShiftController extends Controller
 {
+    /** The expense category of ingredient purchases; Stok > Belanja pays it from the drawer itself. */
+    private const SUPPLY_CATEGORY = 'Bahan Baku';
+
     public function __construct(private OutletContext $outlet) {}
 
     public function index(Request $request, ShiftCash $cash, OpenShiftAction $open, ShiftResolver $resolver): Response
@@ -33,12 +37,15 @@ class ShiftController extends Controller
         $operate = $user->can('open-close-shift');
         $shift = $resolver->current();
         $outletId = $this->outlet->id();
+        $stockTracked = app(InventoryService::class)->enabled();
 
         return Inertia::render('shift/index', [
             // One shift for the whole store: shown to every role, only people with the shift permission can act on it.
             'shift' => $shift ? $this->present($shift, $cash) : null,
             'suggestedOpening' => $open->suggestedOpeningCash(),
-            'categories' => $operate ? ExpenseCategory::query()->where('outlet_id', $outletId)->where('allow_drawer', true)->orderBy('name')->get(['id', 'name']) : [],
+            // while stock is tracked, supplies are bought in Stok > Belanja (it books the cash and adds the stock), never here
+            'supply_hint' => $operate && $stockTracked ? ['link' => $user->can('record-purchase') ? '/stock/purchase' : null] : null,
+            'categories' => $operate ? ExpenseCategory::query()->where('outlet_id', $outletId)->where('allow_drawer', true)->when($stockTracked, fn ($q) => $q->where('name', '!=', self::SUPPLY_CATEGORY))->orderBy('name')->get(['id', 'name']) : [],
             // only whoever runs the store's shifts may pay a non-supply cost out of the drawer; everybody else spends on supplies only
             'can_free_form' => $operate && (bool) $request->user()?->can('manage-shifts-any'),
             'accounts' => $operate ? [
@@ -100,6 +107,10 @@ class ShiftController extends Controller
             'receipt' => 'nullable|image|max:15360',
         ]);
         $shift = app(ShiftResolver::class)->current() ?? throw new OrderException('Belum ada shift terbuka.');
+        if (isset($data['category_id']) && app(InventoryService::class)->enabled()
+            && ExpenseCategory::query()->where('outlet_id', $this->outlet->id())->whereKey($data['category_id'])->where('name', self::SUPPLY_CATEGORY)->exists()) {
+            throw new OrderException('Belanja bahan dicatat lewat Stok › Belanja supaya stoknya ikut bertambah. Pilih bayar dari laci kas di sana.');
+        }
         $receipt = $request->hasFile('receipt') ? $images->store($request->file('receipt'), 'receipts') : null;
         $action->handle(
             $shift, $this->actor($request), $data['direction'], (int) $data['amount'], (string) ($data['reason'] ?? ''),

@@ -141,13 +141,13 @@ class SettingsController extends Controller
     {
         $id = $this->outlet->id();
         $data = $request->validate([
-            'name' => 'required|string|max:60', 'type' => 'required|in:cash,qris,transfer,card', 'fee_bp' => 'nullable|integer|min:0|max:1500',
+            'name' => 'required|string|max:60', 'type' => 'required|in:cash,qris,transfer,card,online', 'fee_bp' => 'nullable|integer|min:0|max:1500',
             'account_id' => ['required', Rule::exists('accounts', 'id')->where('outlet_id', $id)->where('type', 'asset')->where('is_active', true)->where(function ($q) {
                 $q->whereNull('system_key')->orWhereIn('system_key', [SystemAccount::CashDrawer->value, SystemAccount::PurchasePayment->value]);
             })],
             'is_active' => 'boolean',
         ]);
-        $data['fee_bp'] = $data['type'] === 'card' ? (int) ($data['fee_bp'] ?? 0) : 0; // only a card has a bank fee
+        $data['fee_bp'] = in_array($data['type'], ['card', 'online'], true) ? (int) ($data['fee_bp'] ?? 0) : 0; // only a card or the gateway keeps a fee
         $method ? $method->update($data) : $method = PaymentMethod::create($data + ['outlet_id' => $id]);
         Audit::log('settings.payment_method', $method, $data);
 

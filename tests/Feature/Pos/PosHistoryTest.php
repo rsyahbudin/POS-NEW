@@ -69,3 +69,15 @@ it('gives cashier, waiter and kitchen a Today page with the day sales, and respe
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     $this->actingAs($waiter->fresh())->get('/today')->assertForbidden();
 });
+
+it('shows what an order of the history list contains, with its charges and how it was paid', function () {
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 0);
+    enableTax();
+    $order = placeOrder($cashier);
+    pay($order, $cashier);
+
+    $res = $this->actingAs($cashier)->getJson("/pos/history/{$order->id}")->assertOk();
+    expect($res->json('items.0.name'))->toBe('Americano')->and($res->json('items.0.qty'))->toBe(2)->and($res->json('payments.0.method'))->toBe('Tunai')
+        ->and($res->json('charges'))->not->toBeEmpty()->and($res->json('total'))->toBe($order->fresh()->grand_total);
+});

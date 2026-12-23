@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Catalog\Models\Station;
+use App\Support\PermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -31,6 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $remember_token
  * @property int|null $outlet_id
  * @property string|null $full_name
+ * @property string|null $job_title
  * @property string|null $pin_hash
  * @property string|null $pin_encrypted
  * @property int $pin_attempts
@@ -39,7 +41,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'full_name', 'username', 'email', 'password', 'outlet_id', 'pin_hash', 'pin_encrypted', 'pin_must_change', 'is_active'])]
+#[Fillable(['name', 'full_name', 'job_title', 'username', 'email', 'password', 'outlet_id', 'pin_hash', 'pin_encrypted', 'pin_must_change', 'is_active'])]
 #[Hidden(['password', 'pin_hash', 'pin_encrypted', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -61,6 +63,12 @@ class User extends Authenticatable implements PasskeyUser
     public static function normalizeUsername(?string $username): string
     {
         return Str::lower(trim((string) $username));
+    }
+
+    /** What the person is at work, for reports: their job title, or the name of their role when none was set. */
+    public function jobTitle(): string
+    {
+        return $this->job_title ?: PermissionCatalog::roleLabel((string) $this->getRoleNames()->first());
     }
 
     public static function blankToNull(?string $value): ?string

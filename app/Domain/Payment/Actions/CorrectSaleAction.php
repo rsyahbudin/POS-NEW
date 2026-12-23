@@ -159,7 +159,7 @@ class CorrectSaleAction
     private function correctPayment(Payment $payment, int $grandTotal): void
     {
         $isCash = $payment->method->type === PaymentMethodType::Cash;
-        $isCard = $payment->method->type === PaymentMethodType::Card;
+        $isCard = $payment->method->type->hasFee();
         // cash: the guest handed over at least the bill, so the change follows the new total
         $tendered = $isCash ? max($payment->tendered, $grandTotal) : $grandTotal;
         $payment->update([

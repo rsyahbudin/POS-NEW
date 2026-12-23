@@ -10,7 +10,7 @@ import { StaffingTabs } from '@/components/pos/section-tabs';
 type Row = {
     id: number;
     name: string;
-    role: string | null;
+    title: string | null;
     work_date: string;
     source: 'schedule' | 'attendance';
     hours: number;
@@ -278,9 +278,9 @@ export default function Longshift({
                             <div>
                                 <p className="font-medium">
                                     {r.name}{' '}
-                                    {r.role && (
+                                    {r.title && (
                                         <span className="text-xs text-muted-foreground">
-                                            · {r.role}
+                                            · {r.title}
                                         </span>
                                     )}
                                 </p>

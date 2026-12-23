@@ -179,6 +179,7 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                     '/admin/reports/sales',
                     '/admin/reports/margin',
                     '/admin/reports/adjustments',
+                    '/admin/reports/tax',
                 ],
                 paths: [
                     {

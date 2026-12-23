@@ -230,7 +230,7 @@ export type PosState = {
 export type PaymentMethod = {
     id: number;
     name: string;
-    type: 'cash' | 'qris' | 'transfer' | 'card';
+    type: 'cash' | 'qris' | 'transfer' | 'card' | 'online';
     fee_bp: number;
 };
 

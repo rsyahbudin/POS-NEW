@@ -73,7 +73,7 @@ class LongshiftController extends Controller
 
         return ReportFile::download((string) $request->input('format', 'xlsx'), "Longshift {$from} {$to}", [
             new ReportSheet('Longshift', "Periode {$range}", ['Tanggal', 'Nama', 'Jabatan', 'Dijadwalkan (jam)', 'Bekerja (jam)', 'Jam diajukan', 'Jam disetujui', 'Setara shift tambahan', 'Sisa jam', 'Disetujui oleh', 'Catatan'], array_map(fn (array $r) => [
-                CarbonImmutable::parse($r['work_date'])->translatedFormat('d M Y'), $r['name'], $r['role'] ?? '', $r['planned_hours'], $r['worked_hours'], $r['hours'], $r['approved_hours'], $r['approved_shifts'], $r['approved_rest'], $r['decided_by'] ?? '', $r['note'] ?? '',
+                CarbonImmutable::parse($r['work_date'])->translatedFormat('d M Y'), $r['name'], $r['title'] ?? '', $r['planned_hours'], $r['worked_hours'], $r['hours'], $r['approved_hours'], $r['approved_shifts'], $r['approved_rest'], $r['decided_by'] ?? '', $r['note'] ?? '',
             ], array_values($rows)), ['Total', '', '', '', '', '', array_sum(array_column($rows, 'approved_hours')), array_sum(array_column($rows, 'approved_shifts')), array_sum(array_column($rows, 'approved_rest')), '', '']),
         ]);
     }
@@ -92,12 +92,12 @@ class LongshiftController extends Controller
      */
     private function rows($query): array
     {
-        return $query->where('outlet_id', $this->outlet->id())->with(['user:id,name', 'decider:id,name'])->get()->map(fn (LongshiftApproval $a) => [
+        return $query->where('outlet_id', $this->outlet->id())->with(['user:id,name,job_title', 'user.roles:id,name', 'decider:id,name'])->get()->map(fn (LongshiftApproval $a) => [
             'reasons' => Attendance::query()->where('user_id', $a->user_id)->whereDate('work_date', $a->work_date)->get()->flatMap(fn (Attendance $r) => [$r->in_reason, $r->out_reason])->filter()->values()->all(),
             'planned_hours' => round((int) $a->planned_minutes / 60, 1), 'worked_hours' => round((int) $a->worked_minutes / 60, 1),
             'shifts' => $this->service->breakdown($a->hours)['shifts'], 'rest' => $this->service->breakdown($a->hours)['hours'],
             'approved_shifts' => $this->service->breakdown((int) $a->approved_hours)['shifts'], 'approved_rest' => $this->service->breakdown((int) $a->approved_hours)['hours'],
-            'id' => $a->id, 'name' => $a->user->name ?? '-', 'role' => $a->user->getRoleNames()->first(), 'work_date' => $a->work_date->toDateString(), 'source' => $a->source,
+            'id' => $a->id, 'name' => $a->user->name ?? '-', 'title' => $a->user->jobTitle(), 'work_date' => $a->work_date->toDateString(), 'source' => $a->source,
             'hours' => $a->hours, 'approved_hours' => (int) $a->approved_hours, 'status' => $a->status, 'decided_by' => $a->decider?->name, 'note' => $a->note,
         ])->all();
     }

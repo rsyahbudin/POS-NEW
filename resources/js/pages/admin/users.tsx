@@ -22,6 +22,7 @@ type U = {
     id: number;
     name: string;
     full_name: string | null;
+    job_title: string | null;
     username: string;
     email: string | null;
     is_active: boolean;
@@ -57,6 +58,7 @@ export default function UsersPage({
         id?: number;
         name: string;
         full_name: string;
+        job_title: string;
         username: string;
         email: string;
         role: string;
@@ -137,6 +139,7 @@ export default function UsersPage({
                                     setForm({
                                         name: '',
                                         full_name: '',
+                                        job_title: '',
                                         username: '',
                                         email: '',
                                         role: 'cashier',
@@ -162,6 +165,7 @@ export default function UsersPage({
                         'Nama',
                         'Username',
                         'Peran',
+                        'Jabatan',
                         'PIN',
                         ...(face ? ['Wajah'] : []),
                         '2FA',
@@ -211,6 +215,9 @@ export default function UsersPage({
                             {roles.find((r) => r.name === u.role)?.label ??
                                 u.role}
                         </Badge>,
+                        <span key="j" className="text-muted-foreground">
+                            {u.job_title ?? '-'}
+                        </span>,
                         pins && u.has_pin ? (
                             pins[String(u.id)] ? (
                                 <span
@@ -279,6 +286,7 @@ export default function UsersPage({
                                         id: u.id,
                                         name: u.name,
                                         full_name: u.full_name ?? '',
+                                        job_title: u.job_title ?? '',
                                         username: u.username,
                                         email: u.email ?? '',
                                         role: u.role ?? 'cashier',
@@ -450,6 +458,22 @@ export default function UsersPage({
                             value={form.email}
                             onChange={(e) =>
                                 setForm({ ...form, email: e.target.value })
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Jabatan"
+                        hint="Posisi kerja di laporan absensi, mis. Barista atau Purchasing. Tidak mengubah izin. Kosong: laporan memakai nama peran."
+                    >
+                        <Input
+                            className="h-11"
+                            value={form.job_title}
+                            maxLength={60}
+                            onChange={(e) =>
+                                setForm({
+                                    ...form,
+                                    job_title: e.target.value,
+                                })
                             }
                         />
                     </Field>

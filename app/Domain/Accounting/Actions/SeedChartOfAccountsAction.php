@@ -28,6 +28,7 @@ class SeedChartOfAccountsAction
         $qris = $bank('1-1210', 'Bank — QRIS');
         $transfer = $bank('1-1220', 'Bank — Transfer');
         $edc = $bank('1-1240', 'Bank — EDC');
+        $gateway = $bank('1-1250', 'Saldo Payment Gateway (Midtrans)');
 
         $cash = SystemAccount::CashDrawer->resolve($outletId);
         foreach ([
@@ -35,10 +36,11 @@ class SeedChartOfAccountsAction
             ['QRIS', PaymentMethodType::Qris, $qris, 2],
             ['Transfer Bank', PaymentMethodType::Transfer, $transfer, 3],
             ['EDC', PaymentMethodType::Card, $edc, 4],
+            ['Bayar Online (Midtrans)', PaymentMethodType::Online, $gateway, 5],
         ] as [$name, $type, $account, $sort]) {
             PaymentMethod::firstOrCreate(
                 ['outlet_id' => $outletId, 'name' => $name],
-                ['type' => $type, 'account_id' => $account->id, 'sort' => $sort],
+                ['type' => $type, 'account_id' => $account->id, 'sort' => $sort, 'fee_bp' => $type === PaymentMethodType::Online ? 70 : 0], // 0.7% is the QRIS rate of the gateway
             );
         }
 

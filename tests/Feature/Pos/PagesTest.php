@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Catalog\Models\Station;
+use App\Domain\Expense\Models\ExpenseCategory;
 use App\Domain\Floor\Models\Area;
 use App\Domain\Floor\Models\Table;
 use App\Domain\Payment\Actions\RefundPaymentAction;
@@ -117,4 +118,16 @@ it('renames an area, and deletes it only once it has no tables', function () {
     $this->actingAs($manager)->delete("/admin/areas/{$area->id}")->assertSessionHas('success');
     expect(Area::query()->whereKey($area->id)->exists())->toBeFalse();
     $this->actingAs(userWithRole('waiter'))->delete('/admin/areas/'.Area::query()->firstOrFail()->id)->assertForbidden();
+});
+
+it('keeps ingredient purchases out of the cash-out form while stock is tracked, and points to Stok > Belanja', function () {
+    $manager = userWithRole('manager');
+    openShiftFor($manager, 0);
+    $supplyId = (int) ExpenseCategory::query()->where('name', 'Bahan Baku')->value('id');
+
+    $this->actingAs($manager)->get('/shift')->assertInertia(fn ($page) => $page->where('supply_hint', null)->where('categories', fn ($c) => collect($c)->contains('id', $supplyId)));
+
+    setting('inventory.enabled', true);
+    $this->actingAs($manager)->get('/shift')->assertInertia(fn ($page) => $page->where('supply_hint.link', '/stock/purchase')->where('categories', fn ($c) => ! collect($c)->contains('id', $supplyId)));
+    $this->actingAs($manager)->post('/shift/movements', ['direction' => 'out', 'amount' => 20000, 'category_id' => $supplyId])->assertSessionHas('error');
 });

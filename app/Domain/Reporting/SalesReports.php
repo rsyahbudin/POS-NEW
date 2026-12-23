@@ -111,6 +111,23 @@ class SalesReports
     }
 
     /**
+     * Tax and service charge collected per business day, the numbers behind the monthly tax payment (PB1).
+     *
+     * @return list<array{date: string, orders: int, net_sales: int, tax: int, service: int}>
+     */
+    public function taxByDay(string $from, string $to): array
+    {
+        $rows = $this->paidOrders($from, $to)->selectRaw(
+            "to_char(orders.business_date,'YYYY-MM-DD') date, COUNT(*) orders, COALESCE(".self::netSalesExpr().',0) net_sales, '
+            .'COALESCE(SUM(ROUND('.self::chargeOf('tax').' * '.self::KEEP.')),0) tax, COALESCE(SUM(ROUND('.self::chargeOf('service').' * '.self::KEEP.')),0) service'
+        )->groupByRaw('1')->orderByRaw('1')->get()->map(fn (stdClass $r) => [
+            'date' => (string) $r->date, 'orders' => (int) $r->orders, 'net_sales' => (int) $r->net_sales, 'tax' => (int) $r->tax, 'service' => (int) $r->service,
+        ]);
+
+        return array_values($rows->all());
+    }
+
+    /**
      * `net` is what guests paid after refunds (total received); `net_sales` is the sales figure without tax and service charge.
      *
      * @return array{orders: int, subtotal: int, gross_sales: int, discounts: int, charges: int, tax: int, service: int, rounding: int, gross: int, refunds: int, net: int, net_sales: int, items: int, average: int}

@@ -24,4 +24,7 @@ interface QrisGateway
 
     /** Asks the gateway directly: paid | pending | expired | failed. */
     public function fetchStatus(string $orderId): string;
+
+    /** Voids a code nobody has paid yet, so it cannot be paid by mistake. Best effort: a gateway that cannot do it just lets the code run out. */
+    public function cancel(string $orderId): void;
 }

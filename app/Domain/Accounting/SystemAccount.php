@@ -63,7 +63,7 @@ enum SystemAccount: string
             self::AccumulatedDepreciation => ['code' => '1-1410', 'name' => 'Akumulasi Penyusutan', 'type' => AccountType::Asset],
             self::DepreciationExpense => ['code' => '5-6000', 'name' => 'Beban Penyusutan', 'type' => AccountType::Expense],
             self::AssetLoss => ['code' => '5-6100', 'name' => 'Beban Aset Hilang / Rusak', 'type' => AccountType::Expense],
-            self::CardFee => ['code' => '5-7000', 'name' => 'Beban Biaya Kartu (MDR)', 'type' => AccountType::Expense],
+            self::CardFee => ['code' => '5-7000', 'name' => 'Beban Biaya Pembayaran (MDR / Gateway)', 'type' => AccountType::Expense],
         };
     }
 }

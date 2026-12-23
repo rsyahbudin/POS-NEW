@@ -30,7 +30,7 @@ type Rec = {
     note: string | null;
     hours: number | null;
     late: number | null;
-    role: string | null;
+    title: string | null;
     claim_hours: number;
     longshift: { hours: number; approved_hours: number; status: string } | null;
     in_reason: string | null;
@@ -42,7 +42,7 @@ type Rec = {
 type Summary = {
     user_id: number;
     name: string;
-    role: string | null;
+    title: string | null;
     days: number;
     hours: number;
     late: number;
@@ -381,9 +381,9 @@ export default function Attendance({
                         rows={summary.map((p) => [
                             <span key={p.user_id} className="font-medium">
                                 {p.name}
-                                {p.role && (
+                                {p.title && (
                                     <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                        {p.role}
+                                        {p.title}
                                     </span>
                                 )}
                             </span>,

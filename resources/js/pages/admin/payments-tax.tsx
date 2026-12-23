@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     Banknote,
+    Globe,
     Landmark,
     CreditCard,
     Pencil,
@@ -46,12 +47,14 @@ const TYPE_LABEL: Record<string, string> = {
     qris: 'QRIS',
     transfer: 'Transfer bank',
     card: 'Kartu (EDC)',
+    online: 'Bayar online (gateway)',
 };
 const TYPE_ICON: Record<string, ComponentType<{ className?: string }>> = {
     cash: Banknote,
     qris: QrCode,
     transfer: Landmark,
     card: CreditCard,
+    online: Globe,
 };
 
 const percentToBp = (percent: string): number =>
@@ -190,8 +193,9 @@ function Methods({ methods, accounts }: { methods: PM[]; accounts: Acc[] }) {
                                 </p>
                                 <p className="text-sm text-muted-foreground">
                                     {TYPE_LABEL[m.type] ?? m.type}
-                                    {m.type === 'card' &&
-                                        ` · MDR ${ratePercent(m.fee_bp)}`}{' '}
+                                    {(m.type === 'card' ||
+                                        m.type === 'online') &&
+                                        ` · biaya ${ratePercent(m.fee_bp)}`}{' '}
                                     · masuk ke {accountName(m.account_id)}
                                 </p>
                             </div>
@@ -263,7 +267,10 @@ function MethodForm({
         setBusy(true);
         const payload = {
             ...f,
-            fee_bp: f.type === 'card' ? percentToBp(mdr || '0') : 0,
+            fee_bp:
+                f.type === 'card' || f.type === 'online'
+                    ? percentToBp(mdr || '0')
+                    : 0,
         };
         const done = {
             ...opts,
@@ -306,9 +313,20 @@ function MethodForm({
                         ))}
                     </Select>
                 </Field>
-                {f.type === 'card' && (
+                {f.type === 'online' && (
+                    <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+                        Dipakai otomatis untuk pembayaran dari QR meja lewat
+                        Midtrans. Tidak muncul di kasir. Uangnya tercatat di
+                        saldo gateway sampai dicairkan ke rekening Anda.
+                    </p>
+                )}
+                {(f.type === 'card' || f.type === 'online') && (
                     <Field
-                        label="Potongan bank / MDR (%)"
+                        label={
+                            f.type === 'online'
+                                ? 'Biaya gateway (%)'
+                                : 'Potongan bank / MDR (%)'
+                        }
                         hint="Boleh 0 kalau belum tahu: pembayaran EDC tetap tercatat penuh. Kalau nanti sudah tahu persen potongan banknya (mis. 0,7 atau 1,5), isi di sini. Berlaku untuk pembayaran berikutnya dan dicatat sebagai biaya."
                     >
                         <Input

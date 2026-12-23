@@ -9,7 +9,7 @@ import { StaffingTabs } from '@/components/pos/section-tabs';
 type Person = {
     id: number;
     name: string;
-    role: string | null;
+    title: string | null;
     samples: number;
 };
 
@@ -48,9 +48,9 @@ export default function Faces({
                         >
                             <p className="font-medium">
                                 {p.name}{' '}
-                                {p.role && (
+                                {p.title && (
                                     <span className="text-xs text-muted-foreground">
-                                        · {p.role}
+                                        · {p.title}
                                     </span>
                                 )}
                                 <span

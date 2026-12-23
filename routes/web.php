@@ -105,6 +105,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::get('/', [PosController::class, 'index'])->middleware('permission:create-order|receive-payment')->name('index');
         Route::get('state', [PosController::class, 'stateJson'])->middleware('permission:create-order|receive-payment')->name('state');
         Route::get('history', [PosController::class, 'history'])->middleware('permission:create-order|receive-payment')->name('history');
+        Route::get('history/{order}', [PosController::class, 'historyOrder'])->middleware('permission:create-order|receive-payment')->name('history.order');
 
         Route::middleware('permission:serve-members')->group(function () {
             Route::post('members/lookup', [PosMemberController::class, 'lookup'])->name('members.lookup');
@@ -484,6 +485,8 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
             Route::get('reports/adjustments', [ReportController::class, 'adjustments'])->name('reports.adjustments');
             Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+            Route::get('reports/tax', [ReportController::class, 'tax'])->name('reports.tax');
+            Route::get('reports/tax/export', [ReportController::class, 'taxExport'])->name('reports.tax.export');
         });
 
         Route::middleware('permission:manage-shifts-any')->group(function () {

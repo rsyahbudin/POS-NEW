@@ -709,6 +709,10 @@ function MovementSheet({
     const [receipt, setReceipt] = useState<File | null>(null);
     const [busy, setBusy] = useState(false);
     const errors = usePage().props.errors as Record<string, string> | undefined;
+    const supplyHint = usePage().props.supply_hint as
+        | { link: string | null }
+        | null
+        | undefined;
     const spend = mode === 'spend';
     // Plain words for the books: money put in comes from the owner unless told otherwise, and a cost defaults to "other".
     const sources = canFreeForm
@@ -718,15 +722,21 @@ function MovementSheet({
     const costs = accounts.expense.filter(
         (a) => !/^(Selisih|Harga Pokok|Beban Bahan Terbuang)/i.test(a.name),
     );
-    const options = mode === 'other' ? costs : sources;
+    // money that comes back (a loan paid back, a refund of a spend) cancels the cost it was booked as, so it is neither capital nor income
+    const returned = costs.find((a) => /lain-lain/i.test(a.name));
+    const options = mode === 'other' ? costs : returned ? [returned] : sources;
     const plain = (name: string) =>
-        name
-            .replace(/^Beban\s+/i, '')
-            .replace(/^Modal Pemilik$/i, 'Modal pemilik');
+        name === returned?.name && mode === 'in'
+            ? 'Pengembalian uang kas'
+            : name
+                  .replace(/^Beban\s+/i, '')
+                  .replace(/^Modal Pemilik$/i, 'Modal pemilik');
     const defaultAccount: number | '' =
         mode === 'other'
             ? (costs.find((a) => /lain-lain/i.test(a.name))?.id ?? '')
-            : (sources.find((a) => a.type === 'equity')?.id ?? '');
+            : (returned?.id ??
+              sources.find((a) => a.type === 'equity')?.id ??
+              '');
     const ready =
         !!amount &&
         (spend
@@ -803,6 +813,34 @@ function MovementSheet({
                     </Field>
                 )}
 
+                {spend && supplyHint && (
+                    <div className="rounded-xl border bg-muted/60 p-3 text-sm">
+                        <p className="font-medium">
+                            {t('Belanja bahan baku?')}
+                        </p>
+                        <p className="mt-0.5 text-muted-foreground">
+                            {supplyHint.link
+                                ? t(
+                                      'Catat lewat Stok › Belanja dan pilih bayar dari laci kas: uang keluar dan stok bertambah sekaligus.',
+                                  )
+                                : t(
+                                      'Minta staf gudang atau manager mencatatnya di Stok › Belanja supaya stoknya bertambah.',
+                                  )}
+                        </p>
+                        {supplyHint.link && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="mt-2 h-10"
+                            >
+                                <Link href={supplyHint.link}>
+                                    {t('Buka Stok › Belanja')}
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                )}
+
                 {spend && (
                     <Field
                         label={t('Foto nota')}
@@ -827,13 +865,13 @@ function MovementSheet({
                             spend
                                 ? t('mis. galon 2 buah')
                                 : mode === 'in'
-                                  ? t('mis. tambah uang kembalian')
+                                  ? t('mis. kembali pinjaman Eko')
                                   : t('mis. servis AC')
                         }
                     />
                     {mode === 'in' && (
                         <div className="mt-2 flex flex-wrap gap-2">
-                            {[t('Tambah uang kembalian'), t('Setor modal')].map(
+                            {[t('Kembali pinjaman'), t('Retur belanja')].map(
                                 (r) => (
                                     <Button
                                         key={r}
@@ -851,35 +889,41 @@ function MovementSheet({
                     )}
                 </Field>
 
-                {!spend && options.length > 0 && (
-                    <Field
-                        label={
-                            mode === 'other'
-                                ? t('Jenis biaya')
-                                : t('Uang tambahan ini dari mana?')
-                        }
-                        hint={
-                            mode === 'other'
-                                ? t(
-                                      'Pilih jenis biayanya supaya masuk ke laporan keuangan di pos yang benar. Bingung? Pilih Lain-lain.',
-                                  )
-                                : t(
-                                      'Biasanya dari modal pemilik. Pilihan lain hanya untuk manager.',
-                                  )
-                        }
-                    >
-                        <Select
-                            value={account === '' ? defaultAccount : account}
-                            onChange={(e) => setAccount(Number(e.target.value))}
+                {!spend &&
+                    options.length > 0 &&
+                    !(mode === 'in' && returned) && (
+                        <Field
+                            label={
+                                mode === 'other'
+                                    ? t('Jenis biaya')
+                                    : t('Uang tambahan ini dari mana?')
+                            }
+                            hint={
+                                mode === 'other'
+                                    ? t(
+                                          'Pilih jenis biayanya supaya masuk ke laporan keuangan di pos yang benar. Bingung? Pilih Lain-lain.',
+                                      )
+                                    : t(
+                                          'Uang yang kembali (pinjaman, retur) pilih Pengembalian uang kas. Uang baru dari pemilik pilih Modal pemilik.',
+                                      )
+                            }
                         >
-                            {options.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                    {plain(a.name)}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                )}
+                            <Select
+                                value={
+                                    account === '' ? defaultAccount : account
+                                }
+                                onChange={(e) =>
+                                    setAccount(Number(e.target.value))
+                                }
+                            >
+                                {options.map((a) => (
+                                    <option key={a.id} value={a.id}>
+                                        {plain(a.name)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                    )}
 
                 {first && (
                     <p role="alert" className="text-sm text-destructive">

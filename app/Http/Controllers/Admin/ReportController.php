@@ -6,6 +6,7 @@ use App\Domain\Catalog\Models\Product;
 use App\Domain\Inventory\Models\Supplier;
 use App\Domain\Member\MemberService;
 use App\Domain\Notification\ReportDelivery;
+use App\Domain\Reporting\GatewayReports;
 use App\Domain\Reporting\KitchenReports;
 use App\Domain\Reporting\MarginReports;
 use App\Domain\Reporting\PurchaseReports;
@@ -278,6 +279,55 @@ class ReportController extends Controller
         });
 
         return Inertia::render('admin/reports/adjustments', ['filters' => compact('from', 'to')] + $a);
+    }
+
+    /** Monthly tax (PB1) and the gateway money, in one place for whoever pays the tax and matches the payouts. */
+    public function tax(Request $request): Response
+    {
+        [$from, $to] = $this->taxRange($request);
+        $gateway = app(GatewayReports::class);
+        $payments = $gateway->payments($from, $to);
+
+        return Inertia::render('admin/reports/tax', [
+            'filters' => compact('from', 'to'),
+            'days' => $this->reports->taxByDay($from, $to),
+            'payments' => $payments,
+            'gateway' => $gateway->totals($payments),
+            'payoutDays' => GatewayReports::PAYOUT_WORKING_DAYS,
+        ]);
+    }
+
+    public function taxExport(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        [$from, $to] = $this->taxRange($request);
+        $range = $this->rangeLabel($from, $to);
+        $days = $this->reports->taxByDay($from, $to);
+        $gateway = app(GatewayReports::class);
+        $payments = $gateway->payments($from, $to);
+        $t = $gateway->totals($payments);
+
+        $sheets = [
+            new ReportSheet('Rekap PB1', "Periode {$range}", ['Tanggal', 'Order', 'Penjualan bersih (Rp)', 'Pajak (Rp)', 'Service (Rp)'],
+                array_map(fn ($r) => [$r['date'], $r['orders'], $r['net_sales'], $r['tax'], $r['service']], $days),
+                ['Total', array_sum(array_column($days, 'orders')), array_sum(array_column($days, 'net_sales')), array_sum(array_column($days, 'tax')), array_sum(array_column($days, 'service'))]),
+            new ReportSheet('Pembayaran online', "Periode {$range}", ['Tanggal', 'Order', 'Meja', 'Referensi gateway', 'Dibayar (Rp)', 'Biaya gateway (Rp)', 'Diterima bersih (Rp)', 'Dikembalikan (Rp)', 'Bisa ditarik mulai'],
+                array_map(fn ($r) => [$r['date'], $r['order'], $r['table'] ?? '-', $r['reference'] ?? '-', $r['gross'], $r['fee'], $r['net'], $r['refunded'], $r['payable_from']], $payments),
+                ['Total', '', '', '', $t['gross'], $t['fee'], $t['net'], $t['refunded'], '']),
+        ];
+
+        return ReportFile::download((string) $request->input('format', 'xlsx'), "Rekap PB1 dan pembayaran online {$from} {$to}", $sheets, 'Rekap PB1 & Pembayaran Online');
+    }
+
+    /** @return array{0: string, 1: string} the month asked for (or the current one) as first and last day */
+    private function taxRange(Request $request): array
+    {
+        $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from']);
+        $today = CarbonImmutable::parse(BusinessDate::for());
+
+        return [
+            (string) $request->input('from', $today->startOfMonth()->toDateString()),
+            (string) $request->input('to', $today->toDateString()),
+        ];
     }
 
     public function export(Request $request): \Symfony\Component\HttpFoundation\Response

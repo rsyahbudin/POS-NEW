@@ -43,7 +43,8 @@ class UsersImporter extends Importer
             'name' => ['label' => 'Nama', 'aliases' => ['nama panggilan', 'nama staf', 'panggilan'], 'required' => true],
             'full_name' => ['label' => 'Nama lengkap', 'aliases' => ['nama lengkap staf', 'fullname', 'full name']],
             'username' => ['label' => 'Username', 'aliases' => ['user', 'user name', 'akun']],
-            'role' => ['label' => 'Peran', 'aliases' => ['jabatan', 'role', 'posisi'], 'required' => true],
+            'job_title' => ['label' => 'Jabatan', 'aliases' => ['posisi', 'job title', 'jabatan kerja']],
+            'role' => ['label' => 'Peran', 'aliases' => ['role', 'peran akses', 'hak akses'], 'required' => true],
         ];
     }
 
@@ -53,8 +54,9 @@ class UsersImporter extends Importer
             '1. Satu baris = satu staf. Setiap staf baru langsung mendapat PIN sementara 6 digit yang unik, dan menggantinya sendiri saat masuk pertama kali.',
             '2. Peran harus yang masuk dengan PIN (mis. Kasir, Waiter, Dapur/Bar, MOD). Akun owner atau manager dibuat lewat tombol User baru karena memakai password.',
             '3. Username boleh kosong: dibuat dari Nama (huruf kecil, tanpa spasi). Username hanya huruf kecil, angka, titik, garis bawah, atau strip, 3 sampai 40 karakter.',
-            '4. Username yang sudah ada hanya diperbarui Nama dan Nama lengkap-nya. Peran dan PIN-nya tidak diubah.',
-            '5. Setelah impor, PIN sementara dilihat lewat tombol Lihat PIN atau diunduh lewat Unduh PIN sementara di halaman User. Izin Lihat PIN staf diperlukan.',
+            '4. Jabatan itu posisi kerja di laporan absensi (mis. Barista, Purchasing) dan tidak mengubah izin. Kosong: laporan memakai nama peran.',
+            '5. Username yang sudah ada hanya diperbarui Nama, Nama lengkap, dan Jabatan-nya. Peran dan PIN-nya tidak diubah.',
+            '6. Setelah impor, PIN sementara dilihat lewat tombol Lihat PIN atau diunduh lewat Unduh PIN sementara di halaman User. Izin Lihat PIN staf diperlukan.',
         ];
     }
 
@@ -62,15 +64,15 @@ class UsersImporter extends Importer
     {
         return User::query()->where('outlet_id', $outletId)->where('is_active', true)->with('roles')->orderBy('name')->get()
             ->filter(fn (User $u) => $u->email !== OnlineActor::EMAIL)
-            ->map(fn (User $u) => [$u->name, $u->full_name, $u->username, $this->roleLabel((string) $u->getRoleNames()->first())])->values()->all();
+            ->map(fn (User $u) => [$u->name, $u->full_name, $u->job_title, $u->username, $this->roleLabel((string) $u->getRoleNames()->first())])->values()->all();
     }
 
     public function exampleRows(): array
     {
         return [
-            ['Budi', 'Budi Santoso', 'budi', 'Kasir'],
-            ['Sari', 'Sari Wulandari', '', 'Waiter'],
-            ['Eko', '', 'eko.dapur', 'Dapur/Bar'],
+            ['Budi', 'Budi Santoso', 'Barista', 'budi', 'Kasir'],
+            ['Sari', 'Sari Wulandari', 'Waiter', '', 'Waiter'],
+            ['Eko', '', 'Purchasing', 'eko.dapur', 'Dapur/Bar'],
         ];
     }
 
@@ -103,6 +105,7 @@ class UsersImporter extends Importer
                 $name === null => 'Nama kosong.',
                 mb_strlen($name) > 80 => 'Nama terlalu panjang (maks 80).',
                 mb_strlen((string) ($c['full_name'] ?? '')) > 120 => 'Nama lengkap terlalu panjang (maks 120).',
+                mb_strlen((string) ($c['job_title'] ?? '')) > 60 => 'Jabatan terlalu panjang (maks 60).',
                 $roleCell === null => 'Peran kosong.',
                 $role === null => "Peran \"{$roleCell}\" tidak dikenal atau tidak masuk dengan PIN. Pilih salah satu dari daftar.",
                 preg_match('/^[a-z0-9][a-z0-9._-]{2,39}$/', $username) !== 1 => 'Username harus 3 sampai 40 karakter: huruf kecil, angka, titik, garis bawah, atau strip.',
@@ -116,7 +119,7 @@ class UsersImporter extends Importer
             }
             $taken[$username] = $isNew ? 'file' : $existing[$username];
             $out[] = $this->result($row['line'], $isNew ? 'new' : 'update', null, $c + ['username' => $username], [
-                'name' => $name, 'full_name' => $c['full_name'] ?? null, 'username' => $username, 'role' => $role,
+                'name' => $name, 'full_name' => $c['full_name'] ?? null, 'job_title' => $c['job_title'] ?? null, 'username' => $username, 'role' => $role,
             ]);
         }
 
@@ -135,14 +138,14 @@ class UsersImporter extends Importer
                 $rec = $r['record'];
                 $user = User::query()->where('username', $rec['username'])->first();
                 if ($user !== null) {
-                    $user->update(['name' => $rec['name'], 'full_name' => User::blankToNull($rec['full_name'] ?? null)]);
+                    $user->update(['name' => $rec['name'], 'full_name' => User::blankToNull($rec['full_name'] ?? null), 'job_title' => User::blankToNull($rec['job_title'] ?? null)]);
                     $updated++;
 
                     continue;
                 }
                 $pin = (string) array_shift($pins);
                 $user = User::create([
-                    'name' => $rec['name'], 'full_name' => User::blankToNull($rec['full_name'] ?? null), 'username' => $rec['username'], 'email' => null,
+                    'name' => $rec['name'], 'full_name' => User::blankToNull($rec['full_name'] ?? null), 'job_title' => User::blankToNull($rec['job_title'] ?? null), 'username' => $rec['username'], 'email' => null,
                     // staff who sign in with a PIN never type a password: the account gets one nobody knows
                     'password' => Str::random(40), 'outlet_id' => $ctx->outletId,
                     'pin_hash' => Hash::make($pin), 'pin_encrypted' => Crypt::encryptString($pin), 'pin_must_change' => true,

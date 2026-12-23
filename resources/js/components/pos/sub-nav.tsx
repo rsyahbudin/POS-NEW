@@ -53,8 +53,7 @@ export function SubNav({
             )}
         >
             {visible.map((t) => {
-                const active =
-                    path === t.href || path.startsWith(`${t.href}/`);
+                const active = path === t.href || path.startsWith(`${t.href}/`);
 
                 return (
                     <Link
@@ -103,6 +102,11 @@ export const salesReportTabs: Tab[] = [
     {
         href: '/admin/reports/adjustments',
         label: 'Diskon / Void / Refund',
+        permission: 'view-sales-reports',
+    },
+    {
+        href: '/admin/reports/tax',
+        label: 'Rekap PB1 & Online',
         permission: 'view-sales-reports',
     },
 ];

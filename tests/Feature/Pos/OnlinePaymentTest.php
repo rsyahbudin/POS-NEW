@@ -9,7 +9,10 @@ use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Online\FakeGateway;
 use App\Domain\Payment\Online\OnlineActor;
 use App\Domain\Payment\Online\OnlinePaymentService;
+use App\Domain\Reporting\GatewayReports;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 function qrisOn(string $provider = 'fake'): void
@@ -46,7 +49,7 @@ it('lets a guest pay the table bill by QRIS and books it into the open shift as 
     $this->postJson('/webhooks/qris/fake', fakeHook($op))->assertOk(); // gateway retries are harmless
 
     $payment = Payment::query()->firstOrFail();
-    expect(Payment::query()->count())->toBe(1)->and($payment->amount)->toBe(44000)->and($payment->account_id)->toBe(method('qris')->account_id);
+    expect(Payment::query()->count())->toBe(1)->and($payment->amount)->toBe(44000)->and($payment->account_id)->toBe(method('online')->account_id)->and($payment->fee)->toBe(308); // 0.7% of 44.000, kept by the gateway
     expect($payment->received_by)->toBe(OnlineActor::user()->id)->and($order->fresh()->status)->toBe(OrderStatus::Paid);
     expect($op->fresh()->applied_at)->not->toBeNull();
     $this->getJson("/m/{$table->qr_token}/pay/{$op->public_id}")->assertJsonPath('status', 'paid')->assertJsonPath('qr', null);
@@ -152,4 +155,58 @@ it('lets a guest finish a test payment from the QR page in test mode, never in p
 
     $this->postJson($url)->assertOk()->assertJsonPath('status', 'paid');
     expect(Payment::query()->count())->toBe(1);
+});
+
+it('books the gateway fee as an expense and keeps the gateway balance apart from QRIS at the cashier', function () {
+    qrisOn();
+    openShiftFor(userWithRole('cashier'), 0);
+    $table = Table::query()->first();
+    placeOrder(tableId: $table->id);
+    $this->postJson("/m/{$table->qr_token}/pay")->assertCreated();
+    $this->postJson('/webhooks/qris/fake', fakeHook(OnlinePayment::query()->firstOrFail()))->assertOk();
+
+    $balance = fn (int $accountId) => (int) DB::table('journal_lines')->where('account_id', $accountId)->selectRaw('COALESCE(SUM(debit),0) - COALESCE(SUM(credit),0) b')->value('b');
+    expect($balance(method('online')->account_id))->toBe(44000 - 308)->and($balance(method('qris')->account_id))->toBe(0)->and(accountBalance('card_fee'))->toBe(308);
+    assertJournalsBalanced();
+});
+
+it('keeps the gateway method off the cashier screen', function () {
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 0);
+    $this->actingAs($cashier)->get('/pos')->assertInertia(fn ($page) => $page->where('paymentMethods', fn ($m) => collect($m)->doesntContain('type', 'online')));
+});
+
+it('voids a code the guest still holds when the cashier takes the payment', function () {
+    qrisOn();
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 0);
+    $table = Table::query()->first();
+    $order = placeOrder(tableId: $table->id);
+    $this->postJson("/m/{$table->qr_token}/pay")->assertCreated();
+
+    pay($order, $cashier);
+
+    $op = OnlinePayment::query()->firstOrFail()->fresh();
+    expect($op->status)->toBe('expired')->and($op->error)->toContain('kasir');
+});
+
+it('adds up the monthly tax and the gateway money in one report', function () {
+    qrisOn();
+    $manager = userWithRole('manager');
+    openShiftFor(userWithRole('cashier'), 0);
+    enableTax();
+    $table = Table::query()->first();
+    placeOrder(tableId: $table->id);
+    $this->postJson("/m/{$table->qr_token}/pay")->assertCreated();
+    $this->postJson('/webhooks/qris/fake', fakeHook(OnlinePayment::query()->firstOrFail()))->assertOk();
+
+    $this->actingAs($manager)->get('/admin/reports/tax')->assertOk()->assertInertia(fn ($page) => $page->component('admin/reports/tax')
+        ->where('gateway.count', 1)->where('gateway.fee', fn ($fee) => $fee > 0)->has('days', 1)->where('days.0.tax', fn ($t) => $t > 0));
+    $this->actingAs($manager)->get('/admin/reports/tax/export?format=xlsx')->assertOk();
+    $this->actingAs(userWithRole('cashier'))->get('/admin/reports/tax')->assertForbidden();
+});
+
+it('counts the payout date in working days', function () {
+    $friday = CarbonImmutable::parse('2026-12-18'); // a Friday
+    expect(GatewayReports::payableFrom($friday)->toDateString())->toBe('2026-12-23');
 });

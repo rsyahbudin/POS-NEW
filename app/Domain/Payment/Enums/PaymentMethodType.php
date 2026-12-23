@@ -8,4 +8,13 @@ enum PaymentMethodType: string
     case Qris = 'qris';
     case Transfer = 'transfer';
     case Card = 'card';
+
+    /** Paid from the guest's phone through the payment gateway (Midtrans). Never offered at the cashier. */
+    case Online = 'online';
+
+    /** Methods where the bank or gateway keeps a percentage of every charge. */
+    public function hasFee(): bool
+    {
+        return $this === self::Card || $this === self::Online;
+    }
 }

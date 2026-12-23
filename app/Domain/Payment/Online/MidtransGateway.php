@@ -59,6 +59,11 @@ class MidtransGateway implements QrisGateway
         return $this->map(is_array($body) ? (string) ($body['transaction_status'] ?? '') : '');
     }
 
+    public function cancel(string $orderId): void
+    {
+        Http::withBasicAuth($this->serverKey, '')->acceptJson()->timeout(10)->post($this->base()."/v2/{$orderId}/cancel");
+    }
+
     private function map(string $status): string
     {
         return match ($status) {

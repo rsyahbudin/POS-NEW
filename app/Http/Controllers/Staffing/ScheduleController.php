@@ -67,7 +67,7 @@ class ScheduleController extends Controller
             'days' => collect(range(0, 6))->map(fn (int $i) => $week->addDays($i)->toDateString())->all(),
             'types' => $types->map(fn (WorkShiftType $t) => ['id' => $t->id, 'name' => $t->name, 'starts_at' => substr($t->starts_at, 0, 5), 'ends_at' => substr($t->ends_at, 0, 5), 'is_active' => $t->is_active, 'hours' => round($t->durationMinutes() / 60, 1)])->all(),
             'people' => $this->roster($id)->map(fn (User $u) => [
-                'id' => $u->id, 'name' => $u->name, 'role' => $u->getRoleNames()->first(), 'default_position' => Positions::defaultFor($u), 'allowed_positions' => Positions::allowedFor($u), 'hours' => round(($minutes[$u->id] ?? 0) / 60, 1),
+                'id' => $u->id, 'name' => $u->name, 'title' => $u->jobTitle(), 'default_position' => Positions::defaultFor($u), 'allowed_positions' => Positions::allowedFor($u), 'hours' => round(($minutes[$u->id] ?? 0) / 60, 1),
                 'shifts' => collect($assign[$u->id] ?? [])->map(fn ($types) => collect($types)->map(fn ($positions, $typeId) => ['type_id' => $typeId, 'positions' => array_values(array_filter($positions, fn ($p) => $p !== 'none'))])->values()->all())->all() ?: (object) [],
             ])->all(),
             'coverage' => collect($coverage)->map(fn ($c) => collect($c)->map(fn ($u) => count($u))->all())->all() ?: (object) [],
@@ -370,7 +370,7 @@ class ScheduleController extends Controller
                     return "{$type->name} ".substr($type->starts_at, 0, 5).'–'.substr($type->ends_at, 0, 5).($pos !== '' ? " ({$pos})" : '');
                 })->implode("\n");
             }
-            $lines[] = [$person->name, $person->getRoleNames()->first() ?? '', ...$cells, round($sum, 1)];
+            $lines[] = [$person->name, $person->jobTitle(), ...$cells, round($sum, 1)];
         }
 
         return ReportFile::download($format, "Jadwal kerja {$week->toDateString()}", [

@@ -38,4 +38,6 @@ class FakeGateway implements QrisGateway
     {
         return 'pending';
     }
+
+    public function cancel(string $orderId): void {}
 }

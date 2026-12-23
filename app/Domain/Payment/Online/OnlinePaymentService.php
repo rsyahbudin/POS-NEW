@@ -173,6 +173,22 @@ class OnlinePaymentService
         }
     }
 
+    /**
+     * The cashier took the money for this bill, so any code a guest still holds must stop working: otherwise the guest
+     * could pay twice and the second payment would have nowhere to go.
+     */
+    public function cancelPending(int $billId): void
+    {
+        OnlinePayment::query()->where('bill_id', $billId)->where('status', 'pending')->get()->each(function (OnlinePayment $op) {
+            $op->update(['status' => 'expired', 'error' => 'Dibatalkan: tagihan dibayar di kasir.']);
+            try {
+                $this->gateway($op->provider)->cancel('pos-'.$op->public_id);
+            } catch (Throwable) {
+                // the code simply runs out on its own
+            }
+        });
+    }
+
     /** Books a paid charge as a payment. Safe to call again until it succeeds. */
     public function apply(OnlinePayment $op): void
     {
@@ -192,7 +208,9 @@ class OnlinePaymentService
                 }
                 $shift = Shift::query()->where('outlet_id', $op->outlet_id)->whereNull('closed_at')->latest('opened_at')->first()
                     ?? throw new OrderException('Tidak ada shift terbuka untuk mencatat pembayaran. Buka shift, lalu terapkan ulang.');
-                $method = PaymentMethod::query()->where('outlet_id', $op->outlet_id)->where('type', PaymentMethodType::Qris->value)->where('is_active', true)->orderBy('sort')->first()
+                $methods = PaymentMethod::query()->where('outlet_id', $op->outlet_id)->where('is_active', true)->whereIn('type', [PaymentMethodType::Online->value, PaymentMethodType::Qris->value]);
+                // the dedicated gateway method first; a plain QRIS method only as a fallback for outlets that never got one
+                $method = (clone $methods)->where('type', PaymentMethodType::Online->value)->orderBy('sort')->first() ?? $methods->where('type', PaymentMethodType::Qris->value)->orderBy('sort')->first()
                     ?? throw new OrderException('Tidak ada metode bayar bertipe QRIS yang aktif.');
 
                 $payment = $this->record->handle($bill, OnlineActor::user(), $method->id, $op->amount, "online-{$op->id}", $op->provider_ref, $shift);

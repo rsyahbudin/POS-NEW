@@ -19,7 +19,7 @@ type Entry = { type_id: number; positions: string[] };
 type Person = {
     id: number;
     name: string;
-    role: string | null;
+    title: string | null;
     default_position: string;
     allowed_positions: string[];
     hours: number;

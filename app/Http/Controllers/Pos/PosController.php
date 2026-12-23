@@ -11,6 +11,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderRound;
 use App\Domain\Ordering\StationLabels;
+use App\Domain\Payment\Enums\PaymentMethodType;
 use App\Domain\Payment\Models\PaymentMethod;
 use App\Domain\Payment\Online\OnlinePaymentService;
 use App\Domain\Pricing\Models\DiscountPreset;
@@ -40,7 +41,7 @@ class PosController extends Controller
 
         return Inertia::render('pos/index', [
             'menu' => MenuPresenter::categories($outletId),
-            'paymentMethods' => Cache::remember(PaymentMethod::cacheKey($outletId), 600, fn () => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->get(['id', 'name', 'type', 'fee_bp'])->toArray()),
+            'paymentMethods' => Cache::remember(PaymentMethod::cacheKey($outletId), 600, fn () => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->where('type', '!=', PaymentMethodType::Online->value)->orderBy('sort')->get(['id', 'name', 'type', 'fee_bp'])->toArray()),
             'shift' => $shift ? ['id' => $shift->id, 'opened_at' => $shift->opened_at->toIso8601String(), 'mine' => $shift->user_id === $user->id, 'owner' => $shift->user?->name] : null,
             'suggestedOpening' => app(OpenShiftAction::class)->suggestedOpeningCash(),
             'can' => [
@@ -156,6 +157,26 @@ class PosController extends Controller
                 'paid_by' => $o->payments->map(fn ($p) => $p->receiver?->name)->filter()->unique()->values()->all(),
                 'bills' => $o->bills->where('is_unallocated', false)->map(fn ($b) => ['id' => $b->id, 'label' => $b->label, 'status' => $b->status->value, 'total' => $b->grand_total])->values()->all(),
             ])->values()->all(),
+        ]);
+    }
+
+    /** What one order of the history list contains: the items as sold, the charges, discounts and how it was paid. */
+    public function historyOrder(Order $order): JsonResponse
+    {
+        abort_unless($order->outlet_id === $this->outlet->id(), 404);
+        $order->load(['items', 'charges', 'discounts', 'payments.method:id,name', 'payments.receiver:id,name']);
+
+        return response()->json([
+            'number' => $order->number,
+            'items' => $order->items->map(fn ($i) => [
+                'id' => $i->id, 'name' => $i->name_snapshot, 'qty' => $i->qty, 'unit_price' => $i->unit_price, 'line_total' => $i->line_total,
+                'modifiers' => collect($i->modifiers_snapshot ?? [])->map(fn ($m) => (string) ($m['name'] ?? ''))->filter()->values()->all(),
+                'note' => $i->note, 'voided' => $i->voided_at !== null, 'void_reason' => $i->void_reason,
+                'comp' => $i->comp_type?->value,
+            ])->values()->all(),
+            'subtotal' => $order->subtotal, 'discount' => $order->discount_total, 'rounding' => $order->rounding, 'total' => $order->grand_total, 'refunded' => $order->refunded_total,
+            'charges' => $order->charges->map(fn ($c) => ['name' => $c->name_snapshot, 'amount' => $c->amount, 'inclusive' => $c->is_inclusive])->values()->all(),
+            'payments' => $order->payments->map(fn ($p) => ['method' => $p->method->name ?? '-', 'amount' => $p->amount, 'by' => $p->receiver?->name])->values()->all(),
         ]);
     }
 }

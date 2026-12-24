@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
  * One kind of Excel import. `check` reads rows without writing anything (used for the preview and again
  * right before applying); `apply` writes the valid ones.
  *
- * A result row: line, status (ok | new | update | error), message, cells (as shown), record (normalised data).
+ * A result row: line, status (ok | new | update | unchanged | error), message, cells (as shown), record (normalised data).
  */
 abstract class Importer
 {

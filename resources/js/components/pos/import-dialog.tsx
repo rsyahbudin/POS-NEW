@@ -15,7 +15,7 @@ type Info = {
 };
 type Row = {
     line: number;
-    status: 'ok' | 'new' | 'update' | 'error';
+    status: 'ok' | 'new' | 'update' | 'unchanged' | 'error';
     message: string | null;
     cells: Record<string, string | null>;
 };
@@ -25,6 +25,7 @@ type Preview = {
         ok: number;
         new: number;
         update: number;
+        unchanged: number;
         error: number;
     };
     columns: { key: string; label: string }[];
@@ -38,6 +39,10 @@ const BADGE: Record<string, { label: string; cls: string }> = {
     ok: { label: 'Siap', cls: 'bg-success-soft text-success' },
     new: { label: 'Baru', cls: 'bg-info-soft text-info' },
     update: { label: 'Diperbarui', cls: 'bg-warning-soft text-warning' },
+    unchanged: {
+        label: 'Tidak berubah',
+        cls: 'bg-muted text-muted-foreground',
+    },
     error: { label: 'Salah', cls: 'bg-danger-soft text-danger' },
 };
 
@@ -228,7 +233,8 @@ export function ImportDialog({
                             key={label}
                             className={cn(
                                 'min-w-0 rounded-lg border px-2 py-2 text-center text-xs font-semibold break-words',
-                                on && 'border-primary bg-primary/5 text-foreground',
+                                on &&
+                                    'border-primary bg-primary/5 text-foreground',
                                 done &&
                                     'border-success/40 bg-success-soft text-success',
                                 !on &&
@@ -357,7 +363,15 @@ export function ImportDialog({
                         <span className="rounded bg-muted px-2 py-1">
                             {preview.summary.total} baris
                         </span>
-                        {(['new', 'update', 'ok', 'error'] as const).map(
+                        {(
+                            [
+                                'new',
+                                'update',
+                                'unchanged',
+                                'ok',
+                                'error',
+                            ] as const
+                        ).map(
                             (s) =>
                                 preview.summary[s] > 0 && (
                                     <span
@@ -377,16 +391,16 @@ export function ImportDialog({
                         <table className="w-max min-w-full text-sm">
                             <thead className="sticky top-0 bg-muted text-left">
                                 <tr>
-                                    <th className="whitespace-nowrap px-2 py-1.5">
+                                    <th className="px-2 py-1.5 whitespace-nowrap">
                                         Baris
                                     </th>
-                                    <th className="whitespace-nowrap px-2 py-1.5">
+                                    <th className="px-2 py-1.5 whitespace-nowrap">
                                         Status
                                     </th>
                                     {cols.map((c) => (
                                         <th
                                             key={c.key}
-                                            className="whitespace-nowrap px-2 py-1.5"
+                                            className="px-2 py-1.5 whitespace-nowrap"
                                         >
                                             {c.label}
                                         </th>

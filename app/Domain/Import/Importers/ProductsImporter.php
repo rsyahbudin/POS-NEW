@@ -99,7 +99,7 @@ class ProductsImporter extends Importer
 
     public function check(array $rows, ImportContext $ctx): array
     {
-        $products = Product::query()->where('outlet_id', $ctx->outletId)->get();
+        $products = Product::query()->where('outlet_id', $ctx->outletId)->with('category')->get();
         $byName = $products->keyBy(fn (Product $p) => mb_strtolower($p->name));
         $seen = [];
         $out = [];
@@ -149,7 +149,13 @@ class ProductsImporter extends Importer
             if ($photo !== null && ($shown['photo'] ?? null) === null) {
                 $shown['photo'] = $photo['name'];
             }
-            $out[] = $this->result($row['line'], $found ? 'update' : 'new', $photo !== null ? 'Foto: '.$photo['name'] : null, $shown, [
+            $same = $found !== null && $photo === null && $this->same($found, [
+                'name' => $name, 'category' => $category, 'price' => $price, 'description' => $c['description'] ?? null,
+                'stock_set' => $stockRaw !== null, 'stock' => $stock, 'available' => $avail, 'show_in_qr' => $inQr, 'tax_exempt' => $exempt,
+                'sell_from_set' => $fromSet, 'sell_from' => $from, 'sell_until_set' => $untilSet, 'sell_until' => $until,
+            ]);
+            $status = $found === null ? 'new' : ($same ? 'unchanged' : 'update');
+            $out[] = $this->result($row['line'], $status, $photo !== null ? 'Foto: '.$photo['name'] : null, $shown, [
                 'id' => $found?->id, 'name' => $name, 'category' => $category, 'price' => $price,
                 'stock_set' => $stockRaw !== null, 'stock' => $stock, 'description' => $c['description'] ?? null, 'available' => $avail,
                 'photo' => $photo['path'] ?? null,
@@ -165,8 +171,14 @@ class ProductsImporter extends Importer
         $categories = Category::query()->where('outlet_id', $ctx->outletId)->get()->keyBy(fn (Category $c) => mb_strtolower($c->name));
         $new = 0;
         $updated = 0;
+        $unchanged = 0;
         $newCategories = 0;
         foreach ($results as $r) {
+            if ($r['status'] === 'unchanged') {
+                $unchanged++;
+
+                continue;
+            }
             $rec = $r['record'];
             $cat = $categories->get(mb_strtolower($rec['category']));
             if ($cat === null) {
@@ -214,7 +226,40 @@ class ProductsImporter extends Importer
         }
         Audit::log('import.products', null, ['new' => $new, 'updated' => $updated], $ctx->user);
 
-        return "Impor selesai: {$new} menu baru, {$updated} diperbarui".($newCategories > 0 ? ", {$newCategories} kategori baru" : '').'.';
+        return "Impor selesai: {$new} menu baru, {$updated} diperbarui".($unchanged > 0 ? ", {$unchanged} tidak berubah" : '').($newCategories > 0 ? ", {$newCategories} kategori baru" : '').'.';
+    }
+
+    /**
+     * True when writing this row would leave the menu exactly as it is: every field the file sets already matches.
+     * Fields the file leaves blank are not touched by apply(), so they are not compared (description is the exception:
+     * apply() always writes it).
+     *
+     * @param  array<string, mixed>  $rec
+     */
+    private function same(Product $p, array $rec): bool
+    {
+        if ($p->sku === null || $p->sku === '' || $p->name !== $rec['name']) {
+            return false;
+        }
+        if (mb_strtolower((string) $p->category?->name) !== mb_strtolower((string) $rec['category'])) {
+            return false;
+        }
+        if ((int) $p->base_price !== (int) $rec['price'] || ($p->description ?: null) !== ($rec['description'] ?: null)) {
+            return false;
+        }
+        if ($rec['stock_set'] && ($p->stock_qty === null ? null : (int) $p->stock_qty) !== $rec['stock']) {
+            return false;
+        }
+        foreach (['available' => 'is_available', 'show_in_qr' => 'show_in_qr', 'tax_exempt' => 'tax_exempt'] as $key => $column) {
+            if ($rec[$key] !== null && (bool) $p->{$column} !== $rec[$key]) {
+                return false;
+            }
+        }
+        if ($rec['sell_from_set'] && $p->sell_from?->toDateString() !== $rec['sell_from']) {
+            return false;
+        }
+
+        return ! ($rec['sell_until_set'] && $p->sell_until?->toDateString() !== $rec['sell_until']);
     }
 
     /** @return array{path: string, name: string}|null */

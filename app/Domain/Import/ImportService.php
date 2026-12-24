@@ -52,7 +52,7 @@ class ImportService
         $count = fn (string $s) => count(array_filter($results, fn ($r) => $r['status'] === $s));
 
         return [
-            'summary' => ['total' => count($results), 'ok' => $count('ok'), 'new' => $count('new'), 'update' => $count('update'), 'error' => $count('error')],
+            'summary' => ['total' => count($results), 'ok' => $count('ok'), 'new' => $count('new'), 'update' => $count('update'), 'unchanged' => $count('unchanged'), 'error' => $count('error')],
             'columns' => collect($importer->columns())->map(fn ($c, $k) => ['key' => $k, 'label' => $c['label']])->values()->all(),
             'rows' => array_map(fn ($r) => ['line' => $r['line'], 'status' => $r['status'], 'message' => $r['message'], 'cells' => $r['cells']], $results),
             'payload' => $read['rows'],

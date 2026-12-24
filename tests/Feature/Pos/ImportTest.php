@@ -395,6 +395,48 @@ it('keeps an existing SKU when a menu item is imported again', function () {
     expect($americano->fresh()->sku)->toBe($sku);
 });
 
+it('marks menu rows that already match the file as unchanged, and only the edited one as updated', function () {
+    $manager = userWithRole('manager');
+    $categoryId = product('Americano')->category_id;
+    foreach (['Americano' => 22000, 'Latte' => 30000] as $name => $price) {
+        Product::query()->where('name', $name)->exists()
+            ?: Product::create(['outlet_id' => (int) Outlet::query()->value('id'), 'category_id' => $categoryId, 'name' => $name, 'base_price' => $price, 'sort' => 0]);
+    }
+    $rows = fn (string $latte) => [['Menu *', 'Kategori *', 'Harga *'], ['Americano', 'Kopi', '22000'], ['Latte', 'Kopi', $latte]];
+
+    $first = previewOf($this, 'products', sheetFile($rows('30000')), $manager)->assertOk()->json();
+    $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $first['payload']])->assertOk();
+
+    $again = previewOf($this, 'products', sheetFile($rows('30000')), $manager)->assertOk()->json();
+    expect($again['summary'])->toMatchArray(['total' => 2, 'update' => 0, 'unchanged' => 2]);
+
+    $edited = previewOf($this, 'products', sheetFile($rows('32000')), $manager)->assertOk()->json();
+    expect($edited['summary'])->toMatchArray(['update' => 1, 'unchanged' => 1])
+        ->and(collect($edited['rows'])->firstWhere('status', 'update')['cells']['name'])->toBe('Latte');
+    $apply = $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $edited['payload']])->assertOk()->json();
+    expect(json_encode($apply))->toContain('1 diperbarui')->toContain('1 tidak berubah');
+});
+
+it('marks a menu whose variants and groups already match the file as unchanged, and flags it when one price differs', function () {
+    $manager = userWithRole('manager');
+    Product::create(['outlet_id' => (int) Outlet::query()->value('id'), 'category_id' => product('Americano')->category_id, 'name' => 'Ayam', 'base_price' => 20000, 'sort' => 0]);
+    $rows = fn (string $price) => [
+        ['Menu *', 'Varian', 'Harga varian', 'Grup opsi', 'Opsi', 'Harga opsi', 'Wajib', 'Min', 'Max'],
+        ['Ayam', 'Goreng', '25000', 'Sambal', 'Matah', '0', 'tidak', '0', '1'],
+        ['Ayam', 'Bakar', '28000', 'Sambal', 'Terasi', $price, 'tidak', '0', '1'],
+    ];
+    $first = previewOf($this, 'menu-options', sheetFile($rows('2000')), $manager)->assertOk()->json();
+    $this->actingAs($manager)->postJson('/import/menu-options/apply', ['rows' => $first['payload']])->assertOk();
+
+    $again = previewOf($this, 'menu-options', sheetFile($rows('2000')), $manager)->assertOk()->json();
+    expect($again['summary'])->toMatchArray(['total' => 2, 'update' => 0, 'unchanged' => 2]);
+    $done = $this->actingAs($manager)->postJson('/import/menu-options/apply', ['rows' => $again['payload']])->assertOk()->json();
+    expect(json_encode($done))->toContain('tidak ada perubahan');
+
+    $edited = previewOf($this, 'menu-options', sheetFile($rows('3000')), $manager)->assertOk()->json();
+    expect($edited['summary'])->toMatchArray(['update' => 2, 'unchanged' => 0]);
+});
+
 // ---------------------------------------------------------------- assets
 
 it('imports equipment: new ones get a code, existing codes are updated, labels and dates are understood', function () {
@@ -529,7 +571,7 @@ it('imports the tax-exempt flag of a menu item and leaves it alone when the cell
         ['Roti', 'Makanan', '15000', 'mungkin'],    // bad yes/no
     ]);
     $preview = previewOf($this, 'products', $file, $manager)->assertOk()->json();
-    expect($preview['summary'])->toMatchArray(['total' => 3, 'new' => 1, 'update' => 1, 'error' => 1]);
+    expect($preview['summary'])->toMatchArray(['total' => 3, 'new' => 1, 'update' => 0, 'unchanged' => 1, 'error' => 1]);
     $this->actingAs($manager)->postJson('/import/products/apply', ['rows' => $preview['payload']])->assertOk();
 
     expect($americano->fresh()->tax_exempt)->toBeTrue()->and(Product::query()->where('name', 'Prasmanan')->value('tax_exempt'))->toBeTrue();

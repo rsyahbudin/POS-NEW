@@ -241,11 +241,93 @@ class MenuOptionsImporter extends Importer
             ]);
         }
 
+        return $this->markUnchanged($out, $ctx);
+    }
+
+    /**
+     * Rows of a menu whose variants and option groups already match the file exactly become "unchanged".
+     * A menu counts only when the file lists variants for it (apply() replaces variants only then) and/or groups
+     * (apply() makes the menu's groups exactly the listed ones), and every listed thing already matches.
+     *
+     * @param  list<array<string, mixed>>  $out
+     * @return list<array<string, mixed>>
+     */
+    private function markUnchanged(array $out, ImportContext $ctx): array
+    {
+        $fileVariants = [];
+        $fileGroups = [];
+        $menuGroups = [];
+        foreach ($out as $r) {
+            if ($r['status'] === 'error') {
+                continue;
+            }
+            $rec = $r['record'];
+            $pid = (int) $rec['product_id'];
+            if ($rec['variant'] !== null) {
+                $fileVariants[$pid][] = [$rec['variant'], (int) $rec['variant_price']];
+            }
+            if ($rec['group'] === null) {
+                continue;
+            }
+            $key = mb_strtolower($rec['group']);
+            $g = $fileGroups[$key] ?? ['required' => false, 'min' => 0, 'max' => 1, 'options' => []];
+            $g['required'] = $rec['required'] ?? $g['required'];
+            $g['min'] = $rec['min'] !== null ? (int) $rec['min'] : $g['min'];
+            $g['max'] = $rec['max'] !== null ? (int) $rec['max'] : $g['max'];
+            $g['options'][mb_strtolower((string) $rec['option'])] ??= [(string) $rec['option'], (int) $rec['option_price']];
+            $fileGroups[$key] = $g;
+            $menuGroups[$pid][$key] = true;
+        }
+
+        $dbGroups = ModifierGroup::query()->where('outlet_id', $ctx->outletId)
+            ->with(['modifiers' => fn ($q) => $q->orderBy('sort')->orderBy('id')])->get()
+            ->keyBy(fn (ModifierGroup $g) => mb_strtolower($g->name));
+        $groupSame = [];
+        foreach ($fileGroups as $key => $g) {
+            $db = $dbGroups->get($key);
+            $groupSame[$key] = $db !== null
+                && (bool) $db->is_required === $g['required']
+                && (int) $db->min_select === $g['min']
+                && (int) $db->max_select === max($g['max'], max(1, $g['min']))
+                && $db->modifiers->every(fn ($m) => $m->is_available)
+                && $db->modifiers->map(fn ($m) => [$m->name, (int) $m->price_delta])->values()->all() === array_values($g['options']);
+        }
+
+        $products = Product::query()->where('outlet_id', $ctx->outletId)
+            ->whereIn('id', array_unique(array_merge(array_keys($fileVariants), array_keys($menuGroups))))
+            ->with(['variants' => fn ($q) => $q->orderBy('sort')->orderBy('id'), 'modifierGroups'])->get()->keyBy('id');
+        $same = [];
+        foreach ($products as $pid => $product) {
+            $ok = true;
+            if (isset($fileVariants[$pid])) {
+                $ok = $product->variants->every(fn ($v) => $v->is_available)
+                    && $product->variants->map(fn ($v) => [$v->name, (int) $v->price])->values()->all() === $fileVariants[$pid];
+            }
+            if ($ok && isset($menuGroups[$pid])) {
+                $wanted = collect(array_keys($menuGroups[$pid]))->map(fn ($k) => $dbGroups->get($k)?->id)->sort()->values()->all();
+                $ok = ! in_array(null, $wanted, true)
+                    && $wanted === $product->modifierGroups->pluck('id')->sort()->values()->all()
+                    && collect(array_keys($menuGroups[$pid]))->every(fn ($k) => $groupSame[$k]);
+            }
+            $same[$pid] = $ok;
+        }
+
+        foreach ($out as $i => $r) {
+            if ($r['status'] !== 'error' && ($same[(int) $r['record']['product_id']] ?? false)) {
+                $out[$i]['status'] = 'unchanged';
+                $out[$i]['message'] = 'Tidak ada perubahan.';
+            }
+        }
+
         return $out;
     }
 
     public function apply(array $results, ImportContext $ctx): string
     {
+        if ($results !== [] && collect($results)->every(fn ($r) => $r['status'] === 'unchanged')) {
+            return 'Impor selesai: tidak ada perubahan.';
+        }
+
         /** @var array<int, list<array{name: string, price: int}>> $variantsByProduct */
         $variantsByProduct = [];
         /** @var array<string, array{required: bool, min: int, max: int, options: list<array{name: string, price: int}>, product_ids: list<int>}> $groups */

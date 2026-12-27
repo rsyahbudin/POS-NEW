@@ -1,7 +1,16 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Copy, Plus, Settings2 } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Copy,
+    Plus,
+    Settings2,
+    Wand2,
+} from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { Modal } from '@/components/pos/modal';
+import { ScheduleGenerator } from '@/components/pos/schedule-generator';
+import type { ScheduleRules } from '@/components/pos/schedule-generator';
 import { Field, PageHeader } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,7 +43,8 @@ type Props = {
     positions: { key: string; label: string }[];
     standard_hours: number;
     me: number | null;
-    can: { manage: boolean; approve: boolean };
+    can: { manage: boolean; approve: boolean; generate: boolean };
+    rules: ScheduleRules | null;
     max_per_day: number;
 };
 
@@ -71,7 +81,9 @@ export default function Schedule({
     me,
     can,
     max_per_day,
+    rules,
 }: Props) {
+    const [generating, setGenerating] = useState(false);
     const errors = usePage().props.errors as Record<string, string>;
     const active = types.filter((t) => t.is_active);
     const byId = Object.fromEntries(types.map((t) => [t.id, t]));
@@ -271,6 +283,14 @@ export default function Schedule({
                                     >
                                         <Copy /> Salin minggu lalu
                                     </Button>
+                                    {can.generate && rules && (
+                                        <Button
+                                            className="h-11"
+                                            onClick={() => setGenerating(true)}
+                                        >
+                                            <Wand2 /> Buat otomatis
+                                        </Button>
+                                    )}
                                 </>
                             )}
                         </>
@@ -767,6 +787,17 @@ export default function Schedule({
                 </Modal>
             )}
 
+            {generating && rules && (
+                <ScheduleGenerator
+                    week={week}
+                    days={days}
+                    types={types}
+                    people={people}
+                    positions={positions}
+                    rules={rules}
+                    onClose={() => setGenerating(false)}
+                />
+            )}
             {manageTypes && (
                 <Modal
                     open

@@ -27,6 +27,7 @@ type PrinterRow = {
     name: string;
     roles: string[];
     station_id: number | null;
+    is_checker: boolean;
     paper_width: number;
     copies: number;
     is_active: boolean;
@@ -53,6 +54,7 @@ const empty: Form = {
     name: '',
     roles: ['receipt'],
     station_id: null,
+    is_checker: false,
     paper_width: 58,
     copies: 1,
     is_active: true,
@@ -181,7 +183,7 @@ export default function PrintersPage({
                                     Mencetak: {p.roles.map(label).join(', ')}
                                     {features.stations &&
                                         p.roles.includes('ticket') &&
-                                        ` · ${stationName(p.station_id) || 'Semua station'}`}
+                                        ` · ${p.is_checker ? 'Checker (semua item)' : stationName(p.station_id) || 'Semua station'}`}
                                 </p>
                                 <div className="flex flex-wrap gap-2">
                                     <Button
@@ -421,31 +423,55 @@ export default function PrintersPage({
                             ))}
                         </div>
                     </Field>
-                    {features.stations && form.roles.includes('ticket') && (
-                        <Field
-                            label="Station"
-                            hint="Printer ini hanya mencetak pesanan dari station yang dipilih (mis. Bar atau Dapur)."
-                        >
-                            <Select
-                                value={form.station_id ?? ''}
+                    {form.roles.includes('ticket') && (
+                        <label className="flex min-h-11 items-start gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                className="mt-0.5 size-5 shrink-0"
+                                checked={form.is_checker}
                                 onChange={(e) =>
                                     setForm({
                                         ...form,
-                                        station_id: e.target.value
-                                            ? Number(e.target.value)
-                                            : null,
+                                        is_checker: e.target.checked,
                                     })
                                 }
-                            >
-                                <option value="">Semua station</option>
-                                {stations.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                        {s.name}
-                                    </option>
-                                ))}
-                            </Select>
-                        </Field>
+                            />
+                            <span>
+                                Printer checker
+                                <span className="block text-muted-foreground">
+                                    Menerima semua item tiap pesanan, dengan
+                                    kotak [ ] untuk dicentang saat diantar.
+                                </span>
+                            </span>
+                        </label>
                     )}
+                    {features.stations &&
+                        !form.is_checker &&
+                        form.roles.includes('ticket') && (
+                            <Field
+                                label="Station"
+                                hint="Printer ini hanya mencetak pesanan dari station yang dipilih (mis. Bar atau Dapur)."
+                            >
+                                <Select
+                                    value={form.station_id ?? ''}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            station_id: e.target.value
+                                                ? Number(e.target.value)
+                                                : null,
+                                        })
+                                    }
+                                >
+                                    <option value="">Semua station</option>
+                                    {stations.map((s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </Field>
+                        )}
                     <div className="grid grid-cols-2 gap-2">
                         <Field label="Lebar kertas">
                             <Select

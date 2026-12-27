@@ -87,7 +87,23 @@ try {
  * must not ask for the sound again. Whenever the browser already allows sound (an earlier tap, or a site it trusts),
  * the context starts running by itself and no hint is shown at all.
  */
+/**
+ * Tells Safari the beeps are short notifications, so they play over music from another tab or app
+ * instead of pausing it. Browsers without the Audio Session API ignore this.
+ */
+function shareAudio() {
+    const session = (
+        navigator as Navigator & { audioSession?: { type: string } }
+    ).audioSession;
+
+    if (session) {
+        session.type = 'transient';
+    }
+}
+
 function engine(): AudioContext | null {
+    shareAudio();
+
     if (shared.ctx) {
         return shared.ctx;
     }
@@ -140,6 +156,7 @@ function tryResume() {
 
 /** Primes the <audio> path too (iOS Safari only trusts a play() made inside a tap). */
 function primeAudio() {
+    shareAudio();
     void new Audio(wavFor('order', 0.0001))
         .play()
         .then(() => markUnlocked())

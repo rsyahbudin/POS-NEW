@@ -15,6 +15,7 @@ use App\Domain\Payment\Enums\PaymentMethodType;
 use App\Domain\Payment\Models\PaymentMethod;
 use App\Domain\Payment\Online\OnlinePaymentService;
 use App\Domain\Pricing\Models\DiscountPreset;
+use App\Domain\Printing\Models\Printer;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Shift\Actions\OpenShiftAction;
@@ -72,6 +73,10 @@ class PosController extends Controller
                 'outlet_id' => $outletId,
             ],
             'discountPresets' => Cache::remember(DiscountPreset::cacheKey($outletId), 600, fn () => DiscountPreset::query()->where('outlet_id', $outletId)->where('is_active', true)->orderBy('sort')->orderBy('name')->get(['id', 'name', 'type', 'value', 'needs_pin', 'member_only'])->toArray()),
+            // printers without an IP are served by a device: the POS screen prints the queue of the ones this device enabled
+            'device_printers' => $user->can('use-print-station')
+                ? Printer::query()->where('outlet_id', $outletId)->where('is_active', true)->whereNull('host')->orderBy('id')->get(['id', 'name', 'paper_width'])->all()
+                : [],
             'offline' => ['enabled' => (bool) $this->settings->get('offline.enabled', false) && $user->can('sell-offline'), 'outlet' => $this->outlet->get()->name ?: 'Outlet'],
             'memberConfig' => app(MemberService::class)->publicConfig() + ['can_serve' => (bool) $user->can('serve-members')],
             'state' => $this->state(),

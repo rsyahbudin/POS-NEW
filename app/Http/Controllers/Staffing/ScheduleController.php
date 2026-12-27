@@ -6,9 +6,11 @@ use App\Domain\Notification\Notifier;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Staffing\LongshiftService;
+use App\Domain\Staffing\Models\ScheduleRule;
 use App\Domain\Staffing\Models\WorkSchedule;
 use App\Domain\Staffing\Models\WorkShiftType;
 use App\Domain\Staffing\Positions;
+use App\Domain\Staffing\ScheduleGenerator;
 use App\Domain\Staffing\ShiftHours;
 use App\Exports\ReportSheet;
 use App\Http\Controllers\Controller;
@@ -29,6 +31,9 @@ use Inertia\Response;
 class ScheduleController extends Controller
 {
     public const MAX_PER_DAY = 3;
+
+    /** Stations the automatic schedule fills (the MOD is planned by hand). */
+    private const AUTO_STATIONS = ['cashier', 'waiter', 'kitchen'];
 
     public function __construct(private OutletContext $outlet, private LongshiftService $longshift, private Notifier $notifier) {}
 
@@ -74,7 +79,8 @@ class ScheduleController extends Controller
             'positions' => collect(Positions::ALL)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'standard_hours' => intdiv($this->longshift->standardMinutes(), 60),
             'me' => $request->user()?->id,
-            'can' => ['manage' => (bool) $request->user()?->can('manage-schedule'), 'approve' => (bool) $request->user()?->can('approve-longshift')],
+            'can' => ['manage' => (bool) $request->user()?->can('manage-schedule'), 'approve' => (bool) $request->user()?->can('approve-longshift'), 'generate' => (bool) $request->user()?->can('generate-schedule') && (bool) $request->user()?->can('manage-schedule')],
+            'rules' => $request->user()?->can('generate-schedule') ? $this->rules($id, $types->where('is_active', true)) : null,
             'max_per_day' => self::MAX_PER_DAY,
         ]);
     }
@@ -290,6 +296,123 @@ class ScheduleController extends Controller
         }
 
         return back()->with('success', "{$added} shift disalin dari minggu sebelumnya.");
+    }
+
+    /**
+     * Fills the week from the rules and remembers them. Without "replace" only days that have nothing yet are filled;
+     * with it the week is planned anew. Days that are over are never touched. Everything can be edited afterwards.
+     */
+    public function generate(Request $request): RedirectResponse
+    {
+        $id = $this->outlet->id();
+        $rule = ['required', 'integer', 'min:0', 'max:20'];
+        $data = $request->validate([
+            'week' => 'required|date', 'replace' => 'boolean', 'holidays' => 'present|array|max:7', 'holidays.*' => 'date_format:Y-m-d',
+            'rules' => 'required|array', 'rules.middle_type_id' => 'nullable|integer', 'rules.stations' => 'required|array',
+            'rules.stations.*.weekday' => $rule, 'rules.stations.*.weekend' => $rule, 'rules.stations.*.middle' => $rule,
+            'rules.stations.*.days' => 'required|integer|min:2|max:7',
+            'rules.people' => 'present|array', 'rules.people.*' => 'integer|min:2|max:7',
+        ]);
+        $week = CarbonImmutable::parse($data['week'])->startOfWeek();
+        $this->assertMayEdit($request, $week->addDays(6));
+        $days = array_map(fn (int $i) => $week->addDays($i)->toDateString(), range(0, 6));
+        $today = CarbonImmutable::today()->toDateString();
+        $locked = array_values(array_filter($days, fn (string $d) => $d < $today));
+
+        $types = WorkShiftType::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('starts_at')->orderBy('id')->get()->keyBy('id');
+        $middle = isset($data['rules']['middle_type_id']) ? (int) $data['rules']['middle_type_id'] : null;
+        if ($middle !== null && ! $types->has($middle)) {
+            throw new OrderException('Shift middle tidak dikenal atau sudah nonaktif.');
+        }
+        // a middle shift is never a regular one: left unchosen, it is filled by hand
+        $shifts = array_values($types->reject(fn (WorkShiftType $t) => $t->id === $middle || str_contains(mb_strtolower($t->name), 'middle'))->keys()->all());
+        if ($shifts === []) {
+            throw new OrderException('Buat pola shift dulu (mis. Shift 1 dan Shift 2).');
+        }
+
+        $stations = [];
+        foreach (self::AUTO_STATIONS as $station) {
+            $s = $data['rules']['stations'][$station] ?? null;
+            if ($s !== null) {
+                $stations[$station] = ['weekday' => (int) $s['weekday'], 'weekend' => (int) $s['weekend'], 'middle' => (int) $s['middle'], 'days' => (int) $s['days']];
+            }
+        }
+        $own = array_map(intval(...), $data['rules']['people']);
+        ScheduleRule::query()->updateOrCreate(['outlet_id' => $id], ['rules' => ['middle_type_id' => $middle, 'stations' => $stations, 'people' => $own]]);
+
+        $roster = $this->roster($id)->filter(fn (User $u) => isset($stations[Positions::defaultFor($u)]))->keyBy('id');
+        if ($roster->isEmpty()) {
+            throw new OrderException('Belum ada staf kasir/bar, waiter, atau dapur yang aktif untuk dijadwalkan.');
+        }
+        $people = $roster->map(fn (User $u) => ['station' => Positions::defaultFor($u), 'days' => (int) ($own[$u->id] ?? data_get($stations, Positions::defaultFor($u).'.days', 6))])->all();
+
+        $fixed = [];
+        $rows = WorkSchedule::query()->where('outlet_id', $id)->whereIn('user_id', $roster->keys())->whereBetween('work_date', [$days[0], $days[6]])->get();
+        foreach ($rows as $row) {
+            $date = $row->work_date->toDateString();
+            if (! ($data['replace'] ?? false) || $date < $today) {
+                $fixed[$row->user_id][$date][] = $row->work_shift_type_id;
+                $fixed[$row->user_id][$date] = array_values(array_unique($fixed[$row->user_id][$date]));
+            }
+        }
+
+        $result = ScheduleGenerator::make($days, $data['holidays'], $people, $shifts, $middle, $stations, $fixed, $locked, (int) $week->format('W'));
+
+        $changed = [];
+        $filled = $rows->map(fn (WorkSchedule $w) => $w->user_id.'|'.$w->work_date->toDateString())->flip();
+        DB::transaction(function () use ($result, $roster, $request, $filled, &$changed) {
+            foreach ($result['plan'] as $userId => $perDay) {
+                $person = $roster->get($userId);
+                if ($person === null) {
+                    continue;
+                }
+                foreach ($perDay as $day => $shift) {
+                    if ($shift === null && ! $filled->has($userId.'|'.$day)) {
+                        continue; // a day off that was already empty
+                    }
+                    $date = CarbonImmutable::parse($day);
+                    [$before, $after] = $this->saveDay($request, $person, $date, $shift === null ? [] : [['type_id' => $shift, 'positions' => [Positions::defaultFor($person)]]]);
+                    if ($before !== $after) {
+                        $changed[$userId] = ($changed[$userId] ?? 0) + 1;
+                    }
+                }
+            }
+        });
+        foreach ($changed as $userId => $count) {
+            if ($userId !== $request->user()?->id) {
+                $this->tell($id, $userId, 'Jadwal minggu '.$week->translatedFormat('d M').' dibuat', "{$count} hari diperbarui. Lihat di menu Absensi › Jadwal.");
+            }
+        }
+
+        $message = 'Jadwal dibuat untuk '.$roster->count().' orang. Silakan cek dan ubah bila perlu.';
+        if ($result['short'] === []) {
+            return back()->with('success', $message);
+        }
+        $gaps = collect($result['short'])->take(6)->map(fn (array $g) => CarbonImmutable::parse($g['date'])->translatedFormat('D d/m').' '.$types->get($g['shift_id'])?->name.': '.Positions::ALL[$g['station']].' kurang '.$g['missing'])->implode('; ');
+
+        return back()->with('error', 'Jadwal dibuat, tetapi orangnya kurang di '.count($result['short']).' shift. '.$gaps.(count($result['short']) > 6 ? '; …' : '').'.');
+    }
+
+    /**
+     * Saved rules, or the usual ones of a small cafe for a first run.
+     *
+     * @param  Collection<int, WorkShiftType>  $types
+     * @return array<string, mixed>
+     */
+    private function rules(int $outletId, Collection $types): array
+    {
+        $saved = ScheduleRule::query()->where('outlet_id', $outletId)->value('rules') ?? [];
+        $defaults = [
+            'cashier' => ['weekday' => 1, 'weekend' => 1, 'middle' => 0, 'days' => 6],
+            'waiter' => ['weekday' => 1, 'weekend' => 2, 'middle' => 0, 'days' => 6],
+            'kitchen' => ['weekday' => 1, 'weekend' => 2, 'middle' => 0, 'days' => 5],
+        ];
+
+        return [
+            'middle_type_id' => $saved['middle_type_id'] ?? null,
+            'stations' => array_replace($defaults, $saved['stations'] ?? []),
+            'people' => (object) ($saved['people'] ?? []),
+        ];
     }
 
     public function saveType(Request $request, ?WorkShiftType $type = null): RedirectResponse

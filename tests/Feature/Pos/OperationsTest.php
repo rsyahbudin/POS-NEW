@@ -553,3 +553,24 @@ it('lets a waiter reprint a ticket and a paid receipt copy without the right to 
 
     $this->actingAs(userWithRole('kitchen'))->postJson("/pos/rounds/{$roundId}/reprint-ticket")->assertForbidden();
 });
+
+it('gives a checker printer every item of the order, whatever printer the items are sent to', function () {
+    $bar = printer('ticket');
+    $kitchen = printer('ticket');
+    $checker = printer('ticket');
+    $checker->update(['is_checker' => true]);
+    $drink = product('Americano');
+    $food = product('Nasi Goreng');
+    $drink->printers()->sync([$bar->id]);
+    $food->printers()->sync([$kitchen->id]);
+
+    placeOrder(items: [['product_id' => $drink->id, 'qty' => 1], ['product_id' => $food->id, 'qty' => 2]]);
+
+    $jobs = PrintJob::query()->where('kind', 'ticket')->get()->keyBy('printer_id');
+    $names = fn (int $id) => collect($jobs[$id]->payload['items'])->pluck('name')->sort()->values()->all();
+    expect($names($bar->id))->toBe(['Americano'])
+        ->and($names($kitchen->id))->toBe(['Nasi Goreng'])
+        ->and($names($checker->id))->toBe(['Americano', 'Nasi Goreng'])
+        ->and($jobs[$checker->id]->payload['checker'])->toBeTrue()
+        ->and($jobs[$bar->id]->payload)->not->toHaveKey('checker');
+});

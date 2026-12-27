@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { enqueue, onQueueChange, queue, syncQueue } from '@/lib/offline';
 import type { OfflineSale } from '@/lib/offline';
-import { rupiah } from '@/lib/format';
+import { rupiah, uuid } from '@/lib/format';
 import { printReceipt } from '@/lib/print';
 import type { Category, Receipt } from '@/types/pos';
 
@@ -174,7 +174,7 @@ export function OfflineSales({
     const save = () => {
         const cash = Number(tendered || 0);
         const sale: OfflineSale = {
-            uuid: crypto.randomUUID(),
+            uuid: uuid(),
             offline_at: new Date().toISOString(),
             customer_name: name.trim() || null,
             tendered: cash,

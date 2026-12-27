@@ -181,6 +181,8 @@ export type TicketData = {
     source?: string | null;
     /** Staff member who entered the order; empty for QR. */
     by?: string | null;
+    /** Ticket of a checker printer: every item, each with a box to tick when it reaches the table. */
+    checker?: boolean;
     /** Which batch of the open order this is; the second one onward prints as an addition. */
     batch?: number | null;
     /** The ticket is sent again by hand, so the kitchen does not cook it twice. */
@@ -204,6 +206,10 @@ export function kitchenEscPos(t: TicketData, paper: PaperWidth): string[] {
             '** CETAK ULANG: JANGAN DIBUAT DOBEL **\n',
             ESC + '!' + '\x00',
         );
+    }
+
+    if (t.checker) {
+        out.push(ESC + '!' + '\x08', '** CHECKER **\n', ESC + '!' + '\x00');
     }
 
     if (t.type) {
@@ -239,7 +245,7 @@ export function kitchenEscPos(t: TicketData, paper: PaperWidth): string[] {
     for (const i of t.items) {
         out.push(
             ESC + '!' + '\x10',
-            `${i.qty} x ${i.name}\n`,
+            `${t.checker ? '[ ] ' : ''}${i.qty} x ${i.name}\n`,
             ESC + '!' + '\x00',
         );
 

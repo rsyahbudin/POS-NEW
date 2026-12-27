@@ -11,7 +11,13 @@ import { Input } from '@/components/ui/input';
 import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useRealtime } from '@/hooks/use-realtime';
 import { kitchenEscPos, receiptEscPos } from '@/lib/escpos';
-import type { PaperWidth, TicketData } from '@/lib/escpos';
+import type { PaperWidth } from '@/lib/escpos';
+import {
+    STATION_KEY,
+    loadStationCfg,
+    servePrintQueue,
+} from '@/lib/print-queue';
+import type { RecentJob, StationCfg } from '@/lib/print-queue';
 import { api } from '@/lib/api';
 import {
     bluetoothPrinterName,
@@ -19,9 +25,8 @@ import {
     pairBluetoothPrinter,
     printRaw,
 } from '@/lib/print';
-import type { Connection, PrintMethod } from '@/lib/print';
+import type { PrintMethod } from '@/lib/print';
 import { sampleReceipt, sampleTicket } from '@/lib/print-samples';
-import type { Receipt } from '@/types/pos';
 
 type PrinterRow = {
     id: number;
@@ -31,43 +36,11 @@ type PrinterRow = {
     paper_width: number;
     station: string | null;
 };
-type Job = {
-    id: number;
-    printer_id: number;
-    kind: string;
-    reference: string | null;
-    payload: Record<string, unknown>;
-};
-type Recent = {
-    id: number;
-    printer_id: number;
-    kind: string;
-    reference: string | null;
-    status: string;
-    error: string | null;
-};
-type Cfg = { enabled: boolean; method: PrintMethod; qz: string };
-
-const KEY = 'pos.station';
 const KIND: Record<string, string> = {
     receipt: 'Struk',
     bill: 'Bill',
     ticket: 'Tiket pesanan',
 };
-
-function loadCfg(): Record<number, Cfg> {
-    try {
-        return JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    } catch {
-        return {};
-    }
-}
-
-function render(job: Job, paper: PaperWidth): string[] {
-    return job.kind === 'ticket'
-        ? kitchenEscPos(job.payload as unknown as TicketData, paper)
-        : receiptEscPos(job.payload as unknown as Receipt, paper);
-}
 
 export default function PrintStation({
     outletId,
@@ -78,21 +51,21 @@ export default function PrintStation({
     lan: { count: number; bridge_online: boolean };
     printers: PrinterRow[];
 }) {
-    const [cfg, setCfg] = useState<Record<number, Cfg>>(loadCfg);
+    const [cfg, setCfg] = useState<Record<number, StationCfg>>(loadStationCfg);
     const [pending, setPending] = useState(0);
-    const [recent, setRecent] = useState<Recent[]>([]);
+    const [recent, setRecent] = useState<RecentJob[]>([]);
     const busy = useRef(false);
     const cfgRef = useRef(cfg);
     const [, rerender] = useState(0);
 
-    const get = (id: number): Cfg =>
+    const get = (id: number): StationCfg =>
         cfg[id] ?? { enabled: false, method: 'bluetooth', qz: '' };
-    const patch = (id: number, p: Partial<Cfg>) =>
+    const patch = (id: number, p: Partial<StationCfg>) =>
         setCfg((c) => {
             const next = { ...c, [id]: { ...get(id), ...p } };
 
             try {
-                localStorage.setItem(KEY, JSON.stringify(next));
+                localStorage.setItem(STATION_KEY, JSON.stringify(next));
             } catch {
                 // ignore
             }
@@ -109,62 +82,14 @@ export default function PrintStation({
             return;
         }
 
-        const ids = printers
-            .filter((p) => cfgRef.current[p.id]?.enabled)
-            .map((p) => p.id);
-
-        if (ids.length === 0) {
-            return;
-        }
-
         busy.current = true;
 
         try {
-            const res = await api<{ pending: Job[]; recent: Recent[] }>(
-                'GET',
-                `/print-station/jobs?printers=${ids.join(',')}`,
-            );
-            setRecent(res.recent);
-            setPending(res.pending.length);
+            const res = await servePrintQueue(printers, cfgRef.current);
 
-            for (const job of res.pending) {
-                const printer = printers.find((p) => p.id === job.printer_id);
-                const c = cfgRef.current[job.printer_id];
-
-                if (!printer || !c) {
-                    continue;
-                }
-
-                const conn: Connection = {
-                    method: c.method,
-                    qz: c.qz,
-                    key: String(printer.id),
-                };
-                const copies = Math.max(
-                    1,
-                    Number((job.payload as { copies?: number }).copies ?? 1),
-                );
-
-                try {
-                    for (let i = 0; i < copies; i++) {
-                        await printRaw(
-                            render(job, printer.paper_width as PaperWidth),
-                            conn,
-                        );
-                    }
-
-                    await api('POST', `/print-station/jobs/${job.id}/done`, {
-                        ok: true,
-                    });
-                } catch (e) {
-                    await api('POST', `/print-station/jobs/${job.id}/done`, {
-                        ok: false,
-                        error:
-                            e instanceof Error
-                                ? e.message.slice(0, 190)
-                                : 'Gagal mencetak',
-                    });
-                }
+            if (res) {
+                setRecent(res.recent);
+                setPending(res.pending);
             }
         } catch {
             // network hiccup; next poll retries
@@ -197,18 +122,14 @@ export default function PrintStation({
     const test = async (p: PrinterRow) => {
         const c = get(p.id);
         const paper = p.paper_width as PaperWidth;
-        const roles =
-            p.roles?.length > 0 ? p.roles : [p.kind || 'receipt'];
+        const roles = p.roles?.length > 0 ? p.roles : [p.kind || 'receipt'];
         const conn = { method: c.method, qz: c.qz, key: String(p.id) };
 
         try {
             for (const role of roles) {
                 const chunks =
                     role === 'ticket'
-                        ? kitchenEscPos(
-                              sampleTicket(p.name, p.station),
-                              paper,
-                          )
+                        ? kitchenEscPos(sampleTicket(p.name, p.station), paper)
                         : receiptEscPos(
                               sampleReceipt(
                                   p.name,
@@ -234,7 +155,7 @@ export default function PrintStation({
             <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
                 <PageHeader
                     title="Stasiun Cetak"
-                    subtitle="Biarkan halaman ini terbuka di perangkat yang tersambung ke printer. Pesanan, bill, dan struk yang masuk antrean dicetak otomatis."
+                    subtitle="Aktifkan printer yang tersambung ke perangkat ini. Antrean dicetak otomatis selama halaman ini atau layar Kasir terbuka."
                 />
                 <p
                     className="flex items-center gap-2 rounded-[14px] border bg-card px-[18px] py-3.5 text-sm font-semibold"

@@ -94,12 +94,14 @@ class PrintDispatcher
 
         $lines = $this->lines($items);
         $products = Product::withTrashed()->whereIn('id', array_column($lines, 'product_id'))->with(['printers:id', 'category.printers:id'])->get()->keyBy('id');
+        // checker printers get the whole round, whatever the items' own printers say; the others are routed
+        [$checkers, $routed] = $ticketPrinters->partition(fn (Printer $p) => (bool) $p->is_checker);
         $byPrinter = [];
         foreach ($lines as $line) {
             $product = $products->get($line['product_id']);
-            $ids = $this->activeIds($product?->printers, $ticketPrinters)
-                ?: $this->activeIds($product?->category?->printers, $ticketPrinters)
-                ?: $ticketPrinters->filter(fn (Printer $p) => $p->station_id === null || $p->station_id === $line['station_id'])->keys()->all();
+            $ids = $this->activeIds($product?->printers, $routed)
+                ?: $this->activeIds($product?->category?->printers, $routed)
+                ?: $routed->filter(fn (Printer $p) => $p->station_id === null || $p->station_id === $line['station_id'])->keys()->all();
             foreach ($ids as $id) {
                 $byPrinter[$id][] = $line;
             }
@@ -107,7 +109,10 @@ class PrintDispatcher
 
         $count = 0;
         foreach ($byPrinter as $printerId => $group) {
-            $count += $this->queue($order->outlet_id, 'ticket', $order->number, $this->payload($round, $group, $reprint), $ticketPrinters->only([$printerId])->values());
+            $count += $this->queue($order->outlet_id, 'ticket', $order->number, $this->payload($round, $group, $reprint), $routed->only([$printerId])->values());
+        }
+        if ($checkers->isNotEmpty()) {
+            $count += $this->queue($order->outlet_id, 'ticket', $order->number, $this->payload($round, $lines, $reprint) + ['checker' => true], $checkers->values());
         }
 
         return $count;

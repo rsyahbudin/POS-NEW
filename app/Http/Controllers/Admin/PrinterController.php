@@ -32,7 +32,7 @@ class PrinterController extends Controller
         return Inertia::render('admin/printers', [
             'printers' => Printer::query()->where('outlet_id', $this->outlet->id())->orderBy('id')->get()->map(fn (Printer $p) => [
                 'id' => $p->id, 'name' => $p->name, 'roles' => $p->roleList(), 'station_id' => $p->station_id,
-                'paper_width' => $p->paper_width, 'copies' => $p->copies, 'is_active' => $p->is_active, 'host' => $p->host, 'port' => $p->port,
+                'paper_width' => $p->paper_width, 'copies' => $p->copies, 'is_checker' => (bool) $p->is_checker, 'is_active' => $p->is_active, 'host' => $p->host, 'port' => $p->port,
             ])->all(),
             'stations' => Station::query()->where('outlet_id', $this->outlet->id())->orderBy('sort')->get(['id', 'name'])->all(),
             'bridge' => ['has_token' => $bridge->hasToken(), 'online' => $bridge->online(), 'last_seen' => $bridge->lastSeen()?->toIso8601String(), 'url' => url('/')],
@@ -148,13 +148,16 @@ class PrinterController extends Controller
                     : null,
             ],
             'port' => 'nullable|integer|min:1|max:65535',
+            'is_checker' => 'boolean',
             'is_active' => 'boolean',
         ]);
         // the kind column keeps the main role for older code; tickets win over bills over receipts
         $roles = array_values(array_intersect(['ticket', 'receipt', 'bill'], $data['roles']));
         $data['roles'] = $roles;
         $data['kind'] = $roles[0];
-        $data['station_id'] = in_array('ticket', $roles, true) ? ($data['station_id'] ?? null) : null;
+        // a checker prints every item, so it belongs to no station
+        $data['is_checker'] = in_array('ticket', $roles, true) && (bool) ($data['is_checker'] ?? false);
+        $data['station_id'] = in_array('ticket', $roles, true) && ! $data['is_checker'] ? ($data['station_id'] ?? null) : null;
         $data['host'] = ($data['host'] ?? '') === '' ? null : $data['host'];
         $data['port'] = (int) ($data['port'] ?? 9100);
         $data['is_active'] = (bool) ($data['is_active'] ?? true);

@@ -216,12 +216,55 @@ async function bluetoothPrint(data: string[], key: string): Promise<void> {
     }
 }
 
+/** The "Server for RawBT" app listens here. It takes a job with no tap, so tickets can print by themselves. */
+function sendToRawbtServer(job: string): Promise<boolean> {
+    return new Promise((resolve) => {
+        let socket: WebSocket;
+
+        try {
+            socket = new WebSocket('ws://127.0.0.1:40213/');
+        } catch {
+            resolve(false);
+
+            return;
+        }
+
+        const timer = window.setTimeout(() => {
+            socket.close();
+            resolve(false);
+        }, 1500);
+
+        socket.onopen = () => {
+            window.clearTimeout(timer);
+            socket.send(job);
+            socket.close(1000);
+            resolve(true);
+        };
+        socket.onerror = () => {
+            window.clearTimeout(timer);
+            resolve(false);
+        };
+    });
+}
+
 /** RawBT (Android): hands the ESC/POS bytes to the app, which prints over classic Bluetooth. */
-function rawbtPrint(data: string[]): void {
+async function rawbtPrint(data: string[]): Promise<void> {
     const bytes = toBytes(data);
     let binary = '';
     bytes.forEach((b) => (binary += String.fromCharCode(b)));
-    window.location.href = `rawbt:base64,${btoa(binary)}`;
+    const job = `rawbt:base64,${btoa(binary)}`;
+
+    // without the server app, the link opens RawBT itself; Android only allows that right after a tap
+    if (!(await sendToRawbtServer(job))) {
+        // failing loudly beats marking a queued ticket as printed when Android ignored the link
+        if (navigator.userActivation && !navigator.userActivation.isActive) {
+            throw new Error(
+                'Server for RawBT belum jalan, jadi tidak bisa cetak otomatis.',
+            );
+        }
+
+        window.location.href = job;
+    }
 }
 
 export type Connection = { method: PrintMethod; qz: string; key: string };

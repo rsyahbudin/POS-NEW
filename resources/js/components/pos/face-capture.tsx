@@ -19,7 +19,7 @@ export function FaceCapture({
     onDone: (samples: number[][]) => void;
     onClose: () => void;
 }) {
-    const { video, state, error, look } = useFaceCamera();
+    const { video, state, error, look, retry } = useFaceCamera();
     const [consent, setConsent] = useState(false);
     const [running, setRunning] = useState(false);
     const [taken, setTaken] = useState<number[][]>([]);
@@ -69,6 +69,7 @@ export function FaceCapture({
                 <video
                     ref={video}
                     className="aspect-[4/3] w-full -scale-x-100 object-cover"
+                    autoPlay
                     playsInline
                     muted
                 />
@@ -78,9 +79,17 @@ export function FaceCapture({
                     </p>
                 )}
                 {state === 'error' && (
-                    <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-white">
-                        {error}
-                    </p>
+                    <div className="absolute inset-0 grid content-center justify-items-center gap-2 overflow-y-auto p-4 text-center text-sm text-white">
+                        <p>{error}</p>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="h-11"
+                            onClick={retry}
+                        >
+                            Coba lagi
+                        </Button>
+                    </div>
                 )}
             </div>
             {!running && taken.length === 0 && (

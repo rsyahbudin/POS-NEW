@@ -23,6 +23,7 @@ use Illuminate\Validation\Rules\Exists;
  * @property string|null $host
  * @property int $port
  * @property bool $is_active
+ * @property bool $is_checker
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -34,7 +35,7 @@ class Printer extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'roles' => 'array'];
+        return ['is_active' => 'boolean', 'is_checker' => 'boolean', 'roles' => 'array'];
     }
 
     /** @return list<string> everything this printer prints (old rows without roles print just their kind) */

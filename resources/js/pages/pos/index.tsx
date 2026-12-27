@@ -28,6 +28,7 @@ import { GroupTablesDialog } from '@/components/pos/group-tables-dialog';
 import { MoveDialog } from '@/components/pos/move-dialog';
 import { OfflineSales } from '@/components/pos/offline-sales';
 import { registerShell } from '@/lib/offline';
+import { DevicePrinting } from '@/components/pos/device-printing';
 import { OrderPanel } from '@/components/pos/order-panel';
 import type { PanelActions, PickState } from '@/components/pos/order-panel';
 import { PaymentDialog } from '@/components/pos/payment-dialog';
@@ -90,6 +91,7 @@ import type {
 
 type Props = {
     offline: { enabled: boolean; outlet: string };
+    device_printers: { id: number; name: string; paper_width: number }[];
     discountPresets: DiscountPreset[];
     menu: Category[];
     paymentMethods: PaymentMethod[];
@@ -1240,6 +1242,12 @@ export default function PosPage(props: Props) {
                         )}
                     </div>
                     <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
+                        {props.device_printers.length > 0 && (
+                            <DevicePrinting
+                                outletId={settings.outlet_id}
+                                printers={props.device_printers}
+                            />
+                        )}
                         {props.offline.enabled && (
                             <OfflineSales
                                 menu={props.menu}
@@ -2085,7 +2093,7 @@ function RefundDialog({
 }) {
     const max = payment.amount - payment.refunded_total;
     const [amount, setAmount] = useState<number | ''>(max);
-    const key = useRef(crypto.randomUUID());
+    const key = useRef(uuid());
 
     return (
         <ReasonDialog

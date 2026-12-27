@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useSound } from '@/hooks/use-sound';
 import { api } from '@/lib/api';
 import { MIN_FACE_SIZE, useFaceCamera } from '@/lib/face';
+import { whereAmI } from '@/lib/location';
 import { timeId } from '@/lib/format';
 
 export type Action = 'in' | 'out';
@@ -44,29 +45,6 @@ type Result = {
 const STEADY = 3; // consecutive sightings before a scan is sent
 const SHOW_MS = 6000;
 const IDLE_MS = 30000; // back to the two buttons when nobody shows a face
-
-type Where = { lat: number; lng: number; accuracy: number };
-
-/** The device's own GPS fix (a recent one is fine), or null when it is refused or unavailable. */
-function whereAmI(): Promise<Where | null> {
-    return new Promise((resolve) => {
-        if (!navigator.geolocation) {
-            resolve(null);
-
-            return;
-        }
-        navigator.geolocation.getCurrentPosition(
-            (p) =>
-                resolve({
-                    lat: p.coords.latitude,
-                    lng: p.coords.longitude,
-                    accuracy: p.coords.accuracy,
-                }),
-            () => resolve(null),
-            { enableHighAccuracy: true, maximumAge: 20000, timeout: 10000 },
-        );
-    });
-}
 
 const QUICK: Record<string, string[]> = {
     unscheduled: [
@@ -145,7 +123,8 @@ export function ShiftPicker({
         <div className="grid gap-4">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold">
-                    Shift · {name} · Absen {action === 'in' ? 'Masuk' : 'Pulang'}
+                    Shift · {name} · Absen{' '}
+                    {action === 'in' ? 'Masuk' : 'Pulang'}
                 </h2>
                 <Button variant="ghost" className="h-11" onClick={onCancel}>
                     Batal
@@ -165,7 +144,9 @@ export function ShiftPicker({
                         <Button
                             key={shift.id}
                             type="button"
-                            variant={picked === shift.id ? 'default' : 'outline'}
+                            variant={
+                                picked === shift.id ? 'default' : 'outline'
+                            }
                             className="h-14 justify-between px-4 text-base"
                             onClick={() => setPicked(shift.id)}
                         >
@@ -286,7 +267,7 @@ export function FaceClock({
     geofence: boolean;
     onDone: () => void;
 }) {
-    const { video, state, error, look } = useFaceCamera();
+    const { video, state, error, look, retry: reopenCamera } = useFaceCamera();
     const sound = useSound();
     const beep = useRef(sound.beep);
     beep.current = sound.beep;
@@ -297,9 +278,9 @@ export function FaceClock({
     const stop = useRef(false);
     const startedAt = useRef(Date.now());
     const [sending, setSending] = useState(false);
-    const [longshiftAsked, setLongshiftAsked] = useState<
-        'yes' | 'no' | null
-    >(null);
+    const [longshiftAsked, setLongshiftAsked] = useState<'yes' | 'no' | null>(
+        null,
+    );
     const [longshiftError, setLongshiftError] = useState('');
 
     useEffect(() => {
@@ -307,6 +288,8 @@ export function FaceClock({
             return;
         }
         let alive = true;
+        // idle time counts from a working camera, not from the model download or the permission question
+        startedAt.current = Date.now();
         const tick = async () => {
             if (!alive) {
                 return;
@@ -324,15 +307,18 @@ export function FaceClock({
                         busy.current = true;
                         steady.current = 0;
                         setHint('Memeriksa…');
-                        const where = geofence ? await whereAmI() : null;
-                        if (geofence && where === null) {
-                            setHint(
-                                'Lokasi perangkat tidak terbaca. Izinkan lokasi di browser, lalu coba lagi.',
-                            );
+                        const fix = geofence ? await whereAmI() : null;
+                        if (fix && !fix.ok) {
+                            setHint(fix.message);
                             busy.current = false;
+                            // try again, but not at once: a refused permission answers instantly
+                            if (alive) {
+                                setTimeout(tick, 4000);
+                            }
 
                             return;
                         }
+                        const where = fix?.ok ? fix.where : null;
                         const r = await api<Result>('POST', scanUrl, {
                             action,
                             descriptor: seen.descriptor,
@@ -442,6 +428,7 @@ export function FaceClock({
                 <video
                     ref={video}
                     className="aspect-[4/3] w-full -scale-x-100 object-cover"
+                    autoPlay
                     playsInline
                     muted
                 />
@@ -451,9 +438,17 @@ export function FaceClock({
                     </p>
                 )}
                 {state === 'error' && (
-                    <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white">
-                        {error}
-                    </p>
+                    <div className="absolute inset-0 grid content-center justify-items-center gap-2 overflow-y-auto p-6 text-center text-sm text-white">
+                        <p>{error}</p>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="h-11"
+                            onClick={reopenCamera}
+                        >
+                            Coba lagi
+                        </Button>
+                    </div>
                 )}
             </div>
 
@@ -502,14 +497,12 @@ export function FaceClock({
                                     <div className="grid gap-2 rounded-xl border border-info/40 p-3 text-left">
                                         <p className="text-sm font-medium">
                                             Pulang setelah jam akhir shift.
-                                            Longshift{' '}
-                                            {result.longshift_hours} jam bisa
-                                            diajukan.
+                                            Longshift {result.longshift_hours}{' '}
+                                            jam bisa diajukan.
                                         </p>
                                         <p className="text-xs text-muted-foreground">
                                             Jam dihitung dari jam akhir shift,
-                                            bukan otomatis. MOD yang
-                                            menyetujui.
+                                            bukan otomatis. MOD yang menyetujui.
                                         </p>
                                         {longshiftError && (
                                             <p

@@ -116,7 +116,12 @@ export function registerShell(enabled: boolean): void {
     if (!enabled) {
         void navigator.serviceWorker
             .getRegistrations()
-            .then((rs) => rs.forEach((r) => void r.unregister()));
+            // only the offline shell (root scope); the notification worker stays
+            .then((rs) =>
+                rs
+                    .filter((r) => new URL(r.scope).pathname === '/')
+                    .forEach((r) => void r.unregister()),
+            );
 
         return;
     }

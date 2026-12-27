@@ -1,6 +1,12 @@
 import { Head, router } from '@inertiajs/react';
 import { BarList, ChartCard } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Stat, StatGrid } from '@/components/pos/ui';
+import {
+    Field,
+    PageHeader,
+    ResponsiveTable,
+    Stat,
+    StatGrid,
+} from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah, timeId } from '@/lib/format';
@@ -62,7 +68,6 @@ export default function CashLedger({
         <>
             <Head title="Laporan Kas Laci" />
             <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-5 p-4 md:p-6">
-                <SpendingTabs />
                 <PageHeader
                     title="Laporan kas laci"
                     subtitle="Uang di laci per shift: modal, penjualan tunai, belanja, kas masuk, selisih, dan setoran."
@@ -85,6 +90,7 @@ export default function CashLedger({
                         </>
                     }
                 />
+                <SpendingTabs />
                 <form
                     className="grid grid-cols-2 items-end gap-3 rounded-[14px] border bg-card p-3 sm:flex sm:flex-wrap [&>button]:col-span-2 sm:[&>button]:col-span-1"
                     onSubmit={(e) => {

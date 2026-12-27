@@ -134,6 +134,7 @@ final class PermissionCatalog
             $user->can('receive-payment') || $user->can('create-order') => '/pos',
             $user->can('update-kitchen-status') && (bool) app(SettingsRepository::class)->get('kitchen.enabled', false) => '/kds',
             $user->can('view-stock') => '/stock',
+            $user->can('view-own-attendance') && (bool) app(SettingsRepository::class)->get('attendance.enabled', false) => '/attendance/mine',
             default => '/settings/profile',
         };
     }

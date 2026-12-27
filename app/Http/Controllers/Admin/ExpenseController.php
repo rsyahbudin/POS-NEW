@@ -28,7 +28,7 @@ class ExpenseController extends Controller
     public function index(Request $request): Response
     {
         $id = $this->outlet->id();
-        $from = $request->input('from', date('Y-m-01'));
+        $from = $request->input('from', substr(BusinessDate::for(), 0, 8).'01');
         $to = $request->input('to', BusinessDate::for());
 
         return Inertia::render('admin/expenses', [
@@ -47,7 +47,7 @@ class ExpenseController extends Controller
     public function export(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date']);
-        $from = (string) $request->input('from', date('Y-m-01'));
+        $from = (string) $request->input('from', substr(BusinessDate::for(), 0, 8).'01');
         $to = (string) $request->input('to', BusinessDate::for());
         $expenses = Expense::query()->where('outlet_id', $this->outlet->id())->whereBetween('date', [$from, $to])->with('category')->orderBy('date')->orderBy('id')->get();
         $range = CarbonImmutable::parse($from)->translatedFormat('d M Y').' s/d '.CarbonImmutable::parse($to)->translatedFormat('d M Y');

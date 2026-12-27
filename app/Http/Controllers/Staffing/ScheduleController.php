@@ -35,6 +35,9 @@ class ScheduleController extends Controller
     /** Stations the automatic schedule fills (the MOD is planned by hand). */
     private const AUTO_STATIONS = ['cashier', 'waiter', 'kitchen'];
 
+    /** Work days a week of a person whose own number was never set; contracts are per person, never per station. */
+    private const DEFAULT_WORK_DAYS = 6;
+
     public function __construct(private OutletContext $outlet, private LongshiftService $longshift, private Notifier $notifier) {}
 
     public function index(Request $request): Response
@@ -310,7 +313,6 @@ class ScheduleController extends Controller
             'week' => 'required|date', 'replace' => 'boolean', 'holidays' => 'present|array|max:7', 'holidays.*' => 'date_format:Y-m-d',
             'rules' => 'required|array', 'rules.middle_type_id' => 'nullable|integer', 'rules.stations' => 'required|array',
             'rules.stations.*.weekday' => $rule, 'rules.stations.*.weekend' => $rule, 'rules.stations.*.middle' => $rule,
-            'rules.stations.*.days' => 'required|integer|min:2|max:7',
             'rules.people' => 'present|array', 'rules.people.*' => 'integer|min:2|max:7',
         ]);
         $week = CarbonImmutable::parse($data['week'])->startOfWeek();
@@ -334,7 +336,7 @@ class ScheduleController extends Controller
         foreach (self::AUTO_STATIONS as $station) {
             $s = $data['rules']['stations'][$station] ?? null;
             if ($s !== null) {
-                $stations[$station] = ['weekday' => (int) $s['weekday'], 'weekend' => (int) $s['weekend'], 'middle' => (int) $s['middle'], 'days' => (int) $s['days']];
+                $stations[$station] = ['weekday' => (int) $s['weekday'], 'weekend' => (int) $s['weekend'], 'middle' => (int) $s['middle']];
             }
         }
         $own = array_map(intval(...), $data['rules']['people']);
@@ -344,7 +346,7 @@ class ScheduleController extends Controller
         if ($roster->isEmpty()) {
             throw new OrderException('Belum ada staf kasir/bar, waiter, atau dapur yang aktif untuk dijadwalkan.');
         }
-        $people = $roster->map(fn (User $u) => ['station' => Positions::defaultFor($u), 'days' => (int) ($own[$u->id] ?? data_get($stations, Positions::defaultFor($u).'.days', 6))])->all();
+        $people = $roster->map(fn (User $u) => ['station' => Positions::defaultFor($u), 'days' => (int) ($own[$u->id] ?? self::DEFAULT_WORK_DAYS)])->all();
 
         $fixed = [];
         $rows = WorkSchedule::query()->where('outlet_id', $id)->whereIn('user_id', $roster->keys())->whereBetween('work_date', [$days[0], $days[6]])->get();
@@ -403,9 +405,9 @@ class ScheduleController extends Controller
     {
         $saved = ScheduleRule::query()->where('outlet_id', $outletId)->value('rules') ?? [];
         $defaults = [
-            'cashier' => ['weekday' => 1, 'weekend' => 1, 'middle' => 0, 'days' => 6],
-            'waiter' => ['weekday' => 1, 'weekend' => 2, 'middle' => 0, 'days' => 6],
-            'kitchen' => ['weekday' => 1, 'weekend' => 2, 'middle' => 0, 'days' => 5],
+            'cashier' => ['weekday' => 1, 'weekend' => 1, 'middle' => 0],
+            'waiter' => ['weekday' => 1, 'weekend' => 2, 'middle' => 0],
+            'kitchen' => ['weekday' => 1, 'weekend' => 2, 'middle' => 0],
         ];
 
         return [

@@ -131,7 +131,6 @@ export default function FixedExpenses({
         <>
             <Head title="Beban Tetap" />
             <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-5 p-4 md:p-6">
-                <SpendingTabs />
                 <PageHeader
                     title="Beban tetap bulanan"
                     subtitle="Gaji, sewa, listrik, internet, dan tagihan rutin lain. Satu tagihan dibuat tiap bulan; bayar atau lewati."
@@ -154,6 +153,7 @@ export default function FixedExpenses({
                         </Button>
                     }
                 />
+                <SpendingTabs />
                 {firstError && (
                     <p role="alert" className="text-sm text-destructive">
                         {firstError}

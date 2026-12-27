@@ -9,6 +9,7 @@ import {
     ResponsiveTable,
     Select,
     Tabs,
+    QtyInput,
 } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -127,12 +128,7 @@ export default function WastePage({
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
                             <Field label="Jumlah">
-                                <Input
-                                    className="h-11"
-                                    type="number"
-                                    min={0}
-                                    step="any"
-                                    inputMode="decimal"
+                                <QtyInput
                                     value={ing.qty}
                                     onChange={(e) =>
                                         setIng({
@@ -147,6 +143,7 @@ export default function WastePage({
                             </Field>
                             <Field label="Satuan">
                                 <Select
+                                    className="max-sm:h-14"
                                     value={ing.unit}
                                     disabled={!picked}
                                     onChange={(e) =>
@@ -279,10 +276,10 @@ export default function WastePage({
                                 </Field>
                             )}
                             <Field label="Jumlah porsi">
-                                <Input
-                                    className="h-11"
-                                    type="number"
+                                <QtyInput
                                     min={1}
+                                    step={1}
+                                    inputMode="numeric"
                                     value={prod.portions}
                                     onChange={(e) =>
                                         setProd({
@@ -448,34 +445,36 @@ export default function WastePage({
                             onClose={() => setReasonOpen(false)}
                             title="Alasan waste baru"
                         >
-                        <div className="grid gap-3">
-                            <Input
-                                className="h-11"
-                                placeholder="Alasan baru, mis. Dibawa pulang"
-                                value={newReason}
-                                maxLength={40}
-                                onChange={(e) => setNewReason(e.target.value)}
-                            />
-                            <Button
-                                className="h-11"
-                                disabled={newReason.trim() === ''}
-                                onClick={() =>
-                                    router.post(
-                                        '/stock/waste/reasons',
-                                        { name: newReason },
-                                        {
-                                            ...opts,
-                                            onSuccess: () => {
-                                                setNewReason('');
-                                                setReasonOpen(false);
+                            <div className="grid gap-3">
+                                <Input
+                                    className="h-11"
+                                    placeholder="Alasan baru, mis. Dibawa pulang"
+                                    value={newReason}
+                                    maxLength={40}
+                                    onChange={(e) =>
+                                        setNewReason(e.target.value)
+                                    }
+                                />
+                                <Button
+                                    className="h-11"
+                                    disabled={newReason.trim() === ''}
+                                    onClick={() =>
+                                        router.post(
+                                            '/stock/waste/reasons',
+                                            { name: newReason },
+                                            {
+                                                ...opts,
+                                                onSuccess: () => {
+                                                    setNewReason('');
+                                                    setReasonOpen(false);
+                                                },
                                             },
-                                        },
-                                    )
-                                }
-                            >
-                                <Plus /> Tambah
-                            </Button>
-                        </div>
+                                        )
+                                    }
+                                >
+                                    <Plus /> Tambah
+                                </Button>
+                            </div>
                         </Modal>
                     </section>
                 )}

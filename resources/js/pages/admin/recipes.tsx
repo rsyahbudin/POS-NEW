@@ -320,7 +320,7 @@ export default function RecipesPage({
                                     type="button"
                                     aria-pressed={filter === id}
                                     onClick={() => setFilter(id)}
-                                    className={`h-11 rounded-full border px-[18px] text-sm font-medium ${filter === id ? 'border-foreground bg-foreground text-background' : 'bg-card hover:bg-muted'}`}
+                                    className={`h-11 rounded-full border px-[18px] text-sm font-medium ${filter === id ? 'border-primary/40 bg-primary/10 text-primary' : 'bg-card hover:bg-muted'}`}
                                 >
                                     {label}
                                 </button>

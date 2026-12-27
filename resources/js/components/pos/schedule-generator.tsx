@@ -9,7 +9,6 @@ type StationRule = {
     weekday: number;
     weekend: number;
     middle: number;
-    days: number;
 };
 
 export type ScheduleRules = {
@@ -40,6 +39,9 @@ const day = (d: string) =>
         day: 'numeric',
         month: 'short',
     });
+
+/** Same start for everybody; the real number follows each person's contract and is remembered. */
+const DEFAULT_DAYS = 6;
 
 /** The rules of the automatic week: how many per shift, how many days each works, which weekdays are public holidays. */
 export function ScheduleGenerator({
@@ -217,10 +219,7 @@ export function ScheduleGenerator({
                                     <span className="text-muted-foreground">
                                         ({label(p.default_position)}, libur{' '}
                                         {7 -
-                                            (form.people[p.id] ??
-                                                form.stations[
-                                                    p.default_position
-                                                ].days)}
+                                            (form.people[p.id] ?? DEFAULT_DAYS)}
                                         )
                                     </span>
                                 </span>
@@ -230,10 +229,7 @@ export function ScheduleGenerator({
                                     min={2}
                                     max={7}
                                     className="h-11 w-20"
-                                    value={
-                                        form.people[p.id] ??
-                                        form.stations[p.default_position].days
-                                    }
+                                    value={form.people[p.id] ?? DEFAULT_DAYS}
                                     onChange={(e) => {
                                         const next = { ...form.people };
 

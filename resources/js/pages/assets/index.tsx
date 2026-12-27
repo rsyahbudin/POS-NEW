@@ -35,14 +35,14 @@ function DepreciationFormula() {
             <p className="font-medium">Akumulasi (selama masa manfaat)</p>
             <ul className="list-disc space-y-1.5 pl-4">
                 <li>
-                    <span className="font-medium">Persen:</span> perolehan × (% ÷
-                    100) × (bulan berjalan ÷ 12 jika periode tahunan, atau ÷ 1
+                    <span className="font-medium">Persen:</span> perolehan × (%
+                    ÷ 100) × (bulan berjalan ÷ 12 jika periode tahunan, atau ÷ 1
                     jika bulanan)
                 </li>
                 <li>
-                    <span className="font-medium">Nominal:</span> (Rp per periode
-                    ÷ 12 jika tahunan, atau Rp penuh jika bulanan) × bulan
-                    berjalan
+                    <span className="font-medium">Nominal:</span> (Rp per
+                    periode ÷ 12 jika tahunan, atau Rp penuh jika bulanan) ×
+                    bulan berjalan
                 </li>
             </ul>
             <p>
@@ -351,39 +351,41 @@ export default function AssetsPage({
                         {Object.values(errors)[0]}
                     </p>
                 )}
-                <InfoNote label="Rumus depresiasi">
-                    <DepreciationFormula />
-                </InfoNote>
-                {journalsEnabled ? (
-                    <InfoNote label="Jurnal akuntansi">
-                        <p>
-                            Penyusutan dicatat ke akun Beban Penyusutan (laba
-                            rugi) dan Akumulasi Penyusutan + Aset Tetap (neraca).
-                            Otomatis tiap tanggal 1 untuk bulan lalu, atau pakai
-                            tombol Posting ke jurnal.
-                        </p>
-                        {depreciationRuns.length > 0 && (
-                            <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                                {depreciationRuns.slice(0, 3).map((r) => (
-                                    <li key={`${r.year}-${r.month}`}>
-                                        {r.month}/{r.year}: beban{' '}
-                                        {rupiah(r.expense_amount)}
-                                        {r.opening_amount > 0
-                                            ? ` · saldo awal ${rupiah(r.opening_amount)}`
-                                            : ''}{' '}
-                                        · {r.asset_count} aset
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                <div className="flex flex-wrap gap-2">
+                    <InfoNote label="Rumus depresiasi">
+                        <DepreciationFormula />
                     </InfoNote>
-                ) : (
-                    <InfoNote label="Jurnal akuntansi">
-                        Posting penyusutan dimatikan di Pengaturan (Catat
-                        depresiasi aset ke jurnal). Register aset tetap
-                        dihitung, tapi belum masuk laba rugi / neraca.
-                    </InfoNote>
-                )}
+                    {journalsEnabled ? (
+                        <InfoNote label="Jurnal akuntansi">
+                            <p>
+                                Penyusutan dicatat ke akun Beban Penyusutan
+                                (laba rugi) dan Akumulasi Penyusutan + Aset
+                                Tetap (neraca). Otomatis tiap tanggal 1 untuk
+                                bulan lalu, atau pakai tombol Posting ke jurnal.
+                            </p>
+                            {depreciationRuns.length > 0 && (
+                                <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                                    {depreciationRuns.slice(0, 3).map((r) => (
+                                        <li key={`${r.year}-${r.month}`}>
+                                            {r.month}/{r.year}: beban{' '}
+                                            {rupiah(r.expense_amount)}
+                                            {r.opening_amount > 0
+                                                ? ` · saldo awal ${rupiah(r.opening_amount)}`
+                                                : ''}{' '}
+                                            · {r.asset_count} aset
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </InfoNote>
+                    ) : (
+                        <InfoNote label="Jurnal akuntansi">
+                            Posting penyusutan dimatikan di Pengaturan (Catat
+                            depresiasi aset ke jurnal). Register aset tetap
+                            dihitung, tapi belum masuk laba rugi / neraca.
+                        </InfoNote>
+                    )}
+                </div>
                 <StatGrid>
                     <Stat
                         label="Jumlah unit"
@@ -397,7 +399,7 @@ export default function AssetsPage({
                     <Stat
                         label="Nilai buku"
                         value={
-                            <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+                            <span className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
                                 {rupiah(summary.book_value)}
                                 <InfoTip
                                     label="Rumus depresiasi"
@@ -432,7 +434,7 @@ export default function AssetsPage({
                             className={cn(
                                 'h-10 shrink-0 rounded-full border px-4 text-sm font-medium',
                                 cat === c
-                                    ? 'border-foreground bg-foreground text-background'
+                                    ? 'border-primary/40 bg-primary/10 text-primary'
                                     : 'bg-card text-foreground/80',
                             )}
                         >
@@ -560,7 +562,9 @@ export default function AssetsPage({
                                     <dt className="inline text-muted-foreground">
                                         Jumlah:{' '}
                                     </dt>
-                                    <dd className="inline">{a.quantity} unit</dd>
+                                    <dd className="inline">
+                                        {a.quantity} unit
+                                    </dd>
                                 </div>
                                 <div>
                                     <dt className="inline text-muted-foreground">
@@ -806,8 +810,7 @@ export default function AssetsPage({
                                             sebagai aset tetap.
                                         </li>
                                         <li>
-                                            Beban penyusutan masuk ke laba
-                                            rugi.
+                                            Beban penyusutan masuk ke laba rugi.
                                         </li>
                                         <li>
                                             Akumulasi penyusutan dan nilai aset
@@ -823,10 +826,10 @@ export default function AssetsPage({
                                         </p>
                                     ) : (
                                         <p>
-                                            Pencatatan otomatis sedang
-                                            dimatikan di Pengaturan. Daftar
-                                            aset tetap dihitung, dan konfirmasi
-                                            ini memposting jurnal sekarang.
+                                            Pencatatan otomatis sedang dimatikan
+                                            di Pengaturan. Daftar aset tetap
+                                            dihitung, dan konfirmasi ini
+                                            memposting jurnal sekarang.
                                         </p>
                                     )}
                                     {last && (
@@ -1053,9 +1056,7 @@ export default function AssetsPage({
                                     }
                                     value={row.rate_amount}
                                     placeholder={
-                                        row.rate_mode === 'percent'
-                                            ? '%'
-                                            : 'Rp'
+                                        row.rate_mode === 'percent' ? '%' : 'Rp'
                                     }
                                     onChange={(e) => {
                                         const next = [...lifeRows];
@@ -1192,8 +1193,8 @@ export default function AssetsPage({
                                             setForm({
                                                 ...form,
                                                 category:
-                                                    categoryDefaults[0]
-                                                        ?.name ?? '',
+                                                    categoryDefaults[0]?.name ??
+                                                    '',
                                             });
                                         }}
                                     >
@@ -1205,9 +1206,7 @@ export default function AssetsPage({
                                     <Select
                                         value={form.category}
                                         onChange={(e) => {
-                                            if (
-                                                e.target.value === '__new__'
-                                            ) {
+                                            if (e.target.value === '__new__') {
                                                 setNewCategory(true);
                                                 setForm({
                                                     ...form,
@@ -1225,10 +1224,7 @@ export default function AssetsPage({
                                             Pilih kategori
                                         </option>
                                         {categoryDefaults.map((c) => (
-                                            <option
-                                                key={c.name}
-                                                value={c.name}
-                                            >
+                                            <option key={c.name} value={c.name}>
                                                 {c.name}
                                             </option>
                                         ))}

@@ -83,6 +83,7 @@ type Props = {
         shifts: ShiftChoice[];
         default_shift_id: number | null;
         scheduled_shift_ids: number[];
+        pick_shift: boolean;
     };
 };
 
@@ -178,7 +179,6 @@ export default function Mine({
         <>
             <Head title="Absensi" />
             <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 p-4 md:p-6">
-                <StaffingTabs />
                 <PageHeader
                     title="Absensi saya"
                     subtitle={name}
@@ -192,6 +192,7 @@ export default function Mine({
                         ) : undefined
                     }
                 />
+                <StaffingTabs />
 
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
                     <div className="grid min-w-0 gap-4">
@@ -621,7 +622,9 @@ export default function Mine({
             {clocking && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-background p-4">
                     <div className="mx-auto max-w-xl">
-                        {clocking === 'in' && shiftId === null ? (
+                        {clocking === 'in' &&
+                        shiftId === null &&
+                        clock.pick_shift ? (
                             <ShiftPicker
                                 action={clocking}
                                 name={name}

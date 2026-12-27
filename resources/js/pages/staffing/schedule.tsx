@@ -225,7 +225,6 @@ export default function Schedule({
         <>
             <Head title="Jadwal Kerja" />
             <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-5 p-4 md:p-6">
-                <StaffingTabs />
                 <PageHeader
                     title="Jadwal kerja"
                     subtitle={
@@ -296,6 +295,7 @@ export default function Schedule({
                         </>
                     }
                 />
+                <StaffingTabs />
                 {firstError && (
                     <p role="alert" className="text-sm text-destructive">
                         {firstError}

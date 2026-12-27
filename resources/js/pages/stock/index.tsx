@@ -77,7 +77,7 @@ export default function StockList({
                             className={cn(
                                 'h-10 rounded-full border px-4 text-sm font-medium',
                                 filter === k
-                                    ? 'border-foreground bg-foreground text-background'
+                                    ? 'border-primary/40 bg-primary/10 text-primary'
                                     : 'bg-card text-foreground/80',
                             )}
                         >

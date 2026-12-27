@@ -251,6 +251,7 @@ class AttendanceController extends Controller
                 'shifts' => $this->shiftChoices($this->outlet->id()),
                 'default_shift_id' => app(AttendanceRules::class)->defaultShift($user, now())?->id,
                 'scheduled_shift_ids' => app(AttendanceRules::class)->scheduledShiftIds($user, now()),
+                'pick_shift' => $this->picksShift($user),
             ],
         ]);
     }
@@ -458,9 +459,18 @@ class AttendanceController extends Controller
         $scheduled = WorkSchedule::query()->where('outlet_id', $outletId)->whereDate('work_date', now()->toDateString())->get(['user_id', 'work_shift_type_id'])->groupBy('user_id');
 
         return User::query()->where('outlet_id', $outletId)->where('is_active', true)->whereIn('id', FaceTemplate::query()->where('outlet_id', $outletId)->select('user_id'))->orderBy('name')->get(['id', 'name'])->map(fn (User $u) => [
-            'id' => $u->id, 'name' => $u->name, 'default_shift_id' => $rules->defaultShift($u, now())?->id,
+            'id' => $u->id, 'name' => $u->name, 'default_shift_id' => $rules->defaultShift($u, now())?->id, 'pick_shift' => $this->picksShift($u),
             'scheduled_shift_ids' => ($scheduled[$u->id] ?? collect())->pluck('work_shift_type_id')->unique()->map(fn ($id) => (int) $id)->values()->all(),
         ])->all();
+    }
+
+    /**
+     * Shift people choose their shift when clocking in. Back-office accounts work without a shift: only the time is
+     * recorded, and they are never counted late.
+     */
+    private function picksShift(User $user): bool
+    {
+        return PermissionCatalog::shellFor($user) !== 'office';
     }
 
     /**

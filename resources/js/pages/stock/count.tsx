@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
 import { Modal } from '@/components/pos/modal';
-import { PageHeader, Select } from '@/components/pos/ui';
+import { PageHeader, QtyInput, Select } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -152,6 +152,57 @@ export default function StockCount({
         ) : (
             <ArrowDown className="size-3.5 text-primary" />
         );
+    const diffBadge = (i: Ingredient) => {
+        const d = diffs.find((x) => x.ing.id === i.id);
+
+        if (!d || d.diff === null) {
+            return (
+                <span className="text-xs text-muted-foreground">
+                    Belum dihitung
+                </span>
+            );
+        }
+
+        return Math.abs(d.diff) <= 0.0005 ? (
+            <Badge variant="success">Cocok</Badge>
+        ) : (
+            <Badge variant="warning">
+                {d.diff > 0 ? '+' : ''}
+                {num(d.diff)} {i.unit}
+            </Badge>
+        );
+    };
+    const qtyField = (i: Ingredient) => (
+        <QtyInput
+            className="min-w-0 flex-1"
+            aria-label={`Jumlah ${i.name}`}
+            value={values[i.id] ?? ''}
+            onChange={(e) => setValues({ ...values, [i.id]: e.target.value })}
+        />
+    );
+    const unitField = (i: Ingredient) =>
+        i.choices.length > 1 ? (
+            <div className="w-20 shrink-0">
+                <Select
+                    aria-label={`Satuan ${i.name}`}
+                    className="pr-7 pl-2 max-sm:h-14 max-sm:text-lg"
+                    value={units[i.id] ?? i.unit}
+                    onChange={(e) =>
+                        setUnits({ ...units, [i.id]: e.target.value })
+                    }
+                >
+                    {i.choices.map((c) => (
+                        <option key={c.name} value={c.name}>
+                            {c.name}
+                        </option>
+                    ))}
+                </Select>
+            </div>
+        ) : (
+            <span className="w-20 shrink-0 text-center font-medium text-muted-foreground">
+                {i.unit}
+            </span>
+        );
     const body = () => ({
         lines: ingredients.map((i) => ({
             ingredient_id: i.id,
@@ -230,7 +281,13 @@ export default function StockCount({
                                     >
                                         {n + 1}
                                     </span>
-                                    {label}
+                                    <span
+                                        className={cn(
+                                            n > 0 && 'max-sm:sr-only',
+                                        )}
+                                    >
+                                        {label}
+                                    </span>
                                 </span>
                             ),
                         )}
@@ -264,7 +321,7 @@ export default function StockCount({
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                     <Input
-                        className="h-11 max-w-xs"
+                        className="h-11 sm:max-w-xs"
                         placeholder="Cari bahan…"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
@@ -288,7 +345,37 @@ export default function StockCount({
                         </Button>
                     )}
                 </div>
-                <div className="overflow-x-auto rounded-[14px] border bg-card">
+                <ul className="grid gap-2 sm:hidden">
+                    {shown.map((i) => (
+                        <li
+                            key={i.id}
+                            className={cn(
+                                'grid gap-2 rounded-[14px] border bg-card p-3',
+                                values[i.id] &&
+                                    'border-primary/40 bg-primary/5',
+                            )}
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <span className="grid">
+                                    <span className="font-semibold break-words">
+                                        {i.name}
+                                    </span>
+                                    {!blind && i.system !== null && (
+                                        <span className="text-xs text-muted-foreground tabular-nums">
+                                            Sistem {num(i.system)} {i.unit}
+                                        </span>
+                                    )}
+                                </span>
+                                {!blind && values[i.id] && diffBadge(i)}
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {qtyField(i)}
+                                {unitField(i)}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+                <div className="overflow-x-auto rounded-[14px] border bg-card max-sm:hidden">
                     <table className="w-full text-sm">
                         <thead className="bg-secondary/60 text-left text-xs tracking-wider uppercase">
                             <tr>
@@ -317,7 +404,7 @@ export default function StockCount({
                                         Selisih
                                     </th>
                                 )}
-                                <th className="w-48 px-3 py-2 font-medium sm:w-56">
+                                <th className="w-56 px-3 py-2 font-medium">
                                     <button
                                         type="button"
                                         className="inline-flex items-center gap-1 hover:text-primary"
@@ -349,82 +436,13 @@ export default function StockCount({
                                     )}
                                     {!blind && (
                                         <td className="px-3 py-2 text-right">
-                                            {(() => {
-                                                const d = diffs.find(
-                                                    (x) => x.ing.id === i.id,
-                                                );
-                                                if (!d || d.diff === null) {
-                                                    return (
-                                                        <span className="text-xs text-muted-foreground">
-                                                            Belum dihitung
-                                                        </span>
-                                                    );
-                                                }
-
-                                                return Math.abs(d.diff) <=
-                                                    0.0005 ? (
-                                                    <Badge variant="success">
-                                                        Cocok
-                                                    </Badge>
-                                                ) : (
-                                                    <Badge variant="warning">
-                                                        {d.diff > 0 ? '+' : ''}
-                                                        {num(d.diff)} {i.unit}
-                                                    </Badge>
-                                                );
-                                            })()}
+                                            {diffBadge(i)}
                                         </td>
                                     )}
                                     <td className="p-2">
                                         <div className="flex items-center gap-2">
-                                            <Input
-                                                className="h-11 min-w-0 flex-1 px-2 text-right text-base"
-                                                inputMode="decimal"
-                                                type="number"
-                                                min={0}
-                                                step="any"
-                                                placeholder="0"
-                                                aria-label={`Jumlah ${i.name}`}
-                                                value={values[i.id] ?? ''}
-                                                onChange={(e) =>
-                                                    setValues({
-                                                        ...values,
-                                                        [i.id]: e.target.value,
-                                                    })
-                                                }
-                                            />
-                                            {i.choices.length > 1 ? (
-                                                <div className="w-20 shrink-0">
-                                                    <Select
-                                                        aria-label={`Satuan ${i.name}`}
-                                                        className="pr-7 pl-2"
-                                                        value={
-                                                            units[i.id] ??
-                                                            i.unit
-                                                        }
-                                                        onChange={(e) =>
-                                                            setUnits({
-                                                                ...units,
-                                                                [i.id]: e.target
-                                                                    .value,
-                                                            })
-                                                        }
-                                                    >
-                                                        {i.choices.map((c) => (
-                                                            <option
-                                                                key={c.name}
-                                                                value={c.name}
-                                                            >
-                                                                {c.name}
-                                                            </option>
-                                                        ))}
-                                                    </Select>
-                                                </div>
-                                            ) : (
-                                                <span className="w-20 shrink-0 text-xs text-muted-foreground">
-                                                    {i.unit}
-                                                </span>
-                                            )}
+                                            {qtyField(i)}
+                                            {unitField(i)}
                                         </div>
                                     </td>
                                 </tr>
@@ -474,14 +492,14 @@ export default function StockCount({
 
             <div className="sticky bottom-0 z-20 border-t bg-card px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="flex-1 text-sm text-muted-foreground">
+                    <span className="flex-1 text-sm text-muted-foreground max-sm:basis-full">
                         {filled} dari {ingredients.length} terisi
                         {needsApproval ? ' · perlu persetujuan manager' : ''}
                         {savedAt ? ` · tersimpan ${savedAt}` : ''}
                     </span>
                     <Button
                         variant="outline"
-                        className="h-12"
+                        className="h-12 max-sm:flex-1"
                         onClick={() =>
                             router.post('/stock/count/save', body(), {
                                 preserveScroll: true,
@@ -491,7 +509,7 @@ export default function StockCount({
                         Simpan draf
                     </Button>
                     <Button
-                        className="h-12"
+                        className="h-12 max-sm:flex-1"
                         disabled={filled === 0}
                         onClick={() => setReviewing(true)}
                     >

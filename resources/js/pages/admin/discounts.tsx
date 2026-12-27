@@ -426,7 +426,7 @@ function Promos({ promos, menu }: { promos: Promo[]; menu: MenuChoices }) {
     const first = Object.values(errors ?? {})[0];
 
     return (
-        <div className="grid max-w-2xl gap-3">
+        <div className="grid gap-3">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="text-[17px] font-bold">Promo terjadwal</h2>

@@ -76,7 +76,6 @@ export default function ExpensesPage({
         <>
             <Head title="Pengeluaran" />
             <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-5 p-4 md:p-6">
-                <SpendingTabs />
                 <PageHeader
                     title="Pengeluaran operasional"
                     subtitle={`Total periode: ${rupiah(total)}`}
@@ -106,6 +105,7 @@ export default function ExpensesPage({
                         </>
                     }
                 />
+                <SpendingTabs />
                 {Object.values(errors ?? {})[0] && (
                     <p role="alert" className="text-sm text-destructive">
                         {Object.values(errors)[0]}

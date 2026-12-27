@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Settings\SettingsRepository;
 use App\Support\PermissionCatalog;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -67,4 +68,12 @@ it('saves a role shell from Peran & Akses and rejects anything but staff or back
     $this->actingAs($owner)->put("/admin/roles/{$role->id}", ['permissions' => ['view-stock'], 'shell' => null])->assertSessionHasNoErrors();
     expect($role->fresh()->getAttribute('shell'))->toBeNull();
     $this->actingAs($owner)->put("/admin/roles/{$role->id}", ['permissions' => ['view-stock'], 'shell' => 'dashboard'])->assertSessionHasErrors('shell');
+});
+
+it('lands an account that only clocks in on its attendance page', function () {
+    app(SettingsRepository::class)->set('attendance.enabled', true);
+    $user = userWithRole('cashier');
+    $user->syncRoles([Role::findOrCreate('cs', 'web')->givePermissionTo('view-own-attendance')]);
+
+    $this->actingAs($user)->get('/')->assertRedirect('/attendance/mine');
 });

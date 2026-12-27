@@ -61,7 +61,7 @@ it('writes the generated week, keeps days already planned unless told to replace
     WorkSchedule::create(['outlet_id' => $outletId, 'user_id' => $cashier->id, 'work_date' => $monday->toDateString(), 'work_shift_type_id' => $second->id, 'position' => 'cashier']);
     $body = ['week' => $monday->toDateString(), 'holidays' => [], 'replace' => false, 'rules' => [
         'middle_type_id' => null, 'people' => [],
-        'stations' => ['cashier' => ['weekday' => 1, 'weekend' => 1, 'middle' => 1, 'days' => 6]],
+        'stations' => ['cashier' => ['weekday' => 1, 'weekend' => 1, 'middle' => 1]],
     ]];
 
     $this->actingAs($cashier)->post('/schedule/generate', $body)->assertForbidden();

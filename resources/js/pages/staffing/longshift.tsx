@@ -85,7 +85,6 @@ export default function Longshift({
         <>
             <Head title="Longshift" />
             <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-5 p-4 md:p-6">
-                <StaffingTabs />
                 <PageHeader
                     title="Persetujuan"
                     subtitle={`Koreksi absen lupa masuk atau pulang, dan pengajuan longshift. Longshift dihitung per jam penuh dari jam akhir shift yang dipilih saat absen masuk. Absen pulang tidak membuat longshift sendiri. Yang disetujui masuk laporan HR.`}
@@ -104,6 +103,7 @@ export default function Longshift({
                         </>
                     }
                 />
+                <StaffingTabs />
                 {firstError && (
                     <p role="alert" className="text-sm text-destructive">
                         {firstError}

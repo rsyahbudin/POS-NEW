@@ -22,7 +22,7 @@ it('does not count tax or service charge added on top as sales', function () {
     $s = app(SalesReports::class)->summary($d, $d);
 
     expect($tax)->toBeGreaterThan(0)->and($service)->toBeGreaterThan(0);
-    expect($s['gross_sales'])->toBe(44000)->and($s['net_sales'])->toBe(44000)                    // sales stay what the menu sold for
+    expect($s['gross_sales'])->toBe($order->grand_total)->and($s['net_sales'])->toBe(44000)    // gross carries tax and service, net does not
         ->and($s['tax'])->toBe($tax)->and($s['service'])->toBe($service)
         ->and($s['net'])->toBe($order->grand_total)                                               // total received includes them
         ->and($s['net_sales'] + $s['tax'] + $s['service'] + $s['rounding'])->toBe($s['net']);
@@ -36,7 +36,7 @@ it('takes tax and service charge that are inside the prices out of net sales', f
     $s = app(SalesReports::class)->summary($d, $d);
 
     expect($inclusive)->toBeGreaterThan(0);
-    expect($s['gross_sales'])->toBe(44000)->and($s['net_sales'])->toBe(44000 - $inclusive)
+    expect($s['gross_sales'])->toBe($order->grand_total)->and($s['net_sales'])->toBe(44000 - $inclusive)
         ->and($s['net_sales'] + $s['tax'] + $s['service'] + $s['rounding'])->toBe($s['net']);
     $row = app(SalesReports::class)->by('day', $d, $d)->first();
     expect($row->net_sales)->toBe(44000 - $inclusive);

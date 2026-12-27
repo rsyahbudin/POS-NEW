@@ -5,7 +5,14 @@ import {
     ColumnChart,
     LineChart,
 } from '@/components/pos/charts';
-import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
+import {
+    Field,
+    PageHeader,
+    ResponsiveTable,
+    Tabs,
+    Stat,
+    StatGrid,
+} from '@/components/pos/ui';
 import { SubNav, salesReportTabs } from '@/components/pos/sub-nav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +44,7 @@ type Row = {
     refunds: number;
     average: number;
     net_sales: number;
+    gross_sales: number;
     direct: number;
     bundle: number;
 };
@@ -179,40 +187,26 @@ export default function SalesReport({
                         Tampilkan
                     </Button>
                 </form>
-                <section className="grid grid-cols-2 overflow-hidden rounded-[14px] border bg-card lg:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))]">
-                    {(
-                        [
-                            ['Net Sales', rupiah(summary.net_sales), true],
-                            ['Gross Sales', rupiah(summary.gross_sales), false],
-                            ['Order', String(summary.orders), false],
-                            [
-                                'Net Sales per order',
-                                rupiah(summary.average),
-                                false,
-                            ],
-                            [
-                                'Diskon diberikan',
-                                rupiah(summary.discounts),
-                                false,
-                            ],
-                            ['Total diterima', rupiah(summary.net), false],
-                        ] as [string, string, boolean][]
-                    ).map(([k, v, dark]) => (
-                        <div
-                            key={k}
-                            className={`grid min-w-0 gap-1 px-4 py-3.5 ${dark ? 'bg-foreground text-background' : ''}`}
-                        >
-                            <span
-                                className={`text-sm leading-snug ${dark ? 'opacity-75' : 'text-muted-foreground'}`}
-                            >
-                                {k}
-                            </span>
-                            <b className="min-w-0 font-display text-xl font-semibold break-words tabular-nums">
-                                {v}
-                            </b>
-                        </div>
-                    ))}
-                </section>
+                <StatGrid className="lg:grid-cols-3">
+                    <Stat
+                        emphasis
+                        label="Net Sales"
+                        value={rupiah(summary.net_sales)}
+                        info="Penjualan menu setelah diskon, tanpa pajak dan service charge."
+                    />
+                    <Stat
+                        label="Gross Sales"
+                        value={rupiah(summary.gross_sales)}
+                        info="Seluruh nilai transaksi sebelum potongan apa pun: menu, service, pajak, pembulatan, sebelum diskon dan refund."
+                    />
+                    <Stat label="Order" value={summary.orders} />
+                    <Stat
+                        label="Net Sales per order"
+                        value={rupiah(summary.average)}
+                    />
+                    <Stat label="Diskon" value={rupiah(summary.discounts)} />
+                    <Stat label="Total diterima" value={rupiah(summary.net)} />
+                </StatGrid>
                 <Tabs
                     value={filters.dimension}
                     onChange={(d) =>
@@ -276,89 +270,98 @@ export default function SalesReport({
                         </span>
                     </div>
                 )}
-                <section className="rounded-[14px] border bg-card p-4">
-                    <h2 className="mb-2 text-sm font-semibold">
-                        Dari Gross Sales ke Total diterima
-                    </h2>
-                    <dl className="grid gap-1 text-sm sm:max-w-md">
-                        {(
-                            [
-                                ['Gross Sales', summary.gross_sales, false],
-                                ['Diskon', -summary.discounts, false],
-                                ['Net Sales', summary.net_sales, true],
-                                ['Pajak', summary.tax, false],
-                                ['Service charge', summary.service, false],
-                                ['Pembulatan', summary.rounding, false],
-                                ['Total ditagih', summary.gross, true],
-                                ['Refund', -summary.refunds, false],
-                                ['Total diterima', summary.net, true],
-                            ] as [string, number, boolean][]
-                        ).map(([k, v, strong]) => (
-                            <div
-                                key={k}
-                                className={`flex justify-between gap-3 ${strong ? 'border-t pt-1 font-semibold' : ''}`}
-                            >
-                                <dt
-                                    className={
-                                        strong ? '' : 'text-muted-foreground'
-                                    }
-                                >
-                                    {k}
-                                </dt>
-                                <dd className="tabular-nums">
-                                    {v < 0 ? '−' : ''}
-                                    {rupiah(Math.abs(v))}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                </section>
-                {members && (
+                <div className="grid items-start gap-4 lg:grid-cols-2">
                     <section className="rounded-[14px] border bg-card p-4">
-                        <h2 className="mb-2 text-sm font-semibold">Member</h2>
-                        <dl className="grid gap-1 text-sm sm:max-w-md">
+                        <h2 className="mb-2 text-sm font-semibold">
+                            Dari Gross Sales ke Net Sales
+                        </h2>
+                        <dl className="grid gap-1 text-sm">
                             {(
                                 [
-                                    [
-                                        'Order oleh member',
-                                        `${members.orders} (${members.share}%)`,
-                                    ],
-                                    ['Belanja member', rupiah(members.spent)],
-                                    [
-                                        'Member baru',
-                                        String(members.new_members),
-                                    ],
-                                    [
-                                        'Poin diberikan',
-                                        String(members.points_earned),
-                                    ],
-                                    [
-                                        'Poin ditukar',
-                                        String(members.points_redeemed),
-                                    ],
-                                    [
-                                        'Potongan dari tukar poin',
-                                        rupiah(members.redeemed_amount),
-                                    ],
-                                ] as [string, string][]
-                            ).map(([k, v]) => (
+                                    ['Gross Sales', summary.gross_sales, true],
+                                    ['Diskon', -summary.discounts, false],
+                                    ['Total ditagih', summary.gross, true],
+                                    ['Refund', -summary.refunds, false],
+                                    ['Total diterima', summary.net, true],
+                                    ['Pajak', -summary.tax, false],
+                                    ['Service charge', -summary.service, false],
+                                    ['Pembulatan', -summary.rounding, false],
+                                    ['Net Sales', summary.net_sales, true],
+                                ] as [string, number, boolean][]
+                            ).map(([k, v, strong]) => (
                                 <div
                                     key={k}
-                                    className="flex justify-between gap-3"
+                                    className={`flex justify-between gap-3 ${strong ? 'border-t pt-1 font-semibold' : ''}`}
                                 >
-                                    <dt className="text-muted-foreground">
+                                    <dt
+                                        className={
+                                            strong
+                                                ? ''
+                                                : 'text-muted-foreground'
+                                        }
+                                    >
                                         {k}
                                     </dt>
-                                    <dd className="tabular-nums">{v}</dd>
+                                    <dd className="tabular-nums">
+                                        {v < 0 ? '−' : ''}
+                                        {rupiah(Math.abs(v))}
+                                    </dd>
                                 </div>
                             ))}
                         </dl>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                            Potongan tukar poin sudah termasuk di angka Diskon
-                            di atas.
-                        </p>
                     </section>
-                )}
+                    {members && (
+                        <section className="rounded-[14px] border bg-card p-4">
+                            <h2 className="mb-2 text-sm font-semibold">
+                                Member
+                            </h2>
+                            <dl className="grid gap-1 text-sm">
+                                {(
+                                    [
+                                        [
+                                            'Order oleh member',
+                                            `${members.orders} (${members.share}%)`,
+                                        ],
+                                        [
+                                            'Belanja member',
+                                            rupiah(members.spent),
+                                        ],
+                                        [
+                                            'Member baru',
+                                            String(members.new_members),
+                                        ],
+                                        [
+                                            'Poin diberikan',
+                                            String(members.points_earned),
+                                        ],
+                                        [
+                                            'Poin ditukar',
+                                            String(members.points_redeemed),
+                                        ],
+                                        [
+                                            'Potongan dari tukar poin',
+                                            rupiah(members.redeemed_amount),
+                                        ],
+                                    ] as [string, string][]
+                                ).map(([k, v]) => (
+                                    <div
+                                        key={k}
+                                        className="flex justify-between gap-3"
+                                    >
+                                        <dt className="text-muted-foreground">
+                                            {k}
+                                        </dt>
+                                        <dd className="tabular-nums">{v}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                                Potongan tukar poin sudah termasuk di angka
+                                Diskon di atas.
+                            </p>
+                        </section>
+                    )}
+                </div>
                 <ChartCard
                     title={`Penjualan ${LABELS[filters.dimension].toLowerCase()}`}
                 >
@@ -401,36 +404,36 @@ export default function SalesReport({
                             'Order',
                             'Gross Sales',
                             'Diskon',
-                            'Net Sales',
-                            'Pajak & service',
-                            'Pembulatan',
                             'Refund',
                             'Total diterima',
+                            'Pajak & service',
+                            'Pembulatan',
+                            'Net Sales',
                             'Net Sales/order',
                         ]}
                         numeric={[1, 2, 3, 4, 5, 6, 7, 8, 9]}
                         rows={rows.map((r) => [
                             r.display,
                             r.orders,
-                            rupiah(r.subtotal),
+                            rupiah(r.gross_sales),
                             rupiah(r.discount),
-                            rupiah(r.net_sales),
-                            rupiah(r.charges),
-                            rupiah(r.rounding),
                             rupiah(r.refunds),
                             rupiah(r.total),
+                            rupiah(r.charges),
+                            rupiah(r.rounding),
+                            rupiah(r.net_sales),
                             rupiah(r.average),
                         ])}
                         footer={[
                             'Total',
                             totalOrders,
-                            rupiah(sum('subtotal')),
+                            rupiah(sum('gross_sales')),
                             rupiah(sum('discount')),
-                            rupiah(sum('net_sales')),
-                            rupiah(sum('charges')),
-                            rupiah(sum('rounding')),
                             rupiah(sum('refunds')),
                             rupiah(sum('total')),
+                            rupiah(sum('charges')),
+                            rupiah(sum('rounding')),
+                            rupiah(sum('net_sales')),
                             rupiah(
                                 totalOrders > 0
                                     ? Math.floor(sum('net_sales') / totalOrders)

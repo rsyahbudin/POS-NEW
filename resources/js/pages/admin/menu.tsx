@@ -15,6 +15,7 @@ import {
     Select,
     Tabs,
     TextArea,
+    RowMenu,
 } from '@/components/pos/ui';
 import { FormSection } from '@/components/pos/form-section';
 import { useFeatures } from '@/hooks/use-features';
@@ -434,7 +435,7 @@ export default function MenuPage({
                                 type="button"
                                 aria-pressed={cat === c.id}
                                 onClick={() => setCat(c.id)}
-                                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${cat === c.id ? 'border-foreground bg-foreground text-background' : 'bg-card text-foreground/80'}`}
+                                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${cat === c.id ? 'border-primary/40 bg-primary/10 text-primary' : 'bg-card text-foreground/80'}`}
                             >
                                 {c.label}
                             </button>
@@ -620,43 +621,45 @@ export default function MenuPage({
                                         size="sm"
                                         variant="outline"
                                         className="h-9"
-                                        onClick={() =>
-                                            router.post(
-                                                `/admin/products/${p.id}/active`,
-                                                { is_active: !p.is_active },
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        {p.is_active
-                                            ? 'Nonaktifkan'
-                                            : 'Aktifkan menu'}
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-9"
                                         onClick={() => setDraft(toDraft(p))}
                                     >
                                         Ubah
                                     </Button>
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="size-9"
-                                        aria-label={`Hapus ${p.name}`}
-                                        onClick={() =>
-                                            confirm(
-                                                `Hapus ${p.name}? Order lama tetap aman.`,
-                                            ) &&
-                                            router.delete(
-                                                `/admin/products/${p.id}`,
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        <Trash2 />
-                                    </Button>
+                                    <RowMenu
+                                        label={`Aksi lain untuk ${p.name}`}
+                                        items={[
+                                            {
+                                                label: p.is_active
+                                                    ? 'Nonaktifkan'
+                                                    : 'Aktifkan menu',
+                                                onSelect: () =>
+                                                    router.post(
+                                                        `/admin/products/${p.id}/active`,
+                                                        {
+                                                            is_active:
+                                                                !p.is_active,
+                                                        },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    ),
+                                            },
+                                            {
+                                                label: 'Hapus',
+                                                destructive: true,
+                                                onSelect: () =>
+                                                    confirm(
+                                                        `Hapus ${p.name}? Order lama tetap aman.`,
+                                                    ) &&
+                                                    router.delete(
+                                                        `/admin/products/${p.id}`,
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    ),
+                                            },
+                                        ]}
+                                    />
                                 </span>,
                             ];
                         })}

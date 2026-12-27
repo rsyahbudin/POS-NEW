@@ -374,9 +374,9 @@ class ReportController extends Controller
         $orders = (int) $rows->sum('orders');
 
         if (in_array($dimension, SalesReports::ORDER_DIMENSIONS, true)) {
-            return new ReportSheet("Per {$label}", "Periode {$range}", [$label, 'Order', 'Gross Sales', 'Diskon', 'Net Sales', 'Pajak & service', 'Pembulatan', 'Refund', 'Total diterima', 'Net Sales/order'],
-                $rows->map(fn ($r) => [$r->display, $r->orders, $r->subtotal, $r->discount, $r->net_sales, $r->charges, $r->rounding, $r->refunds, $r->total, $r->average])->all(),
-                ['Total', $orders, (int) $rows->sum('subtotal'), (int) $rows->sum('discount'), (int) $rows->sum('net_sales'), (int) $rows->sum('charges'), (int) $rows->sum('rounding'), (int) $rows->sum('refunds'), (int) $rows->sum('total'),
+            return new ReportSheet("Per {$label}", "Periode {$range}", [$label, 'Order', 'Gross Sales', 'Diskon', 'Refund', 'Total diterima', 'Pajak & service', 'Pembulatan', 'Net Sales', 'Net Sales/order'],
+                $rows->map(fn ($r) => [$r->display, $r->orders, $r->gross_sales, $r->discount, $r->refunds, $r->total, $r->charges, $r->rounding, $r->net_sales, $r->average])->all(),
+                ['Total', $orders, (int) $rows->sum('gross_sales'), (int) $rows->sum('discount'), (int) $rows->sum('refunds'), (int) $rows->sum('total'), (int) $rows->sum('charges'), (int) $rows->sum('rounding'), (int) $rows->sum('net_sales'),
                     $orders > 0 ? intdiv((int) $rows->sum('net_sales'), $orders) : 0]);
         }
 
@@ -421,10 +421,10 @@ class ReportController extends Controller
                 CarbonImmutable::parse($r->business_date)->translatedFormat('d M Y'),
                 $r->closed_at ? CarbonImmutable::parse($r->closed_at)->setTimezone('Asia/Jakarta')->format('H:i') : '-',
                 $r->number, $types[$r->type] ?? $r->type, $r->table_name ?? '-', $r->customer_name ?? '-', $r->items ?? '-', $r->recorder ?? '-', $r->receiver ?? '-', $r->methods ?? '-',
-                (int) $r->subtotal, (int) $r->discount_total, (int) $r->charge_total, (int) $r->rounding, (int) $r->grand_total, (int) $r->refunded_total, $net($r),
+                (int) $r->grand_total + (int) $r->discount_total, (int) $r->discount_total, (int) $r->charge_total, (int) $r->rounding, (int) $r->grand_total, (int) $r->refunded_total, $net($r),
                 $r->status === 'refunded' ? 'Dikembalikan' : 'Lunas', $r->member_name ?? '-', (int) $r->points_amount,
             ])->all(),
-            ['Total', '', '', '', '', '', '', '', '', '', (int) $rows->sum('subtotal'), (int) $rows->sum('discount_total'), (int) $rows->sum('charge_total'), (int) $rows->sum('rounding'), (int) $rows->sum('grand_total'), (int) $rows->sum('refunded_total'), (int) $rows->sum($net), '', '', (int) $rows->sum('points_amount')]);
+            ['Total', '', '', '', '', '', '', '', '', '', (int) $rows->sum('grand_total') + (int) $rows->sum('discount_total'), (int) $rows->sum('discount_total'), (int) $rows->sum('charge_total'), (int) $rows->sum('rounding'), (int) $rows->sum('grand_total'), (int) $rows->sum('refunded_total'), (int) $rows->sum($net), '', '', (int) $rows->sum('points_amount')]);
     }
 
     private function summarySheet(string $from, string $to, string $range): ReportSheet
@@ -445,10 +445,11 @@ class ReportController extends Controller
             ['RINGKASAN', ''], ['Periode', $range], ['Jumlah hari', $days],
             ['Jumlah order', $summary['orders']], ['Net Sales (Rp)', $summary['net_sales']], ['Gross Sales (Rp)', $summary['gross_sales']],
             ['Item terjual', $summary['items']], ['Net Sales per order (Rp)', $summary['average']], ['Net Sales rata-rata per hari (Rp)', $perDay],
-            ['', ''], ['DARI GROSS SALES KE TOTAL DITERIMA', ''],
-            ['Gross Sales (Rp)', $summary['gross_sales']], ['Diskon (Rp)', -$summary['discounts']], ['Net Sales (Rp)', $summary['net_sales']],
-            ['Pajak (Rp)', $summary['tax']], ['Service charge (Rp)', $summary['service']], ['Pembulatan (Rp)', $summary['rounding']],
-            ['Total ditagih (Rp)', $summary['gross']], ['Refund (Rp)', -$summary['refunds']], ['Total diterima (Rp)', $summary['net']],
+            ['', ''], ['DARI GROSS SALES KE NET SALES', ''],
+            ['Gross Sales (Rp)', $summary['gross_sales']], ['Diskon (Rp)', -$summary['discounts']], ['Total ditagih (Rp)', $summary['gross']],
+            ['Refund (Rp)', -$summary['refunds']], ['Total diterima (Rp)', $summary['net']],
+            ['Pajak (Rp)', -$summary['tax']], ['Service charge (Rp)', -$summary['service']], ['Pembulatan (Rp)', -$summary['rounding']],
+            ['Net Sales (Rp)', $summary['net_sales']],
             ['', ''], ['DIBANDINGKAN '.$days.' HARI SEBELUMNYA', ''],
             ['Net Sales periode sebelumnya (Rp)', $prev['net_sales']], ['Growth Net Sales (%)', $change($summary['net_sales'], $prev['net_sales'])],
             ['Gross Sales periode sebelumnya (Rp)', $prev['gross_sales']], ['Growth Gross Sales (%)', $change($summary['gross_sales'], $prev['gross_sales'])],

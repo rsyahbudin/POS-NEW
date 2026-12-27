@@ -459,7 +459,7 @@ function Open({
             />
             {tab === 'summary' && (
                 <>
-                    <section className="grid gap-1 rounded-[14px] border border-foreground bg-foreground p-5 text-background">
+                    <section className="grid gap-1 rounded-[14px] border border-primary/30 bg-primary/[.06] p-5">
                         <p className="text-sm opacity-75">
                             {t('Kas seharusnya di laci')}
                         </p>

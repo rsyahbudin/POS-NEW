@@ -13,6 +13,7 @@ type Person = {
     name: string;
     default_shift_id: number | null;
     scheduled_shift_ids: number[];
+    pick_shift: boolean;
 };
 
 function NamePicker({
@@ -112,7 +113,7 @@ export default function Kiosk({
                         <AccountMenu />
                     </div>
                 </div>
-                {action === 'in' && person && shiftId === null ? (
+                {action === 'in' && person?.pick_shift && shiftId === null ? (
                     <ShiftPicker
                         action={action}
                         name={person.name}

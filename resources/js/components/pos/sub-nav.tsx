@@ -53,7 +53,14 @@ export function SubNav({
             )}
         >
             {visible.map((t) => {
-                const active = path === t.href || path.startsWith(`${t.href}/`);
+                // "/stock" must not stay lit on "/stock/count": the longest tab that matches wins
+                const active =
+                    (path === t.href || path.startsWith(`${t.href}/`)) &&
+                    !visible.some(
+                        (o) =>
+                            o.href.length > t.href.length &&
+                            (path === o.href || path.startsWith(`${o.href}/`)),
+                    );
 
                 return (
                     <Link
@@ -63,9 +70,9 @@ export function SubNav({
                         role="tab"
                         aria-selected={active}
                         className={cn(
-                            '-mb-px h-12 shrink-0 border-b-2 px-3.5 text-[15px] font-semibold transition-colors',
+                            '-mb-px h-11 shrink-0 border-b-2 px-3.5 text-sm font-medium transition-colors',
                             active
-                                ? 'border-foreground text-foreground'
+                                ? 'border-primary text-foreground'
                                 : 'border-transparent text-muted-foreground hover:text-foreground',
                         )}
                     >

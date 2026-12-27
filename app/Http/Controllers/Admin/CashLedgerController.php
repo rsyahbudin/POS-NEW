@@ -64,7 +64,7 @@ class CashLedgerController extends Controller
     {
         $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date']);
 
-        return [(string) $request->input('from', date('Y-m-01')), (string) $request->input('to', BusinessDate::for())];
+        return [(string) $request->input('from', substr(BusinessDate::for(), 0, 8).'01'), (string) $request->input('to', BusinessDate::for())];
     }
 
     /** @return array<string, mixed> */

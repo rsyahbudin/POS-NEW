@@ -1,10 +1,17 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Check, Circle, TrendingDown, TrendingUp } from 'lucide-react';
-import { InfoNote } from '@/components/pos/info-tip';
+import {
+    Check,
+    Circle,
+    TrendingDown,
+    TrendingUp,
+    Banknote,
+    Calculator,
+    ReceiptText,
+    Wallet,
+} from 'lucide-react';
 import { BarList, ChartCard, ColumnChart } from '@/components/pos/charts';
 import {
-    Field,
     PageHeader,
     ResponsiveTable,
     Stat,
@@ -147,87 +154,11 @@ export default function Dashboard({
                     }
                 />
 
-                {setup && (
-                    <section
-                        aria-labelledby="setup-title"
-                        className="grid gap-3 rounded-[14px] border bg-card p-4"
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h2
-                                    id="setup-title"
-                                    className="font-display text-base font-semibold"
-                                >
-                                    Panduan setup awal
-                                </h2>
-                                <p className="text-sm text-muted-foreground">
-                                    {setup.done} dari {setup.total} langkah
-                                    selesai. Ikuti urutan ini supaya toko siap
-                                    berjualan.
-                                </p>
-                            </div>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                className="h-11"
-                                onClick={() =>
-                                    router.post(
-                                        '/dashboard/dismiss-setup',
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
-                            >
-                                Sembunyikan
-                            </Button>
-                        </div>
-                        <div
-                            role="progressbar"
-                            aria-valuenow={setup.done}
-                            aria-valuemax={setup.total}
-                            className="h-2 overflow-hidden rounded-full bg-muted"
-                        >
-                            <div
-                                className="h-full rounded-full bg-primary"
-                                style={{
-                                    width: `${(setup.done / setup.total) * 100}%`,
-                                }}
-                            />
-                        </div>
-                        <ol className="grid gap-2 md:grid-cols-2">
-                            {setup.steps.map((st) => (
-                                <li key={st.key}>
-                                    <Link
-                                        href={st.href}
-                                        className={`flex min-h-14 items-start gap-3 rounded-xl border p-3 ${st.done ? 'bg-muted/40 text-muted-foreground' : 'hover:bg-accent'}`}
-                                    >
-                                        {st.done ? (
-                                            <Check className="mt-0.5 size-5 shrink-0 text-success" />
-                                        ) : (
-                                            <Circle className="mt-0.5 size-5 shrink-0" />
-                                        )}
-                                        <span className="grid">
-                                            <b
-                                                className={`text-sm ${st.done ? 'line-through' : ''}`}
-                                            >
-                                                {st.label}
-                                            </b>
-                                            <span className="text-xs text-muted-foreground">
-                                                {st.hint}
-                                            </span>
-                                        </span>
-                                    </Link>
-                                </li>
-                            ))}
-                        </ol>
-                    </section>
-                )}
-
-                <section className="grid gap-3 rounded-[14px] border bg-card p-3 md:p-4">
+                <section className="flex flex-wrap items-center justify-between gap-3">
                     <div
                         role="group"
                         aria-label="Periode"
-                        className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-[10px] bg-muted p-1 [&::-webkit-scrollbar]:hidden"
+                        className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden"
                     >
                         {PERIODS.map(([k, label]) => (
                             <button
@@ -242,7 +173,7 @@ export default function Dashboard({
                         ))}
                     </div>
                     <form
-                        className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                        className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto"
                         onSubmit={(e) => {
                             e.preventDefault();
                             go({
@@ -252,31 +183,29 @@ export default function Dashboard({
                             });
                         }}
                     >
-                        <Field label="Dari tanggal">
-                            <Input
-                                className="h-11 w-full min-w-0"
-                                type="date"
-                                value={range.from}
-                                max={range.to || undefined}
-                                onChange={(e) =>
-                                    setRange({ ...range, from: e.target.value })
-                                }
-                            />
-                        </Field>
-                        <Field label="Sampai tanggal">
-                            <Input
-                                className="h-11 w-full min-w-0"
-                                type="date"
-                                value={range.to}
-                                min={range.from || undefined}
-                                onChange={(e) =>
-                                    setRange({ ...range, to: e.target.value })
-                                }
-                            />
-                        </Field>
+                        <Input
+                            aria-label="Dari tanggal"
+                            className="h-10 w-full min-w-0 bg-card sm:w-40"
+                            type="date"
+                            value={range.from}
+                            max={range.to || undefined}
+                            onChange={(e) =>
+                                setRange({ ...range, from: e.target.value })
+                            }
+                        />
+                        <Input
+                            aria-label="Sampai tanggal"
+                            className="h-10 w-full min-w-0 bg-card sm:w-40"
+                            type="date"
+                            value={range.to}
+                            min={range.from || undefined}
+                            onChange={(e) =>
+                                setRange({ ...range, to: e.target.value })
+                            }
+                        />
                         <Button
                             type="submit"
-                            className="h-11"
+                            className="h-10 max-sm:col-span-2"
                             variant={
                                 period === 'custom' || dirty
                                     ? 'default'
@@ -292,64 +221,51 @@ export default function Dashboard({
                 <StatGrid>
                     <Stat
                         emphasis
+                        icon={Wallet}
                         label="Net Sales"
                         value={rupiah(now.net_sales)}
                         hint={<Growth value={growth.net_sales} vs={vs} />}
+                        info={`Penjualan menu setelah diskon, tanpa pajak dan service charge. Pembanding: ${previous.orders} order, Net Sales ${rupiah(previous.net_sales)}.`}
                     />
                     <Stat
+                        icon={Banknote}
                         label="Gross Sales"
                         value={rupiah(now.gross_sales)}
                         hint={<Growth value={growth.gross_sales} vs={vs} />}
+                        info="Seluruh nilai transaksi sebelum potongan apa pun: menu, service, pajak, pembulatan, sebelum diskon dan refund."
                     />
                     <Stat
+                        icon={ReceiptText}
                         label="Order"
                         value={now.orders}
                         hint={<Growth value={growth.orders} vs={vs} />}
                     />
                     <Stat
+                        icon={Calculator}
                         label="Rata-rata per order"
                         value={rupiah(now.average)}
                         hint={<Growth value={growth.average} vs={vs} />}
                     />
-                    <Stat
-                        label="Item terjual"
-                        value={now.items}
-                        hint={<Growth value={growth.items} vs={vs} />}
-                    />
-                    <Stat
-                        label="Diskon"
-                        value={rupiah(now.discounts)}
-                        hint={
-                            now.gross_sales > 0
-                                ? `${Math.round((now.discounts / now.gross_sales) * 1000) / 10}% dari Gross Sales`
-                                : undefined
-                        }
-                    />
-                    <Stat
-                        label="Pajak & service"
-                        value={rupiah(now.tax + now.service)}
-                        hint={`Pajak ${rupiah(now.tax)} · Service ${rupiah(now.service)}`}
-                    />
-                    <Stat
-                        label="Total diterima"
-                        value={rupiah(now.net)}
-                        hint={
-                            now.refunds ? (
-                                `Setelah refund ${rupiah(now.refunds)}`
-                            ) : (
-                                <Growth value={growth.net} vs={vs} />
-                            )
-                        }
-                    />
                 </StatGrid>
-                <InfoNote label="Arti angka">
-                    Net Sales = penjualan menu setelah diskon, tanpa pajak dan
-                    service charge. Total diterima = yang dibayar tamu (Net
-                    Sales + pajak + service + pembulatan, setelah refund).
-                    Pembanding: periode sama panjang sebelumnya (
-                    {previous.orders} order, Net Sales{' '}
-                    {rupiah(previous.net_sales)}).
-                </InfoNote>
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border bg-border shadow-xs lg:grid-cols-4">
+                    {(
+                        [
+                            ['Item terjual', String(now.items)],
+                            ['Diskon', rupiah(now.discounts)],
+                            ['Pajak & service', rupiah(now.tax + now.service)],
+                            ['Total diterima', rupiah(now.net)],
+                        ] as [string, string][]
+                    ).map(([k, v]) => (
+                        <div key={k} className="min-w-0 bg-card px-4 py-3">
+                            <dt className="text-xs text-muted-foreground">
+                                {k}
+                            </dt>
+                            <dd className="font-semibold break-words tabular-nums">
+                                {v}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
 
                 <div className="grid gap-4 lg:grid-cols-3">
                     <div className="lg:col-span-2">
@@ -438,6 +354,82 @@ export default function Dashboard({
                         rupiah(p.total),
                     ])}
                 />
+
+                {setup && (
+                    <section
+                        aria-labelledby="setup-title"
+                        className="grid gap-3 rounded-[14px] border bg-card p-4"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2
+                                    id="setup-title"
+                                    className="font-display text-base font-semibold"
+                                >
+                                    Panduan setup awal
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    {setup.done} dari {setup.total} langkah
+                                    selesai. Ikuti urutan ini supaya toko siap
+                                    berjualan.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-11"
+                                onClick={() =>
+                                    router.post(
+                                        '/dashboard/dismiss-setup',
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                Sembunyikan
+                            </Button>
+                        </div>
+                        <div
+                            role="progressbar"
+                            aria-valuenow={setup.done}
+                            aria-valuemax={setup.total}
+                            className="h-2 overflow-hidden rounded-full bg-muted"
+                        >
+                            <div
+                                className="h-full rounded-full bg-primary"
+                                style={{
+                                    width: `${(setup.done / setup.total) * 100}%`,
+                                }}
+                            />
+                        </div>
+                        <ol className="grid gap-2 md:grid-cols-2">
+                            {setup.steps.map((st) => (
+                                <li key={st.key}>
+                                    <Link
+                                        href={st.href}
+                                        className={`flex min-h-14 items-start gap-3 rounded-xl border p-3 ${st.done ? 'bg-muted/40 text-muted-foreground' : 'hover:bg-accent'}`}
+                                    >
+                                        {st.done ? (
+                                            <Check className="mt-0.5 size-5 shrink-0 text-success" />
+                                        ) : (
+                                            <Circle className="mt-0.5 size-5 shrink-0" />
+                                        )}
+                                        <span className="grid">
+                                            <b
+                                                className={`text-sm ${st.done ? 'line-through' : ''}`}
+                                            >
+                                                {st.label}
+                                            </b>
+                                            <span className="text-xs text-muted-foreground">
+                                                {st.hint}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                )}
             </div>
         </>
     );

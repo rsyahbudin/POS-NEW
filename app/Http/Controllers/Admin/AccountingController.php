@@ -309,6 +309,6 @@ class AccountingController extends Controller
     {
         $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date']);
 
-        return [$request->input('from', date('Y-m-01')), $request->input('to', BusinessDate::for())];
+        return [$request->input('from', substr(BusinessDate::for(), 0, 8).'01'), $request->input('to', BusinessDate::for())];
     }
 }

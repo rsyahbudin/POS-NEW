@@ -90,7 +90,7 @@ export default function PaymentsTaxPage({
                         {first}
                     </p>
                 )}
-                <div className="grid items-start gap-8 xl:grid-cols-2">
+                <div className="grid items-start gap-8 2xl:grid-cols-2">
                     <Methods methods={paymentMethods} accounts={cashAccounts} />
                     <Taxes rules={taxRules} />
                 </div>

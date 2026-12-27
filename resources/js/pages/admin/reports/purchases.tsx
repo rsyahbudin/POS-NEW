@@ -238,7 +238,7 @@ export default function PurchaseReport({
                     </Button>
                 </form>
 
-                <StatGrid>
+                <StatGrid className="lg:grid-cols-5">
                     <Stat label="Total belanja" value={rupiah(summary.total)} />
                     <Stat label="Jumlah nota" value={summary.notes} />
                     <Stat

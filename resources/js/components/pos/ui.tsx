@@ -6,6 +6,7 @@ import {
     ChevronDown,
     Plus,
     Search,
+    Ellipsis,
 } from 'lucide-react';
 import {
     Children,
@@ -21,12 +22,21 @@ import {
 import { createPortal } from 'react-dom';
 import type {
     ComponentProps,
+    ComponentType,
     KeyboardEvent,
     MouseEvent,
     ReactNode,
 } from 'react';
 import { InfoTip } from '@/components/pos/info-tip';
 import { Label } from '@/components/ui/label';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 /** Native select styled like the inputs: reliable on tablets, 44px touch target, with our own chevron. */
@@ -369,7 +379,7 @@ export function MoneyInput({
             inputMode="numeric"
             onFocus={(e) => e.target.select()}
             className={cn(
-                'h-11 w-full rounded-xl border border-input bg-card px-3 text-right text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                'h-11 w-full rounded-xl border border-input bg-card px-3 text-right text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:h-14 max-sm:text-2xl max-sm:font-semibold',
                 className,
             )}
             value={value === '' ? '' : value.toLocaleString('id-ID')}
@@ -386,6 +396,50 @@ function flattenNodes(node: ReactNode): ReactNode[] {
         isValidElement(child) && child.type === Fragment
             ? flattenNodes((child.props as { children?: ReactNode }).children)
             : [child],
+    );
+}
+
+/**
+ * Number field for counting on a phone: big digits, tapping selects the old value, and the
+ * keyboard's next key jumps to the following field.
+ */
+export function QtyInput({ className, ...props }: ComponentProps<'input'>) {
+    return (
+        <Input
+            type="number"
+            min={0}
+            step="any"
+            inputMode="decimal"
+            enterKeyHint="next"
+            placeholder="0"
+            {...props}
+            data-qty
+            onFocus={(e) => e.target.select()}
+            onWheel={(e) => e.currentTarget.blur()}
+            onKeyDown={(e) => {
+                if (e.key !== 'Enter') {
+                    return;
+                }
+
+                e.preventDefault();
+                const fields = [
+                    ...document.querySelectorAll<HTMLInputElement>(
+                        'input[data-qty]',
+                    ),
+                ].filter((el) => el.offsetParent !== null);
+                const next = fields[fields.indexOf(e.currentTarget) + 1];
+
+                if (next) {
+                    next.focus();
+                } else {
+                    e.currentTarget.blur();
+                }
+            }}
+            className={cn(
+                'h-11 text-right tabular-nums max-sm:h-14 max-sm:text-2xl max-sm:font-semibold',
+                className,
+            )}
+        />
     );
 }
 
@@ -464,38 +518,47 @@ export function Stat({
     value,
     hint,
     emphasis,
+    icon: Icon,
+    info,
 }: {
     label: string;
     value: ReactNode;
     hint?: ReactNode;
-    /** The one headline figure of a page (e.g. Net Sales): dark tile. */
+    /** The one headline figure of a page (e.g. Net Sales): tinted tile. */
     emphasis?: boolean;
+    icon?: ComponentType<{ className?: string }>;
+    /** What the number means, behind an "i" instead of a sentence on the page. */
+    info?: ReactNode;
 }) {
     return (
         <div
             className={cn(
-                'min-w-0 overflow-hidden rounded-[14px] border bg-card p-3.5 sm:p-4',
-                emphasis && 'border-foreground bg-foreground text-background',
+                'min-w-0 overflow-hidden rounded-[14px] border bg-card p-3.5 shadow-xs sm:p-4',
+                emphasis && 'border-primary/30 bg-primary/[.06]',
             )}
         >
-            <p
-                className={cn(
-                    'text-[13px] leading-snug',
-                    emphasis ? 'opacity-75' : 'text-muted-foreground',
+            <div className="flex items-start justify-between gap-2">
+                <p className="flex min-w-0 items-center gap-1 text-[13px] leading-snug text-muted-foreground">
+                    {label}
+                    {info && <InfoTip label={`Arti ${label}`}>{info}</InfoTip>}
+                </p>
+                {Icon && (
+                    <span
+                        aria-hidden
+                        className={cn(
+                            'grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground',
+                            emphasis && 'bg-primary/10 text-primary',
+                        )}
+                    >
+                        <Icon className="size-4" />
+                    </span>
                 )}
-            >
-                {label}
-            </p>
+            </div>
             <p className="mt-1 min-w-0 font-display text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl [&_.inline-flex]:max-w-full [&_.inline-flex]:flex-wrap">
                 {value}
             </p>
             {hint && (
-                <p
-                    className={cn(
-                        'mt-1 min-w-0 text-xs break-words',
-                        emphasis ? 'opacity-75' : 'text-muted-foreground',
-                    )}
-                >
+                <p className="mt-1 min-w-0 text-xs break-words text-muted-foreground">
                     {hint}
                 </p>
             )}
@@ -862,9 +925,9 @@ export function ResponsiveTable({
                 </p>
             ) : (
                 <>
-                    <div className="hidden overflow-x-auto rounded-[14px] border bg-card xl:block">
+                    <div className="hidden overflow-x-auto rounded-[14px] border bg-card shadow-xs xl:block">
                         <table className="w-full text-sm">
-                            <thead className="border-b bg-secondary/60">
+                            <thead className="border-b">
                                 <tr>
                                     {headers.map((h, i) => {
                                         const right =
@@ -883,7 +946,7 @@ export function ResponsiveTable({
                                                           : undefined
                                                 }
                                                 className={cn(
-                                                    'px-4 py-3 text-left text-xs font-semibold tracking-wider text-muted-foreground uppercase',
+                                                    'px-4 py-2.5 text-left text-xs font-medium text-muted-foreground',
                                                     right && 'text-right',
                                                 )}
                                             >
@@ -931,9 +994,9 @@ export function ResponsiveTable({
                                             <td
                                                 key={i}
                                                 className={cn(
-                                                    'px-4 py-3.5',
+                                                    'px-4 py-3',
                                                     headers[i] === 'Aksi' &&
-                                                        'whitespace-nowrap [&>*]:ml-auto [&>*]:max-w-[16rem] [&>*]:flex-wrap [&>*]:justify-end',
+                                                        'whitespace-nowrap [&>*]:ml-auto [&>*]:max-w-[20rem] [&>*]:flex-wrap [&>*]:justify-end',
                                                     headers[i] === 'Aksi' &&
                                                         "[&_button[class*='border-input']]:border-transparent [&_button[class*='border-input']]:bg-transparent [&_button[class*='border-input']:hover]:bg-accent",
                                                     numeric.includes(i) &&
@@ -947,7 +1010,7 @@ export function ResponsiveTable({
                                 ))}
                             </tbody>
                             {footer && (
-                                <tfoot className="border-t-2 bg-muted/40 font-semibold">
+                                <tfoot className="border-t bg-muted/40 font-semibold">
                                     <tr>
                                         {footer.map((cell, i) => (
                                             <td
@@ -1047,6 +1110,50 @@ export function ResponsiveTable({
     );
 }
 
+/** The rarer actions of a table row behind one button, so rows stay one line high. */
+export function RowMenu({
+    label,
+    items,
+}: {
+    label: string;
+    items: (
+        | { label: string; onSelect: () => void; destructive?: boolean }
+        | false
+    )[];
+}) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-9 shrink-0"
+                    aria-label={label}
+                >
+                    <Ellipsis />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+                {items.map(
+                    (item) =>
+                        item && (
+                            <DropdownMenuItem
+                                key={item.label}
+                                className="min-h-10"
+                                variant={
+                                    item.destructive ? 'destructive' : 'default'
+                                }
+                                onSelect={item.onSelect}
+                            >
+                                {item.label}
+                            </DropdownMenuItem>
+                        ),
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 export function Tabs<T extends string>({
     value,
     onChange,
@@ -1059,7 +1166,7 @@ export function Tabs<T extends string>({
     return (
         <div
             role="tablist"
-            className="-mb-1 flex [scrollbar-width:none] gap-1 overflow-x-auto border-b"
+            className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden"
         >
             {tabs.map((tb) => (
                 <button
@@ -1068,10 +1175,10 @@ export function Tabs<T extends string>({
                     aria-selected={value === tb.id}
                     onClick={() => onChange(tb.id)}
                     className={cn(
-                        '-mb-px h-12 shrink-0 border-b-2 px-3.5 text-[15px] font-semibold transition-colors',
+                        'h-10 shrink-0 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors',
                         value === tb.id
-                            ? 'border-foreground text-foreground'
-                            : 'border-transparent text-muted-foreground hover:text-foreground',
+                            ? 'bg-card text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground',
                     )}
                 >
                     {tb.label}

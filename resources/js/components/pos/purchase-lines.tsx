@@ -1,9 +1,8 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { NewIngredientDialog } from '@/components/pos/new-ingredient';
-import { Combobox, MoneyInput, Select } from '@/components/pos/ui';
+import { Combobox, MoneyInput, Select, QtyInput } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
 
 export type PIngredient = {
@@ -211,13 +210,8 @@ export function PurchaseLines({
                                 <span className="text-xs text-muted-foreground">
                                     Jumlah
                                 </span>
-                                <Input
-                                    className="h-11"
+                                <QtyInput
                                     aria-label={`Jumlah ${idx + 1}`}
-                                    type="number"
-                                    min={0}
-                                    step="any"
-                                    inputMode="decimal"
                                     value={l.qty}
                                     onChange={(e) =>
                                         patch(idx, {
@@ -234,6 +228,7 @@ export function PurchaseLines({
                                     Satuan
                                 </span>
                                 <Select
+                                    className="max-sm:h-14"
                                     aria-label={`Satuan ${idx + 1}`}
                                     value={l.unit}
                                     disabled={!ing}
@@ -354,13 +349,8 @@ export function PurchaseLines({
                                         />
                                     </td>
                                     <td className="p-2">
-                                        <Input
-                                            className="h-11"
+                                        <QtyInput
                                             aria-label="Jumlah"
-                                            type="number"
-                                            min={0}
-                                            step="any"
-                                            inputMode="decimal"
                                             value={l.qty}
                                             onChange={(e) =>
                                                 patch(idx, {

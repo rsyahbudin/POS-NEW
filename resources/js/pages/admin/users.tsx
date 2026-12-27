@@ -8,6 +8,7 @@ import {
     Field,
     PageHeader,
     ResponsiveTable,
+    RowMenu,
     Select,
 } from '@/components/pos/ui';
 import { StationChips } from '@/components/pos/station-chips';
@@ -163,7 +164,6 @@ export default function UsersPage({
                 <ResponsiveTable
                     headers={[
                         'Nama',
-                        'Username',
                         'Peran',
                         'Jabatan',
                         'PIN',
@@ -191,18 +191,12 @@ export default function UsersPage({
                             </span>
                             <span className="grid">
                                 {u.name}
-                                {u.full_name && (
-                                    <span className="text-xs font-normal text-muted-foreground">
-                                        {u.full_name}
-                                    </span>
-                                )}
+                                <span className="text-xs font-normal text-muted-foreground">
+                                    {[u.full_name, u.username, u.email]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
                             </span>
-                        </span>,
-                        <span key="e" className="grid text-muted-foreground">
-                            <span>{u.username}</span>
-                            {u.email && (
-                                <span className="text-xs">{u.email}</span>
-                            )}
                         </span>,
                         <Badge
                             key="r"
@@ -275,7 +269,7 @@ export default function UsersPage({
                         ),
                         <span
                             key="a"
-                            className="flex flex-wrap justify-end gap-1.5"
+                            className="flex w-max items-center justify-end gap-1.5"
                         >
                             <Button
                                 size="sm"
@@ -298,74 +292,61 @@ export default function UsersPage({
                             >
                                 Ubah
                             </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-9"
-                                onClick={() =>
-                                    setSec({
-                                        user: u,
-                                        kind: 'password',
-                                        value: '',
-                                    })
-                                }
-                            >
-                                Password
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-9"
-                                onClick={() =>
-                                    setSec({ user: u, kind: 'pin', value: '' })
-                                }
-                            >
-                                PIN
-                            </Button>
-                            {face && u.is_active && (
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-9"
-                                    onClick={() => setFaceOf(u)}
-                                >
-                                    {u.face_samples > 0
-                                        ? 'Daftar ulang wajah'
-                                        : 'Daftarkan wajah'}
-                                </Button>
-                            )}
-                            {face && u.face_samples > 0 && (
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="h-9"
-                                    onClick={() =>
-                                        confirm(
-                                            `Hapus data wajah ${u.name}?`,
-                                        ) &&
-                                        router.delete(
-                                            `/attendance/faces/${u.id}`,
-                                            { preserveScroll: true },
-                                        )
-                                    }
-                                >
-                                    Hapus wajah
-                                </Button>
-                            )}
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-9"
-                                onClick={() =>
-                                    router.post(
-                                        `/admin/users/${u.id}/toggle`,
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
-                            >
-                                {u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                            </Button>
+                            <RowMenu
+                                label={`Aksi lain untuk ${u.name}`}
+                                items={[
+                                    {
+                                        label: 'Atur password',
+                                        onSelect: () =>
+                                            setSec({
+                                                user: u,
+                                                kind: 'password',
+                                                value: '',
+                                            }),
+                                    },
+                                    {
+                                        label: 'Atur PIN',
+                                        onSelect: () =>
+                                            setSec({
+                                                user: u,
+                                                kind: 'pin',
+                                                value: '',
+                                            }),
+                                    },
+                                    face &&
+                                        u.is_active && {
+                                            label:
+                                                u.face_samples > 0
+                                                    ? 'Daftar ulang wajah'
+                                                    : 'Daftarkan wajah',
+                                            onSelect: () => setFaceOf(u),
+                                        },
+                                    face &&
+                                        u.face_samples > 0 && {
+                                            label: 'Hapus wajah',
+                                            destructive: true,
+                                            onSelect: () =>
+                                                confirm(
+                                                    `Hapus data wajah ${u.name}?`,
+                                                ) &&
+                                                router.delete(
+                                                    `/attendance/faces/${u.id}`,
+                                                    { preserveScroll: true },
+                                                ),
+                                        },
+                                    {
+                                        label: u.is_active
+                                            ? 'Nonaktifkan'
+                                            : 'Aktifkan',
+                                        onSelect: () =>
+                                            router.post(
+                                                `/admin/users/${u.id}/toggle`,
+                                                {},
+                                                { preserveScroll: true },
+                                            ),
+                                    },
+                                ]}
+                            />
                         </span>,
                     ])}
                 />

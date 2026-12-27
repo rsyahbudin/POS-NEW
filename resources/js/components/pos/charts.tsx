@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { InfoTip } from '@/components/pos/info-tip';
 import { rupiah } from '@/lib/format';
 
 export type Datum = { label: string; value: number };
@@ -115,7 +116,8 @@ export function ColumnChart({
     }
 
     const pad = { l: 44, r: 8, t: 10, b: 26 };
-    const max = niceMax(Math.max(...data.map((d) => d.value), 0));
+    const top = Math.max(...data.map((d) => d.value), 0);
+    const max = niceMax(top);
     const innerW = W - pad.l - pad.r;
     const innerH = height - pad.t - pad.b;
     const step = innerW / data.length;
@@ -161,18 +163,37 @@ export function ColumnChart({
                     const h = (Math.max(d.value, 0) / max) * innerH;
                     const x = pad.l + step * i + (step - bar) / 2;
 
+                    const peak = d.value > 0 && d.value === top;
+
                     return (
-                        <g key={d.label}>
+                        <g key={d.label} className="group">
+                            {/* pale bar with a solid cap; only the best one is lit */}
                             <rect
                                 x={x}
                                 y={pad.t + innerH - h}
                                 width={bar}
                                 height={Math.max(h, d.value > 0 ? 1 : 0)}
-                                rx={2}
+                                rx={3}
                                 fill={color}
+                                className={
+                                    peak
+                                        ? ''
+                                        : 'opacity-25 group-hover:opacity-60'
+                                }
                             >
                                 <title>{`${d.label}: ${fmt(d.value)}`}</title>
                             </rect>
+                            {d.value > 0 && !peak && (
+                                <rect
+                                    x={x}
+                                    y={pad.t + innerH - h}
+                                    width={bar}
+                                    height={Math.min(3, h)}
+                                    rx={1.5}
+                                    fill={color}
+                                    className="pointer-events-none"
+                                />
+                            )}
                             {i % every === 0 && (
                                 <text
                                     x={x + bar / 2}
@@ -345,7 +366,7 @@ export function BarList({
                             {fmt(r.value)}
                         </span>
                     </div>
-                    <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <span className="h-[3px] overflow-hidden rounded-full bg-muted">
                         <span
                             className="block h-full rounded-full"
                             style={{
@@ -436,13 +457,11 @@ export function ChartCard({
     hint?: string;
 }) {
     return (
-        <section className="min-w-0 rounded-[14px] border bg-card p-4 sm:p-5">
-            <h2 className="text-sm font-medium text-muted-foreground">
-                {title}
-            </h2>
-            {hint && (
-                <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
-            )}
+        <section className="min-w-0 rounded-[14px] border bg-card p-4 shadow-xs sm:p-5">
+            <div className="flex items-center gap-1.5">
+                <h2 className="text-sm font-medium">{title}</h2>
+                {hint && <InfoTip label={`Info ${title}`}>{hint}</InfoTip>}
+            </div>
             <div className="mt-4 text-foreground">{children}</div>
         </section>
     );

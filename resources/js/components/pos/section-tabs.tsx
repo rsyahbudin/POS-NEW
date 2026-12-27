@@ -38,7 +38,7 @@ function Tabs({ tabs, path }: { tabs: Tab[]; path: string }) {
                         key={t.href}
                         href={t.href}
                         aria-current={active ? 'page' : undefined}
-                        className={`-mb-px flex h-12 shrink-0 items-center border-b-2 px-1 text-[15px] font-semibold ${active ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                        className={`-mb-px flex h-11 shrink-0 items-center border-b-2 px-1 text-sm font-medium ${active ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                     >
                         {t.label}
                     </Link>

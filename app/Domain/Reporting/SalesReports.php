@@ -14,9 +14,10 @@ use stdClass;
  * Sales are counted per parent order (split bills never inflate the count).
  *
  * The money words, so that tax never inflates the sales figure:
- *  - Gross sales (subtotal): what the menu items sold for before any discount.
- *  - Net sales: gross minus discount and minus the tax and service charge that are INSIDE the prices (inclusive); tax and
- *    service charge added on top never count as sales. A refund takes its share out of it.
+ *  - Gross sales: the whole value of the sales before anything is taken off: menu, service charge, tax and rounding,
+ *    before discount and refund (total billed + discount).
+ *  - Net sales: menu minus discount, without tax and service charge (also the ones INSIDE inclusive prices). A refund
+ *    takes its share out of it.
  *  - Tax and service charge: what was collected for the state and for the staff, shown apart.
  *  - Total received: what the guests paid after refunds (net sales + tax + service charge + rounding).
  */
@@ -144,7 +145,7 @@ class SalesReports
 
         return [
             'orders' => $orders, 'gross' => (int) $r->gross, 'refunds' => (int) $r->refunds, 'net' => (int) $r->gross - (int) $r->refunds, 'discounts' => (int) $r->discounts,
-            'subtotal' => (int) $r->subtotal, 'gross_sales' => (int) $r->subtotal, 'charges' => (int) $r->charges, 'tax' => (int) $r->tax, 'service' => (int) $r->service, 'rounding' => (int) $r->rounding,
+            'subtotal' => (int) $r->subtotal, 'gross_sales' => (int) $r->gross + (int) $r->discounts, 'charges' => (int) $r->charges, 'tax' => (int) $r->tax, 'service' => (int) $r->service, 'rounding' => (int) $r->rounding,
             'net_sales' => (int) $r->net_sales, 'items' => (int) $r->items,
             'average' => $orders > 0 ? intdiv((int) $r->net_sales, $orders) : 0,
         ];
@@ -175,7 +176,7 @@ class SalesReports
         ];
     }
 
-    /** @return Collection<int, stdClass> rows with `label`, `display`, `orders`, `total`, and for order dimensions `subtotal`, `discount`, `charges`, `rounding`, `refunds`, `average` */
+    /** @return Collection<int, stdClass> rows with `label`, `display`, `orders`, `total`, and for order dimensions `gross_sales`, `subtotal`, `discount`, `charges`, `rounding`, `refunds`, `average` */
     public function by(string $dimension, string $from, string $to, ?int $cashierId = null, ?int $productId = null): Collection
     {
         $q = match ($dimension) {
@@ -214,6 +215,7 @@ class SalesReports
             $row->net_sales = (int) ($r->net_sales ?? 0);
             $row->direct = (int) ($r->direct_qty ?? 0);
             $row->bundle = (int) ($r->bundle_qty ?? 0);
+            $row->gross_sales = $row->total + $row->refunds + $row->discount;
             $row->average = $row->orders > 0 ? intdiv($row->net_sales ?: $row->total, $row->orders) : 0;
             $row->display = $this->display($dimension, $row->label);
 

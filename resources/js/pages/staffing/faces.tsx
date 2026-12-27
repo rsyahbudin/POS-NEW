@@ -30,11 +30,11 @@ export default function Faces({
         <>
             <Head title="Wajah Karyawan" />
             <div className="mx-auto grid w-full max-w-[900px] grid-cols-1 gap-5 p-4 md:p-6">
-                <StaffingTabs />
                 <PageHeader
                     title="Wajah karyawan"
                     subtitle={`Daftarkan wajah tiap karyawan sekali (sampai ${max_samples} sampel). Yang disimpan hanya angka dari wajah, bukan foto.`}
                 />
+                <StaffingTabs />
                 {firstError && (
                     <p role="alert" className="text-sm text-destructive">
                         {firstError}

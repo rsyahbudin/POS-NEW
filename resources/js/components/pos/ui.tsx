@@ -338,7 +338,7 @@ export function Field({
 
     return (
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
-            <div className="flex items-center gap-1">
+            <div className="flex h-5 items-center gap-1">
                 <Label>{label}</Label>
                 {long && <InfoTip label={`Info ${label}`}>{hint}</InfoTip>}
             </div>

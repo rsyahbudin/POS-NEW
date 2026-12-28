@@ -59,7 +59,8 @@ export function useFaceCamera() {
     useEffect(() => {
         let stream: MediaStream | null = null;
         let stopped = false;
-        const element = video.current;
+        // read late: inside a dialog the <video> mounts after this effect has started
+        let element: HTMLVideoElement | null = null;
         setState('loading');
 
         const play = () => {
@@ -69,7 +70,7 @@ export function useFaceCamera() {
                 .catch(() =>
                     window.addEventListener(
                         'pointerdown',
-                        () => void element.play().catch(() => undefined),
+                        () => void element?.play().catch(() => undefined),
                         { once: true },
                     ),
                 );
@@ -113,6 +114,7 @@ export function useFaceCamera() {
                     return;
                 }
                 api.current = faceapi;
+                element = video.current;
                 if (element) {
                     element.srcObject = media;
                     play();

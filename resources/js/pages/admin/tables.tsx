@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { Field, PageHeader, Select, Tabs } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
@@ -440,22 +441,24 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={!areaForm.name.trim()}
-                        onClick={() =>
-                            router.put(
-                                `/admin/areas/${areaForm.id}`,
-                                { name: areaForm.name },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => setAreaForm(null),
-                                },
-                            )
-                        }
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={!areaForm.name.trim()}
+                            onClick={() =>
+                                router.put(
+                                    `/admin/areas/${areaForm.id}`,
+                                    { name: areaForm.name },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setAreaForm(null),
+                                    },
+                                )
+                            }
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -505,23 +508,29 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                             ))}
                         </Select>
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={!form.name.trim()}
-                        onClick={() => {
-                            const o = {
-                                preserveScroll: true,
-                                onSuccess: () => setForm(null),
-                            };
-                            if (form.id) {
-                                router.put(`/admin/tables/${form.id}`, form, o);
-                            } else {
-                                router.post('/admin/tables', form, o);
-                            }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={!form.name.trim()}
+                            onClick={() => {
+                                const o = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setForm(null),
+                                };
+                                if (form.id) {
+                                    router.put(
+                                        `/admin/tables/${form.id}`,
+                                        form,
+                                        o,
+                                    );
+                                } else {
+                                    router.post('/admin/tables', form, o);
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

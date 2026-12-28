@@ -48,7 +48,7 @@ class ProductDetail
                 'options' => $g->modifiers->map(fn ($m) => ['name' => $m->name, 'price_delta' => $m->price_delta, 'is_default' => $m->is_default])->values()->all(),
             ])->values()->all(),
             'components' => $product->bundleItems->map(fn ($b) => [
-                'name' => $b->category_id !== null ? 'Pilih 1 dari '.($b->category->name ?? '-') : ($b->product->name ?? '-'), 'variant' => $b->variant?->name, 'qty' => $b->qty, 'ask_modifiers' => $b->ask_modifiers,
+                'name' => $b->isOpen() ? 'Pilih 1 dari '.$b->choiceLabel() : ($b->product->name ?? '-'), 'variant' => $b->variant?->name, 'qty' => $b->qty, 'ask_modifiers' => $b->ask_modifiers,
             ])->values()->all(),
             'cost' => $user?->can('manage-inventory') && $this->inventory->enabled() ? $this->cost($product) : null,
             'sales' => $user?->can('view-sales-reports') ? $this->salesOf($product) : null,

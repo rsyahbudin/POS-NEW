@@ -5,6 +5,7 @@ namespace App\Http\Presenters;
 use App\Domain\Catalog\Models\BundleItem;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\ModifierGroup;
+use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Floor\Models\Area;
 use App\Domain\Floor\Models\ServiceCall;
@@ -40,7 +41,7 @@ class MenuPresenter
                     'is_available' => $p->is_available, 'is_favorite' => (bool) $p->is_favorite, 'stock_qty' => $p->stock_qty,
                     'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'is_available' => $v->is_available])->all(),
                     'modifier_groups' => $p->is_bundle ? [] : self::groups($p->modifierGroups),
-                    'bundle' => $p->is_bundle ? $p->bundleItems->map(fn ($b) => $b->category_id !== null ? self::categoryLine($b) : [
+                    'bundle' => $p->is_bundle ? $p->bundleItems->map(fn ($b) => $b->isOpen() ? self::choiceLine($b, $today, $forQr) : [
                         'key' => $b->product_id, 'line_id' => $b->id, 'product_id' => $b->product_id, 'name' => $b->product->name ?? '-', 'qty' => $b->qty,
                         'fixed_variant' => $b->variant?->name,
                         'variants' => $b->variant === null && $b->product ? self::variants($b->product->variants) : [],
@@ -52,22 +53,28 @@ class MenuPresenter
     }
 
     /**
-     * A bundle line that is open to a whole category: every menu item of it that is on sale, each with what the guest still picks.
+     * A bundle line the guest picks for: every menu item of its category or list that is on sale, each with what the
+     * guest still picks.
      *
      * @return array<string, mixed>
      */
-    private static function categoryLine(BundleItem $b): array
+    private static function choiceLine(BundleItem $b, string $today, bool $forQr): array
     {
-        $items = ($b->category->products ?? collect())->map(fn ($item) => [
+        $found = $b->category_id !== null
+            ? ($b->category->products ?? collect())
+            : Product::query()->whereIn('id', $b->choice_ids ?? [])->where('is_active', true)->where('is_bundle', false)
+                ->onSale($today)->orderBy('sort')->orderBy('name')->with(['variants', 'modifierGroups.modifiers'])->get();
+        $items = $found->map(fn ($item) => [
             'product_id' => $item->id, 'name' => $item->name, 'is_available' => $item->is_available,
             'variants' => self::variants($item->variants),
             'modifier_groups' => $b->ask_modifiers ? self::groups($item->modifierGroups) : [],
         ])->values()->all();
+        $label = $b->category_id !== null ? ($b->category->name ?? '-') : $found->pluck('name')->implode(' / ');
 
         return [
-            'key' => -$b->id, 'line_id' => $b->id, 'product_id' => null, 'name' => $b->category->name ?? '-', 'qty' => $b->qty,
+            'key' => -$b->id, 'line_id' => $b->id, 'product_id' => null, 'name' => $label, 'qty' => $b->qty,
             'fixed_variant' => null, 'variants' => [], 'modifier_groups' => [],
-            'category' => ['name' => $b->category->name ?? '-', 'items' => $items],
+            'category' => ['name' => $label, 'items' => $items],
         ];
     }
 

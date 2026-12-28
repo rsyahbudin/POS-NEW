@@ -3,6 +3,7 @@ import { FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { Advice, PriceCard } from '@/components/pos/price-card';
 import { bufferedCost, realizedMarginPct } from '@/lib/pricing';
@@ -597,9 +598,11 @@ export default function RecipesPage({
                             ))}
                         </div>
                     )}
-                    <Button className="h-12" onClick={() => save(true)}>
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button className="h-12" onClick={() => save(true)}>
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

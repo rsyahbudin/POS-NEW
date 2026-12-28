@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Field, PageHeader, ResponsiveTable } from '@/components/pos/ui';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -435,25 +436,29 @@ export default function Longshift({
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        onClick={() =>
-                            router.post(
-                                `/longshift/${ask.row.id}/decide`,
-                                {
-                                    approve: ask.approve,
-                                    hours: ask.approve ? ask.hours : undefined,
-                                    note: ask.note || undefined,
-                                },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => setAsk(null),
-                                },
-                            )
-                        }
-                    >
-                        {ask.approve ? 'Setujui' : 'Tolak'}
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            onClick={() =>
+                                router.post(
+                                    `/longshift/${ask.row.id}/decide`,
+                                    {
+                                        approve: ask.approve,
+                                        hours: ask.approve
+                                            ? ask.hours
+                                            : undefined,
+                                        note: ask.note || undefined,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setAsk(null),
+                                    },
+                                )
+                            }
+                        >
+                            {ask.approve ? 'Setujui' : 'Tolak'}
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -477,27 +482,29 @@ export default function Longshift({
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={
-                            !judge.approve && judge.note.trim().length < 5
-                        }
-                        onClick={() =>
-                            router.post(
-                                judge.url,
-                                {
-                                    approve: judge.approve ? 1 : 0,
-                                    note: judge.note || undefined,
-                                },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => setJudge(null),
-                                },
-                            )
-                        }
-                    >
-                        {judge.approve ? 'Setujui' : 'Tolak'}
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                !judge.approve && judge.note.trim().length < 5
+                            }
+                            onClick={() =>
+                                router.post(
+                                    judge.url,
+                                    {
+                                        approve: judge.approve ? 1 : 0,
+                                        note: judge.note || undefined,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setJudge(null),
+                                    },
+                                )
+                            }
+                        >
+                            {judge.approve ? 'Setujui' : 'Tolak'}
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

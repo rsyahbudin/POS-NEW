@@ -8,6 +8,7 @@ import {
     Wand2,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { ScheduleGenerator } from '@/components/pos/schedule-generator';
 import type { ScheduleRules } from '@/components/pos/schedule-generator';
@@ -790,25 +791,27 @@ export default function Schedule({
                             ' (dua shift atau lebih dalam sehari itu biasa, bukan longshift)'}
                         .
                     </p>
-                    <Button
-                        className="h-12"
-                        onClick={() =>
-                            router.post(
-                                '/schedule/day',
-                                {
-                                    user_id: cell.person.id,
-                                    date: cell.date,
-                                    entries: cell.entries,
-                                },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => setCell(null),
-                                },
-                            )
-                        }
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            onClick={() =>
+                                router.post(
+                                    '/schedule/day',
+                                    {
+                                        user_id: cell.person.id,
+                                        date: cell.date,
+                                        entries: cell.entries,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setCell(null),
+                                    },
+                                )
+                            }
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -991,27 +994,29 @@ export default function Schedule({
                             Aktif (bisa dipilih untuk jadwal baru)
                         </label>
                     )}
-                    <Button
-                        className="h-12"
-                        disabled={!typeForm.name.trim()}
-                        onClick={() => {
-                            const o = {
-                                preserveScroll: true,
-                                onSuccess: () => setTypeForm(null),
-                            };
-                            if (typeForm.id) {
-                                router.put(
-                                    `/schedule/types/${typeForm.id}`,
-                                    typeForm,
-                                    o,
-                                );
-                            } else {
-                                router.post('/schedule/types', typeForm, o);
-                            }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={!typeForm.name.trim()}
+                            onClick={() => {
+                                const o = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setTypeForm(null),
+                                };
+                                if (typeForm.id) {
+                                    router.put(
+                                        `/schedule/types/${typeForm.id}`,
+                                        typeForm,
+                                        o,
+                                    );
+                                } else {
+                                    router.post('/schedule/types', typeForm, o);
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

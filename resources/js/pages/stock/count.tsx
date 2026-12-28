@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { PageHeader, QtyInput, Select } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
@@ -561,24 +562,26 @@ export default function StockCount({
                             </ul>
                         </section>
                     )}
-                    <Button
-                        className="h-12"
-                        onClick={() =>
-                            router.post('/stock/count/submit', body(), {
-                                preserveScroll: true,
-                                onSuccess: () => {
-                                    setReviewing(false);
-                                    // the sent count is done: start clean and do not autosave the old numbers again
-                                    first.current = true;
-                                    setValues({});
-                                    setUnits({});
-                                    setNote('');
-                                },
-                            })
-                        }
-                    >
-                        Kirim hitungan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            onClick={() =>
+                                router.post('/stock/count/submit', body(), {
+                                    preserveScroll: true,
+                                    onSuccess: () => {
+                                        setReviewing(false);
+                                        // the sent count is done: start clean and do not autosave the old numbers again
+                                        first.current = true;
+                                        setValues({});
+                                        setUnits({});
+                                        setNote('');
+                                    },
+                                })
+                            }
+                        >
+                            Kirim hitungan
+                        </Button>
+                    </FormFooter>
                     <Button
                         variant="ghost"
                         className="h-11"

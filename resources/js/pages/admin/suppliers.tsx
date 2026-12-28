@@ -3,6 +3,7 @@ import { FileSpreadsheet, MessageCircle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { Field, PageHeader, ResponsiveTable, Tabs } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
@@ -299,28 +300,34 @@ export default function SuppliersPage({
                             Aktif (muncul di pilihan saat belanja)
                         </label>
                     )}
-                    <Button
-                        className="h-12"
-                        disabled={form.name.trim() === ''}
-                        onClick={() => {
-                            const o = {
-                                preserveScroll: true,
-                                onSuccess: () => setForm(null),
-                            };
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={form.name.trim() === ''}
+                            onClick={() => {
+                                const o = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setForm(null),
+                                };
 
-                            if (form.id) {
-                                router.put(
-                                    `/admin/suppliers/${form.id}`,
-                                    { ...form },
-                                    o,
-                                );
-                            } else {
-                                router.post('/admin/suppliers', { ...form }, o);
-                            }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                                if (form.id) {
+                                    router.put(
+                                        `/admin/suppliers/${form.id}`,
+                                        { ...form },
+                                        o,
+                                    );
+                                } else {
+                                    router.post(
+                                        '/admin/suppliers',
+                                        { ...form },
+                                        o,
+                                    );
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 

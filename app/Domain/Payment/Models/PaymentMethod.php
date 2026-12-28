@@ -4,6 +4,7 @@ namespace App\Domain\Payment\Models;
 
 use App\Domain\Accounting\Models\Account;
 use App\Domain\Payment\Enums\PaymentMethodType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -35,6 +36,9 @@ class PaymentMethod extends Model
         $forget = static fn (self $m) => Cache::forget(self::cacheKey((int) $m->outlet_id));
         static::saved($forget);
         static::deleted($forget);
+
+        // A row of a type this version does not know (left by a newer branch or a rollback) is skipped, not a crash.
+        static::addGlobalScope('knownType', static fn (Builder $q) => $q->whereIn('payment_methods.type', array_column(PaymentMethodType::cases(), 'value')));
     }
 
     protected $guarded = [];

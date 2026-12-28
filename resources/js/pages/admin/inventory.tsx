@@ -3,6 +3,7 @@ import { FileSpreadsheet, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
+import { FormFooter, FormGroup } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import {
     PurchaseLines,
@@ -612,101 +613,53 @@ export default function InventoryPage({
                     onClose={() => setEdit(null)}
                     title={edit.id ? 'Ubah bahan' : 'Tambah bahan'}
                 >
-                    <Field label="Nama bahan" error={errors?.name}>
-                        <Input
-                            className="h-11"
-                            value={edit.name}
-                            placeholder="mis. Biji kopi"
-                            onChange={(e) =>
-                                setEdit({ ...edit, name: e.target.value })
-                            }
-                        />
-                    </Field>
-                    <div className="grid grid-cols-2 gap-2">
-                        <Field
-                            label="Satuan dasar"
-                            hint="Dipakai stok dan resep. Pilih dari daftar atau ketik satuan baru (mis. ikat, lembar). Pakai satuan terkecil (sirup = ml)."
-                        >
+                    <FormGroup title="Bahan">
+                        <Field label="Nama bahan" error={errors?.name}>
                             <Input
                                 className="h-11"
-                                list="base-units"
-                                maxLength={12}
-                                value={edit.unit}
-                                placeholder="mis. g, ml, pcs, ikat"
+                                value={edit.name}
+                                placeholder="mis. Biji kopi"
                                 onChange={(e) =>
-                                    setEdit({ ...edit, unit: e.target.value })
-                                }
-                            />
-                            <datalist id="base-units">
-                                {baseUnits.map((u) => (
-                                    <option key={u.key} value={u.key}>
-                                        {u.label}
-                                    </option>
-                                ))}
-                            </datalist>
-                        </Field>
-                        <Field label="Batas stok menipis">
-                            <Input
-                                className="h-11"
-                                type="number"
-                                min={0}
-                                value={edit.min_stock}
-                                onChange={(e) =>
-                                    setEdit({
-                                        ...edit,
-                                        min_stock:
-                                            e.target.value === ''
-                                                ? ''
-                                                : Number(e.target.value),
-                                    })
+                                    setEdit({ ...edit, name: e.target.value })
                                 }
                             />
                         </Field>
-                    </div>
-                    {features.stockByStation && (
-                        <Field
-                            label="Station penanggung jawab"
-                            hint="Station yang menghitung dan membelanjakan bahan ini. Boleh lebih dari satu untuk bahan bersama seperti gula. Dipakai bila Pengaturan > Stok per station aktif."
-                        >
-                            <StationChips
-                                stations={stations}
-                                value={edit.station_ids}
-                                onChange={(station_ids) =>
-                                    setEdit({ ...edit, station_ids })
-                                }
-                            />
-                        </Field>
-                    )}
-                    {!edit.id && (
                         <div className="grid grid-cols-2 gap-2">
-                            <Field label="Stok awal">
+                            <Field
+                                label="Satuan dasar"
+                                hint="Dipakai stok dan resep. Pilih dari daftar atau ketik satuan baru (mis. ikat, lembar). Pakai satuan terkecil (sirup = ml)."
+                            >
                                 <Input
                                     className="h-11"
-                                    type="number"
-                                    min={0}
-                                    value={edit.stock}
+                                    list="base-units"
+                                    maxLength={12}
+                                    value={edit.unit}
+                                    placeholder="mis. g, ml, pcs, ikat"
                                     onChange={(e) =>
                                         setEdit({
                                             ...edit,
-                                            stock:
-                                                e.target.value === ''
-                                                    ? ''
-                                                    : Number(e.target.value),
+                                            unit: e.target.value,
                                         })
                                     }
                                 />
+                                <datalist id="base-units">
+                                    {baseUnits.map((u) => (
+                                        <option key={u.key} value={u.key}>
+                                            {u.label}
+                                        </option>
+                                    ))}
+                                </datalist>
                             </Field>
-                            <Field label="Harga per satuan (Rp)">
+                            <Field label="Batas stok menipis">
                                 <Input
                                     className="h-11"
                                     type="number"
                                     min={0}
-                                    step="any"
-                                    value={edit.unit_cost}
+                                    value={edit.min_stock}
                                     onChange={(e) =>
                                         setEdit({
                                             ...edit,
-                                            unit_cost:
+                                            min_stock:
                                                 e.target.value === ''
                                                     ? ''
                                                     : Number(e.target.value),
@@ -715,50 +668,85 @@ export default function InventoryPage({
                                 />
                             </Field>
                         </div>
-                    )}
-                    <div className="grid gap-2 rounded-lg border p-3">
-                        <p className="text-sm font-medium">
-                            Kemasan beli (opsional)
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                            Kemasan saat membeli atau menghitung, mis. botol =
-                            750 {edit.unit}. Orang bisa memilih "botol" dan
-                            sistem mengubahnya ke {edit.unit}.
-                        </p>
-                        {edit.packs.map((pk, idx) => (
-                            <div
-                                key={idx}
-                                className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]"
+                        {features.stockByStation && (
+                            <Field
+                                label="Station penanggung jawab"
+                                hint="Station yang menghitung dan membelanjakan bahan ini. Boleh lebih dari satu untuk bahan bersama seperti gula. Dipakai bila Pengaturan > Stok per station aktif."
                             >
-                                <Input
-                                    className="h-11"
-                                    aria-label="Nama kemasan"
-                                    placeholder="mis. botol, dus, karung"
-                                    maxLength={20}
-                                    value={pk.name}
-                                    onChange={(e) =>
-                                        setEdit({
-                                            ...edit,
-                                            packs: edit.packs.map((x, j) =>
-                                                j === idx
-                                                    ? {
-                                                          ...x,
-                                                          name: e.target.value,
-                                                      }
-                                                    : x,
-                                            ),
-                                        })
+                                <StationChips
+                                    stations={stations}
+                                    value={edit.station_ids}
+                                    onChange={(station_ids) =>
+                                        setEdit({ ...edit, station_ids })
                                     }
                                 />
-                                <div className="flex items-center gap-1.5">
+                            </Field>
+                        )}
+                    </FormGroup>
+                    <FormGroup title="Stok dan kemasan">
+                        {!edit.id && (
+                            <div className="grid grid-cols-2 gap-2">
+                                <Field label="Stok awal">
                                     <Input
                                         className="h-11"
-                                        aria-label={`Isi dalam ${edit.unit}`}
+                                        type="number"
+                                        min={0}
+                                        value={edit.stock}
+                                        onChange={(e) =>
+                                            setEdit({
+                                                ...edit,
+                                                stock:
+                                                    e.target.value === ''
+                                                        ? ''
+                                                        : Number(
+                                                              e.target.value,
+                                                          ),
+                                            })
+                                        }
+                                    />
+                                </Field>
+                                <Field label="Harga per satuan (Rp)">
+                                    <Input
+                                        className="h-11"
                                         type="number"
                                         min={0}
                                         step="any"
-                                        placeholder="isi"
-                                        value={pk.factor}
+                                        value={edit.unit_cost}
+                                        onChange={(e) =>
+                                            setEdit({
+                                                ...edit,
+                                                unit_cost:
+                                                    e.target.value === ''
+                                                        ? ''
+                                                        : Number(
+                                                              e.target.value,
+                                                          ),
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            </div>
+                        )}
+                        <div className="grid gap-2 rounded-lg border p-3">
+                            <p className="text-sm font-medium">
+                                Kemasan beli (opsional)
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                Kemasan saat membeli atau menghitung, mis. botol
+                                = 750 {edit.unit}. Orang bisa memilih "botol"
+                                dan sistem mengubahnya ke {edit.unit}.
+                            </p>
+                            {edit.packs.map((pk, idx) => (
+                                <div
+                                    key={idx}
+                                    className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]"
+                                >
+                                    <Input
+                                        className="h-11"
+                                        aria-label="Nama kemasan"
+                                        placeholder="mis. botol, dus, karung"
+                                        maxLength={20}
+                                        value={pk.name}
                                         onChange={(e) =>
                                             setEdit({
                                                 ...edit,
@@ -766,66 +754,93 @@ export default function InventoryPage({
                                                     j === idx
                                                         ? {
                                                               ...x,
-                                                              factor:
-                                                                  e.target
-                                                                      .value ===
-                                                                  ''
-                                                                      ? ''
-                                                                      : Number(
-                                                                            e
-                                                                                .target
-                                                                                .value,
-                                                                        ),
+                                                              name: e.target
+                                                                  .value,
                                                           }
                                                         : x,
                                                 ),
                                             })
                                         }
                                     />
-                                    <span className="text-xs text-muted-foreground">
-                                        {edit.unit}
-                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                        <Input
+                                            className="h-11"
+                                            aria-label={`Isi dalam ${edit.unit}`}
+                                            type="number"
+                                            min={0}
+                                            step="any"
+                                            placeholder="isi"
+                                            value={pk.factor}
+                                            onChange={(e) =>
+                                                setEdit({
+                                                    ...edit,
+                                                    packs: edit.packs.map(
+                                                        (x, j) =>
+                                                            j === idx
+                                                                ? {
+                                                                      ...x,
+                                                                      factor:
+                                                                          e
+                                                                              .target
+                                                                              .value ===
+                                                                          ''
+                                                                              ? ''
+                                                                              : Number(
+                                                                                    e
+                                                                                        .target
+                                                                                        .value,
+                                                                                ),
+                                                                  }
+                                                                : x,
+                                                    ),
+                                                })
+                                            }
+                                        />
+                                        <span className="text-xs text-muted-foreground">
+                                            {edit.unit}
+                                        </span>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="size-11"
+                                        aria-label="Hapus kemasan"
+                                        onClick={() =>
+                                            setEdit({
+                                                ...edit,
+                                                packs: edit.packs.filter(
+                                                    (_, j) => j !== idx,
+                                                ),
+                                            })
+                                        }
+                                    >
+                                        <Trash2 />
+                                    </Button>
                                 </div>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-11"
-                                    aria-label="Hapus kemasan"
-                                    onClick={() =>
-                                        setEdit({
-                                            ...edit,
-                                            packs: edit.packs.filter(
-                                                (_, j) => j !== idx,
-                                            ),
-                                        })
-                                    }
-                                >
-                                    <Trash2 />
-                                </Button>
-                            </div>
-                        ))}
-                        {edit.packs.length < 6 && (
-                            <div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="h-10"
-                                    onClick={() =>
-                                        setEdit({
-                                            ...edit,
-                                            packs: [
-                                                ...edit.packs,
-                                                { name: '', factor: '' },
-                                            ],
-                                        })
-                                    }
-                                >
-                                    <Plus /> Tambah kemasan
-                                </Button>
-                            </div>
-                        )}
-                    </div>
+                            ))}
+                            {edit.packs.length < 6 && (
+                                <div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="h-10"
+                                        onClick={() =>
+                                            setEdit({
+                                                ...edit,
+                                                packs: [
+                                                    ...edit.packs,
+                                                    { name: '', factor: '' },
+                                                ],
+                                            })
+                                        }
+                                    >
+                                        <Plus /> Tambah kemasan
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    </FormGroup>
                     {edit.id && (
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -842,43 +857,46 @@ export default function InventoryPage({
                             Aktif
                         </label>
                     )}
-                    <Button
-                        className="h-12"
-                        disabled={
-                            edit.name.trim() === '' || edit.unit.trim() === ''
-                        }
-                        onClick={() => {
-                            const body = {
-                                ...edit,
-                                min_stock: edit.min_stock || 0,
-                                packs: edit.packs.filter(
-                                    (pk) =>
-                                        pk.name.trim() !== '' &&
-                                        Number(pk.factor) > 0,
-                                ),
-                            };
-                            const o = {
-                                ...opts,
-                                onSuccess: () => setEdit(null),
-                            };
-
-                            if (edit.id) {
-                                router.put(
-                                    `/admin/inventory/ingredients/${edit.id}`,
-                                    body,
-                                    o,
-                                );
-                            } else {
-                                router.post(
-                                    '/admin/inventory/ingredients',
-                                    body,
-                                    o,
-                                );
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                edit.name.trim() === '' ||
+                                edit.unit.trim() === ''
                             }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                            onClick={() => {
+                                const body = {
+                                    ...edit,
+                                    min_stock: edit.min_stock || 0,
+                                    packs: edit.packs.filter(
+                                        (pk) =>
+                                            pk.name.trim() !== '' &&
+                                            Number(pk.factor) > 0,
+                                    ),
+                                };
+                                const o = {
+                                    ...opts,
+                                    onSuccess: () => setEdit(null),
+                                };
+
+                                if (edit.id) {
+                                    router.put(
+                                        `/admin/inventory/ingredients/${edit.id}`,
+                                        body,
+                                        o,
+                                    );
+                                } else {
+                                    router.post(
+                                        '/admin/inventory/ingredients',
+                                        body,
+                                        o,
+                                    );
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -917,22 +935,27 @@ export default function InventoryPage({
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={count.value === ''}
-                        onClick={() =>
-                            router.post(
-                                `/admin/inventory/ingredients/${count.ing.id}/count`,
-                                {
-                                    counted: count.value,
-                                    note: count.note || null,
-                                },
-                                { ...opts, onSuccess: () => setCount(null) },
-                            )
-                        }
-                    >
-                        Sesuaikan stok
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={count.value === ''}
+                            onClick={() =>
+                                router.post(
+                                    `/admin/inventory/ingredients/${count.ing.id}/count`,
+                                    {
+                                        counted: count.value,
+                                        note: count.note || null,
+                                    },
+                                    {
+                                        ...opts,
+                                        onSuccess: () => setCount(null),
+                                    },
+                                )
+                            }
+                        >
+                            Sesuaikan stok
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -1004,24 +1027,29 @@ export default function InventoryPage({
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={waste.qty === '' || waste.reason === ''}
-                        onClick={() =>
-                            router.post(
-                                `/admin/inventory/ingredients/${waste.ing.id}/waste`,
-                                {
-                                    qty: waste.qty,
-                                    unit: waste.unit,
-                                    reason_id: waste.reason,
-                                    note: waste.note || null,
-                                },
-                                { ...opts, onSuccess: () => setWaste(null) },
-                            )
-                        }
-                    >
-                        Catat terbuang
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={waste.qty === '' || waste.reason === ''}
+                            onClick={() =>
+                                router.post(
+                                    `/admin/inventory/ingredients/${waste.ing.id}/waste`,
+                                    {
+                                        qty: waste.qty,
+                                        unit: waste.unit,
+                                        reason_id: waste.reason,
+                                        note: waste.note || null,
+                                    },
+                                    {
+                                        ...opts,
+                                        onSuccess: () => setWaste(null),
+                                    },
+                                )
+                            }
+                        >
+                            Catat terbuang
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -1077,24 +1105,26 @@ export default function InventoryPage({
                             router.reload({ only: ['ingredients'] })
                         }
                     />
-                    <Button
-                        className="h-12"
-                        disabled={readyLines(buy.items).length === 0}
-                        onClick={() =>
-                            router.post(
-                                '/admin/inventory/purchases',
-                                {
-                                    purchased_on: buy.purchased_on,
-                                    supplier_id: buy.supplier_id || null,
-                                    note: buy.note || null,
-                                    items: purchaseItems(buy.items),
-                                },
-                                { ...opts, onSuccess: () => setBuy(null) },
-                            )
-                        }
-                    >
-                        Simpan pembelian
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={readyLines(buy.items).length === 0}
+                            onClick={() =>
+                                router.post(
+                                    '/admin/inventory/purchases',
+                                    {
+                                        purchased_on: buy.purchased_on,
+                                        supplier_id: buy.supplier_id || null,
+                                        note: buy.note || null,
+                                        items: purchaseItems(buy.items),
+                                    },
+                                    { ...opts, onSuccess: () => setBuy(null) },
+                                )
+                            }
+                        >
+                            Simpan pembelian
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

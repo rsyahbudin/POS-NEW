@@ -169,8 +169,8 @@ class ItemBuilder
         $summary = [];
         $extra = 0;
         foreach ($bundle->bundleItems as $line) {
-            $pick = $line->category_id === null ? $byProduct->get($line->product_id, []) : $byLine->get($line->id, []);
-            $part = ($line->category_id === null ? $line->product : $this->picked($line, $bundle, $pick, $outletId)) ?? throw new OrderException("Menu dalam {$bundle->name} tidak ditemukan.");
+            $pick = $line->isOpen() ? $byLine->get($line->id, []) : $byProduct->get($line->product_id, []);
+            $part = (! $line->isOpen() ? $line->product : $this->picked($line, $bundle, $pick, $outletId)) ?? throw new OrderException("Menu dalam {$bundle->name} tidak ditemukan.");
             if ($part->trashed() || ! $part->is_active || ! $part->isOnSale(BusinessDate::for())) {
                 throw new OrderException("{$part->name} dalam {$bundle->name} tidak dijual.");
             }
@@ -206,8 +206,8 @@ class ItemBuilder
                 'modifier_ids' => $options['ids'], 'modifiers' => $names,
             ];
             // what the guest chose for this item, shown on the receipt and reports like any option
-            if ($line->category_id !== null) {
-                $summary[] = ['group' => $line->category->name ?? '-', 'name' => implode(', ', array_filter([$part->name, $variant?->name, ...$names])), 'price_delta' => 0];
+            if ($line->isOpen()) {
+                $summary[] = ['group' => $line->choiceLabel(), 'name' => implode(', ', array_filter([$part->name, $variant?->name, ...$names])), 'price_delta' => 0];
             } elseif ($variant !== null || $names !== []) {
                 $summary[] = ['group' => $part->name, 'name' => implode(', ', array_filter([$variant?->name, ...$names])), 'price_delta' => 0];
             }
@@ -217,18 +217,19 @@ class ItemBuilder
     }
 
     /**
-     * The menu item a guest picked for a bundle line that is open to a whole category: it must be a plain menu item of that category.
+     * The menu item a guest picked for a bundle line that is open to a choice: it must be a plain menu item of that category or list.
      *
      * @param  array<string, mixed>|array{}  $pick
      */
     private function picked(BundleItem $line, Product $bundle, array $pick, int $outletId): Product
     {
-        $name = $line->category->name ?? '-';
+        $name = $line->choiceLabel();
         $id = (int) ($pick['product_id'] ?? 0);
         if ($id < 1) {
             throw new OrderException("Pilih menu dari {$name} untuk {$bundle->name}.");
         }
-        $part = Product::query()->where('outlet_id', $outletId)->where('category_id', $line->category_id)->where('is_bundle', false)
+        $part = Product::query()->where('outlet_id', $outletId)->where('is_bundle', false)
+            ->when($line->category_id !== null, fn ($q) => $q->where('category_id', $line->category_id), fn ($q) => $q->whereIn('id', $line->choice_ids ?? []))
             ->with(['category', 'variants', 'modifierGroups.modifiers'])->find($id);
         if ($part === null) {
             throw new OrderException("Menu pilihan bukan dari {$name} (paket {$bundle->name}).");

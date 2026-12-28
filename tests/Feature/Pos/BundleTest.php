@@ -6,6 +6,7 @@ use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\Station;
 use App\Domain\Floor\Models\Table;
 use App\Domain\Ordering\Exceptions\OrderException;
+use App\Domain\Ordering\ItemBuilder;
 use App\Domain\Ordering\StockService;
 use App\Domain\Printing\Models\Printer;
 use App\Domain\Printing\Models\PrintJob;
@@ -428,4 +429,29 @@ it('puts recommended (favorite) menu items first in their category', function ()
     $pick = Product::create(['outlet_id' => $coffee->outlet_id, 'category_id' => $coffee->category_id, 'name' => 'Zzz Rekomendasi', 'base_price' => 10000, 'is_favorite' => true, 'sort' => 9]);
     $first = collect(MenuPresenter::categories($coffee->outlet_id))->firstWhere('id', $coffee->category_id)['products'][0];
     expect($first['id'])->toBe($pick->id);
+});
+
+it('lets the guest pick one of a listed set of menu items', function () {
+    $first = Product::query()->where('is_bundle', false)->doesntHave('variants')->firstOrFail();
+    [$main, $kopi, $teh, $other] = array_map(fn (string $name) => Product::create([
+        'outlet_id' => $first->outlet_id, 'category_id' => $first->category_id, 'name' => $name, 'base_price' => 10000,
+    ]), ['Soto', 'Kopiah', 'Teh Manis Uji', 'Lain']);
+    $this->actingAs(userWithRole('owner'));
+    $save = fn (array $choices) => $this->post('/admin/products', [
+        'name' => 'Paket Soto', 'category_id' => $main->category_id, 'base_price' => 30000, 'is_bundle' => 1,
+        'components' => [['product_id' => $main->id, 'qty' => 1], ['choice_ids' => $choices, 'qty' => 1]],
+    ]);
+
+    $save([$kopi->id])->assertSessionHasErrors('components');
+    $save([$kopi->id, $teh->id])->assertSessionHasNoErrors();
+
+    $bundle = Product::query()->where('name', 'Paket Soto')->with('bundleItems')->firstOrFail();
+    $line = $bundle->bundleItems->firstWhere('choice_ids', '!=', null);
+    $build = fn (int $pick) => app(ItemBuilder::class)->build([['product_id' => $bundle->id, 'qty' => 1, 'parts' => [['line_id' => $line->id, 'product_id' => $pick]]]], $bundle->outlet_id);
+
+    expect($build($teh->id)[0]['bundle_snapshot'])->toHaveCount(2)
+        ->and(collect($build($teh->id)[0]['bundle_snapshot'])->pluck('product_id'))->toContain($teh->id)
+        ->and(fn () => $build($other->id))->toThrow(OrderException::class);
+    $payload = collect(MenuPresenter::categories($bundle->outlet_id))->flatMap(fn ($c) => $c['products'])->firstWhere('id', $bundle->id);
+    expect(collect($payload['bundle'])->firstWhere('line_id', $line->id)['category']['items'])->toHaveCount(2);
 });

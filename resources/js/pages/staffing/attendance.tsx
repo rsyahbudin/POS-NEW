@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Download, Pencil, Plus, ScanFace, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { AttendanceFields } from '@/components/pos/attendance-fields';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -564,40 +565,42 @@ export default function Attendance({
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={
-                            !form.user_id ||
-                            !form.clock_in ||
-                            !form.shift_id ||
-                            !form.note.trim()
-                        }
-                        onClick={() => {
-                            const body = {
-                                user_id: form.user_id,
-                                date: form.date,
-                                clock_in: form.clock_in,
-                                clock_out: form.clock_out || null,
-                                work_shift_type_id: form.shift_id,
-                                note: form.note,
-                            };
-                            const o = {
-                                preserveScroll: true,
-                                onSuccess: () => setForm(null),
-                            };
-                            if (form.id) {
-                                router.put(
-                                    `/attendance/records/${form.id}`,
-                                    body,
-                                    o,
-                                );
-                            } else {
-                                router.post('/attendance/records', body, o);
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                !form.user_id ||
+                                !form.clock_in ||
+                                !form.shift_id ||
+                                !form.note.trim()
                             }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                            onClick={() => {
+                                const body = {
+                                    user_id: form.user_id,
+                                    date: form.date,
+                                    clock_in: form.clock_in,
+                                    clock_out: form.clock_out || null,
+                                    work_shift_type_id: form.shift_id,
+                                    note: form.note,
+                                };
+                                const o = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setForm(null),
+                                };
+                                if (form.id) {
+                                    router.put(
+                                        `/attendance/records/${form.id}`,
+                                        body,
+                                        o,
+                                    );
+                                } else {
+                                    router.post('/attendance/records', body, o);
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

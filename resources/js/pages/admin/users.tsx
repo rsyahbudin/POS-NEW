@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { FaceCapture } from '@/components/pos/face-capture';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { FormFooter, FormGroup } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -410,183 +411,193 @@ export default function UsersPage({
                     onClose={() => setForm(null)}
                     title={form.id ? 'Ubah user' : 'User baru'}
                 >
-                    <Field
-                        label="Nama"
-                        hint="Nama panggilan yang tampil di layar kasir, jadwal, dan absensi."
-                    >
-                        <Input
-                            className="h-11"
-                            value={form.name}
-                            onChange={(e) =>
-                                setForm({ ...form, name: e.target.value })
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Nama lengkap"
-                        hint="Opsional. Dipakai di laporan absensi yang diunduh."
-                    >
-                        <Input
-                            className="h-11"
-                            value={form.full_name}
-                            maxLength={120}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    full_name: e.target.value,
-                                })
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Username"
-                        hint="Dipakai owner dan manager untuk masuk. Huruf kecil, angka, titik, atau strip."
-                    >
-                        <Input
-                            className="h-11"
-                            value={form.username}
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            autoComplete="off"
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    username: e.target.value.toLowerCase(),
-                                })
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Email (opsional)"
-                        hint="Hanya untuk tautan lupa password. Boleh dikosongkan."
-                    >
-                        <Input
-                            className="h-11"
-                            type="email"
-                            value={form.email}
-                            onChange={(e) =>
-                                setForm({ ...form, email: e.target.value })
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Jabatan"
-                        hint="Posisi kerja di laporan absensi. Tidak mengubah izin. Daftarnya diatur lewat Kelola jabatan."
-                    >
-                        <Select
-                            value={form.job_title}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    job_title: e.target.value,
-                                })
-                            }
-                        >
-                            <option value="">Sama dengan nama peran</option>
-                            {jobTitles.map((t) => (
-                                <option key={t.id} value={t.name}>
-                                    {t.name}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                    <Field label="Role">
-                        <Select
-                            value={form.role}
-                            onChange={(e) =>
-                                setForm({ ...form, role: e.target.value })
-                            }
-                        >
-                            {roles.map((r) => (
-                                <option key={r.name} value={r.name}>
-                                    {r.label}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
-                    {features.stockByStation && (
+                    <FormGroup title="Identitas">
                         <Field
-                            label="Station"
-                            hint="Station tempat orang ini bekerja. Bila Pengaturan > Stok per station aktif, ia hanya menghitung dan membelanjakan bahan station-nya."
+                            label="Nama"
+                            hint="Nama panggilan yang tampil di layar kasir, jadwal, dan absensi."
                         >
-                            <StationChips
-                                stations={stations}
-                                value={form.station_ids}
-                                onChange={(station_ids) =>
-                                    setForm({ ...form, station_ids })
+                            <Input
+                                className="h-11"
+                                value={form.name}
+                                onChange={(e) =>
+                                    setForm({ ...form, name: e.target.value })
                                 }
                             />
                         </Field>
-                    )}
-                    {!form.id && (
-                        <>
-                            <Field
-                                label={
-                                    pinOnly
-                                        ? 'Password (opsional)'
-                                        : 'Password (min 8)'
+                        <Field
+                            label="Nama lengkap"
+                            hint="Opsional. Dipakai di laporan absensi yang diunduh."
+                        >
+                            <Input
+                                className="h-11"
+                                value={form.full_name}
+                                maxLength={120}
+                                onChange={(e) =>
+                                    setForm({
+                                        ...form,
+                                        full_name: e.target.value,
+                                    })
                                 }
-                                hint={
-                                    pinOnly
-                                        ? 'Staf ini masuk dengan PIN, jadi password boleh kosong.'
-                                        : undefined
+                            />
+                        </Field>
+                        <Field
+                            label="Username"
+                            hint="Dipakai owner dan manager untuk masuk. Huruf kecil, angka, titik, atau strip."
+                        >
+                            <Input
+                                className="h-11"
+                                value={form.username}
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                autoComplete="off"
+                                onChange={(e) =>
+                                    setForm({
+                                        ...form,
+                                        username: e.target.value.toLowerCase(),
+                                    })
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label="Email (opsional)"
+                            hint="Hanya untuk tautan lupa password. Boleh dikosongkan."
+                        >
+                            <Input
+                                className="h-11"
+                                type="email"
+                                value={form.email}
+                                onChange={(e) =>
+                                    setForm({ ...form, email: e.target.value })
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label="Jabatan"
+                            hint="Posisi kerja di laporan absensi. Tidak mengubah izin. Daftarnya diatur lewat Kelola jabatan."
+                        >
+                            <Select
+                                value={form.job_title}
+                                onChange={(e) =>
+                                    setForm({
+                                        ...form,
+                                        job_title: e.target.value,
+                                    })
                                 }
                             >
-                                <Input
-                                    className="h-11"
-                                    type="password"
-                                    value={form.password}
-                                    onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            password: e.target.value,
-                                        })
-                                    }
-                                    autoComplete="new-password"
-                                />
-                            </Field>
-                            <Field
-                                label="PIN 6 digit"
-                                hint="Staf (kasir, waiter, dapur): kosongkan, sistem membuat PIN sementara yang unik. Staf menggantinya sendiri saat masuk pertama kali. Manager/owner: dipakai menyetujui pembatalan & diskon. PIN harus unik per orang."
+                                <option value="">Sama dengan nama peran</option>
+                                {jobTitles.map((t) => (
+                                    <option key={t.id} value={t.name}>
+                                        {t.name}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                    </FormGroup>
+                    <FormGroup title="Akses">
+                        <Field label="Role">
+                            <Select
+                                value={form.role}
+                                onChange={(e) =>
+                                    setForm({ ...form, role: e.target.value })
+                                }
                             >
-                                <Input
-                                    className="h-11"
-                                    inputMode="numeric"
-                                    maxLength={6}
-                                    value={form.pin}
-                                    onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            pin: e.target.value.replace(
-                                                /\D/g,
-                                                '',
-                                            ),
-                                        })
+                                {roles.map((r) => (
+                                    <option key={r.name} value={r.name}>
+                                        {r.label}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        {features.stockByStation && (
+                            <Field
+                                label="Station"
+                                hint="Station tempat orang ini bekerja. Bila Pengaturan > Stok per station aktif, ia hanya menghitung dan membelanjakan bahan station-nya."
+                            >
+                                <StationChips
+                                    stations={stations}
+                                    value={form.station_ids}
+                                    onChange={(station_ids) =>
+                                        setForm({ ...form, station_ids })
                                     }
                                 />
                             </Field>
-                        </>
-                    )}
-                    <Button
-                        className="h-12"
-                        onClick={() => {
-                            const o = {
-                                preserveScroll: true,
-                                onSuccess: () => setForm(null),
-                            };
-                            if (form.id) {
-                                router.put(`/admin/users/${form.id}`, form, o);
-                            } else {
-                                router.post(
-                                    '/admin/users',
-                                    { ...form, pin: form.pin || null },
-                                    o,
-                                );
-                            }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                        )}
+                        {!form.id && (
+                            <>
+                                <Field
+                                    label={
+                                        pinOnly
+                                            ? 'Password (opsional)'
+                                            : 'Password (min 8)'
+                                    }
+                                    hint={
+                                        pinOnly
+                                            ? 'Staf ini masuk dengan PIN, jadi password boleh kosong.'
+                                            : undefined
+                                    }
+                                >
+                                    <Input
+                                        className="h-11"
+                                        type="password"
+                                        value={form.password}
+                                        onChange={(e) =>
+                                            setForm({
+                                                ...form,
+                                                password: e.target.value,
+                                            })
+                                        }
+                                        autoComplete="new-password"
+                                    />
+                                </Field>
+                                <Field
+                                    label="PIN 6 digit"
+                                    hint="Staf (kasir, waiter, dapur): kosongkan, sistem membuat PIN sementara yang unik. Staf menggantinya sendiri saat masuk pertama kali. Manager/owner: dipakai menyetujui pembatalan & diskon. PIN harus unik per orang."
+                                >
+                                    <Input
+                                        className="h-11"
+                                        inputMode="numeric"
+                                        maxLength={6}
+                                        value={form.pin}
+                                        onChange={(e) =>
+                                            setForm({
+                                                ...form,
+                                                pin: e.target.value.replace(
+                                                    /\D/g,
+                                                    '',
+                                                ),
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            </>
+                        )}
+                    </FormGroup>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            onClick={() => {
+                                const o = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setForm(null),
+                                };
+                                if (form.id) {
+                                    router.put(
+                                        `/admin/users/${form.id}`,
+                                        form,
+                                        o,
+                                    );
+                                } else {
+                                    router.post(
+                                        '/admin/users',
+                                        { ...form, pin: form.pin || null },
+                                        o,
+                                    );
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
             {sec && (
@@ -621,26 +632,28 @@ export default function UsersPage({
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={
-                            sec.kind === 'pin'
-                                ? sec.value.length !== 6
-                                : sec.value.length < 8
-                        }
-                        onClick={() =>
-                            router.post(
-                                `/admin/users/${sec.user.id}/${sec.kind}`,
-                                { [sec.kind]: sec.value },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => setSec(null),
-                                },
-                            )
-                        }
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                sec.kind === 'pin'
+                                    ? sec.value.length !== 6
+                                    : sec.value.length < 8
+                            }
+                            onClick={() =>
+                                router.post(
+                                    `/admin/users/${sec.user.id}/${sec.kind}`,
+                                    { [sec.kind]: sec.value },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setSec(null),
+                                    },
+                                )
+                            }
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

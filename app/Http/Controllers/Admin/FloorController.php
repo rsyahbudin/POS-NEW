@@ -9,6 +9,8 @@ use App\Domain\Settings\Models\Outlet;
 use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
+use App\Support\ImageOptimizer;
+use App\Support\MediaUrl;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -17,6 +19,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,15 +31,21 @@ class FloorController extends Controller
     {
         return Inertia::render('admin/tables', [
             'areas' => Area::query()->where('outlet_id', $this->outlet->id())->orderBy('sort')->with('tables')->get()->map(fn ($a) => [
-                'id' => $a->id, 'name' => $a->name,
+                'id' => $a->id, 'name' => $a->name, 'note' => $a->note, 'photo' => MediaUrl::public($a->photo_path),
                 'tables' => Table::naturalOrder($a->tables)->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'capacity' => $t->capacity, 'qr_enabled' => $t->qr_enabled, 'status' => $t->status->value, 'qr_url' => route('qr.show', $t->qr_token)])->all(),
             ]),
         ]);
     }
 
-    public function saveArea(Request $request, ?Area $area = null): RedirectResponse
+    public function saveArea(Request $request, ImageOptimizer $images, ?Area $area = null): RedirectResponse
     {
-        $data = $request->validate(['name' => 'required|string|max:60']);
+        $data = $request->validate(['name' => 'required|string|max:60', 'note' => 'nullable|string|max:120', 'photo' => 'nullable|image|max:15360', 'remove_photo' => 'nullable|boolean']);
+        $data = Arr::except($data, ['photo', 'remove_photo']);
+        if ($request->hasFile('photo')) {
+            $data['photo_path'] = $images->store($request->file('photo'), 'areas', 1280, 250 * 1024);
+        } elseif ($request->boolean('remove_photo')) {
+            $data['photo_path'] = null;
+        }
         $area ? $area->update($data) : Area::create($data + ['outlet_id' => $this->outlet->id()]);
 
         return back()->with('success', 'Area disimpan.');

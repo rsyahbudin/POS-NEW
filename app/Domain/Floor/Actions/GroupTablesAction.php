@@ -19,7 +19,7 @@ class GroupTablesAction
     public function __construct(private SyncTableStatusAction $sync) {}
 
     /** @param  list<int>  $tableIds */
-    public function handle(array $tableIds, User $actor, int $outletId): string
+    public function handle(array $tableIds, ?User $actor, int $outletId): string
     {
         $ids = array_values(array_unique(array_map('intval', $tableIds)));
         if (count($ids) < 2) {
@@ -37,7 +37,7 @@ class GroupTablesAction
             }
 
             // Prefer an existing group_id among the selection.
-            $groupId = $tables->first(fn (Table $t) => filled($t->group_id))?->group_id
+            $groupId = $tables->first(fn (Table $t) => filled($t->group_id))->group_id
                 ?? (string) Str::ulid();
 
             // Pull in every current member of those groups so we don't orphan half a party.

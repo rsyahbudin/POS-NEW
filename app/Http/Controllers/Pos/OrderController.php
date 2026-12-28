@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Pos;
 
+use App\Domain\Booking\BookingService;
 use App\Domain\Ordering\Actions\ConfirmRoundAction;
 use App\Domain\Ordering\Actions\MarkCompAction;
 use App\Domain\Ordering\Actions\MergeOrdersAction;
@@ -98,6 +99,16 @@ class OrderController extends Controller
         $payment = $action->handle($bill, $this->actor($request), $request->integer('payment_method_id'), $request->integer('amount'), $request->string('idempotency_key')->toString(), $request->input('reference'));
 
         return response()->json(['order' => OrderPresenter::full($order->refresh()), 'payment_id' => $payment->id, 'change' => $payment->change, 'bill_public_id' => $bill->public_id]);
+    }
+
+    /** Uses the booking's down payment against this bill. */
+    public function deposit(Bill $bill, Request $request, BookingService $bookings): JsonResponse
+    {
+        abort_unless($this->actor($request)->can('receive-payment'), 403);
+        $payment = $bookings->applyDeposit($bill, $this->actor($request));
+        $order = $bill->order->refresh();
+
+        return response()->json(['order' => OrderPresenter::full($order), 'payment_id' => $payment->id, 'bill_public_id' => $bill->public_id]);
     }
 
     public function closeZero(Order $order, Request $request, CloseZeroOrderAction $action): JsonResponse

@@ -86,6 +86,8 @@ export type Order = {
     rounding: number;
     grand_total: number;
     paid_total: number;
+    /** Booking down payment not used against a bill yet. */
+    deposit_left?: number;
     refunded_total: number;
     remaining: number;
     bill_requested: boolean;

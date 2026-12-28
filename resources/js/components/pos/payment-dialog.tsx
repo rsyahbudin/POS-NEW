@@ -118,6 +118,27 @@ export function PaymentDialog({
         }
     };
 
+    const applyDeposit = async () => {
+        if (busy) {
+            return;
+        }
+
+        setBusy(true);
+
+        try {
+            const res = await api<PayResult>(
+                'POST',
+                `/pos/bills/${bill.id}/deposit`,
+            );
+            await onPaid(res, bill, { print: false });
+        } catch (e) {
+            toast.error(
+                e instanceof ApiError ? e.message : 'DP gagal dipotong.',
+            );
+            setBusy(false);
+        }
+    };
+
     const appendDigit = (digit: string) => {
         const raw =
             typeof amount === 'number' && amount > 0 ? String(amount) : '';
@@ -182,6 +203,21 @@ export function PaymentDialog({
                     {rupiah(remaining)}
                 </p>
             </div>
+
+            {(order.deposit_left ?? 0) > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
+                    <p className="text-sm font-semibold">
+                        DP booking {rupiah(order.deposit_left ?? 0)}
+                    </p>
+                    <Button
+                        className="h-11"
+                        disabled={busy}
+                        onClick={applyDeposit}
+                    >
+                        Potong DP dulu
+                    </Button>
+                </div>
+            )}
 
             <div className="grid gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
                 <div className="flex flex-col gap-4">

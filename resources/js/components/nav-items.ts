@@ -57,6 +57,12 @@ export const top: Item[] = [
         permission: ['create-order', 'receive-payment'],
     },
     {
+        title: 'Pesanan Booking',
+        href: '/booking-list',
+        icon: CalendarCheck,
+        permission: 'view-bookings',
+    },
+    {
         title: 'Dapur (KDS)',
         href: '/kds',
         icon: ChefHat,
@@ -71,6 +77,7 @@ export const top: Item[] = [
             'open-close-shift',
             'manage-shifts-any',
             'view-own-shift-recap',
+            'write-shift-notes',
         ],
     },
     {
@@ -145,6 +152,12 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 icon: Star,
                 permission: 'view-members',
                 feature: 'member',
+            },
+            {
+                title: 'Booking',
+                href: '/admin/bookings',
+                icon: CalendarCheck,
+                permission: 'manage-bookings',
             },
             {
                 title: 'Pemasok',

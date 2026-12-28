@@ -17,8 +17,10 @@ class ItemBuilder
      * @param  array<int, array<string, mixed>>  $requests
      * @return list<array<string, mixed>>
      */
-    public function build(array $requests, int $outletId, bool $fromQr = false): array
+    public function build(array $requests, int $outletId, bool $fromQr = false, ?string $forDate = null): array
     {
+        // A booking is priced for a later date: what must be on sale then matters, not today's stock.
+        $advance = $forDate !== null;
         if ($requests === []) {
             throw new OrderException('Pesanan kosong.');
         }
@@ -29,7 +31,7 @@ class ItemBuilder
             ->findMany(array_values(array_unique(array_map(fn (array $r) => (int) $r['product_id'], $requests))))
             ->keyBy('id');
 
-        $today = BusinessDate::for();
+        $today = $forDate ?? BusinessDate::for();
         $rows = [];
         $demand = [];
         foreach ($requests as $req) {
@@ -43,7 +45,7 @@ class ItemBuilder
             if ($fromQr && (! $product->show_in_qr || ! $product->category->show_in_qr)) {
                 throw new OrderException("{$product->name} tidak dijual lewat QR. Pesan lewat kasir.");
             }
-            if (! $product->is_available) {
+            if (! $advance && ! $product->is_available) {
                 throw new OrderException("{$product->name} sedang habis.");
             }
 
@@ -53,11 +55,11 @@ class ItemBuilder
             }
 
             $demand[$product->id] = ($demand[$product->id] ?? 0) + $qty;
-            if ($product->stock_qty !== null && $demand[$product->id] > $product->stock_qty) {
+            if (! $advance && $product->stock_qty !== null && $demand[$product->id] > $product->stock_qty) {
                 throw new OrderException("Stok {$product->name} tinggal {$product->stock_qty}.");
             }
 
-            $bundle = $product->is_bundle ? $this->components($product, $qty, $demand, is_array($req['parts'] ?? null) ? $req['parts'] : [], $outletId) : null;
+            $bundle = $product->is_bundle ? $this->components($product, $qty, $demand, is_array($req['parts'] ?? null) ? $req['parts'] : [], $outletId, $forDate) : null;
             $components = $bundle['parts'] ?? null;
 
             $price = $product->base_price + ($bundle['extra'] ?? 0);
@@ -67,7 +69,7 @@ class ItemBuilder
                 if (! $variant) {
                     throw new OrderException("Varian {$product->name} tidak valid.");
                 }
-                if (! $variant->is_available) {
+                if (! $advance && ! $variant->is_available) {
                     throw new OrderException("{$product->name} ({$variant->name}) sedang habis.");
                 }
                 $price = $variant->price;
@@ -79,7 +81,7 @@ class ItemBuilder
             $snapshot = $bundle['summary'] ?? [];
             $pickedIds = [];
             if ($components === null) {
-                $chosen = $this->modifiers($product, is_array($req['modifier_ids'] ?? null) ? array_map('intval', $req['modifier_ids']) : []);
+                $chosen = $this->modifiers($product, is_array($req['modifier_ids'] ?? null) ? array_map('intval', $req['modifier_ids']) : [], $advance);
                 $price += $chosen['extra'];
                 $pickedIds = $chosen['ids'];
                 $snapshot = $chosen['snapshot'];
@@ -115,7 +117,7 @@ class ItemBuilder
      * @param  array<int, int>  $selected
      * @return array{ids: list<int>, snapshot: list<array{group: string, name: string, price_delta: int}>, extra: int}
      */
-    private function modifiers(Product $product, array $selected): array
+    private function modifiers(Product $product, array $selected, bool $advance = false): array
     {
         $ids = [];
         $snapshot = [];
@@ -131,7 +133,7 @@ class ItemBuilder
                 throw new OrderException("Pilih maksimal {$group->max_select} untuk {$group->name} ({$product->name}).");
             }
             foreach ($picked as $m) {
-                if (! $m->is_available) {
+                if (! $advance && ! $m->is_available) {
                     throw new OrderException("{$m->name} ({$product->name}) sedang habis.");
                 }
                 $extra += $m->price_delta;
@@ -156,8 +158,9 @@ class ItemBuilder
      * @param  array<int, mixed>  $chosen  what the guest picked, one entry per menu item: product_id, variant_id, modifier_ids (line_id too for a line that is picked from a category)
      * @return array{parts: list<array<string, mixed>>, summary: list<array{group: string, name: string, price_delta: int}>, extra: int}
      */
-    private function components(Product $bundle, int $qty, array &$demand, array $chosen, int $outletId): array
+    private function components(Product $bundle, int $qty, array &$demand, array $chosen, int $outletId, ?string $forDate = null): array
     {
+        $advance = $forDate !== null;
         if ($bundle->bundleItems->isEmpty()) {
             throw new OrderException("Paket {$bundle->name} belum berisi menu.");
         }
@@ -171,14 +174,14 @@ class ItemBuilder
         foreach ($bundle->bundleItems as $line) {
             $pick = $line->category_id === null ? $byProduct->get($line->product_id, []) : $byLine->get($line->id, []);
             $part = ($line->category_id === null ? $line->product : $this->picked($line, $bundle, $pick, $outletId)) ?? throw new OrderException("Menu dalam {$bundle->name} tidak ditemukan.");
-            if ($part->trashed() || ! $part->is_active || ! $part->isOnSale(BusinessDate::for())) {
+            if ($part->trashed() || ! $part->is_active || ! $part->isOnSale($forDate ?? BusinessDate::for())) {
                 throw new OrderException("{$part->name} dalam {$bundle->name} tidak dijual.");
             }
-            if (! $part->is_available) {
+            if (! $advance && ! $part->is_available) {
                 throw new OrderException("{$part->name} dalam {$bundle->name} sedang habis.");
             }
             $demand[$part->id] = ($demand[$part->id] ?? 0) + $line->qty * $qty;
-            if ($part->stock_qty !== null && $demand[$part->id] > $part->stock_qty) {
+            if (! $advance && $part->stock_qty !== null && $demand[$part->id] > $part->stock_qty) {
                 throw new OrderException("Stok {$part->name} tinggal {$part->stock_qty}.");
             }
 
@@ -189,13 +192,13 @@ class ItemBuilder
                     throw new OrderException("Pilih varian untuk {$part->name} dalam {$bundle->name}.");
                 }
             }
-            if ($variant !== null && ! $variant->is_available) {
+            if (! $advance && $variant !== null && ! $variant->is_available) {
                 throw new OrderException("{$part->name} ({$variant->name}) dalam {$bundle->name} sedang habis.");
             }
 
             $options = ['ids' => [], 'snapshot' => [], 'extra' => 0];
             if ($line->ask_modifiers) {
-                $options = $this->modifiers($part, is_array($pick['modifier_ids'] ?? null) ? array_map('intval', $pick['modifier_ids']) : []);
+                $options = $this->modifiers($part, is_array($pick['modifier_ids'] ?? null) ? array_map('intval', $pick['modifier_ids']) : [], $advance);
             }
             $extra += $options['extra'];
 

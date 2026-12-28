@@ -32,7 +32,13 @@ type Table = {
     status: string;
     qr_url: string;
 };
-type Area = { id: number; name: string; tables: Table[] };
+type Area = {
+    id: number;
+    name: string;
+    note: string | null;
+    photo: string | null;
+    tables: Table[];
+};
 
 export default function TablesPage({ areas }: { areas: Area[] }) {
     const [area, setArea] = useState('');
@@ -53,7 +59,14 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
     const [areaForm, setAreaForm] = useState<{
         id: number;
         name: string;
+        note: string;
+        photo: string | null;
+        file: File | null;
+        remove: boolean;
     } | null>(null);
+    const { errors } = usePage().props as unknown as {
+        errors: Record<string, string>;
+    };
     const [form, setForm] = useState<{
         id?: number;
         name: string;
@@ -156,10 +169,14 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                                                 setAreaForm({
                                                     id: a.id,
                                                     name: a.name,
+                                                    note: a.note ?? '',
+                                                    photo: a.photo,
+                                                    file: null,
+                                                    remove: false,
                                                 })
                                             }
                                         >
-                                            Ubah nama
+                                            Ubah nama dan foto
                                         </DropdownMenuItem>
                                         <DropdownMenuItem
                                             asChild
@@ -423,11 +440,7 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
             )}
 
             {areaForm && (
-                <Modal
-                    open
-                    onClose={() => setAreaForm(null)}
-                    title="Ubah nama area"
-                >
+                <Modal open onClose={() => setAreaForm(null)} title="Ubah area">
                     <Field label="Nama area">
                         <Input
                             className="h-11"
@@ -440,15 +453,73 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                             }
                         />
                     </Field>
+                    <Field label="Keterangan untuk tamu (opsional)">
+                        <Input
+                            className="h-11"
+                            maxLength={120}
+                            placeholder="Mis. outdoor, boleh merokok"
+                            value={areaForm.note}
+                            onChange={(e) =>
+                                setAreaForm({
+                                    ...areaForm,
+                                    note: e.target.value,
+                                })
+                            }
+                        />
+                    </Field>
+                    <Field
+                        label="Foto area"
+                        hint="Tampil di halaman booking. Foto landscape paling bagus."
+                        error={errors.photo}
+                    >
+                        <Input
+                            type="file"
+                            accept="image/*"
+                            className="h-11"
+                            onChange={(e) =>
+                                setAreaForm({
+                                    ...areaForm,
+                                    file: e.target.files?.[0] ?? null,
+                                    remove: false,
+                                })
+                            }
+                        />
+                    </Field>
+                    {areaForm.photo && !areaForm.file && !areaForm.remove && (
+                        <div className="grid gap-2">
+                            <img
+                                src={areaForm.photo}
+                                alt={`Foto area ${areaForm.name}`}
+                                className="aspect-video w-full rounded-xl object-cover"
+                            />
+                            <Button
+                                variant="outline"
+                                className="h-11"
+                                onClick={() =>
+                                    setAreaForm({ ...areaForm, remove: true })
+                                }
+                            >
+                                Hapus foto
+                            </Button>
+                        </div>
+                    )}
                     <Button
                         className="h-12"
                         disabled={!areaForm.name.trim()}
                         onClick={() =>
-                            router.put(
+                            // files only travel in a multipart POST
+                            router.post(
                                 `/admin/areas/${areaForm.id}`,
-                                { name: areaForm.name },
+                                {
+                                    _method: 'put',
+                                    name: areaForm.name,
+                                    note: areaForm.note,
+                                    photo: areaForm.file,
+                                    remove_photo: areaForm.remove ? 1 : 0,
+                                },
                                 {
                                     preserveScroll: true,
+                                    forceFormData: true,
                                     onSuccess: () => setAreaForm(null),
                                 },
                             )

@@ -26,7 +26,7 @@ const FAV_SECTION = -1;
  * Visuals follow the Cust-* redesign: ink primary, blue only for info.
  */
 
-type Line = {
+export type Line = {
     key: string;
     product: Product;
     variantId: number | null;
@@ -784,6 +784,8 @@ export default function QrMenu({
                                         <img
                                             src={venue.banner}
                                             alt=""
+                                            width={512}
+                                            height={288}
                                             className="size-full object-cover"
                                         />
                                         {venue.tagline && (
@@ -1821,12 +1823,15 @@ function Welcome({
     const hours = (venue.hours ?? '').trim();
 
     return (
-        <div className="flex min-h-dvh flex-col bg-white">
+        <div className="qr-cust flex min-h-dvh flex-col bg-white">
             <div className="relative h-[240px] shrink-0 bg-[#E8EAEE] sm:h-[280px]">
                 {venue.banner ? (
                     <img
                         src={venue.banner}
                         alt=""
+                        width={512}
+                        height={288}
+                        fetchPriority="high"
                         className="size-full object-cover"
                     />
                 ) : (
@@ -1848,6 +1853,8 @@ function Welcome({
                         <img
                             src={venue.logo}
                             alt=""
+                            width={60}
+                            height={60}
                             className="size-[56px] shrink-0 rounded-[14px] border-[3px] border-white bg-white object-cover shadow-[0_2px_8px_rgba(15,17,21,0.12)] sm:size-[60px] sm:rounded-2xl"
                         />
                     ) : (
@@ -1855,7 +1862,7 @@ function Welcome({
                             {monogram(outlet)}
                         </span>
                     )}
-                    {/* pt keeps name on the white page — not over the banner photo */}
+                    {/* pt keeps name on the white page, not over the banner photo */}
                     <div className="min-w-0 flex-1 pt-7 pb-0.5">
                         <p className="truncate text-[17px] leading-tight font-bold sm:text-lg">
                             {outlet ?? 'Outlet'}
@@ -2623,6 +2630,8 @@ function PayBox({
                     <img
                         src={pay.qr}
                         alt={`Kode QRIS untuk ${rp(pay.amount)}`}
+                        width={216}
+                        height={216}
                         className="size-[216px] bg-white"
                     />
                     <p
@@ -2964,7 +2973,8 @@ function OptButton({
     );
 }
 
-function Picker({
+/** Also used by the public booking page. */
+export function Picker({
     product,
     onClose,
     onAdd,
@@ -3107,6 +3117,8 @@ function Picker({
                     <img
                         src={product.image}
                         alt=""
+                        width={480}
+                        height={270}
                         className="aspect-video w-full rounded-[14px] object-cover"
                     />
                 )}

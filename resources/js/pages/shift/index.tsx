@@ -83,6 +83,14 @@ type Props = {
         status: string;
     }[];
     can: { operate: boolean; reopen_id: number | null };
+    notes: StationNote[] | null;
+};
+
+type StationNote = {
+    station: string;
+    label: string;
+    body: string;
+    previous: { date: string; body: string } | null;
 };
 
 export default function ShiftPage({
@@ -95,7 +103,12 @@ export default function ShiftPage({
     unsettled,
     transactions,
     can,
+    notes,
 }: Props) {
+    // kept here so a note typed on one tab is still there on the other
+    const [bodies, setBodies] = useState<Record<string, string>>(() =>
+        Object.fromEntries((notes ?? []).map((n) => [n.station, n.body])),
+    );
     const errors = usePage().props.errors as Record<string, string> | undefined;
     const [tab, setTab] = useState<'summary' | 'cash' | 'close'>('summary');
 
@@ -131,6 +144,20 @@ export default function ShiftPage({
                         unsettled={unsettled}
                         tab={tab}
                         onTab={setTab}
+                        notes={
+                            notes && (
+                                <StationNotes
+                                    notes={notes}
+                                    bodies={bodies}
+                                    onChange={(station, body) =>
+                                        setBodies((b) => ({
+                                            ...b,
+                                            [station]: body,
+                                        }))
+                                    }
+                                />
+                            )
+                        }
                     />
                 ) : can.operate ? (
                     <>
@@ -432,7 +459,9 @@ function Open({
     unsettled,
     tab,
     onTab,
+    notes,
 }: {
+    notes: React.ReactNode;
     shift: ShiftData;
     accounts: Props['accounts'];
     categories: Props['categories'];
@@ -493,6 +522,7 @@ function Open({
                             {unsettled.length} {t('order belum dibayar')}
                         </p>
                     )}
+                    {notes}
                     <SalesBreakdown shift={shift} />
                 </>
             )}
@@ -507,13 +537,122 @@ function Open({
                 />
             )}
             {tab === 'close' && operate && (
-                <CloseForm
-                    shift={shift}
-                    accounts={accounts.bank}
-                    unsettled={unsettled}
-                />
+                <>
+                    {notes}
+                    <CloseForm
+                        shift={shift}
+                        accounts={accounts.bank}
+                        unsettled={unsettled}
+                    />
+                </>
             )}
         </>
+    );
+}
+
+/** One note per station for today. Saves on leaving the field, so closing the shift never loses one. */
+function StationNotes({
+    notes,
+    bodies,
+    onChange,
+}: {
+    notes: StationNote[];
+    bodies: Record<string, string>;
+    onChange: (station: string, body: string) => void;
+}) {
+    const [state, setState] = useState<Record<string, string>>({});
+    const saved = useRef<Record<string, string>>(
+        Object.fromEntries(notes.map((n) => [n.station, n.body])),
+    );
+
+    const save = async (station: string, body: string) => {
+        if (body === saved.current[station]) {
+            return;
+        }
+
+        setState((s) => ({ ...s, [station]: t('Menyimpan…') }));
+
+        try {
+            const res = await fetch('/shift/notes', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': decodeURIComponent(
+                        document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '',
+                    ),
+                },
+                body: JSON.stringify({ station, body }),
+            });
+
+            if (!res.ok) {
+                throw new Error('save failed');
+            }
+
+            saved.current[station] = body;
+            setState((s) => ({ ...s, [station]: t('Tersimpan') }));
+        } catch {
+            setState((s) => ({
+                ...s,
+                [station]: t('Gagal disimpan, ketuk di luar kolom lagi'),
+            }));
+        }
+    };
+
+    return (
+        <section
+            aria-label={t('Catatan hari ini')}
+            className="grid gap-3 rounded-[14px] border bg-card p-4"
+        >
+            <h2 className="font-semibold">{t('Catatan hari ini')}</h2>
+            <div className="grid gap-3 md:grid-cols-3">
+                {notes.map((n) => (
+                    <div key={n.station} className="grid content-start gap-1.5">
+                        <label
+                            htmlFor={`note-${n.station}`}
+                            className="text-sm font-medium"
+                        >
+                            {n.label}
+                        </label>
+                        <textarea
+                            id={`note-${n.station}`}
+                            className="min-h-28 rounded-lg border bg-background p-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-sm"
+                            maxLength={1000}
+                            value={bodies[n.station] ?? ''}
+                            onChange={(e) =>
+                                onChange(n.station, e.target.value)
+                            }
+                            onBlur={(e) => save(n.station, e.target.value)}
+                        />
+                        <span
+                            role="status"
+                            className="min-h-4 text-xs text-muted-foreground"
+                        >
+                            {state[n.station]}
+                        </span>
+                        {n.previous && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-11 justify-start"
+                                onClick={() => {
+                                    const now = (
+                                        bodies[n.station] ?? ''
+                                    ).trim();
+                                    const body = now
+                                        ? `${now}\n${n.previous!.body}`
+                                        : n.previous!.body;
+                                    onChange(n.station, body);
+                                    void save(n.station, body);
+                                }}
+                            >
+                                {t('Ambil catatan')} {dateId(n.previous.date)}
+                            </Button>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </section>
     );
 }
 

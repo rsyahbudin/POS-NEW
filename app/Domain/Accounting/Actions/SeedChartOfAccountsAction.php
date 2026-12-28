@@ -37,6 +37,7 @@ class SeedChartOfAccountsAction
             ['Transfer Bank', PaymentMethodType::Transfer, $transfer, 3],
             ['EDC', PaymentMethodType::Card, $edc, 4],
             ['Bayar Online (Midtrans)', PaymentMethodType::Online, $gateway, 5],
+            ['DP Booking', PaymentMethodType::Deposit, SystemAccount::BookingDeposit->resolve($outletId), 9],
         ] as [$name, $type, $account, $sort]) {
             PaymentMethod::firstOrCreate(
                 ['outlet_id' => $outletId, 'name' => $name],

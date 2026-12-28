@@ -34,6 +34,7 @@ final class PermissionCatalog
             'shift' => ['label' => 'Shift & kas', 'items' => [
                 'open-close-shift' => ['label' => 'Buka / tutup shift sendiri', 'hint' => 'Wajib punya shift terbuka untuk menerima pembayaran.'],
                 'manage-shifts-any' => ['label' => 'Kelola shift orang lain & tutup hari', 'hint' => 'Tutup shift siapa pun, buka kembali shift, pindah/gabung meja.'],
+                'write-shift-notes' => ['label' => 'Isi catatan station', 'hint' => 'Catatan Bar, Kitchen dan Waiters di halaman Shift. Ikut terkirim di laporan harian.'],
                 'view-own-shift-recap' => ['label' => 'Lihat rekap shift sendiri', 'hint' => 'Rekap shift kasir.'],
                 'view-cash-ledger' => ['label' => 'Lihat laporan kas laci', 'hint' => 'Laporan per shift: modal, penjualan tunai, kas masuk/keluar, belanja tunai per kategori beserta foto nota, selisih, dan setoran. Bisa diunduh Excel/PDF.'],
                 'manage-fixed-expenses' => ['label' => 'Kelola beban tetap bulanan', 'hint' => 'Daftar gaji, sewa, listrik, internet dan tagihan rutin lain; membayar atau melewati tagihan tiap bulan; menerima pengingat jatuh tempo.'],
@@ -53,6 +54,9 @@ final class PermissionCatalog
                 'serve-members' => ['label' => 'Layani member di kasir', 'hint' => 'Mencari member lewat nomor HP, mendaftarkan member baru, menautkannya ke order, dan menukar poin sebagai potongan. Hanya tampil bila Member diaktifkan di Pengaturan.'],
                 'view-members' => ['label' => 'Lihat daftar member', 'hint' => 'Halaman Member: daftar, profil, riwayat poin, jumlah kunjungan dan total belanja. Berisi data pribadi, batasi ke owner dan manager.'],
                 'manage-members' => ['label' => 'Kelola member', 'hint' => 'Mengubah dan menghapus member, menyesuaikan poin, dan mengunduh data member.'],
+                'view-bookings' => ['label' => 'Lihat booking', 'hint' => 'Halaman Pesanan Booking: jumlah tamu dan menu per tanggal. Hanya lihat, tanpa nomor HP dan uang.'],
+                'seat-bookings' => ['label' => 'Atur meja booking', 'hint' => 'Pilih dan gabung meja untuk tamu booking di halaman Pesanan Booking. Tidak bisa ubah menu atau pembayaran.'],
+                'manage-bookings' => ['label' => 'Kelola booking', 'hint' => 'Halaman Booking: konfirmasi, ubah menu, atur meja, batalkan, input manual, catat DP, dan pengaturan booking.'],
             ]],
             'report' => ['label' => 'Laporan & akuntansi', 'items' => [
                 'view-sales-reports' => ['label' => 'Laporan penjualan & dashboard', 'hint' => 'Dashboard, laporan penjualan, laporan diskon/pembatalan/refund.'],
@@ -114,7 +118,7 @@ final class PermissionCatalog
         'view-sales-reports', 'view-accounting', 'manage-accounting', 'view-margin-report', 'view-kitchen-report', 'view-activity-log', 'view-waste-report', 'view-purchase-report',
         'manage-menu', 'manage-bundles', 'manage-inventory', 'manage-pricing', 'manage-discount-presets', 'manage-settings', 'manage-users', 'manage-roles', 'manage-tables',
         'manage-printers', 'manage-online-payments', 'manage-suppliers', 'manage-assets', 'import-data', 'export-receipts',
-        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members',
+        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members', 'manage-bookings',
     ];
 
     /**
@@ -123,7 +127,7 @@ final class PermissionCatalog
      *
      * @var list<string>
      */
-    public const STAFF_DESK = ['manage-attendance', 'view-members', 'manage-members'];
+    public const STAFF_DESK = ['manage-attendance', 'view-members', 'manage-members', 'manage-bookings'];
 
     /** The page a person lands on, and returns to with the Layar kerja button. */
     public static function homeFor(?User $user): string

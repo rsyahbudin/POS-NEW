@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccountingController;
 use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\BookingAdminController;
 use App\Http\Controllers\Admin\CashLedgerController;
 use App\Http\Controllers\Admin\DataResetController;
 use App\Http\Controllers\Admin\DayCloseController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Asset\AssetController;
 use App\Http\Controllers\Auth\PinChangeController;
 use App\Http\Controllers\Auth\PinLoginController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
@@ -48,6 +50,7 @@ use App\Http\Controllers\SectionHomeController;
 use App\Http\Controllers\Shift\ShiftController;
 use App\Http\Controllers\Staffing\AttendanceController;
 use App\Http\Controllers\Staffing\AttendanceRequestController;
+use App\Http\Controllers\Staffing\BookingBoardController;
 use App\Http\Controllers\Staffing\LongshiftController;
 use App\Http\Controllers\Staffing\ScheduleController;
 use App\Http\Controllers\Stock\StockController;
@@ -60,6 +63,17 @@ use Illuminate\Support\Facades\Route;
 | Public (no login): QR self-order and shareable receipts
 |--------------------------------------------------------------------------
 */
+Route::prefix('booking')->middleware('throttle:qr')->group(function () {
+    Route::get('/', [BookingController::class, 'create'])->name('booking.create');
+    Route::post('/', [BookingController::class, 'store'])->middleware('throttle:qr-submit')->name('booking.store');
+    Route::post('quote', [BookingController::class, 'quote'])->name('booking.quote');
+    Route::get('{token}', [BookingController::class, 'show'])->name('booking.show');
+    Route::put('{token}', [BookingController::class, 'update'])->middleware('throttle:qr-submit')->name('booking.update');
+    Route::post('{token}/proof', [BookingController::class, 'proof'])->middleware('throttle:qr-submit')->name('booking.proof');
+    Route::post('{token}/pay', [BookingController::class, 'pay'])->middleware('throttle:qr-submit')->name('booking.pay');
+    Route::get('{token}/pay/{payment}', [BookingController::class, 'status'])->name('booking.pay.status');
+});
+
 Route::prefix('m/{token}')->middleware('throttle:qr')->group(function () {
     Route::get('/', [QrMenuController::class, 'show'])->name('qr.show');
     Route::get('status', [QrMenuController::class, 'statusJson'])->name('qr.status');
@@ -138,6 +152,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::post('items/{item}/comp', [OrderController::class, 'comp'])->name('items.comp');
         Route::post('rounds/{round}/confirm', [OrderController::class, 'confirmRound'])->name('rounds.confirm');
         Route::post('rounds/{round}/reject', [OrderController::class, 'rejectRound'])->name('rounds.reject');
+        Route::post('bills/{bill}/deposit', [OrderController::class, 'deposit'])->name('bills.deposit');
         Route::post('payments/{payment}/refund', [OrderController::class, 'refund'])->name('payments.refund');
 
         Route::get('bills/{bill}/receipt', [ReceiptController::class, 'data'])->name('bills.receipt');
@@ -158,9 +173,13 @@ Route::middleware(['auth', 'staff'])->group(function () {
     });
 
     // Shift
+    Route::get('booking-list', BookingBoardController::class)->middleware('permission:view-bookings')->name('booking-list');
+    Route::post('booking-list/{booking}/tables', [BookingAdminController::class, 'tables'])->middleware('permission:seat-bookings|manage-bookings')->name('booking-list.tables');
+
     // One shift per store. Every staff role may look at it (and its history); only the shift permission acts on it.
     Route::prefix('shift')->name('shift.')->group(function () {
-        Route::get('/', [ShiftController::class, 'index'])->middleware('permission:open-close-shift|manage-shifts-any|view-own-shift-recap|create-order|receive-payment')->name('index');
+        Route::get('/', [ShiftController::class, 'index'])->middleware('permission:open-close-shift|manage-shifts-any|view-own-shift-recap|create-order|receive-payment|write-shift-notes')->name('index');
+        Route::post('notes', [ShiftController::class, 'saveNote'])->middleware('permission:write-shift-notes')->name('notes');
         Route::post('{shift}/reopen', [ShiftController::class, 'reopen'])->middleware('permission:reopen-shift')->name('reopen');
         Route::middleware('permission:open-close-shift')->group(function () {
             Route::post('open', [ShiftController::class, 'open'])->name('open');
@@ -414,6 +433,23 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::post('promotions', [SettingsController::class, 'savePromotion'])->name('promotions.store');
             Route::put('promotions/{promotion}', [SettingsController::class, 'savePromotion'])->name('promotions.update');
             Route::delete('promotions/{promotion}', [SettingsController::class, 'deletePromotion'])->name('promotions.destroy');
+        });
+        Route::middleware('permission:manage-bookings')->group(function () {
+            Route::get('bookings', [BookingAdminController::class, 'index'])->name('bookings');
+            Route::get('bookings-report', [BookingAdminController::class, 'report'])->name('bookings.report');
+            Route::get('bookings-report/export', [BookingAdminController::class, 'export'])->name('bookings.export');
+            Route::post('bookings', [BookingAdminController::class, 'save'])->name('bookings.store');
+            Route::post('bookings/photos', [BookingAdminController::class, 'addPhotos'])->name('bookings.photos');
+            Route::delete('bookings/photos', [BookingAdminController::class, 'removePhoto'])->name('bookings.photos.remove');
+            Route::put('bookings/{booking}', [BookingAdminController::class, 'save'])->name('bookings.update');
+            Route::post('bookings/{booking}/confirm', [BookingAdminController::class, 'confirm'])->name('bookings.confirm');
+            Route::post('bookings/{booking}/cancel', [BookingAdminController::class, 'cancel'])->name('bookings.cancel');
+            Route::post('bookings/{booking}/send', [BookingAdminController::class, 'send'])->name('bookings.send');
+            Route::post('bookings/{booking}/payments', [BookingAdminController::class, 'payment'])->name('bookings.payments');
+            Route::get('bookings/{booking}/proof/{payment}', [BookingAdminController::class, 'proof'])->name('bookings.proof');
+            Route::post('bookings/{booking}/proof/{payment}', [BookingAdminController::class, 'reviewProof'])->name('bookings.proof.review');
+            Route::post('booking-days', [BookingAdminController::class, 'day'])->name('booking-days');
+            Route::post('booking-settings', [BookingAdminController::class, 'settings'])->name('booking-settings');
         });
         Route::middleware('permission:view-members')->group(function () {
             Route::get('members', [MemberController::class, 'index'])->name('members');

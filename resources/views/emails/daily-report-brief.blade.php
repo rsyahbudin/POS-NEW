@@ -31,6 +31,14 @@
         @endforeach
     </ul>
 @endif
+@if ($notes !== [])
+    <p style="margin:0 0 6px;"><strong>Catatan station</strong></p>
+    <ul style="margin:0 0 14px;padding-left:20px;">
+        @foreach ($notes as $note)
+            <li><strong>{{ $note['station'] }}</strong>@if ($note['by']) ({{ $note['by'] }})@endif<br>{!! nl2br(e($note['body'])) !!}</li>
+        @endforeach
+    </ul>
+@endif
 <p style="margin:0 0 14px;">Rincian lengkap (grafik per jam, menu terlaris, staf, dan pengeluaran) ada di PDF terlampir.</p>
 <p style="margin:0;">Salam,<br>{{ $outlet }}</p>
 </body>

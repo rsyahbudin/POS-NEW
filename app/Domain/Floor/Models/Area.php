@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
  * @property int $outlet_id
  * @property string $name
  * @property int $sort
+ * @property string|null $photo_path
+ * @property string|null $note
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

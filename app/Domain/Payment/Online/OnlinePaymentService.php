@@ -2,6 +2,8 @@
 
 namespace App\Domain\Payment\Online;
 
+use App\Domain\Booking\DepositGateway;
+use App\Domain\Booking\Models\BookingPayment;
 use App\Domain\Notification\Notifier;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Ordering\Models\Order;
@@ -121,6 +123,14 @@ class OnlinePaymentService
         $note = $gateway->parseNotification($payload);
         if ($note === null) {
             return false;
+        }
+        if (str_starts_with($note['order_id'], 'bkg-')) {
+            $deposit = BookingPayment::query()->where('public_id', substr($note['order_id'], 4))->first();
+            if ($deposit !== null) {
+                app(DepositGateway::class)->settle($deposit, $note['status'], $note['amount']);
+            }
+
+            return true;
         }
         $op = str_starts_with($note['order_id'], 'pos-') ? OnlinePayment::query()->where('public_id', substr($note['order_id'], 4))->first() : null;
         if ($op === null) {

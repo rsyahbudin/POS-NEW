@@ -106,7 +106,7 @@ class AccountingReports
      */
     public function cashFlow(string $from, string $to): Collection
     {
-        $ids = DB::table('payment_methods')->where('outlet_id', $this->outlet->id())->pluck('account_id')
+        $ids = DB::table('payment_methods')->where('outlet_id', $this->outlet->id())->where('type', '!=', 'deposit')->pluck('account_id')
             ->merge(DB::table('accounts')->where('outlet_id', $this->outlet->id())->where('system_key', 'cash_drawer')->pluck('id'))->unique()->values();
 
         return $this->balances()->filter(fn (AccountBalance $a) => $ids->contains($a->id))->values()->map(function (AccountBalance $a) use ($from, $to) {

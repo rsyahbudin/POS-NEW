@@ -12,6 +12,7 @@ use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Shift\Models\CashMovement;
 use App\Domain\Shift\Models\Shift;
+use App\Domain\Shift\Models\ShiftNote;
 use App\Domain\Shift\ShiftCash;
 use App\Domain\Shift\ZReportSummary;
 use App\Models\User;
@@ -107,6 +108,7 @@ class ReportDelivery
             'receivers' => $people('receiver'),
             'expenses' => $this->expenses($date),
             'shifts' => $this->shiftRows($date),
+            'notes' => ShiftNote::forDay((int) app(OutletContext::class)->id(), $date),
             'weekLabel' => $day->translatedFormat('l, d M'),
             'pdf' => false,
             'url' => url("/admin/reports/sales?from={$date}&to={$date}"),
@@ -258,6 +260,14 @@ class ReportDelivery
                     $diff = $sh->closed_at ? ' · selisih '.$m((int) $sh->difference).($sh->difference_reason ? " ({$sh->difference_reason})" : '') : ' · belum ditutup';
                     $lines[] = '  '.($names[$sh->user_id] ?? '-').' '.$at($sh->opened_at).'-'.($at($sh->closed_at) ?? '...').$closer.$diff;
                 }
+            }
+        }
+        $notes = $date === null ? [] : ShiftNote::forDay((int) app(OutletContext::class)->id(), $date);
+        if ($notes !== []) {
+            $lines[] = '';
+            $lines[] = 'Catatan station:';
+            foreach ($notes as $note) {
+                $lines[] = "  {$note['station']}: {$note['body']}".($note['by'] ? " ({$note['by']})" : '');
             }
         }
         $hours = $date === null ? [] : $this->hourly(app(SalesReports::class)->by('hour', $date, $date));

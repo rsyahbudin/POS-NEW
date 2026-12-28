@@ -192,6 +192,13 @@
         @endif
     </td></tr></table>
     </td></tr>
+    @if ($notes !== [])
+    <tr><td style="padding:4px 24px 16px;"><div style="font-size:14px;font-weight:700;margin-bottom:8px;">Catatan station</div>
+        @foreach ($notes as $note)
+        <div style="font-size:13px;margin-bottom:8px;page-break-inside:avoid;"><strong>{{ $note['station'] }}</strong>@if ($note['by']) <span style="color:#64748b;">· {{ $note['by'] }}</span>@endif<div style="color:#334155;">{!! nl2br(e($note['body'])) !!}</div></div>
+        @endforeach
+    </td></tr>
+    @endif
     @if ($shifts !== [])
     <tr><td style="padding:4px 24px 16px;"><div style="font-size:14px;font-weight:700;margin-bottom:8px;">Rekap per shift</div>
         @foreach ($shifts as $sh)

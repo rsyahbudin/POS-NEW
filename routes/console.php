@@ -23,6 +23,9 @@ Schedule::command('fixed-expenses:remind')->dailyAt('08:00')->withoutOverlapping
 // Asset depreciation for the previous calendar month (beban + akumulasi).
 Schedule::command('assets:depreciate')->monthlyOn(1, '01:15')->withoutOverlapping()->onOneServer();
 
+// Booking: send today's pre-orders to the kitchen at the set time.
+Schedule::command('bookings:send')->everyMinute()->withoutOverlapping();
+
 // QRIS online: expire old codes, catch missed webhooks, book payments that waited for an open shift.
 Schedule::command('qris:sweep')->everyMinute()->withoutOverlapping();
 

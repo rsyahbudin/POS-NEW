@@ -12,6 +12,9 @@ enum PaymentMethodType: string
     /** Paid from the guest's phone through the payment gateway (Midtrans). Never offered at the cashier. */
     case Online = 'online';
 
+    /** A down payment already received (booking), used up against the bill. Never offered in the cashier's method list. */
+    case Deposit = 'deposit';
+
     /** Methods where the bank or gateway keeps a percentage of every charge. */
     public function hasFee(): bool
     {

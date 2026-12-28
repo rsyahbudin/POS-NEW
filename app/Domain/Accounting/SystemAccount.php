@@ -30,6 +30,8 @@ enum SystemAccount: string
     case DepreciationExpense = 'depreciation_expense';
     case AssetLoss = 'asset_loss';
     case CardFee = 'card_fee';
+    case BookingDeposit = 'booking_deposit';
+    case ForfeitedDeposit = 'forfeited_deposit';
 
     public function resolve(?int $outletId = null): Account
     {
@@ -63,6 +65,8 @@ enum SystemAccount: string
             self::AccumulatedDepreciation => ['code' => '1-1410', 'name' => 'Akumulasi Penyusutan', 'type' => AccountType::Asset],
             self::DepreciationExpense => ['code' => '5-6000', 'name' => 'Beban Penyusutan', 'type' => AccountType::Expense],
             self::AssetLoss => ['code' => '5-6100', 'name' => 'Beban Aset Hilang / Rusak', 'type' => AccountType::Expense],
+            self::BookingDeposit => ['code' => '2-1200', 'name' => 'Uang Muka Booking', 'type' => AccountType::Liability],
+            self::ForfeitedDeposit => ['code' => '4-4000', 'name' => 'Pendapatan DP Hangus', 'type' => AccountType::Revenue],
             self::CardFee => ['code' => '5-7000', 'name' => 'Beban Biaya Pembayaran (MDR / Gateway)', 'type' => AccountType::Expense],
         };
     }

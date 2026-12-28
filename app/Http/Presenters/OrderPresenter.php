@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Booking\BookingService;
 use App\Domain\Member\Customer;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
@@ -37,6 +38,8 @@ class OrderPresenter
             'rounding' => $order->rounding,
             'grand_total' => $order->grand_total,
             'paid_total' => $order->paid_total,
+            // booking down payment not used yet; the cashier takes it off before collecting the rest
+            'deposit_left' => app(BookingService::class)->unusedDeposit($order->id),
             'refunded_total' => $order->refunded_total,
             'remaining' => $order->remaining(),
             'bill_requested' => $order->bill_requested_at !== null,

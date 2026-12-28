@@ -198,6 +198,56 @@
 }
 
 /* Guest QR page: sheets rise from the bottom and fade their backdrop in. */
+/* Anything that can be pressed says so (Tailwind v4 leaves buttons with the arrow cursor). */
+@layer base {
+    button:not(:disabled),
+    [role='button'],
+    summary,
+    select:not(:disabled),
+    label[for] {
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+    }
+}
+
+/* Customer pages: a focus ring that stays even on fields that drop the browser outline. */
+.qr-cust :focus-visible {
+    outline: 2px solid #3e63dd;
+    outline-offset: 2px;
+}
+
+/* Booking steps slide in from the side they come from. */
+@keyframes booking-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--booking-from, 24px));
+    }
+}
+
+.booking-step {
+    animation: booking-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes booking-sheet {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+.booking-sheet {
+    animation: booking-sheet 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .booking-step,
+    .booking-sheet {
+        animation: none;
+    }
+}
+
 @keyframes qr-rise {
     from {
         transform: translateY(24px);

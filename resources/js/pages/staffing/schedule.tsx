@@ -307,7 +307,7 @@ export default function Schedule({
                     </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 max-sm:justify-between">
                     <Button
                         variant="outline"
                         size="icon"
@@ -317,7 +317,7 @@ export default function Schedule({
                     >
                         <ChevronLeft />
                     </Button>
-                    <h2 className="min-w-56 text-center font-semibold">
+                    <h2 className="min-w-0 flex-1 text-center sm:min-w-56 sm:flex-none font-semibold">
                         {rangeLabel(days)}
                     </h2>
                     <Button
@@ -331,7 +331,7 @@ export default function Schedule({
                     </Button>
                     <Button
                         variant="ghost"
-                        className="h-11"
+                        className="h-11 max-sm:w-full"
                         onClick={() => router.get('/schedule')}
                     >
                         Minggu ini

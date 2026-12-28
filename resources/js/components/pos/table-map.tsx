@@ -118,7 +118,7 @@ export function TableMap({
     const busy = all.length - count('empty');
 
     return (
-        <div className="grid gap-4 overflow-y-auto pb-24 md:pb-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto pb-24 min-[600px]:gap-4 md:pb-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                 {floor.length > 1 && (
                     <div
@@ -157,7 +157,7 @@ export function TableMap({
             <div
                 role="group"
                 aria-label={t('Filter status meja')}
-                className="flex flex-wrap gap-2"
+                className="flex [scrollbar-width:none] gap-2 overflow-x-auto *:shrink-0 min-[600px]:flex-wrap"
             >
                 {pills.map((p) => (
                     <button

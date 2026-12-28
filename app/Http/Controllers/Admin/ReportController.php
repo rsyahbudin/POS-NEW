@@ -72,7 +72,11 @@ class ReportController extends Controller
         $sold = $this->reports->by('day', $from->toDateString(), $to->toDateString())->keyBy('label');
         $series = [];
         for ($d = $from; $d <= $to; $d = $d->addDay()) {
-            $series[] = ['label' => $d->toDateString(), 'display' => $d->translatedFormat('j M'), 'net_sales' => (int) ($sold[$d->toDateString()]->net_sales ?? 0)];
+            $day = $sold[$d->toDateString()] ?? null;
+            $series[] = [
+                'label' => $d->toDateString(), 'display' => $d->translatedFormat('j M'), 'net_sales' => (int) ($day->net_sales ?? 0),
+                'orders' => (int) ($day->orders ?? 0), 'gross_sales' => (int) ($day->gross_sales ?? 0), 'discount' => (int) ($day->discount ?? 0), 'refunds' => (int) ($day->refunds ?? 0),
+            ];
         }
 
         return $series;

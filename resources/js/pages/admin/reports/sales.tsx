@@ -87,6 +87,18 @@ type Props = {
     dimensions: string[];
 };
 
+/** The figures behind one bar or point, shown when it is pointed at. */
+const figures = (row: Row, detailed: boolean): [string, string][] => [
+    ['Order', String(row.orders)],
+    ...(detailed
+        ? ([
+              ['Gross Sales', rupiah(row.gross_sales)],
+              ['Diskon', rupiah(row.discount)],
+              ['Refund', rupiah(row.refunds)],
+          ] as [string, string][])
+        : []),
+];
+
 export default function SalesReport({
     filters,
     menus,
@@ -371,6 +383,7 @@ export default function SalesReport({
                             data={rows.map((r) => ({
                                 label: r.label,
                                 value: detailed ? r.net_sales : r.total,
+                                detail: figures(r, detailed),
                             }))}
                         />
                     ) : filters.dimension === 'hour' ? (
@@ -379,6 +392,7 @@ export default function SalesReport({
                             data={rows.map((r) => ({
                                 label: r.label.slice(0, 2),
                                 value: detailed ? r.net_sales : r.total,
+                                detail: figures(r, detailed),
                             }))}
                         />
                     ) : (

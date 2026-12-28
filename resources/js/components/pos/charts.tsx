@@ -2,7 +2,12 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { InfoTip } from '@/components/pos/info-tip';
 import { rupiah } from '@/lib/format';
 
-export type Datum = { label: string; value: number };
+export type Datum = {
+    label: string;
+    value: number;
+    /** More figures of the same point, shown when it is pointed at or tapped. */
+    detail?: [string, string][];
+};
 
 type Fmt = (n: number) => string;
 
@@ -95,6 +100,60 @@ function DataTable({
     );
 }
 
+/** The point under the pointer, or the one that was tapped and stays until it is tapped again. */
+function usePick() {
+    const [hover, setHover] = useState<number | null>(null);
+    const [pinned, setPinned] = useState<number | null>(null);
+
+    return {
+        at: hover ?? pinned,
+        clear: () => setHover(null),
+        zone: (i: number) => ({
+            tabIndex: 0,
+            fill: 'transparent',
+            className: 'cursor-pointer outline-none',
+            onPointerEnter: () => setHover(i),
+            onFocus: () => setHover(i),
+            onBlur: () => setHover(null),
+            onClick: () => setPinned((p) => (p === i ? null : i)),
+        }),
+    };
+}
+
+/** The exact figures of one point, floating over the chart beside it. */
+function Tip({
+    point,
+    fmt,
+    left,
+}: {
+    point: Datum;
+    fmt: Fmt;
+    /** Position of the point across the chart, 0 to 1. */
+    left: number;
+}) {
+    return (
+        <div
+            className="pointer-events-none absolute top-0 z-10 w-max max-w-56 rounded-lg bg-foreground px-3 py-2 text-xs text-background shadow-md"
+            style={{
+                left: `${left * 100}%`,
+                transform: `translateX(-${left * 100}%)`,
+            }}
+            role="status"
+        >
+            <p className="opacity-70">{point.label}</p>
+            <p className="text-sm font-semibold tabular-nums">
+                {fmt(point.value)}
+            </p>
+            {point.detail?.map(([name, value]) => (
+                <p key={name} className="flex justify-between gap-4">
+                    <span className="opacity-70">{name}</span>
+                    <span className="tabular-nums">{value}</span>
+                </p>
+            ))}
+        </div>
+    );
+}
+
 /** Vertical bars (time buckets: hours, days). */
 export function ColumnChart({
     title,
@@ -110,6 +169,7 @@ export function ColumnChart({
     height?: number;
 }) {
     const [ref, W] = useWidth();
+    const pick = usePick();
 
     if (data.length === 0) {
         return <Empty title={title} />;
@@ -125,7 +185,14 @@ export function ColumnChart({
     const every = Math.ceil(data.length / Math.max(2, Math.floor(innerW / 44)));
 
     return (
-        <figure ref={ref}>
+        <figure ref={ref} className="relative" onPointerLeave={pick.clear}>
+            {pick.at !== null && data[pick.at] && (
+                <Tip
+                    point={data[pick.at]}
+                    fmt={fmt}
+                    left={(pick.at + 0.5) / data.length}
+                />
+            )}
             <svg
                 viewBox={`0 0 ${W} ${height}`}
                 className="w-full"
@@ -166,7 +233,7 @@ export function ColumnChart({
                     const peak = d.value > 0 && d.value === top;
 
                     return (
-                        <g key={d.label} className="group">
+                        <g key={d.label}>
                             {/* pale bar with a solid cap; only the best one is lit */}
                             <rect
                                 x={x}
@@ -176,13 +243,9 @@ export function ColumnChart({
                                 rx={3}
                                 fill={color}
                                 className={
-                                    peak
-                                        ? ''
-                                        : 'opacity-25 group-hover:opacity-60'
+                                    peak || pick.at === i ? '' : 'opacity-25'
                                 }
-                            >
-                                <title>{`${d.label}: ${fmt(d.value)}`}</title>
-                            </rect>
+                            />
                             {d.value > 0 && !peak && (
                                 <rect
                                     x={x}
@@ -191,7 +254,6 @@ export function ColumnChart({
                                     height={Math.min(3, h)}
                                     rx={1.5}
                                     fill={color}
-                                    className="pointer-events-none"
                                 />
                             )}
                             {i % every === 0 && (
@@ -209,6 +271,14 @@ export function ColumnChart({
                                         : d.label}
                                 </text>
                             )}
+                            <rect
+                                x={pad.l + step * i}
+                                y={pad.t}
+                                width={step}
+                                height={innerH}
+                                {...pick.zone(i)}
+                                aria-label={`${d.label}: ${fmt(d.value)}`}
+                            />
                         </g>
                     );
                 })}
@@ -233,6 +303,7 @@ export function LineChart({
     height?: number;
 }) {
     const [ref, W] = useWidth();
+    const pick = usePick();
 
     if (data.length === 0) {
         return <Empty title={title} />;
@@ -256,7 +327,14 @@ export function LineChart({
     const every = Math.ceil(data.length / Math.max(2, Math.floor(innerW / 56)));
 
     return (
-        <figure ref={ref}>
+        <figure ref={ref} className="relative" onPointerLeave={pick.clear}>
+            {pick.at !== null && data[pick.at] && (
+                <Tip
+                    point={data[pick.at]}
+                    fmt={fmt}
+                    left={data.length === 1 ? 0.5 : pick.at / (data.length - 1)}
+                />
+            )}
             <svg
                 viewBox={`0 0 ${W} ${height}`}
                 className="w-full"
@@ -300,7 +378,7 @@ export function LineChart({
                         <circle
                             cx={x(i)}
                             cy={y(d.value)}
-                            r={i === data.length - 1 ? 4 : 2.5}
+                            r={i === data.length - 1 || pick.at === i ? 4 : 2.5}
                             fill={
                                 i === data.length - 1
                                     ? color
@@ -308,9 +386,15 @@ export function LineChart({
                             }
                             stroke={color}
                             strokeWidth={1.5}
-                        >
-                            <title>{`${d.label}: ${fmt(d.value)}`}</title>
-                        </circle>
+                        />
+                        <rect
+                            x={x(i) - innerW / data.length / 2}
+                            y={pad.t}
+                            width={innerW / data.length}
+                            height={innerH}
+                            {...pick.zone(i)}
+                            aria-label={`${d.label}: ${fmt(d.value)}`}
+                        />
                         {i % every === 0 && (
                             <text
                                 x={x(i)}

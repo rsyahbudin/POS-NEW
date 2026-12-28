@@ -1166,7 +1166,7 @@ export function Tabs<T extends string>({
     return (
         <div
             role="tablist"
-            className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden"
+            className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden max-sm:w-full max-sm:flex-wrap max-sm:*:flex-1"
         >
             {tabs.map((tb) => (
                 <button

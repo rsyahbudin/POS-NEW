@@ -39,8 +39,7 @@ export default function Today({
                     actions={
                         <Button asChild variant="outline" className="h-11">
                             <Link href={back}>
-                                ←{' '}
-                                {back === '/pos' ? t('Kasir') : t('Dapur')}
+                                ← {back === '/pos' ? t('Kasir') : t('Dapur')}
                             </Link>
                         </Button>
                     }
@@ -79,6 +78,7 @@ export default function Today({
                             data={hourly.map((h) => ({
                                 label: h.label.slice(0, 2),
                                 value: h.total,
+                                detail: [['Order', String(h.orders)]],
                             }))}
                         />
                     </ChartCard>

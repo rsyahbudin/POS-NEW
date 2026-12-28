@@ -21,10 +21,17 @@
             <div class="dash"></div>
             @include('pdf.partials.receipt-line', ['l' => 'Subtotal', 'v' => number_format($r['subtotal'], 0, ',', '.')])
             @if ($r['discount_total'] > 0)@include('pdf.partials.receipt-line', ['l' => 'Diskon', 'v' => '-'.number_format($r['discount_total'], 0, ',', '.')])@endif
+            @if ($r['points_redeemed'])@include('pdf.partials.receipt-line', ['l' => 'Tukar '.$r['points_redeemed']['points'].' poin', 'v' => '-'.number_format($r['points_redeemed']['amount'], 0, ',', '.')])@endif
             @foreach ($r['charges'] as $c)@include('pdf.partials.receipt-line', ['l' => $c['name'].($c['is_inclusive'] ? ' (incl.)' : ''), 'v' => number_format($c['amount'], 0, ',', '.')])@endforeach
             @if ($r['rounding'] != 0)@include('pdf.partials.receipt-line', ['l' => 'Pembulatan', 'v' => number_format($r['rounding'], 0, ',', '.')])@endif
             <table class="l tot"><tr><td>TOTAL</td><td class="v">{{ number_format($r['grand_total'], 0, ',', '.') }}</td></tr></table>
             @foreach ($r['payments'] as $p)@include('pdf.partials.receipt-line', ['l' => $p['method'], 'v' => number_format($p['tendered'], 0, ',', '.')])@endforeach
             @if ($r['change'] > 0)@include('pdf.partials.receipt-line', ['l' => 'Kembali', 'v' => number_format($r['change'], 0, ',', '.')])@endif
+            @if ($r['member'])
+                <div class="dash"></div>
+                @include('pdf.partials.receipt-line', ['l' => 'Member', 'v' => $r['member']['name']])
+                @if ($r['member']['earned'])@include('pdf.partials.receipt-line', ['l' => 'Poin didapat', 'v' => '+'.$r['member']['earned']])@endif
+                @if ($r['member']['balance'] !== null)@include('pdf.partials.receipt-line', ['l' => 'Saldo poin', 'v' => $r['member']['balance']])@endif
+            @endif
             @if ($r['footer'])<div class="c" style="margin-top:3px">{{ $r['footer'] }}</div>@endif
         </div>

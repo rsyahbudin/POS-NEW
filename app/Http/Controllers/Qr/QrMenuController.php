@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Qr;
 
+use App\Domain\Booking\BookingService;
 use App\Domain\Floor\Models\GuestFeedback;
 use App\Domain\Floor\Models\ServiceCall;
 use App\Domain\Floor\Models\Table;
@@ -115,7 +116,10 @@ class QrMenuController extends Controller
 
         $member = $order->customer_id ? Customer::query()->find($order->customer_id) : null;
 
-        return ['order' => $order->public_id, 'rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'sold_out' => [], 'call' => $call, 'member' => $member ? ['name' => $member->name, 'points' => app(MemberService::class)->pointsEnabled() ? $member->points : null] : null];
+        // money already in: payments so far plus a booking's down payment waiting to be used
+        $paid = (int) $order->paid_total + app(BookingService::class)->unusedDeposit($order->id);
+
+        return ['order' => $order->public_id, 'rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'paid' => $paid, 'sold_out' => [], 'call' => $call, 'member' => $member ? ['name' => $member->name, 'points' => app(MemberService::class)->pointsEnabled() ? $member->points : null] : null];
     }
 
     /** @return array{status: string, reason: string, at: string}|null the guest's latest call of the last 10 minutes */

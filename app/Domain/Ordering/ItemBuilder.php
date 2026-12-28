@@ -50,7 +50,7 @@ class ItemBuilder
             }
 
             $qty = (int) $req['qty'];
-            if ($qty < 1 || $qty > 99) {
+            if ($qty < 1 || $qty > ($advance ? 999 : 99)) {
                 throw new OrderException("Jumlah {$product->name} tidak valid.");
             }
 

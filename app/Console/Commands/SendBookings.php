@@ -32,7 +32,7 @@ class SendBookings extends Command
                 try {
                     $bookings->send($booking, null);
                 } catch (OrderException $e) {
-                    $notifier->notify($booking->outlet_id, 'booking.unsent', "Booking {$booking->code} belum masuk dapur", $booking->name.' · '.$e->getMessage(), '/admin/bookings?date='.$booking->date->format('Y-m-d'), 'danger', ['manage-bookings'], null, "booking-send:{$booking->id}");
+                    $notifier->notify($booking->outlet_id, 'booking.unsent', "Booking {$booking->code} belum diproses", $booking->name.' · '.$e->getMessage(), '/admin/bookings?date='.$booking->date->format('Y-m-d'), 'danger', ['manage-bookings'], null, "booking-send:{$booking->id}");
                 }
             });
 

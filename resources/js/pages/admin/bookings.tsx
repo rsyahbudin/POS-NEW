@@ -1,3 +1,4 @@
+import { QtyInput } from '@/components/pos/qty-input';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -12,6 +13,9 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import {
     AreaSeats,
+    matches,
+    OrderLines,
+    SearchBox,
     TablePicker,
     tableNames,
 } from '@/components/pos/booking-seating';
@@ -149,7 +153,18 @@ export default function Bookings(props: Props) {
     const [filter, setFilter] = useState<FilterId>('all');
     const [view, setView] = useState<'guests' | 'tables'>('guests');
     const active = bookings.filter((b) => b.status !== 'cancelled');
-    const shown = filter === 'all' ? bookings : active.filter(FILTERS[filter]);
+    const [query, setQuery] = useState('');
+    const shown = (
+        filter === 'all' ? bookings : active.filter(FILTERS[filter])
+    ).filter((b) =>
+        matches(query, [
+            b.name,
+            b.code,
+            waNumber(b.phone),
+            b.phone,
+            tableNames(props.seating, b.table_ids),
+        ]),
+    );
     const goTo = (d: string) =>
         d &&
         router.get('/admin/bookings', { date: d }, { preserveState: false });
@@ -332,6 +347,15 @@ export default function Bookings(props: Props) {
                     <div
                         className={`min-w-0 content-start gap-3 lg:grid ${view === 'guests' ? 'grid' : 'hidden'}`}
                     >
+                        {bookings.length > 5 && (
+                            <SearchBox
+                                value={query}
+                                onChange={setQuery}
+                                placeholder="Cari nama, kode, nomor, atau meja"
+                                shown={shown.length}
+                                total={bookings.length}
+                            />
+                        )}
                         {shown.length === 0 && (
                             <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
                                 {bookings.length === 0
@@ -473,15 +497,6 @@ function BookingCard({
                                 Chat WhatsApp
                             </a>
                         </Button>
-                        <Button
-                            variant="outline"
-                            className="h-11"
-                            onClick={() =>
-                                copyLink(waNumber(b.phone), 'Nomor disalin.')
-                            }
-                        >
-                            Salin nomor
-                        </Button>
                     </div>
                 </div>
                 <Badge
@@ -496,7 +511,7 @@ function BookingCard({
                     {cancelled
                         ? 'Batal'
                         : b.sent
-                          ? `Di dapur ${b.order}`
+                          ? `Diproses ${b.order}`
                           : b.status === 'confirmed'
                             ? 'Terkonfirmasi'
                             : 'Menunggu'}
@@ -516,25 +531,7 @@ function BookingCard({
                 )}
             </div>
 
-            <ul className="grid gap-1 text-sm">
-                {b.lines.map((l, i) => (
-                    <li key={i} className="flex gap-2">
-                        <span className="w-8 shrink-0 text-right font-semibold tabular-nums">
-                            {l.qty}×
-                        </span>
-                        <span className="min-w-0">
-                            {l.name}
-                            {(l.options.length > 0 || l.note) && (
-                                <span className="block text-[13px] text-muted-foreground">
-                                    {[...l.options, l.note]
-                                        .filter(Boolean)
-                                        .join(', ')}
-                                </span>
-                            )}
-                        </span>
-                    </li>
-                ))}
-            </ul>
+            <OrderLines lines={b.lines} />
             {b.note && (
                 <p className="rounded-xl bg-muted px-3 py-2 text-sm">
                     {b.note}
@@ -597,8 +594,8 @@ function BookingCard({
                                 className={`h-11 ${b.table_ids.length === 0 ? 'border-warning/50 bg-warning-soft text-warning hover:bg-warning-soft hover:text-warning' : ''}`}
                                 onClick={onTables}
                             >
-                                {tableNames(seating, b.table_ids)
-                                    ? `Meja ${tableNames(seating, b.table_ids)}`
+                                {b.table_ids.length
+                                    ? `Meja ${tableNames(seating, b.table_ids, 4)}`
                                     : 'Atur meja'}
                             </Button>
                             {b.proofs.length > 0 && (
@@ -630,7 +627,7 @@ function BookingCard({
                                     disabled={b.table_ids.length === 0}
                                     onClick={() => post('send')}
                                 >
-                                    Kirim ke dapur
+                                    Proses pesanan
                                 </Button>
                             )}
                         </div>
@@ -972,7 +969,7 @@ function SettingsModal({
                             onChange={(e) => set('cutoff_time', e.target.value)}
                         />
                     </Field>
-                    <Field label="Jam masuk dapur">
+                    <Field label="Jam proses otomatis">
                         <Input
                             type="time"
                             value={form.print_time}
@@ -1240,8 +1237,27 @@ function Editor({
                                 key={i.key}
                                 className="flex items-center justify-between gap-2 text-sm"
                             >
-                                <span>
-                                    <b>{i.request.qty}×</b> {i.name}
+                                <span className="flex min-w-0 items-center gap-2">
+                                    <QtyInput
+                                        label={`Jumlah ${i.name}`}
+                                        value={i.request.qty}
+                                        onChange={(qty) =>
+                                            setItems((all) =>
+                                                all.map((x) =>
+                                                    x.key === i.key
+                                                        ? {
+                                                              ...x,
+                                                              request: {
+                                                                  ...x.request,
+                                                                  qty,
+                                                              },
+                                                          }
+                                                        : x,
+                                                ),
+                                            )
+                                        }
+                                    />
+                                    {i.name}
                                 </span>
                                 <Button
                                     variant="outline"
@@ -1301,6 +1317,7 @@ function Editor({
                 {picking && (
                     <Picker
                         product={picking}
+                        maxQty={999}
                         onClose={() => setPicking(null)}
                         onAdd={add}
                     />

@@ -172,6 +172,8 @@ export type FloorTable = {
     group_id?: string | null;
     /** Other table names in the same party. */
     grouped_with?: string[];
+    /** today's booking on this table that has not reached the till yet */
+    booking?: { name: string; pax: number } | null;
     order: {
         id: number;
         number: string;
@@ -284,6 +286,9 @@ export type Receipt = {
     charges: { name: string; amount: number; is_inclusive: boolean }[];
     rounding: number;
     grand_total: number;
+    /** booking down payment still to be taken off, and what is then left to pay */
+    deposit?: number;
+    due?: number;
     payments: {
         method: string;
         amount: number;

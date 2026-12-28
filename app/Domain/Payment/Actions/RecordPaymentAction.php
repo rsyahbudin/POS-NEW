@@ -3,6 +3,7 @@
 namespace App\Domain\Payment\Actions;
 
 use App\Domain\Accounting\Actions\PostJournalAction;
+use App\Domain\Booking\BookingService;
 use App\Domain\Floor\Actions\SyncTableStatusAction;
 use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -79,6 +80,16 @@ class RecordPaymentAction
 
             $method = PaymentMethod::query()->where('outlet_id', $order->outlet_id)->where('is_active', true)->find($methodId)
                 ?? throw new OrderException('Metode pembayaran tidak valid.');
+
+            // a booking's down payment comes off first, whoever is paying and however, so it is never collected twice
+            if ($method->type !== PaymentMethodType::Deposit && app(BookingService::class)->unusedDeposit($order->id) > 0) {
+                $deposit = app(BookingService::class)->applyDeposit($bill, $user, $shift);
+                $bill->refresh();
+                $order->refresh();
+                if ($bill->status === BillStatus::Paid) {
+                    return $deposit;
+                }
+            }
 
             $remaining = $bill->remaining();
             $isCash = $method->type === PaymentMethodType::Cash;

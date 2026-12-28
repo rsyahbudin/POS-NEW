@@ -56,14 +56,16 @@ export function PaymentDialog({
     const [busy, setBusy] = useState(false);
     const key = useRef(uuid());
     const method = methods.find((m) => m.id === methodId);
-    const remaining = bill?.remaining ?? 0;
+    // the server takes the booking's down payment off first, so ask only for what is left after it
+    const deposit = Math.min(order.deposit_left ?? 0, bill?.remaining ?? 0);
+    const remaining = (bill?.remaining ?? 0) - deposit;
     const isCash = method?.type === 'cash';
     const isCard = method?.type === 'card';
 
     useEffect(() => {
-        setAmount(bill?.remaining ?? '');
+        setAmount(bill ? remaining : '');
         key.current = uuid();
-    }, [bill?.id, bill?.remaining]);
+    }, [bill?.id, remaining]);
 
     if (!bill) {
         return null;
@@ -204,18 +206,21 @@ export function PaymentDialog({
                 </p>
             </div>
 
-            {(order.deposit_left ?? 0) > 0 && (
+            {deposit > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
                     <p className="text-sm font-semibold">
-                        DP booking {rupiah(order.deposit_left ?? 0)}
+                        DP booking {rupiah(deposit)} sudah dipotong dari angka
+                        di atas
                     </p>
-                    <Button
-                        className="h-11"
-                        disabled={busy}
-                        onClick={applyDeposit}
-                    >
-                        Potong DP dulu
-                    </Button>
+                    {remaining === 0 && (
+                        <Button
+                            className="h-11"
+                            disabled={busy}
+                            onClick={applyDeposit}
+                        >
+                            Selesaikan pakai DP
+                        </Button>
+                    )}
                 </div>
             )}
 

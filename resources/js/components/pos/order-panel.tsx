@@ -564,6 +564,29 @@ export function OrderPanel({
                                 {t('Sudah dibayar')} {rupiah(order.paid_total)}
                             </p>
                         )}
+                        {!showQuote && !!order?.deposit_left && (
+                            <dl className="grid gap-0.5 px-1 text-sm tabular-nums">
+                                <div className="flex justify-between">
+                                    <dt className="text-muted-foreground">
+                                        {t('DP booking')}
+                                    </dt>
+                                    <dd>−{rupiah(order.deposit_left)}</dd>
+                                </div>
+                                <div className="flex justify-between text-base font-semibold">
+                                    <dt>{t('Sisa bayar')}</dt>
+                                    <dd>
+                                        {rupiah(
+                                            Math.max(
+                                                0,
+                                                order.grand_total -
+                                                    order.paid_total -
+                                                    order.deposit_left,
+                                            ),
+                                        )}
+                                    </dd>
+                                </div>
+                            </dl>
+                        )}
                         {open && (
                             <dl className="grid gap-0.5 rounded-lg bg-muted/40 p-2">
                                 {showQuote && quote ? (
@@ -736,7 +759,14 @@ export function OrderPanel({
                                             onClick={() => actions.pay(b)}
                                         >
                                             {t('Bayar')} {b.label ?? ''} ·{' '}
-                                            {rupiah(b.remaining)}
+                                            {rupiah(
+                                                Math.max(
+                                                    0,
+                                                    b.remaining -
+                                                        (order.deposit_left ??
+                                                            0),
+                                                ),
+                                            )}
                                         </Button>
                                     ))}
                                 </div>

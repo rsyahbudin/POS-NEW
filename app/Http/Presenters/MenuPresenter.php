@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Booking\Models\Booking;
 use App\Domain\Catalog\Models\BundleItem;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\ModifierGroup;
@@ -143,10 +144,18 @@ class MenuPresenter
             $guests[$row->order_id][mb_strtolower($name)] = $name;
         }
 
+        // tables spoken for by today's bookings that have not reached the till yet: they look empty but are not free
+        $booked = [];
+        foreach (Booking::query()->where('outlet_id', $outletId)->whereDate('date', now()->toDateString())->where('status', '!=', 'cancelled')->whereNull('sent_at')->orderBy('id')->get(['name', 'pax', 'table_ids']) as $b) {
+            foreach ($b->table_ids ?? [] as $tableId) {
+                $booked[$tableId] = ['name' => $b->name, 'pax' => $b->pax];
+            }
+        }
+
         return Area::query()->where('outlet_id', $outletId)->orderBy('sort')->with('tables')->get()->map(fn ($a) => [
             'id' => $a->id,
             'name' => $a->name,
-            'tables' => Table::naturalOrder($a->tables)->map(function ($t) use ($openByTable, $openByGroup, $calling, $lines, $waiting, $guests, $groupOf, $matesByGroup) {
+            'tables' => Table::naturalOrder($a->tables)->map(function ($t) use ($openByTable, $openByGroup, $calling, $lines, $waiting, $guests, $groupOf, $matesByGroup, $booked) {
                 $gid = $t->group_id ?: ($groupOf[$t->id] ?? null);
                 $o = $openByTable->get($t->id) ?? ($gid ? ($openByGroup[$gid] ?? null) : null);
                 $names = $o ? array_values($guests[$o->id] ?? []) : [];
@@ -166,6 +175,7 @@ class MenuPresenter
                     'id' => $t->id, 'public_id' => $t->public_id, 'name' => $t->name, 'capacity' => $t->capacity,
                     'status' => $t->status->value, 'qr_enabled' => $t->qr_enabled, 'calling' => $calling->has($t->id),
                     'group_id' => $gid, 'grouped_with' => $mates,
+                    'booking' => $booked[$t->id] ?? null,
                     'order' => $o ? [
                         'id' => $o->id, 'number' => $o->number, 'grand_total' => $o->grand_total, 'bill_requested' => $o->bill_requested_at !== null, 'opened_at' => $o->created_at?->toIso8601String(),
                         'customer_name' => $o->customer_name, 'guest_names' => $names,

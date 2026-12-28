@@ -10,8 +10,13 @@ use App\Domain\Catalog\Models\Product;
 use App\Domain\Floor\Models\Area;
 use App\Domain\Floor\Models\Table;
 use App\Domain\Ordering\Exceptions\OrderException;
+use App\Domain\Payment\Actions\RecordPaymentAction;
 use App\Domain\Payment\Models\PaymentMethod;
+use App\Domain\Payment\Online\OnlinePaymentService;
+use App\Domain\Settings\SettingsRepository;
 use App\Domain\Shift\Actions\OpenShiftAction;
+use App\Http\Presenters\MenuPresenter;
+use App\Http\Presenters\ReceiptPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -256,4 +261,65 @@ it('seats a party on joined tables, keeps others off them, and joins them on the
     $this->actingAs($owner)->post("/admin/bookings/{$a->id}/confirm");
     app(BookingService::class)->send($a->fresh(), $owner);
     expect(Table::query()->whereIn('id', $tables)->pluck('group_id')->unique()->filter())->toHaveCount(1);
+});
+
+it('takes a two hundred seat party, and keeps a huge range out of the PDF', function () {
+    $this->actingAs(userWithRole('owner'))
+        ->post('/admin/bookings', ($this->form)(['pax' => 200, 'items' => [['product_id' => $this->product->id, 'qty' => 200]]]))
+        ->assertSessionHasNoErrors();
+    expect(session('error'))->toBeNull();
+    $b = Booking::firstOrFail();
+    expect($b->lines[0]['row']['qty'])->toBe(200);
+
+    foreach (range(1, 300) as $i) {
+        $b->replicate()->fill(['code' => "X-{$i}", 'token' => "token{$i}"])->save();
+    }
+    $this->get('/admin/bookings-report/export?from=2027-02-12&to=2027-02-12&format=pdf')->assertSessionHas('error');
+});
+
+it('never collects the down payment twice, on the phone or at the till', function () {
+    $owner = userWithRole('owner');
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 0);
+    $table = Table::query()->firstOrFail();
+    $this->post('/booking', ($this->form)(['date' => '2027-02-10']));
+    $b = Booking::firstOrFail();
+    $this->actingAs($owner)->post("/admin/bookings/{$b->id}/confirm");
+    $this->post("/booking-list/{$b->id}/tables", ['table_ids' => [$table->id]]);
+    $this->post("/admin/bookings/{$b->id}/payments", ['amount' => 20000, 'payment_method_id' => PaymentMethod::where('type', 'transfer')->value('id')]);
+    app(BookingService::class)->send($b->refresh(), $owner);
+    $order = $b->refresh()->order;
+    $bill = $order->bills()->firstOrFail();
+
+    app(SettingsRepository::class)->set('qris.enabled', true);
+    app(SettingsRepository::class)->set('qris.provider', 'fake');
+    expect(app(OnlinePaymentService::class)->start($order)->amount)->toBe($bill->remaining() - 20000)
+        ->and($this->getJson("/m/{$table->qr_token}/status")->json('paid'))->toBe(20000);
+
+    $preBill = ReceiptPresenter::forBill($bill);
+    expect($preBill['deposit'])->toBe(20000)->and($preBill['due'])->toBe($bill->remaining() - 20000);
+
+    $cash = PaymentMethod::where('type', 'cash')->value('id');
+    $due = $bill->remaining() - 20000;
+    app(RecordPaymentAction::class)->handle($bill, $cashier, $cash, $due, 'till-1');
+    expect($bill->refresh()->status->value)->toBe('paid')
+        ->and((int) $bill->payments()->sum('amount'))->toBe($bill->grand_total)
+        ->and($bill->payments()->count())->toBe(2)
+        ->and(app(BookingService::class)->unusedDeposit($order->id))->toBe(0);
+});
+
+it('marks a booked table on the till until the order reaches it', function () {
+    $owner = userWithRole('owner');
+    $table = Table::query()->firstOrFail();
+    $this->post('/booking', ($this->form)(['date' => '2027-02-10']));
+    $b = Booking::firstOrFail();
+    $mark = fn () => collect(MenuPresenter::floor($table->outlet_id))->flatMap(fn (array $a) => $a['tables'])->firstWhere('id', $table->id)['booking'];
+
+    expect($mark())->toBeNull();
+    $this->actingAs($owner)->post("/booking-list/{$b->id}/tables", ['table_ids' => [$table->id]]);
+    expect($mark())->toBe(['name' => 'Sari', 'pax' => 4]);
+
+    $this->post("/admin/bookings/{$b->id}/confirm");
+    app(BookingService::class)->send($b->refresh(), $owner);
+    expect($mark())->toBeNull();
 });

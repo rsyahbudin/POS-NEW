@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Booking\BookingService;
 use App\Domain\Member\Customer;
 use App\Domain\Member\CustomerPoint;
 use App\Domain\Member\MemberService;
@@ -45,6 +46,8 @@ class ReceiptPresenter
         }
         $customer = $order->customer_id !== null ? Customer::query()->find($order->customer_id) : null;
         $showPoints = $customer !== null && app(MemberService::class)->pointsEnabled();
+        // a booking's down payment not yet taken off this bill, so a pre-bill never asks for it again
+        $deposit = min(app(BookingService::class)->unusedDeposit($order->id), $bill->remaining());
 
         return [
             'copy' => $copy,
@@ -72,6 +75,8 @@ class ReceiptPresenter
             ])->values()->all(),
             'rounding' => $bill->rounding,
             'grand_total' => $bill->grand_total,
+            'deposit' => $deposit,
+            'due' => $bill->remaining() - $deposit,
             'payments' => $bill->payments->map(fn ($p) => ['method' => $p->method->name, 'amount' => $p->amount, 'tendered' => $p->tendered, 'change' => $p->change])->all(),
             'change' => (int) $bill->payments->sum('change'),
             'footer' => app(SettingsRepository::class)->get('receipt.footer'),

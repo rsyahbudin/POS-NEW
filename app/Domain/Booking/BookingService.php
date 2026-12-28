@@ -81,7 +81,7 @@ class BookingService
             }
         }
         if ($booking?->sent_at !== null) {
-            throw new OrderException('Pesanan sudah masuk dapur. Ubah lewat kasir.');
+            throw new OrderException('Pesanan sudah diproses. Ubah lewat kasir.');
         }
 
         $lines = $this->lines($outletId, $date, array_values($data['items'] ?? []), $booking);
@@ -254,7 +254,7 @@ class BookingService
         DB::transaction(function () use ($booking, $tableIds, $user) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             if ($booking->sent_at !== null) {
-                throw new OrderException('Pesanan sudah masuk dapur. Pindah meja lewat kasir.');
+                throw new OrderException('Pesanan sudah diproses. Pindah meja lewat kasir.');
             }
             if ($booking->status === 'cancelled') {
                 throw new OrderException('Booking sudah dibatalkan.');
@@ -329,7 +329,7 @@ class BookingService
                 throw new OrderException('Booking sudah dibatalkan.');
             }
             if ($booking->sent_at !== null) {
-                throw new OrderException('Pesanan sudah masuk dapur. Batalkan ordernya di kasir dulu.');
+                throw new OrderException('Pesanan sudah diproses. Batalkan ordernya di kasir dulu.');
             }
             $paid = $booking->payments()->where('status', 'paid')->get();
             foreach ($paid as $payment) {
@@ -361,11 +361,11 @@ class BookingService
                 throw new OrderException('Konfirmasi booking dulu.');
             }
             if ($booking->sent_at !== null) {
-                throw new OrderException('Booking ini sudah dikirim ke dapur.');
+                throw new OrderException('Booking ini sudah diproses.');
             }
             $tableIds = $booking->table_ids ?? [];
             if ($tableIds === []) {
-                throw new OrderException('Pilih meja dulu sebelum mengirim ke dapur.');
+                throw new OrderException('Pilih meja dulu sebelum memproses pesanan.');
             }
             $table = Table::query()->lockForUpdate()->findOrFail($tableIds[0]);
             // joined tables share one bill, the same as gabung meja on the till
@@ -419,9 +419,9 @@ class BookingService
     }
 
     /** Uses the down payment against a bill, like any other payment. */
-    public function applyDeposit(Bill $bill, User $user): Payment
+    public function applyDeposit(Bill $bill, User $user, ?Shift $shift = null): Payment
     {
-        return DB::transaction(function () use ($bill, $user) {
+        return DB::transaction(function () use ($bill, $user, $shift) {
             Booking::query()->where('order_id', $bill->order_id)->lockForUpdate()->first();
             $left = $this->unusedDeposit($bill->order_id);
             $amount = min($left, $bill->remaining());
@@ -430,7 +430,7 @@ class BookingService
             }
             $method = PaymentMethod::query()->where('outlet_id', $bill->order->outlet_id)->where('type', PaymentMethodType::Deposit->value)->firstOrFail();
 
-            return app(RecordPaymentAction::class)->handle($bill, $user, $method->id, $amount, "dp-{$bill->id}-{$left}", 'DP booking');
+            return app(RecordPaymentAction::class)->handle($bill, $user, $method->id, $amount, "dp-{$bill->id}-{$left}", 'DP booking', $shift);
         });
     }
 

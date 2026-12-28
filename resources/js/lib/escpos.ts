@@ -132,6 +132,15 @@ export function receiptEscPos(r: Receipt, paper: PaperWidth): string[] {
         out.push(pad2(p.method, rupiah(p.tendered), w) + '\n');
     }
 
+    if (r.deposit) {
+        out.push(
+            pad2('DP Booking', rupiah(r.deposit), w) + '\n',
+            ESC + 'E' + '\x01',
+            pad2('SISA BAYAR', rupiah(r.due ?? 0), w) + '\n',
+            ESC + 'E' + '\x00',
+        );
+    }
+
     if (r.change > 0) {
         out.push(pad2('Kembali', rupiah(r.change), w) + '\n');
     }

@@ -26,6 +26,10 @@
             @if ($r['rounding'] != 0)@include('pdf.partials.receipt-line', ['l' => 'Pembulatan', 'v' => number_format($r['rounding'], 0, ',', '.')])@endif
             <table class="l tot"><tr><td>TOTAL</td><td class="v">{{ number_format($r['grand_total'], 0, ',', '.') }}</td></tr></table>
             @foreach ($r['payments'] as $p)@include('pdf.partials.receipt-line', ['l' => $p['method'], 'v' => number_format($p['tendered'], 0, ',', '.')])@endforeach
+            @if (! empty($r['deposit']))
+                @include('pdf.partials.receipt-line', ['l' => 'DP Booking', 'v' => number_format($r['deposit'], 0, ',', '.')])
+                <table class="l tot"><tr><td>SISA BAYAR</td><td class="v">{{ number_format($r['due'], 0, ',', '.') }}</td></tr></table>
+            @endif
             @if ($r['change'] > 0)@include('pdf.partials.receipt-line', ['l' => 'Kembali', 'v' => number_format($r['change'], 0, ',', '.')])@endif
             @if ($r['member'])
                 <div class="dash"></div>

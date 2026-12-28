@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BundleChoices } from '@/components/pos/bundle-choices';
+import { QtyInput } from '@/components/pos/qty-input';
 import { ProductArt } from '@/components/pos/product-art';
 import {
     bundleExtra,
@@ -111,6 +112,8 @@ type Status = {
     order?: string | null;
     rounds: StatusRound[];
     total: number;
+    /** already received, including a booking's down payment */
+    paid?: number;
     call?: CallState;
     member?: { name: string; points: number | null } | null;
 };
@@ -265,9 +268,12 @@ function setEnteredFlag(on: boolean) {
     }
 }
 
+const dueOf = (s: Status) => Math.max(0, s.total - (s.paid ?? 0));
+
 function canPayQris(qris: boolean, status: Status): boolean {
     return (
         qris &&
+        dueOf(status) > 0 &&
         status.rounds.length > 0 &&
         status.rounds.every((r) => r.status !== 'Menunggu Konfirmasi') &&
         status.rounds.some((r) => r.status !== 'Ditolak')
@@ -1549,7 +1555,7 @@ export default function QrMenu({
                             {showQris ? (
                                 <PayBox
                                     token={token}
-                                    amountHint={shown.total}
+                                    amountHint={dueOf(shown)}
                                     autoStart={done && payFocus === 'qris'}
                                     onPaid={() => setQrisPaid(true)}
                                     onCashier={
@@ -1599,8 +1605,14 @@ export default function QrMenu({
                                         </span>
                                     </div>
                                     <p className="font-sans text-4xl leading-none font-semibold tabular-nums">
-                                        {rp(shown.total)}
+                                        {rp(dueOf(shown))}
                                     </p>
+                                    {!!shown.paid && (
+                                        <p className="text-sm text-[#474B48] tabular-nums">
+                                            Total {rp(shown.total)}, sudah
+                                            dibayar (DP) {rp(shown.paid)}
+                                        </p>
+                                    )}
                                     <div className="rounded-xl bg-[#F3F4F2] px-3.5 py-3">
                                         <p className="text-xs text-[#5C605D]">
                                             Sebut di kasir
@@ -1646,12 +1658,30 @@ export default function QrMenu({
                                 <OrderCard key={r.id} round={r} kds={kds} />
                             ))}
                             {!showQris && !kasirCard && (
-                                <p className="flex items-baseline justify-between px-1 text-[15px] font-semibold">
-                                    <span>Total</span>
-                                    <span className="font-sans text-2xl tabular-nums">
-                                        {rp(shown.total)}
-                                    </span>
-                                </p>
+                                <div className="grid gap-1 px-1 text-[15px] font-semibold tabular-nums">
+                                    {!!shown.paid && (
+                                        <>
+                                            <p className="flex justify-between font-normal text-[#474B48]">
+                                                <span>Total</span>
+                                                <span>{rp(shown.total)}</span>
+                                            </p>
+                                            <p className="flex justify-between font-normal text-[#474B48]">
+                                                <span>Sudah dibayar (DP)</span>
+                                                <span>−{rp(shown.paid)}</span>
+                                            </p>
+                                        </>
+                                    )}
+                                    <p className="flex items-baseline justify-between">
+                                        <span>
+                                            {shown.paid
+                                                ? 'Sisa bayar'
+                                                : 'Total'}
+                                        </span>
+                                        <span className="font-sans text-2xl">
+                                            {rp(dueOf(shown))}
+                                        </span>
+                                    </p>
+                                </div>
                             )}
                             {feedback && (
                                 <Feedback
@@ -3240,10 +3270,13 @@ export function Picker({
     product,
     onClose,
     onAdd,
+    maxQty = 20,
 }: {
     product: Product;
     onClose: () => void;
     onAdd: (l: Line) => void;
+    /** Bookings order for whole parties, so their limit is far higher than a table's. */
+    maxQty?: number;
 }) {
     const [variantId, setVariantId] = useState<number | null>(
         (product.variants.find((v) => v.is_available) ?? product.variants[0])
@@ -3316,14 +3349,20 @@ export function Picker({
                         >
                             −
                         </button>
-                        <span className="w-6 text-center text-lg font-bold tabular-nums">
-                            {qty}
-                        </span>
+                        <QtyInput
+                            label="Jumlah"
+                            value={qty}
+                            max={maxQty}
+                            onChange={setQty}
+                            className="border-[#E2E3E0]"
+                        />
                         <button
                             type="button"
                             aria-label="Tambah"
                             className="grid size-11 place-items-center rounded-[10px] border border-[#E2E3E0] bg-white text-lg"
-                            onClick={() => setQty((q) => Math.min(20, q + 1))}
+                            onClick={() =>
+                                setQty((q) => Math.min(maxQty, q + 1))
+                            }
                         >
                             +
                         </button>

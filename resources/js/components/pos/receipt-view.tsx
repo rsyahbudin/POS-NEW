@@ -60,6 +60,15 @@ export function ReceiptView({ r }: { r: Receipt }) {
             {r.payments.map((p, i) => (
                 <Line key={i} l={p.method} r={rupiah(p.tendered)} />
             ))}
+            {!!r.deposit && (
+                <>
+                    <Line l="DP Booking" r={rupiah(r.deposit)} />
+                    <p className="flex justify-between font-bold">
+                        <span>SISA BAYAR</span>
+                        <span>{rupiah(r.due ?? 0)}</span>
+                    </p>
+                </>
+            )}
             {r.change > 0 && <Line l="Kembali" r={rupiah(r.change)} />}
             {r.member && (
                 <>

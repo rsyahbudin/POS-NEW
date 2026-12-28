@@ -216,7 +216,7 @@ class BookingController extends Controller
             'area_choice_1' => ['nullable', 'integer', 'exists:areas,id'],
             'area_choice_2' => ['nullable', 'integer', 'exists:areas,id'],
             'note' => ['nullable', 'string', 'max:300'],
-            'items' => ['required', 'array', 'min:1', 'max:80'],
+            'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.variant_id' => ['nullable', 'integer'],
             'items.*.modifier_ids' => ['nullable', 'array'],
@@ -227,7 +227,7 @@ class BookingController extends Controller
             'items.*.parts.*.line_id' => ['nullable', 'integer'],
             'items.*.parts.*.modifier_ids' => ['nullable', 'array'],
             'items.*.parts.*.modifier_ids.*' => ['integer'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
             'items.*.note' => ['nullable', 'string', 'max:120'],
         ];
     }

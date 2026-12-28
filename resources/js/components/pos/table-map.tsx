@@ -322,6 +322,13 @@ function TableCard({
         });
     }
 
+    if (tb.booking) {
+        urgent.push({
+            text: t('Dibooking'),
+            tone: 'bg-warning-soft text-warning',
+        });
+    }
+
     const main = urgent[0] ?? { text: t(st.label), tone: st.badge };
     const extra = urgent.slice(1);
 
@@ -384,6 +391,10 @@ function TableCard({
                             {rupiah(o.grand_total)}
                         </span>
                     </>
+                ) : tb.booking ? (
+                    <span className="truncate text-[13px] font-medium">
+                        {tb.booking.name} · {tb.booking.pax} {t('orang')}
+                    </span>
                 ) : (
                     <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
                         <Users className="size-3.5" aria-hidden />

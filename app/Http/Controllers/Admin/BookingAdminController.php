@@ -36,6 +36,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** The booking team's page: the day's list, confirm, move, cancel, type in a booking, record money, settings. */
 class BookingAdminController extends Controller
 {
+    private const PDF_LIMIT = 300;
+
     public function __construct(private BookingConfig $config, private BookingService $bookings, private OutletContext $outlet) {}
 
     public function index(Request $request): Response
@@ -89,6 +91,13 @@ class BookingAdminController extends Controller
         [$from, $to] = $this->range($request);
         $data = $reports->build($this->outlet->id(), $from, $to);
         $range = "Tanggal datang {$from} sampai {$to}";
+        if ($request->input('format') === 'pdf') {
+            // the PDF renderer holds the whole document in memory and dies somewhere past this
+            if (count($data['bookings']) > self::PDF_LIMIT) {
+                return back()->with('error', 'PDF paling banyak '.self::PDF_LIMIT.' booking. Persempit tanggalnya atau unduh Excel.');
+            }
+            ini_set('memory_limit', '512M');
+        }
         Audit::log('booking.exported', null, ['from' => $from, 'to' => $to], $this->user($request));
 
         return ReportFile::download((string) $request->input('format', 'xlsx'), "Booking {$from} {$to}", [
@@ -118,7 +127,7 @@ class BookingAdminController extends Controller
 
     public function tables(Request $request, Booking $booking): RedirectResponse
     {
-        $data = $request->validate(['table_ids' => ['present', 'array', 'max:30'], 'table_ids.*' => ['integer']]);
+        $data = $request->validate(['table_ids' => ['present', 'array', 'max:200'], 'table_ids.*' => ['integer']]);
         $this->bookings->assignTables($this->own($booking), array_map('intval', array_values($data['table_ids'])), $this->user($request));
 
         return back()->with('success', 'Meja disimpan.');
@@ -136,7 +145,7 @@ class BookingAdminController extends Controller
     {
         $order = $this->bookings->send($this->own($booking), $this->user($request));
 
-        return back()->with('success', "Masuk dapur sebagai {$order->number}.");
+        return back()->with('success', "Pesanan diproses sebagai {$order->number}.");
     }
 
     public function payment(Request $request, Booking $booking): RedirectResponse

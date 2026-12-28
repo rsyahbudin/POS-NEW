@@ -677,6 +677,8 @@ export function ResponsiveTable({
     const [query, setQuery] = useState('');
     const [filters, setFilters] = useState<Record<number, string>>({});
     const [sort, setSort] = useState<Sort>(null);
+    // long reports draw in steps; searching and sorting still cover every row
+    const [limit, setLimit] = useState(50);
 
     const isAction = (i: number) => headers[i] === 'Aksi' || headers[i] === '';
     const texts = useMemo(() => rows.map((r) => r.map(textOf)), [rows]);
@@ -778,6 +780,8 @@ export function ResponsiveTable({
         return idx;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rows, texts, query, filters, sort, numeric]);
+
+    const visible = order.slice(0, limit);
 
     if (rows.length === 0) {
         return (
@@ -981,7 +985,7 @@ export function ResponsiveTable({
                                 </tr>
                             </thead>
                             <tbody>
-                                {order.map((r) => (
+                                {visible.map((r) => (
                                     <tr
                                         key={r}
                                         className={cn(
@@ -1030,7 +1034,7 @@ export function ResponsiveTable({
                         </table>
                     </div>
                     <div className="grid gap-2 md:grid-cols-2 xl:hidden">
-                        {order.map((r) => (
+                        {visible.map((r) => (
                             <div
                                 key={r}
                                 className={cn(
@@ -1104,6 +1108,16 @@ export function ResponsiveTable({
                             </div>
                         )}
                     </div>
+                    {order.length > limit && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-11 justify-self-center"
+                            onClick={() => setLimit(limit + 100)}
+                        >
+                            Tampilkan lebih banyak ({order.length - limit} lagi)
+                        </Button>
+                    )}
                 </>
             )}
         </div>
@@ -1166,7 +1180,7 @@ export function Tabs<T extends string>({
     return (
         <div
             role="tablist"
-            className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden max-sm:w-full max-sm:flex-wrap max-sm:*:flex-1"
+            className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 max-sm:w-full max-sm:flex-wrap max-sm:*:flex-1 [&::-webkit-scrollbar]:hidden"
         >
             {tabs.map((tb) => (
                 <button

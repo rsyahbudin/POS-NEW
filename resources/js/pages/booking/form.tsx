@@ -1,3 +1,4 @@
+import { QtyInput } from '@/components/pos/qty-input';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
@@ -833,9 +834,14 @@ function Summary({
                             >
                                 −
                             </button>
-                            <span className="min-w-6 text-center font-bold tabular-nums">
-                                {i.request.qty}
-                            </span>
+                            <QtyInput
+                                label={`Jumlah ${i.name}`}
+                                value={i.request.qty}
+                                onChange={(n) =>
+                                    onAmount(i.key, n - i.request.qty)
+                                }
+                                className="border-[#CDD0CB]"
+                            />
                             <button
                                 type="button"
                                 aria-label={`Tambah ${i.name}`}
@@ -1749,6 +1755,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
             {picking && (
                 <Picker
                     product={picking}
+                    maxQty={999}
                     onClose={() => setPicking(null)}
                     onAdd={add}
                 />

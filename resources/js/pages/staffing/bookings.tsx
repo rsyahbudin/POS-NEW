@@ -3,6 +3,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import {
     AreaSeats,
+    matches,
+    OrderLines,
+    SearchBox,
     TablePicker,
     tableNames,
 } from '@/components/pos/booking-seating';
@@ -41,6 +44,21 @@ type Props = {
 };
 type View = 'guests' | 'tables' | 'prep';
 
+const FILTERS = [
+    { id: 'all', label: 'Semua', test: () => true },
+    {
+        id: 'noTable',
+        label: 'Belum ada meja',
+        test: (b: Booking) => !b.sent && b.table_ids.length === 0,
+    },
+    {
+        id: 'pending',
+        label: 'Belum dikonfirmasi',
+        test: (b: Booking) => !b.sent && b.status === 'pending',
+    },
+    { id: 'sent', label: 'Diproses', test: (b: Booking) => b.sent },
+];
+
 const open = (date: string) =>
     router.get('/booking-list', { date }, { preserveScroll: true });
 
@@ -73,8 +91,16 @@ export default function BookingBoard({
     const [seatingFor, setSeating] = useState<Booking | null>(null);
     const unseated = bookings.filter((b) => !b.sent && !b.table_ids.length);
     const tables = seating.flatMap((a) => a.tables);
+    const [query, setQuery] = useState('');
+    const [filter, setFilter] = useState('all');
+    const active = FILTERS.find((f) => f.id === filter) ?? FILTERS[0];
+    const found = bookings
+        .filter(active.test)
+        .filter((b) =>
+            matches(query, [b.name, b.code, tableNames(seating, b.table_ids)]),
+        );
     // whoever still needs a table comes first
-    const ordered = [...bookings].sort(
+    const ordered = [...found].sort(
         (a, b) => Number(!unseated.includes(a)) - Number(!unseated.includes(b)),
     );
 
@@ -199,9 +225,42 @@ export default function BookingBoard({
                         aria-label="Tamu"
                         className={`min-w-0 content-start gap-3 lg:grid 2xl:grid-cols-2 2xl:items-start ${view === 'guests' ? 'grid' : 'hidden'}`}
                     >
+                        {bookings.length > 5 && (
+                            <div className="2xl:col-span-2">
+                                <SearchBox
+                                    value={query}
+                                    onChange={setQuery}
+                                    placeholder="Cari nama, kode, atau meja"
+                                    shown={found.length}
+                                    total={bookings.length}
+                                />
+                            </div>
+                        )}
+                        {bookings.length > 0 && (
+                            <div
+                                role="group"
+                                aria-label="Saring tamu"
+                                className="flex flex-wrap gap-2 2xl:col-span-2"
+                            >
+                                {FILTERS.map((f) => (
+                                    <button
+                                        key={f.id}
+                                        type="button"
+                                        aria-pressed={filter === f.id}
+                                        onClick={() => setFilter(f.id)}
+                                        className={`h-11 cursor-pointer rounded-xl border px-3.5 text-sm font-medium tabular-nums focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${filter === f.id ? 'border-primary/40 bg-primary/10 text-primary' : 'bg-card hover:bg-muted'}`}
+                                    >
+                                        {f.label}{' '}
+                                        {bookings.filter(f.test).length}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                         {ordered.length === 0 && (
                             <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground 2xl:col-span-2">
-                                Belum ada booking di tanggal ini.
+                                {bookings.length === 0
+                                    ? 'Belum ada booking di tanggal ini.'
+                                    : 'Tidak ada yang cocok.'}
                             </p>
                         )}
                         {ordered.map((b) => (
@@ -339,35 +398,14 @@ function Guest({
                     }
                 >
                     {b.sent
-                        ? 'Di dapur'
+                        ? 'Diproses'
                         : b.status === 'confirmed'
                           ? 'Terkonfirmasi'
                           : 'Menunggu'}
                 </Badge>
             </div>
 
-            <ul className="grid gap-1 text-sm">
-                {b.lines.map((l, i) => (
-                    <li key={i} className="flex gap-2">
-                        <span className="w-8 shrink-0 text-right font-semibold tabular-nums">
-                            {l.qty}×
-                        </span>
-                        <span className="min-w-0">
-                            {l.name}
-                            {l.options.length > 0 && (
-                                <span className="block text-[13px] text-muted-foreground">
-                                    {l.options.join(', ')}
-                                </span>
-                            )}
-                            {l.note && (
-                                <span className="block text-[13px] font-semibold">
-                                    {l.note}
-                                </span>
-                            )}
-                        </span>
-                    </li>
-                ))}
-            </ul>
+            <OrderLines lines={b.lines} />
             {b.note && (
                 <p className="rounded-xl bg-muted px-3 py-2 text-sm">
                     {b.note}

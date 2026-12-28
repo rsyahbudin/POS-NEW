@@ -2,6 +2,7 @@
 
 namespace App\Domain\Payment\Online;
 
+use App\Domain\Booking\BookingService;
 use App\Domain\Booking\DepositGateway;
 use App\Domain\Booking\Models\BookingPayment;
 use App\Domain\Notification\Notifier;
@@ -81,7 +82,12 @@ class OnlinePaymentService
             if ($bills->count() !== 1 || $bill === null || $bill->is_unallocated || $bill->remaining() <= 0) {
                 throw new OrderException('Tagihan meja ini dipisah atau belum siap. Silakan bayar di kasir.');
             }
-            $reuse = OnlinePayment::query()->where('bill_id', $bill->id)->where('status', 'pending')->where('amount', $bill->remaining())
+            // the guest is only charged what the booking's down payment does not cover
+            $due = $bill->remaining() - app(BookingService::class)->unusedDeposit($order->id);
+            if ($due <= 0) {
+                throw new OrderException('DP booking sudah menutup tagihan. Selesaikan di kasir.');
+            }
+            $reuse = OnlinePayment::query()->where('bill_id', $bill->id)->where('status', 'pending')->where('amount', $due)
                 ->where('expires_at', '>', now()->addMinute())->whereNotNull('qr_string')->latest('id')->first();
             if ($reuse !== null) {
                 return $reuse;
@@ -89,7 +95,7 @@ class OnlinePaymentService
 
             return OnlinePayment::create([
                 'public_id' => strtolower((string) Str::ulid()), 'outlet_id' => $order->outlet_id, 'order_id' => $order->id, 'bill_id' => $bill->id,
-                'provider' => $gateway->name(), 'amount' => $bill->remaining(), 'status' => 'pending',
+                'provider' => $gateway->name(), 'amount' => $due, 'status' => 'pending',
             ]);
         });
         if ($op->qr_string !== null) {

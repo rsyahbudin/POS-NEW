@@ -108,11 +108,17 @@ export default function BookingReport({
                                     <ArrowLeft /> Booking
                                 </Link>
                             </Button>
-                            <Button variant="outline" className="h-11" asChild>
-                                <a href={file('pdf')}>
-                                    <Download /> PDF
-                                </a>
-                            </Button>
+                            {bookings.length <= 300 && (
+                                <Button
+                                    variant="outline"
+                                    className="h-11"
+                                    asChild
+                                >
+                                    <a href={file('pdf')}>
+                                        <Download /> PDF
+                                    </a>
+                                </Button>
+                            )}
                             <Button className="h-11" asChild>
                                 <a href={file('xlsx')}>
                                     <Download /> Excel
@@ -160,6 +166,12 @@ export default function BookingReport({
                         />
                     </div>
                 </div>
+                {bookings.length > 300 && (
+                    <p className="text-sm text-muted-foreground">
+                        Lebih dari 300 booking: unduh Excel, atau persempit
+                        tanggal untuk PDF.
+                    </p>
+                )}
                 <StatGrid>
                     <Stat
                         label="Booking"

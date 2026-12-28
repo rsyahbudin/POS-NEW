@@ -10,9 +10,10 @@ export function loadFaceApi(): Promise<FaceApi> {
         const faceapi = await import('@vladmandic/face-api');
         await Promise.all([
             faceapi.nets.tinyFaceDetector.loadFromUri('/models/face'),
-            faceapi.nets.faceLandmark68TinyNet.loadFromUri('/models/face'),
+            faceapi.nets.faceLandmark68Net.loadFromUri('/models/face'),
             faceapi.nets.faceRecognitionNet.loadFromUri('/models/face'),
         ]);
+        await warmUp(faceapi);
 
         return faceapi;
     })().catch((e) => {
@@ -23,7 +24,32 @@ export function loadFaceApi(): Promise<FaceApi> {
     return loading;
 }
 
-export type Look = { descriptor: number[]; size: number };
+/** Width the detector works at: smaller is faster, and a face at the camera is large enough for 320. */
+const INPUT_SIZE = 320;
+
+/**
+ * The first run of each model prepares the graphics chip and can freeze the screen for seconds. Run them once on an
+ * empty picture, while the screen still says it is preparing.
+ */
+async function warmUp(faceapi: FaceApi): Promise<void> {
+    const blank = document.createElement('canvas');
+    blank.width = blank.height = INPUT_SIZE;
+    await faceapi.detectSingleFace(
+        blank,
+        new faceapi.TinyFaceDetectorOptions({ inputSize: INPUT_SIZE }),
+    );
+    await faceapi.nets.faceLandmark68Net.detectLandmarks(blank);
+    await faceapi.nets.faceRecognitionNet.computeFaceDescriptor(blank);
+}
+
+export type Look = {
+    descriptor: number[];
+    size: number;
+    /** How far the head is turned: 0 is straight ahead, the sign tells which side. */
+    turn: number;
+    /** Set: this frame is not good enough to use, and this tells the person why. */
+    problem: string | null;
+};
 
 function cameraError(e: unknown): string {
     const name = e instanceof DOMException ? e.name : '';
@@ -145,19 +171,35 @@ export function useFaceCamera() {
             .detectSingleFace(
                 el,
                 new faceapi.TinyFaceDetectorOptions({
-                    inputSize: 320,
-                    scoreThreshold: 0.6,
+                    inputSize: INPUT_SIZE,
+                    scoreThreshold: 0.5,
                 }),
             )
-            .withFaceLandmarks(true)
+            .withFaceLandmarks()
             .withFaceDescriptor();
         if (!hit) {
             return null;
         }
 
+        const size = hit.detection.box.width / el.videoWidth;
+        const points = hit.landmarks.positions;
+        const middle = (from: number, to: number) =>
+            points.slice(from, to).reduce((sum, p) => sum + p.x, 0) /
+            (to - from);
+        const left = middle(36, 42);
+        const right = middle(42, 48);
+        const turn = (points[30].x - (left + right) / 2) / (right - left || 1);
+
         return {
             descriptor: Array.from(hit.descriptor),
-            size: hit.detection.box.width / el.videoWidth,
+            size,
+            turn,
+            problem:
+                size < MIN_FACE_SIZE
+                    ? 'Dekatkan wajah ke kamera'
+                    : hit.detection.score < 0.7
+                      ? 'Kurang jelas: cari tempat terang, buka masker'
+                      : null,
         };
     }, []);
 
@@ -166,3 +208,11 @@ export function useFaceCamera() {
 
 /** A face far from the camera gives a poor match: ask the person to come closer. */
 export const MIN_FACE_SIZE = 0.22;
+
+/** The average of several frames of one face: steadier than any single frame. */
+export function averageFace(frames: number[][]): number[] {
+    return frames[0].map(
+        (_, i) =>
+            frames.reduce((sum, frame) => sum + frame[i], 0) / frames.length,
+    );
+}

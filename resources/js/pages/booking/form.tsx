@@ -102,11 +102,11 @@ const STATUS = {
 } as const;
 
 const field =
-    'h-12 w-full rounded-xl border border-[#D5D9E0] bg-white px-3.5 text-base outline-none focus:border-[#3E63DD]';
+    'h-12 w-full rounded-xl border border-[#CDD0CB] bg-white px-3.5 text-base outline-none focus:border-[#1F3D2F]';
 const stepper =
-    'grid size-12 shrink-0 place-items-center rounded-xl border border-[#D5D9E0] bg-white text-xl hover:bg-[#F4F5F7] disabled:opacity-40';
+    'grid size-12 shrink-0 place-items-center rounded-full border border-[#CDD0CB] bg-white text-xl text-[#1F3D2F] hover:bg-[#F3F4F2] disabled:opacity-40';
 const primary =
-    'flex h-13 min-h-13 w-full items-center justify-center rounded-[14px] bg-[#0F1115] px-4 text-[15px] font-bold text-white disabled:opacity-50';
+    'flex h-13 min-h-13 w-full items-center justify-center rounded-2xl bg-[#1F3D2F] px-4 text-[15px] font-bold text-white transition-colors hover:bg-[#17301F] disabled:opacity-50';
 
 function waUrl(number: string, text: string) {
     const digits = number.replace(/\D/g, '').replace(/^0/, '62');
@@ -116,8 +116,10 @@ function waUrl(number: string, text: string) {
 
 function Card({ title, children }: { title?: string; children: ReactNode }) {
     return (
-        <section className="grid gap-3 rounded-2xl border border-[#E4E6EB] bg-white p-4">
-            {title && <h2 className="text-[15px] font-bold">{title}</h2>}
+        <section className="grid gap-3 rounded-2xl border border-[#ECEDEA] bg-white p-4">
+            {title && (
+                <h2 className="font-sans text-[15px] font-bold">{title}</h2>
+            )}
             {children}
         </section>
     );
@@ -125,7 +127,7 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
 
 function Label({ text, children }: { text: string; children: ReactNode }) {
     return (
-        <label className="grid gap-1.5 text-[13px] font-semibold text-[#2B303A]">
+        <label className="grid gap-1.5 text-[13px] font-semibold text-[#2E312F]">
             {text}
             {children}
         </label>
@@ -137,29 +139,13 @@ export default function BookingForm(props: Props) {
     const [editing, setEditing] = useState(!booking);
 
     return (
-        <div className="qr-cust min-h-dvh bg-[#F4F5F7] font-sans text-[#0F1115] antialiased">
+        <div className="qr-cust min-h-dvh bg-white font-sans text-[#181A19] antialiased">
             <Head title={`Booking · ${outlet.name}`} />
-            <header className="border-b border-[#E4E6EB] bg-white">
-                <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-3">
-                    {outlet.logo && (
-                        <img
-                            src={outlet.logo}
-                            alt=""
-                            width={40}
-                            height={40}
-                            className="size-10 rounded-xl object-cover"
-                        />
-                    )}
-                    <div>
-                        <h1 className="text-base font-bold">{outlet.name}</h1>
-                        <p className="text-[13px] text-[#5B616E]">
-                            Booking tempat dan menu
-                        </p>
-                    </div>
-                </div>
-            </header>
             <main className="mx-auto grid max-w-xl gap-3 px-4 py-4">
                 <Flash />
+                {(booking && !editing) || (!props.enabled && !booking) ? (
+                    <Masthead outlet={outlet} />
+                ) : null}
                 {!props.enabled && !booking ? (
                     <Card>
                         <p className="text-sm">Booking belum dibuka.</p>
@@ -171,6 +157,28 @@ export default function BookingForm(props: Props) {
                 )}
             </main>
         </div>
+    );
+}
+
+function Masthead({ outlet }: { outlet: Props['outlet'] }) {
+    return (
+        <header className="flex items-center gap-3">
+            {outlet.logo && (
+                <img
+                    src={outlet.logo}
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="size-10 rounded-xl object-cover"
+                />
+            )}
+            <div>
+                <p className="text-base font-bold">{outlet.name}</p>
+                <p className="text-[13px] text-[#5C605D]">
+                    Booking tempat dan menu
+                </p>
+            </div>
+        </header>
     );
 }
 
@@ -265,7 +273,7 @@ function Status({
             <Card>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p className="text-[13px] text-[#5B616E]">
+                        <p className="text-[13px] text-[#5C605D]">
                             Kode booking
                         </p>
                         <p className="text-xl font-bold tracking-wide whitespace-nowrap">
@@ -281,7 +289,7 @@ function Status({
                 <p className="text-sm">
                     {b.name} · {b.pax} orang · {day(b.date)}
                 </p>
-                <p className="text-[13px] text-[#5B616E]">
+                <p className="text-[13px] text-[#5C605D]">
                     Pilihan area:{' '}
                     {[b.area_choice_1, b.area_choice_2]
                         .map((id) => areas.find((a) => a.id === id)?.name)
@@ -296,7 +304,7 @@ function Status({
                         rel="noreferrer"
                         className={
                             toPay
-                                ? 'flex h-12 items-center justify-center rounded-[14px] border border-[#D5D9E0] px-4 text-[15px] font-bold'
+                                ? 'flex h-12 items-center justify-center rounded-[14px] border border-[#CDD0CB] px-4 text-[15px] font-bold'
                                 : primary
                         }
                     >
@@ -319,7 +327,7 @@ function Status({
                             <p className="text-lg font-bold">
                                 {rp(b.qris.amount)}
                             </p>
-                            <p className="text-[13px] text-[#5B616E]">
+                            <p className="text-[13px] text-[#5C605D]">
                                 Scan dengan e-wallet atau mobile banking. Status
                                 terisi otomatis.
                             </p>
@@ -340,7 +348,7 @@ function Status({
                                 type="button"
                                 disabled={busy}
                                 onClick={() => pay(true)}
-                                className="h-12 rounded-[14px] border border-[#D5D9E0] bg-white text-[15px] font-bold disabled:opacity-50"
+                                className="h-12 rounded-[14px] border border-[#CDD0CB] bg-white text-[15px] font-bold disabled:opacity-50"
                             >
                                 Bayar lunas {rp(rest)}
                             </button>
@@ -363,7 +371,7 @@ function Status({
                             <span>
                                 <b>{l.qty}×</b> {l.name}
                                 {(l.options.length > 0 || l.note) && (
-                                    <span className="block text-[13px] text-[#5B616E]">
+                                    <span className="block text-[13px] text-[#5C605D]">
                                         {[...l.options, l.note]
                                             .filter(Boolean)
                                             .join(', ')}
@@ -374,7 +382,7 @@ function Status({
                         </li>
                     ))}
                 </ul>
-                <dl className="grid gap-1 border-t border-[#E4E6EB] pt-3 text-sm">
+                <dl className="grid gap-1 border-t border-[#ECEDEA] pt-3 text-sm">
                     <Row k="Total (termasuk pajak)" v={rp(b.total)} />
                     <Row k="DP minimal" v={rp(b.dp_required)} />
                     <Row k="Sudah dibayar" v={rp(b.paid)} />
@@ -384,7 +392,7 @@ function Status({
                     <button
                         type="button"
                         onClick={onEdit}
-                        className="h-12 rounded-[14px] border border-[#D5D9E0] bg-white text-[15px] font-bold"
+                        className="h-12 rounded-[14px] border border-[#CDD0CB] bg-white text-[15px] font-bold"
                     >
                         Ubah menu atau jumlah orang
                     </button>
@@ -423,9 +431,9 @@ function ProofFields({
                             disabled={value <= 0}
                             aria-pressed={sent === value && value > 0}
                             onClick={() => onAmount(String(value))}
-                            className={`min-h-14 rounded-xl border px-3 py-2 text-left disabled:opacity-40 ${sent === value && value > 0 ? 'border-[#3E63DD] bg-[#EEF2FF]' : 'border-[#D5D9E0]'}`}
+                            className={`min-h-14 rounded-xl border px-3 py-2 text-left disabled:opacity-40 ${sent === value && value > 0 ? 'border-[#1F3D2F] bg-[#E8EFEA]' : 'border-[#CDD0CB]'}`}
                         >
-                            <span className="block text-[13px] text-[#5B616E]">
+                            <span className="block text-[13px] text-[#5C605D]">
                                 {text}
                             </span>
                             <span className="block font-bold tabular-nums">
@@ -466,7 +474,7 @@ function ProofFields({
 
 function TransferAccount({ transfer }: { transfer: string }) {
     return (
-        <p className="rounded-xl bg-[#F4F5F7] px-3.5 py-3 text-sm whitespace-pre-line">
+        <p className="rounded-xl bg-[#F3F4F2] px-3.5 py-3 text-sm whitespace-pre-line">
             {transfer ||
                 'Rekening belum tersedia. Hubungi tim kami lewat WhatsApp.'}
         </p>
@@ -518,7 +526,7 @@ function ProofUpload({
                 <button
                     type="button"
                     onClick={() => setAgain(true)}
-                    className="min-h-11 text-sm font-semibold text-[#3E63DD] underline underline-offset-2"
+                    className="min-h-11 text-sm font-semibold text-[#1F3D2F] underline underline-offset-2"
                 >
                     Kirim bukti transfer lain
                 </button>
@@ -575,7 +583,7 @@ function ProofUpload({
 function Row({ k, v }: { k: string; v: string }) {
     return (
         <div className="flex justify-between gap-3">
-            <dt className="text-[#5B616E]">{k}</dt>
+            <dt className="text-[#5C605D]">{k}</dt>
             <dd className="font-semibold tabular-nums">{v}</dd>
         </div>
     );
@@ -584,7 +592,7 @@ function Row({ k, v }: { k: string; v: string }) {
 function Rules({ rules }: { rules: string[] }) {
     return (
         <Card title="Ketentuan booking">
-            <ul className="grid list-disc gap-1.5 pl-5 text-sm text-[#2B303A]">
+            <ul className="grid list-disc gap-1.5 pl-5 text-sm text-[#2E312F]">
                 {rules.map((r) => (
                     <li key={r}>{r}</li>
                 ))}
@@ -631,7 +639,7 @@ function AreaPicker({
 
     return (
         <fieldset className="grid gap-2 border-0 p-0">
-            <legend className="mb-1 text-[13px] font-semibold text-[#2B303A]">
+            <legend className="mb-1 text-[13px] font-semibold text-[#2E312F]">
                 {areas.length > 1
                     ? 'Area duduk: pilih 2 (utama dan cadangan)'
                     : 'Area duduk'}
@@ -644,7 +652,7 @@ function AreaPicker({
                     return (
                         <div
                             key={a.id}
-                            className={`grid content-start overflow-hidden rounded-xl border-2 bg-white ${rank ? 'border-[#3E63DD]' : 'border-[#E4E6EB]'}`}
+                            className={`grid content-start overflow-hidden rounded-xl border-2 bg-white ${rank ? 'border-[#1F3D2F]' : 'border-[#ECEDEA]'}`}
                         >
                             {a.photo && (
                                 <button
@@ -666,18 +674,18 @@ function AreaPicker({
                                 type="button"
                                 aria-pressed={rank > 0}
                                 onClick={() => tap(id)}
-                                className={`min-h-14 px-3 py-2 text-left ${rank ? 'bg-[#EEF2FF]' : 'hover:bg-[#F4F5F7]'}`}
+                                className={`min-h-14 px-3 py-2 text-left ${rank ? 'bg-[#E8EFEA]' : 'hover:bg-[#F3F4F2]'}`}
                             >
                                 <span className="block text-sm font-bold">
                                     {a.name}
                                 </span>
                                 {a.note && (
-                                    <span className="block text-[13px] text-[#5B616E]">
+                                    <span className="block text-[13px] text-[#5C605D]">
                                         {a.note}
                                     </span>
                                 )}
                                 {rank > 0 && (
-                                    <span className="block text-[13px] font-bold text-[#2F4FBF]">
+                                    <span className="block text-[13px] font-bold text-[#1F3D2F]">
                                         Pilihan {rank}
                                     </span>
                                 )}
@@ -691,7 +699,7 @@ function AreaPicker({
                     role="dialog"
                     aria-modal="true"
                     aria-label={`Foto area ${zoom.name}`}
-                    className="fixed inset-0 z-50 grid place-content-center gap-3 bg-[#0F1115]/90 p-4"
+                    className="fixed inset-0 z-50 grid place-content-center gap-3 bg-[#181A19]/90 p-4"
                     onClick={() => setZoom(null)}
                 >
                     <img
@@ -743,7 +751,7 @@ function Sheet({
 
     return (
         <div
-            className="fixed inset-0 z-40 flex items-end justify-center bg-[#0F1115]/50"
+            className="fixed inset-0 z-40 flex items-end justify-center bg-[#181A19]/50"
             onClick={onClose}
         >
             <div
@@ -754,12 +762,12 @@ function Sheet({
                 className="booking-sheet grid max-h-[85dvh] w-full max-w-xl gap-3 overflow-y-auto rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
             >
                 <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-display text-lg font-bold">{title}</h2>
+                    <h2 className="font-sans text-lg font-bold">{title}</h2>
                     <button
                         ref={close}
                         type="button"
                         onClick={onClose}
-                        className="h-11 rounded-xl px-3 text-sm font-bold hover:bg-[#F4F5F7]"
+                        className="h-11 rounded-xl px-3 text-sm font-bold hover:bg-[#F3F4F2]"
                     >
                         Tutup
                     </button>
@@ -795,7 +803,7 @@ function Summary({
                             <span className="min-w-0">
                                 <b>{i.name}</b>
                                 {i.detail && (
-                                    <span className="block text-[13px] text-[#5B616E]">
+                                    <span className="block text-[13px] text-[#5C605D]">
                                         {i.detail}
                                     </span>
                                 )}
@@ -821,7 +829,7 @@ function Summary({
                                         : `Kurangi ${i.name}`
                                 }
                                 onClick={() => onAmount(i.key, -1)}
-                                className="grid size-11 place-items-center rounded-xl border border-[#D5D9E0] text-lg hover:bg-[#F4F5F7]"
+                                className="grid size-11 place-items-center rounded-xl border border-[#CDD0CB] text-lg hover:bg-[#F3F4F2]"
                             >
                                 −
                             </button>
@@ -832,7 +840,7 @@ function Summary({
                                 type="button"
                                 aria-label={`Tambah ${i.name}`}
                                 onClick={() => onAmount(i.key, 1)}
-                                className="grid size-11 place-items-center rounded-xl border border-[#D5D9E0] text-lg hover:bg-[#F4F5F7]"
+                                className="grid size-11 place-items-center rounded-xl border border-[#CDD0CB] text-lg hover:bg-[#F3F4F2]"
                             >
                                 +
                             </button>
@@ -842,7 +850,7 @@ function Summary({
             </ul>
             {quote && (
                 <>
-                    <dl className="grid gap-1 border-t border-[#E4E6EB] pt-3 text-sm">
+                    <dl className="grid gap-1 border-t border-[#ECEDEA] pt-3 text-sm">
                         <Row k="Subtotal" v={rp(quote.subtotal)} />
                         {quote.charges.map((c) => (
                             <Row
@@ -860,12 +868,12 @@ function Summary({
                         )}
                         <Row k="Total" v={rp(quote.total)} />
                     </dl>
-                    <div className="grid gap-1 rounded-xl bg-[#F4F5F7] px-3.5 py-3">
+                    <div className="grid gap-1 rounded-xl bg-[#F3F4F2] px-3.5 py-3">
                         <p className="flex justify-between gap-3 text-sm font-bold">
                             <span>DP minimal</span>
                             <span className="tabular-nums">{rp(quote.dp)}</span>
                         </p>
-                        <p className="text-[13px] text-[#5B616E]">
+                        <p className="text-[13px] text-[#5C605D]">
                             {dpReason(quote, people, percent)}
                         </p>
                     </div>
@@ -928,7 +936,7 @@ function Gallery({ photos, name }: { photos: string[]; name: string }) {
     }
 
     return (
-        <section aria-label={`Suasana ${name}`} className="-mx-4 -mt-4">
+        <section aria-label={`Suasana ${name}`} className="relative">
             <div
                 ref={track}
                 onScroll={(e) =>
@@ -950,22 +958,22 @@ function Gallery({ photos, name }: { photos: string[]; name: string }) {
                         height={960}
                         fetchPriority={i === 0 ? 'high' : undefined}
                         loading={i === 0 ? undefined : 'lazy'}
-                        className="aspect-[4/3] w-full shrink-0 snap-center object-cover"
+                        className="h-[52svh] max-h-[460px] min-h-[300px] w-full shrink-0 snap-center object-cover"
                     />
                 ))}
             </div>
             {photos.length > 1 && (
-                <div className="flex items-center justify-between px-4 pt-2">
+                <div className="absolute top-3 right-3 flex items-center rounded-full bg-[#181A19]/70 text-white">
                     <button
                         type="button"
                         aria-label="Foto sebelumnya"
                         disabled={index === 0}
                         onClick={() => show(index - 1)}
-                        className={stepper}
+                        className="grid size-11 place-items-center rounded-full text-xl disabled:opacity-40"
                     >
                         ‹
                     </button>
-                    <p className="text-sm text-[#5B616E] tabular-nums">
+                    <p className="text-[13px] tabular-nums">
                         {index + 1} / {photos.length}
                     </p>
                     <button
@@ -973,7 +981,7 @@ function Gallery({ photos, name }: { photos: string[]; name: string }) {
                         aria-label="Foto berikutnya"
                         disabled={index === photos.length - 1}
                         onClick={() => show(index + 1)}
-                        className={stepper}
+                        className="grid size-11 place-items-center rounded-full text-xl disabled:opacity-40"
                     >
                         ›
                     </button>
@@ -1265,41 +1273,48 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
 
     if (step === 0) {
         return (
-            <div className="booking-step grid gap-4">
+            <div className="booking-step -mx-4 -mt-4">
                 <Gallery photos={props.photos} name={props.outlet.name} />
-                <h2 className="font-display text-2xl leading-tight font-bold">
-                    {props.headline}
-                </h2>
-                <ul className="grid grid-cols-3 gap-2">
-                    {[
-                        ['Booking tutup', props.cutoff],
-                        ['DP minimal', `${dp.percent}%`],
-                        ['Per orang', '1 paket'],
-                    ].map(([k, v]) => (
-                        <li
-                            key={k}
-                            className="rounded-2xl border border-[#E4E6EB] bg-white px-3 py-2.5"
-                        >
-                            <span className="block text-xs text-[#5B616E]">
-                                {k}
-                            </span>
-                            <span className="block font-display text-lg font-bold tabular-nums">
-                                {v}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-
-                <button type="button" onClick={() => go(1)} className={primary}>
-                    Pilih tanggal dan paket
-                </button>
-                <Rules rules={props.rules} />
+                <div
+                    className={`relative grid gap-4 bg-white px-5 pt-6 ${props.photos.length ? '-mt-7 rounded-t-[28px]' : ''}`}
+                >
+                    <Masthead outlet={props.outlet} />
+                    <h1 className="font-sans text-[28px] leading-tight font-bold tracking-tight text-balance">
+                        {props.headline}
+                    </h1>
+                    <dl className="divide-y divide-[#ECEDEA] border-y border-[#ECEDEA]">
+                        {[
+                            ['Booking tutup', props.cutoff],
+                            ['DP minimal', `${dp.percent}%`],
+                            ['Per orang', '1 paket'],
+                        ].map(([k, v]) => (
+                            <div
+                                key={k}
+                                className="flex items-baseline justify-between gap-4 py-3"
+                            >
+                                <dt className="text-sm text-[#5C605D]">{k}</dt>
+                                <dd className="text-base font-bold tabular-nums">
+                                    {v}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <button
+                        type="button"
+                        onClick={() => go(1)}
+                        className={primary}
+                    >
+                        Pilih tanggal dan paket
+                    </button>
+                    <Rules rules={props.rules} />
+                </div>
             </div>
         );
     }
 
     return (
         <>
+            <Masthead outlet={props.outlet} />
             <nav aria-label="Langkah booking">
                 <ol className="flex gap-1.5">
                     {steps.map((s, i) => (
@@ -1312,10 +1327,10 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                                 className="grid h-11 w-full content-center gap-1.5 text-left"
                             >
                                 <span
-                                    className={`h-1 rounded-full ${i <= at ? 'bg-[#0F1115]' : 'bg-[#D5D9E0]'}`}
+                                    className={`h-1 rounded-full ${i <= at ? 'bg-[#1F3D2F]' : 'bg-[#CDD0CB]'}`}
                                 />
                                 <span
-                                    className={`text-[13px] ${i === at ? 'font-bold' : 'text-[#5B616E]'}`}
+                                    className={`text-[13px] ${i === at ? 'font-bold' : 'text-[#5C605D]'}`}
                                 >
                                     {s.title}
                                 </span>
@@ -1337,7 +1352,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                 <h2
                     ref={heading}
                     tabIndex={-1}
-                    className="font-display text-2xl font-bold outline-none"
+                    className="font-sans text-2xl font-bold outline-none"
                 >
                     {step === 1
                         ? 'Kapan datang?'
@@ -1382,7 +1397,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                             <div className="grid gap-1.5">
                                 <label
                                     htmlFor="pax"
-                                    className="text-[13px] font-semibold text-[#2B303A]"
+                                    className="text-[13px] font-semibold text-[#2E312F]"
                                 >
                                     Jumlah orang
                                 </label>
@@ -1429,7 +1444,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                     <>
                         <div className="grid gap-3">
                             {!category && (
-                                <p className="rounded-2xl border border-[#E4E6EB] bg-white p-4 text-sm text-[#5B616E]">
+                                <p className="rounded-2xl border border-[#ECEDEA] bg-white p-4 text-sm text-[#5C605D]">
                                     Menu booking belum tersedia. Hubungi kami
                                     lewat WhatsApp.
                                 </p>
@@ -1442,14 +1457,14 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                                             type="button"
                                             aria-pressed={c.id === category?.id}
                                             onClick={() => setTab(i)}
-                                            className={`h-11 shrink-0 rounded-xl border px-4 text-sm font-bold ${c.id === category?.id ? 'border-[#0F1115] bg-[#0F1115] text-white' : 'border-[#D5D9E0] bg-white hover:bg-[#F4F5F7]'}`}
+                                            className={`h-11 shrink-0 rounded-full border px-4 text-sm font-bold ${c.id === category?.id ? 'border-[#1F3D2F] bg-[#1F3D2F] text-white' : 'border-[#CDD0CB] bg-white hover:bg-[#F3F4F2]'}`}
                                         >
                                             {c.name}
                                         </button>
                                     ))}
                                 </div>
                             )}
-                            <p className="text-[13px] text-[#5B616E]">
+                            <p className="text-[13px] text-[#5C605D]">
                                 Harga belum termasuk pajak.
                             </p>
                             {packages.length > 0 && people > 0 && (
@@ -1462,7 +1477,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                                 </p>
                             )}
                             {category && !packages.includes(category.id) && (
-                                <p className="text-[13px] text-[#5B616E]">
+                                <p className="text-[13px] text-[#5C605D]">
                                     Menu tambahan, tidak menggantikan paket.
                                 </p>
                             )}
@@ -1470,7 +1485,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                                 {category?.products.map((p) => (
                                     <li
                                         key={p.id}
-                                        className={`overflow-hidden rounded-2xl border-2 bg-white ${countOf(p.id) ? 'border-[#3E63DD]' : 'border-[#E4E6EB]'}`}
+                                        className={`overflow-hidden rounded-2xl border-2 bg-white ${countOf(p.id) ? 'border-[#1F3D2F]' : 'border-[#ECEDEA]'}`}
                                     >
                                         {p.image && (
                                             <img
@@ -1483,11 +1498,11 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                                             />
                                         )}
                                         <div className="grid gap-2 p-4">
-                                            <p className="font-display text-lg leading-snug font-bold">
+                                            <p className="text-lg leading-snug font-bold">
                                                 {p.name}
                                             </p>
                                             {p.description && (
-                                                <p className="text-sm text-[#5B616E]">
+                                                <p className="text-sm text-[#5C605D]">
                                                     {p.description}
                                                 </p>
                                             )}
@@ -1501,7 +1516,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                                                         setPicking(p)
                                                     }
                                                     aria-label={`Tambah ${p.name}`}
-                                                    className={`h-11 shrink-0 rounded-xl border px-5 text-sm font-bold ${countOf(p.id) ? 'border-[#3E63DD] bg-[#EEF2FF] text-[#2F4FBF]' : 'border-[#0F1115] bg-[#0F1115] text-white'}`}
+                                                    className={`h-11 min-w-24 shrink-0 rounded-full border px-5 text-sm font-bold ${countOf(p.id) ? 'border-[#1F3D2F] bg-[#E8EFEA] text-[#1F3D2F]' : 'border-[#1F3D2F] bg-[#1F3D2F] text-white'}`}
                                                 >
                                                     {countOf(p.id)
                                                         ? `${countOf(p.id)} dipilih, tambah lagi`
@@ -1604,7 +1619,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                 )}
             </div>
 
-            <div className="sticky bottom-0 z-10 -mx-4 grid gap-2 border-t border-[#E4E6EB] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="sticky bottom-0 z-10 -mx-4 grid gap-2 border-t border-[#ECEDEA] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {Object.values(errors).map((e) => (
                     <p key={e} role="alert" className="text-sm text-[#B42318]">
                         {e}
@@ -1614,7 +1629,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                     <button
                         type="button"
                         onClick={() => setCart(true)}
-                        className="flex h-12 items-center justify-between gap-3 rounded-[14px] border border-[#D5D9E0] px-4 text-sm font-bold hover:bg-[#F4F5F7]"
+                        className="flex h-12 items-center justify-between gap-3 rounded-[14px] border border-[#CDD0CB] px-4 text-sm font-bold hover:bg-[#F3F4F2]"
                     >
                         <span>
                             Keranjang (
@@ -1626,7 +1641,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                     </button>
                 )}
                 {quoteState === 'loading' && (
-                    <p role="status" className="text-[13px] text-[#5B616E]">
+                    <p role="status" className="text-[13px] text-[#5C605D]">
                         Menghitung total…
                     </p>
                 )}
@@ -1644,7 +1659,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                         <button
                             type="button"
                             onClick={() => go(at === 0 ? 0 : steps[at - 1].id)}
-                            className="h-13 shrink-0 rounded-[14px] border border-[#D5D9E0] px-5 text-[15px] font-bold hover:bg-[#F4F5F7]"
+                            className="h-13 shrink-0 rounded-[14px] border border-[#CDD0CB] px-5 text-[15px] font-bold hover:bg-[#F3F4F2]"
                         >
                             Kembali
                         </button>
@@ -1687,7 +1702,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                             onNote={setItemNote}
                         />
                     ) : (
-                        <p className="text-sm text-[#5B616E]">
+                        <p className="text-sm text-[#5C605D]">
                             Keranjang kosong.
                         </p>
                     )}
@@ -1704,7 +1719,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                         <b>{packageCount} paket</b> untuk <b>{people} orang</b>.
                     </p>
                     {!props.strict && quote && (
-                        <p className="text-sm text-[#5B616E]">
+                        <p className="text-sm text-[#5C605D]">
                             Kalau tetap lanjut, DP minimal {rp(quote.dp)}.{' '}
                             {dpReason(quote, people, dp.percent)}
                         </p>
@@ -1723,7 +1738,7 @@ function Form({ onDone, ...props }: Props & { onDone: () => void }) {
                                 setShort(false);
                                 go(steps[at + 1].id);
                             }}
-                            className="h-12 rounded-[14px] border border-[#D5D9E0] text-[15px] font-bold"
+                            className="h-12 rounded-[14px] border border-[#CDD0CB] text-[15px] font-bold"
                         >
                             Tetap lanjut
                         </button>

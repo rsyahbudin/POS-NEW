@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/copy';
 import { Head, Link, router } from '@inertiajs/react';
 import { Copy, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -324,9 +325,7 @@ export default function PrintersPage({
                             <Button
                                 variant="outline"
                                 className="h-10 w-fit"
-                                onClick={() =>
-                                    void navigator.clipboard.writeText(command)
-                                }
+                                onClick={() => void copyText(command)}
                             >
                                 <Copy /> Salin perintah
                             </Button>

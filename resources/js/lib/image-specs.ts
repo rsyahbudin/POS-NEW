@@ -27,12 +27,12 @@ export const IMAGE_SPECS = {
         aspect: 'aspect-square',
         note: `Otomatis diubah ke WebP, sisi terpanjang maks 800 px.`,
     },
-    /** QR customer banner. Server → WebP ≤1400px. */
+    /** QR customer banner: near-square on the welcome screen, a wide strip on the menu. Server → WebP ≤1400px. */
     banner: {
-        recommend: { w: 1400, h: 600 },
+        recommend: { w: 1200, h: 1200 },
         maxMb: IMAGE_MAX_MB,
-        aspect: 'aspect-[7/3]',
-        note: `Otomatis diubah ke WebP, sisi terpanjang maks 1400 px.`,
+        aspect: 'aspect-square',
+        note: `Foto persegi. Di halaman awal QR tampil hampir penuh, di halaman menu hanya bagian tengahnya (memanjang). Taruh objek utama di tengah, hindari tulisan di pinggir.`,
     },
     /** Receipt / nota photos (belanja, kas, pengeluaran). */
     receipt: {

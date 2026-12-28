@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/copy';
 import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -125,6 +126,8 @@ type Props = {
     outletId: number;
     autoConfirm: boolean;
     reviewPopup: boolean;
+    feedback: boolean;
+    welcomeText: string;
     qris: boolean;
     status: Status;
     call: { enabled: boolean; reasons: Record<string, string> };
@@ -213,12 +216,12 @@ function Ico({
 const rp = (n: number) => `Rp${Math.trunc(n).toLocaleString('id-ID')}`;
 
 /** ProductArt follows the app theme; the guest page stays light. */
-const artLight = 'dark:bg-[var(--art-bg)] dark:text-[var(--art-ink)]';
+const artLight = 'qr-art dark:bg-[var(--art-bg)] dark:text-[var(--art-ink)]';
 
 const inkBtn =
-    'flex h-14 w-full items-center justify-center rounded-[14px] bg-[#0F1115] px-4 text-center text-base font-bold text-white disabled:opacity-50';
+    'flex h-14 w-full items-center justify-center rounded-2xl bg-[#1F3D2F] px-4 text-center text-base font-bold text-white transition-colors hover:bg-[#17301F] active:bg-[#12261A] disabled:opacity-50';
 const lineBtn =
-    'flex h-12 w-full items-center justify-center rounded-[14px] border border-[#D5D9E0] bg-white px-4 text-[15px] font-semibold text-[#0F1115] disabled:opacity-50';
+    'flex h-12 w-full items-center justify-center rounded-[14px] border border-[#CDD0CB] bg-white px-4 text-[15px] font-semibold text-[#181A19] disabled:opacity-50';
 
 function xsrf(): string {
     const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
@@ -271,12 +274,6 @@ function canPayQris(qris: boolean, status: Status): boolean {
     );
 }
 
-function monogram(name: string | null): string {
-    const ch = (name ?? '').trim().charAt(0).toUpperCase();
-
-    return ch || '•';
-}
-
 /** wa.me wants the number in international form: 0812... becomes 62812... */
 function waLink(raw: string): string {
     let d = raw.replace(/\D/g, '');
@@ -319,6 +316,8 @@ export default function QrMenu({
     status: initialStatus,
     autoConfirm,
     reviewPopup,
+    feedback,
+    welcomeText,
     qris,
     call,
     kds,
@@ -679,7 +678,7 @@ export default function QrMenu({
             setQrisPaid(false);
             setDone(true);
             setOpen('status');
-            if (reviewPopup && venue.review_url) {
+            if (reviewPopup && !feedback && venue.review_url) {
                 let shownReview = false;
                 try {
                     const at = Number(
@@ -794,7 +793,7 @@ export default function QrMenu({
         <>
             <Head title={`${entered ? 'Menu' : 'Meja'} · ${table.name}`} />
             <div
-                className="qr-cust min-h-dvh bg-white font-sans text-[#0F1115] antialiased"
+                className="qr-cust min-h-dvh bg-white font-sans text-[#181A19] antialiased"
                 style={{ colorScheme: 'light' }}
             >
                 <div className="mx-auto min-h-dvh w-full max-w-lg">
@@ -809,9 +808,9 @@ export default function QrMenu({
                                 >
                                     <Ico name="back" className="size-[22px]" />
                                 </button>
-                                <span className="text-[17px] font-bold">
+                                <h1 className="font-sans text-[17px] font-bold">
                                     Menu
-                                </span>
+                                </h1>
                                 <TableChip
                                     name={table.name}
                                     className="ml-auto"
@@ -820,7 +819,7 @@ export default function QrMenu({
 
                             {venue.banner && (
                                 <div className="px-4 pb-3">
-                                    <div className="relative h-[140px] overflow-hidden rounded-2xl bg-[#E8EAEE]">
+                                    <div className="relative h-[128px] overflow-hidden rounded-2xl bg-[#E4E6E2]">
                                         <img
                                             src={venue.banner}
                                             alt=""
@@ -836,7 +835,7 @@ export default function QrMenu({
                             )}
 
                             <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-white px-4 pt-1 pb-2.5">
-                                <label className="flex h-12 items-center gap-2.5 rounded-xl bg-[#F5F6F8] px-3.5 text-[#5B616E]">
+                                <label className="flex h-12 items-center gap-2.5 rounded-xl bg-[#F3F4F2] px-3.5 text-[#5C605D]">
                                     <Ico name="search" className="size-5" />
                                     <input
                                         type="search"
@@ -844,7 +843,7 @@ export default function QrMenu({
                                         onChange={(e) => setQ(e.target.value)}
                                         placeholder="Cari menu…"
                                         aria-label="Cari menu"
-                                        className="min-w-0 flex-1 bg-transparent text-base text-[#0F1115] outline-none placeholder:text-[#5B616E]"
+                                        className="min-w-0 flex-1 bg-transparent text-base text-[#181A19] outline-none placeholder:text-[#5C605D]"
                                     />
                                 </label>
                                 <div className="flex items-center gap-2">
@@ -860,7 +859,7 @@ export default function QrMenu({
                                                 data-chip={c.id}
                                                 onClick={() => goTo(c.id)}
                                                 aria-pressed={cat === c.id}
-                                                className={`inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium ${cat === c.id ? 'border-[#0F1115] bg-[#0F1115] font-semibold text-white' : 'border-[#E4E6EB] bg-white text-[#2A2E36]'}`}
+                                                className={`inline-flex h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-colors ${cat === c.id ? 'bg-[#1F3D2F] text-white' : 'bg-[#F3F4F2] text-[#2E312F]'}`}
                                             >
                                                 {c.name}
                                             </button>
@@ -869,7 +868,7 @@ export default function QrMenu({
                                     <div
                                         role="group"
                                         aria-label="Tampilan menu"
-                                        className="flex shrink-0 rounded-xl bg-[#F5F6F8] p-0.5"
+                                        className="flex shrink-0 rounded-xl bg-[#F3F4F2] p-0.5"
                                     >
                                         {(['list', 'grid'] as const).map(
                                             (v) => (
@@ -883,7 +882,7 @@ export default function QrMenu({
                                                             ? 'Tampilan foto'
                                                             : 'Tampilan daftar'
                                                     }
-                                                    className={`grid size-11 place-items-center rounded-[10px] ${view === v ? 'bg-white text-[#0F1115] shadow-sm' : 'text-[#5B616E]'}`}
+                                                    className={`grid size-11 place-items-center rounded-[10px] ${view === v ? 'bg-white text-[#181A19] shadow-sm' : 'text-[#5C605D]'}`}
                                                 >
                                                     <Ico
                                                         name={
@@ -912,7 +911,7 @@ export default function QrMenu({
                                             <span className="block font-bold text-[#15803D]">
                                                 Lunas {r.label ?? ''}
                                             </span>
-                                            <span className="text-[#4A505C] tabular-nums">
+                                            <span className="text-[#474B48] tabular-nums">
                                                 {rp(r.total)}
                                             </span>
                                         </span>
@@ -921,6 +920,15 @@ export default function QrMenu({
                                         </span>
                                     </a>
                                 ))}
+                                {feedback && receipts.length > 0 && (
+                                    <div className="mt-2">
+                                        <Feedback
+                                            token={token}
+                                            reviewUrl={venue.review_url}
+                                            prompt
+                                        />
+                                    </div>
+                                )}
                                 {sections.map((c) => (
                                     <section
                                         key={c.id}
@@ -928,20 +936,21 @@ export default function QrMenu({
                                         data-cat={c.id}
                                         className="scroll-mt-32 pt-4"
                                     >
-                                        <h2 className="font-sans text-[15px] font-bold">
-                                            {c.name}{' '}
-                                            <span className="font-medium text-[#5B616E]">
-                                                {c.products.length}
-                                            </span>
+                                        <h2 className="font-sans text-lg font-bold break-words">
+                                            {c.name}
                                         </h2>
                                         <ul
                                             className={
-                                                view === 'grid'
-                                                    ? 'mt-3 grid grid-cols-2 gap-3'
+                                                view === 'grid' ||
+                                                c.id === FAV_SECTION
+                                                    ? 'mt-4 grid grid-cols-2 gap-x-3 gap-y-6'
                                                     : 'mt-1'
                                             }
                                         >
-                                            {c.products.map((p) => {
+                                            {c.products.map((p, i) => {
+                                                const lead =
+                                                    c.id === FAV_SECTION &&
+                                                    i === 0;
                                                 const hasOptions =
                                                     p.variants.length > 0 ||
                                                     p.modifier_groups.length >
@@ -973,14 +982,17 @@ export default function QrMenu({
                                                     />
                                                 );
 
-                                                if (view === 'grid') {
+                                                if (
+                                                    view === 'grid' ||
+                                                    c.id === FAV_SECTION
+                                                ) {
                                                     return (
                                                         <li
                                                             key={p.id}
-                                                            className="flex min-w-0 flex-col gap-2"
+                                                            className={`flex min-w-0 flex-col gap-2 ${lead ? 'col-span-2' : ''}`}
                                                         >
                                                             <div
-                                                                className={`aspect-square overflow-hidden rounded-xl bg-[#EEF0F3] ${out ? 'opacity-60' : ''}`}
+                                                                className={`${lead ? 'aspect-[4/3]' : 'aspect-[4/5]'} overflow-hidden rounded-lg bg-[#ECEDEA] ${out ? 'opacity-60' : ''}`}
                                                             >
                                                                 <ProductArt
                                                                     name={
@@ -1000,12 +1012,12 @@ export default function QrMenu({
                                                                 />
                                                             </div>
                                                             <h3
-                                                                className={`font-sans text-[15px] leading-snug font-semibold break-words ${out ? 'text-[#4A505C]' : ''}`}
+                                                                className={`font-sans text-[15px] leading-snug font-semibold break-words ${out ? 'text-[#474B48]' : ''}`}
                                                             >
                                                                 {p.name}
                                                             </h3>
                                                             <p
-                                                                className={`text-[15px] font-semibold break-words tabular-nums ${out ? 'text-[#4A505C]' : ''}`}
+                                                                className={`text-[15px] font-semibold break-words tabular-nums ${out ? 'text-[#474B48]' : ''}`}
                                                             >
                                                                 {priceOf(p)}
                                                             </p>
@@ -1019,44 +1031,51 @@ export default function QrMenu({
                                                 return (
                                                     <li
                                                         key={p.id}
-                                                        className="flex items-center gap-3 border-b border-[#F0F1F3] py-3"
+                                                        className="flex gap-4 border-b border-[#ECEDEA] py-4"
                                                     >
-                                                        <div
-                                                            className={`size-[84px] shrink-0 overflow-hidden rounded-xl bg-[#EEF0F3] ${out ? 'opacity-60' : ''}`}
-                                                        >
-                                                            <ProductArt
-                                                                name={p.name}
-                                                                image={p.image}
-                                                                tint={
-                                                                    tintOf.get(
-                                                                        c.id,
-                                                                    ) ?? 0
-                                                                }
-                                                                className={
-                                                                    artLight
-                                                                }
-                                                            />
-                                                        </div>
                                                         <div className="min-w-0 flex-1">
                                                             <h3
-                                                                className={`font-sans text-[15px] leading-snug font-semibold break-words ${out ? 'text-[#4A505C]' : ''}`}
+                                                                className={`font-sans text-base leading-snug font-semibold break-words ${out ? 'text-[#474B48]' : ''}`}
                                                             >
                                                                 {p.name}
                                                             </h3>
                                                             {p.description && (
-                                                                <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[#5B616E]">
+                                                                <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#5C605D]">
                                                                     {
                                                                         p.description
                                                                     }
                                                                 </p>
                                                             )}
                                                             <p
-                                                                className={`mt-1 text-[15px] font-semibold tabular-nums ${out ? 'text-[#4A505C]' : ''}`}
+                                                                className={`mt-2 text-[15px] font-bold tabular-nums ${out ? 'text-[#474B48]' : ''}`}
                                                             >
                                                                 {priceOf(p)}
                                                             </p>
                                                         </div>
-                                                        {control}
+                                                        {p.image ? (
+                                                            <div className="flex w-28 shrink-0 flex-col items-center">
+                                                                <div
+                                                                    className={`size-28 overflow-hidden rounded-2xl bg-[#ECEDEA] ${out ? 'opacity-60' : ''}`}
+                                                                >
+                                                                    <ProductArt
+                                                                        name={
+                                                                            p.name
+                                                                        }
+                                                                        image={
+                                                                            p.image
+                                                                        }
+                                                                        tint={0}
+                                                                    />
+                                                                </div>
+                                                                <div className="relative -mt-5 flex min-h-11 items-center">
+                                                                    {control}
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex shrink-0 items-center self-center">
+                                                                {control}
+                                                            </div>
+                                                        )}
                                                     </li>
                                                 );
                                             })}
@@ -1064,7 +1083,7 @@ export default function QrMenu({
                                     </section>
                                 ))}
                                 {sections.length === 0 && (
-                                    <p className="py-16 text-center text-sm text-[#5B616E]">
+                                    <p className="py-16 text-center text-sm text-[#5C605D]">
                                         {q
                                             ? 'Menu tidak ditemukan.'
                                             : 'Menu belum tersedia.'}
@@ -1079,7 +1098,7 @@ export default function QrMenu({
                                     <button
                                         type="button"
                                         onClick={() => setOpen('status')}
-                                        className="flex h-12 items-center justify-between rounded-[14px] border border-[#E4E6EB] bg-white px-4 text-sm font-semibold shadow-[0_8px_24px_rgba(15,17,21,0.12)]"
+                                        className="flex h-12 items-center justify-between rounded-[14px] border border-[#E2E3E0] bg-white px-4 text-sm font-semibold shadow-[0_8px_24px_rgba(15,17,21,0.12)]"
                                     >
                                         <span className="flex items-center gap-2">
                                             <span
@@ -1088,7 +1107,7 @@ export default function QrMenu({
                                             />
                                             Lihat status pesanan
                                         </span>
-                                        <span className="text-[#5B616E] tabular-nums">
+                                        <span className="text-[#5C605D] tabular-nums">
                                             {rp(status.total)}
                                         </span>
                                     </button>
@@ -1097,7 +1116,7 @@ export default function QrMenu({
                                     <button
                                         type="button"
                                         onClick={() => setOpen('cart')}
-                                        className="flex h-[60px] items-center gap-3 rounded-2xl bg-[#0F1115] px-4 text-white shadow-[0_10px_28px_rgba(15,17,21,0.25)]"
+                                        className="flex h-[60px] items-center gap-3 rounded-2xl bg-[#1F3D2F] px-4 text-white shadow-[0_10px_28px_rgba(15,17,21,0.25)]"
                                     >
                                         <span className="grid h-8 min-w-8 place-items-center rounded-full bg-white/15 px-2 text-sm font-bold tabular-nums">
                                             {count}
@@ -1105,7 +1124,7 @@ export default function QrMenu({
                                         <span className="text-[15px] font-semibold">
                                             Lihat keranjang
                                         </span>
-                                        <span className="ml-auto font-display text-[19px] font-semibold tabular-nums">
+                                        <span className="ml-auto font-sans text-[19px] font-semibold tabular-nums">
                                             {rp(total)}
                                         </span>
                                     </button>
@@ -1114,6 +1133,15 @@ export default function QrMenu({
                         </>
                     ) : (
                         <Welcome
+                            welcomeText={welcomeText}
+                            feedback={
+                                feedback ? (
+                                    <Feedback
+                                        token={token}
+                                        reviewUrl={venue.review_url}
+                                    />
+                                ) : null
+                            }
                             outlet={outlet}
                             venue={venue}
                             tableName={table.name}
@@ -1176,10 +1204,10 @@ export default function QrMenu({
                                     return (
                                         <li
                                             key={l.key}
-                                            className="border-b border-[#F0F1F3] py-3.5"
+                                            className="border-b border-[#ECEDEA] py-3.5"
                                         >
                                             <div className="flex items-center gap-2.5">
-                                                <div className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-[#EEF0F3]">
+                                                <div className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-[#ECEDEA]">
                                                     <ProductArt
                                                         name={l.product.name}
                                                         image={l.product.image}
@@ -1196,7 +1224,7 @@ export default function QrMenu({
                                                         {l.product.name}
                                                     </p>
                                                     {extra && (
-                                                        <p className="text-[13px] leading-snug text-[#5B616E]">
+                                                        <p className="text-[13px] leading-snug text-[#5C605D]">
                                                             {extra}
                                                         </p>
                                                     )}
@@ -1264,7 +1292,7 @@ export default function QrMenu({
                                                         ),
                                                     )
                                                 }
-                                                className="mt-2 h-12 w-full rounded-xl border border-[#D5D9E0] px-3.5 text-base outline-none placeholder:text-[#5B616E]"
+                                                className="mt-2 h-12 w-full rounded-xl border border-[#CDD0CB] px-3.5 text-base outline-none placeholder:text-[#5C605D]"
                                             />
                                         </li>
                                     );
@@ -1273,16 +1301,16 @@ export default function QrMenu({
                             <button
                                 type="button"
                                 onClick={() => setOpen(null)}
-                                className="flex h-12 items-center text-sm font-semibold text-[#2340D9]"
+                                className="flex h-12 items-center text-sm font-semibold text-[#1F3D2F]"
                             >
                                 + Tambah menu lain
                             </button>
                             <section
                                 aria-labelledby="qr-guest-title"
-                                className="mt-3 mb-4 rounded-2xl border border-[#E3E6EC] bg-white p-4 shadow-[0_1px_2px_rgba(15,17,21,0.04)]"
+                                className="mt-3 mb-4 rounded-2xl border border-[#E4E6E2] bg-white p-4 shadow-[0_1px_2px_rgba(15,17,21,0.04)]"
                             >
                                 <div className="mb-4 flex items-center gap-3">
-                                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#EEF1FE] text-[#2340D9]">
+                                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E8EFEA] text-[#1F3D2F]">
                                         <Ico name="user" className="size-5" />
                                     </span>
                                     <div className="min-w-0">
@@ -1292,7 +1320,7 @@ export default function QrMenu({
                                         >
                                             Data pemesan
                                         </h2>
-                                        <p className="text-[13px] leading-snug text-[#5B616E]">
+                                        <p className="text-[13px] leading-snug text-[#5C605D]">
                                             Supaya waiter tahu ke mana mengantar
                                             pesanan.
                                         </p>
@@ -1343,23 +1371,23 @@ export default function QrMenu({
                                     onKnown={setKnownMember}
                                 />
                             )}
-                            <div className="mb-4 flex flex-col gap-1.5 rounded-[14px] bg-[#F5F6F8] p-3.5 text-sm text-[#4A505C]">
+                            <div className="mb-4 flex flex-col gap-1.5 rounded-[14px] bg-[#F3F4F2] p-3.5 text-sm text-[#474B48]">
                                 <div className="flex justify-between">
                                     <span>Harga menu</span>
                                     <span className="tabular-nums">
                                         {rp(total)}
                                     </span>
                                 </div>
-                                <div className="flex items-baseline justify-between text-[#0F1115]">
+                                <div className="flex items-baseline justify-between text-[#181A19]">
                                     <span className="text-[15px] font-semibold">
                                         Total
                                     </span>
-                                    <span className="font-display text-2xl font-semibold tabular-nums">
+                                    <span className="font-sans text-2xl font-semibold tabular-nums">
                                         {rp(total)}
                                     </span>
                                 </div>
                             </div>
-                            <p className="pb-4 text-[13px] leading-snug text-[#5B616E]">
+                            <p className="pb-4 text-[13px] leading-snug text-[#5C605D]">
                                 {autoConfirm
                                     ? 'Pesanan langsung diteruskan ke dapur.'
                                     : 'Pesanan dikonfirmasi kasir dulu sebelum dibuat.'}{' '}
@@ -1399,11 +1427,11 @@ export default function QrMenu({
                     >
                         <div className="flex flex-col gap-3.5 px-4 py-5">
                             <div>
-                                <p className="text-sm text-[#5B616E]">
+                                <p className="text-sm text-[#5C605D]">
                                     Total pesanan · {count} item · a.n.{' '}
                                     {name.trim()}
                                 </p>
-                                <p className="font-display text-[34px] leading-tight font-semibold tabular-nums">
+                                <p className="font-sans text-[34px] leading-tight font-semibold tabular-nums">
                                     {rp(total)}
                                 </p>
                             </div>
@@ -1431,7 +1459,7 @@ export default function QrMenu({
                                     body="Tunai, kartu, atau QRIS kasir. Bayar kapan saja sebelum pulang."
                                 />
                             </div>
-                            <p className="text-[13px] leading-relaxed text-[#5B616E]">
+                            <p className="text-[13px] leading-relaxed text-[#5C605D]">
                                 {payChoice === 'qris'
                                     ? 'Kode QRIS punya batas waktu. Bila gagal, Anda tetap bisa bayar di kasir.'
                                     : autoConfirm
@@ -1468,7 +1496,7 @@ export default function QrMenu({
                                 <button
                                     type="button"
                                     onClick={closeStatus}
-                                    className={`flex h-12 items-center justify-center rounded-[14px] bg-[#0F1115] px-4 text-[15px] font-bold text-white ${call.enabled ? 'flex-1' : 'w-full'}`}
+                                    className={`flex h-12 items-center justify-center rounded-[14px] bg-[#1F3D2F] px-4 text-[15px] font-bold text-white ${call.enabled ? 'flex-1' : 'w-full'}`}
                                 >
                                     Pesan lagi
                                 </button>
@@ -1493,7 +1521,7 @@ export default function QrMenu({
                             {memberResult?.status === 'joined' && (
                                 <p
                                     role="status"
-                                    className="rounded-xl bg-[#EEF1FE] p-3 text-sm font-medium text-[#2340D9]"
+                                    className="rounded-xl bg-[#E8EFEA] p-3 text-sm font-medium text-[#1F3D2F]"
                                 >
                                     Selamat datang, {memberResult.name}! Kamu
                                     sudah jadi member
@@ -1509,7 +1537,7 @@ export default function QrMenu({
                                 </p>
                             )}
                             {!memberResult && status.member && (
-                                <p className="rounded-xl bg-[#EEF1FE] p-3 text-sm font-medium text-[#2340D9]">
+                                <p className="rounded-xl bg-[#E8EFEA] p-3 text-sm font-medium text-[#1F3D2F]">
                                     Member: {status.member.name}
                                     {status.member.points !== null
                                         ? ` · ${status.member.points} poin`
@@ -1550,16 +1578,16 @@ export default function QrMenu({
                                     </span>
                                 </section>
                             ) : preferQris ? (
-                                <section className="rounded-2xl border border-[#E4E6EB] bg-white p-4">
+                                <section className="rounded-2xl border border-[#E2E3E0] bg-white p-4">
                                     <StatusBadge status="Menunggu Konfirmasi" />
-                                    <p className="mt-2 text-sm leading-relaxed text-[#4A505C]">
+                                    <p className="mt-2 text-sm leading-relaxed text-[#474B48]">
                                         QRIS dibuat setelah pesanan
                                         dikonfirmasi. Halaman ini berubah
                                         sendiri.
                                     </p>
                                 </section>
                             ) : kasirCard ? (
-                                <section className="flex flex-col gap-2.5 rounded-[18px] border-2 border-[#0F1115] bg-white p-5">
+                                <section className="flex flex-col gap-2.5 rounded-[18px] border-2 border-[#181A19] bg-white p-5">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-[15px] font-bold">
                                             Bayar di kasir
@@ -1568,18 +1596,18 @@ export default function QrMenu({
                                             Belum dibayar
                                         </span>
                                     </div>
-                                    <p className="font-display text-4xl leading-none font-semibold tabular-nums">
+                                    <p className="font-sans text-4xl leading-none font-semibold tabular-nums">
                                         {rp(shown.total)}
                                     </p>
-                                    <div className="rounded-xl bg-[#F5F6F8] px-3.5 py-3">
-                                        <p className="text-xs text-[#5B616E]">
+                                    <div className="rounded-xl bg-[#F3F4F2] px-3.5 py-3">
+                                        <p className="text-xs text-[#5C605D]">
                                             Sebut di kasir
                                         </p>
                                         <p className="text-[17px] font-bold">
                                             {guestLabel}
                                         </p>
                                     </div>
-                                    <p className="text-sm leading-relaxed text-[#4A505C]">
+                                    <p className="text-sm leading-relaxed text-[#474B48]">
                                         Bayar tunai, kartu, atau QRIS kasir
                                         kapan saja sebelum pulang.
                                     </p>
@@ -1599,7 +1627,7 @@ export default function QrMenu({
                                         </button>
                                     )}
                                     {qris && !payable && (
-                                        <p className="text-[13px] text-[#5B616E]">
+                                        <p className="text-[13px] text-[#5C605D]">
                                             QRIS tersedia setelah kasir
                                             mengonfirmasi.
                                         </p>
@@ -1607,7 +1635,7 @@ export default function QrMenu({
                                 </section>
                             ) : (
                                 !qris && (
-                                    <p className="text-center text-sm text-[#5B616E]">
+                                    <p className="text-center text-sm text-[#5C605D]">
                                         Pembayaran di kasir
                                     </p>
                                 )
@@ -1618,10 +1646,16 @@ export default function QrMenu({
                             {!showQris && !kasirCard && (
                                 <p className="flex items-baseline justify-between px-1 text-[15px] font-semibold">
                                     <span>Total</span>
-                                    <span className="font-display text-2xl tabular-nums">
+                                    <span className="font-sans text-2xl tabular-nums">
                                         {rp(shown.total)}
                                     </span>
                                 </p>
+                            )}
+                            {feedback && (
+                                <Feedback
+                                    token={token}
+                                    reviewUrl={venue.review_url}
+                                />
                             )}
                         </div>
                     </Screen>
@@ -1673,7 +1707,7 @@ export default function QrMenu({
                                 <InfoRow label="Alamat">
                                     <span>{venue.address}</span>
                                     <a
-                                        className="mt-1 block font-semibold text-[#2340D9]"
+                                        className="mt-1 block font-semibold text-[#1F3D2F]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={
@@ -1687,7 +1721,7 @@ export default function QrMenu({
                             {venue.phone && (
                                 <InfoRow label="Telepon / WhatsApp">
                                     <a
-                                        className="font-semibold text-[#2340D9]"
+                                        className="font-semibold text-[#1F3D2F]"
                                         href={`tel:${venue.phone.replace(/[^\d+]/g, '')}`}
                                     >
                                         {venue.phone}
@@ -1697,7 +1731,7 @@ export default function QrMenu({
                             {venue.instagram && (
                                 <InfoRow label="Instagram">
                                     <a
-                                        className="font-semibold text-[#2340D9]"
+                                        className="font-semibold text-[#1F3D2F]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={`https://instagram.com/${venue.instagram.replace(/^@/, '')}`}
@@ -1711,7 +1745,7 @@ export default function QrMenu({
                             {venue.whatsapp && (
                                 <InfoRow label="WhatsApp">
                                     <a
-                                        className="font-semibold text-[#2340D9]"
+                                        className="font-semibold text-[#1F3D2F]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={waLink(venue.whatsapp)}
@@ -1723,7 +1757,7 @@ export default function QrMenu({
                             {venue.tiktok && (
                                 <InfoRow label="TikTok">
                                     <a
-                                        className="font-semibold text-[#2340D9]"
+                                        className="font-semibold text-[#1F3D2F]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={`https://www.tiktok.com/@${venue.tiktok.replace(/^@/, '')}`}
@@ -1735,7 +1769,7 @@ export default function QrMenu({
                             {venue.facebook && (
                                 <InfoRow label="Facebook">
                                     <a
-                                        className="font-semibold text-[#2340D9]"
+                                        className="font-semibold text-[#1F3D2F]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={
@@ -1751,7 +1785,7 @@ export default function QrMenu({
                             {venue.website && (
                                 <InfoRow label="Website">
                                     <a
-                                        className="font-semibold text-[#2340D9]"
+                                        className="font-semibold text-[#1F3D2F]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={venue.website}
@@ -1766,7 +1800,7 @@ export default function QrMenu({
                             {venue.review_url && (
                                 <InfoRow label="Ulasan">
                                     <a
-                                        className="font-semibold text-[#2340D9]"
+                                        className="font-semibold text-[#1F3D2F]"
                                         target="_blank"
                                         rel="noreferrer"
                                         href={venue.review_url}
@@ -1782,7 +1816,7 @@ export default function QrMenu({
                                     </span>
                                     {venue.wifi_username && (
                                         <>
-                                            <span className="mt-1 block text-xs text-[#5B616E]">
+                                            <span className="mt-1 block text-xs text-[#5C605D]">
                                                 Username
                                             </span>
                                             <CopyField
@@ -1793,7 +1827,7 @@ export default function QrMenu({
                                     {venue.wifi_password && (
                                         <>
                                             {venue.wifi_username && (
-                                                <span className="mt-1 block text-xs text-[#5B616E]">
+                                                <span className="mt-1 block text-xs text-[#5C605D]">
                                                     Password
                                                 </span>
                                             )}
@@ -1821,7 +1855,7 @@ function TableChip({
 }) {
     return (
         <span
-            className={`inline-flex h-[30px] items-center rounded-full bg-[#EEF1FF] px-3 text-[13px] font-bold text-[#2340D9] ${className}`}
+            className={`inline-flex h-[30px] items-center rounded-full bg-[#E8EFEA] px-3 text-[13px] font-bold text-[#1F3D2F] ${className}`}
         >
             Meja {name}
         </span>
@@ -1840,6 +1874,8 @@ function Alert({ children }: { children: ReactNode }) {
 }
 
 function Welcome({
+    welcomeText,
+    feedback,
     outlet,
     venue,
     tableName,
@@ -1857,6 +1893,8 @@ function Welcome({
     onEnter: () => void;
     onInfo: () => void;
     call: ReactNode;
+    feedback: ReactNode;
+    welcomeText: string;
 }) {
     const maps = mapsHref(outlet, venue);
     const links = [
@@ -1869,129 +1907,92 @@ function Welcome({
                   label: 'Instagram',
               }
             : null,
-        maps ? { href: maps, label: 'Peta' } : null,
+        maps ? { href: maps, label: 'Maps' } : null,
     ].filter((x): x is { href: string; label: string } => x !== null);
-    const steps = [
-        'Pilih menu, lalu kirim pesanan dari HP ini.',
-        qris
-            ? 'Bayar sekarang lewat QRIS, atau nanti di kasir.'
-            : 'Pembayaran dilakukan di kasir.',
-        'Pantau status di sini. Waiter mengantar ke meja.',
-    ];
+    const intro =
+        welcomeText ||
+        `Pesan langsung dari meja, kami antar ke Anda. ${qris ? 'Bayar pakai QRIS atau di kasir.' : 'Bayar di kasir.'}`;
     const hours = (venue.hours ?? '').trim();
 
     return (
         <div className="flex min-h-dvh flex-col bg-white">
-            <div className="relative h-[240px] shrink-0 bg-[#E8EAEE] sm:h-[280px]">
-                {venue.banner ? (
+            <header className="relative min-h-[180px] flex-1 bg-[#ECEDEA]">
+                {venue.banner && (
                     <img
                         src={venue.banner}
                         alt=""
-                        className="size-full object-cover"
+                        width={1200}
+                        height={900}
+                        fetchPriority="high"
+                        className="absolute inset-0 size-full object-cover"
                     />
-                ) : (
-                    <div className="grid size-full place-items-center text-sm font-semibold text-[#4A505C]">
-                        Foto kafe
-                    </div>
                 )}
+                {venue.logo && (
+                    <img
+                        src={venue.logo}
+                        alt=""
+                        width={52}
+                        height={52}
+                        className="absolute top-4 left-4 size-13 rounded-2xl bg-white object-cover"
+                    />
+                )}
+            </header>
+
+            <main className="relative -mt-7 rounded-t-[28px] bg-white px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <p className="inline-flex max-w-full rounded-full bg-[#E8EFEA] px-3.5 py-1.5 text-sm font-semibold break-words text-[#1F3D2F]">
+                    Meja {tableName}
+                </p>
+                <h1 className="mt-3 font-sans text-[28px] leading-tight font-bold tracking-tight text-balance break-words">
+                    {outlet ?? 'Outlet'}
+                </h1>
                 {hours !== '' && (
-                    <span className="absolute top-3.5 left-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 truncate rounded-full bg-white py-1.5 pr-3 pl-2.5 text-[12px] font-bold text-[#146C34] shadow-[0_2px_8px_rgba(15,17,21,0.12)]">
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#15803D]" />
-                        <span className="truncate">{hours}</span>
-                    </span>
+                    <p className="mt-1 text-sm font-medium">{hours}</p>
                 )}
-            </div>
+                {venue.address && (
+                    <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-[#5C605D]">
+                        {venue.address}
+                    </p>
+                )}
+                <p className="mt-3 text-sm leading-relaxed text-[#5C605D]">
+                    {intro}
+                </p>
 
-            <div className="relative z-10 -mt-7 flex min-h-0 flex-1 flex-col px-5">
-                <div className="flex items-end gap-3">
-                    {venue.logo ? (
-                        <img
-                            src={venue.logo}
-                            alt=""
-                            className="size-[56px] shrink-0 rounded-[14px] border-[3px] border-white bg-white object-cover shadow-[0_2px_8px_rgba(15,17,21,0.12)] sm:size-[60px] sm:rounded-2xl"
-                        />
-                    ) : (
-                        <span className="grid size-[56px] shrink-0 place-items-center rounded-[14px] border-[3px] border-white bg-[#0F1115] font-display text-2xl font-bold text-white shadow-[0_2px_8px_rgba(15,17,21,0.12)] sm:size-[60px] sm:rounded-2xl sm:text-[26px]">
-                            {monogram(outlet)}
-                        </span>
-                    )}
-                    {/* pt keeps name on the white page — not over the banner photo */}
-                    <div className="min-w-0 flex-1 pt-7 pb-0.5">
-                        <p className="truncate text-[17px] leading-tight font-bold sm:text-lg">
-                            {outlet ?? 'Outlet'}
-                        </p>
-                        {venue.address && (
-                            <p className="mt-0.5 line-clamp-1 text-[13px] leading-snug text-[#5B616E]">
-                                {venue.address}
-                            </p>
-                        )}
-                    </div>
-                </div>
-
-                <div className="mt-3.5 flex flex-col gap-3.5 pb-2">
-                    <section className="flex items-center justify-between gap-3 rounded-[16px] bg-[#0F1115] px-4 py-3.5 text-white">
-                        <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-[12px] text-[#C9CED6]">
-                                Anda duduk di
-                            </span>
-                            <span className="font-display text-[30px] leading-none font-semibold tracking-tight">
-                                Meja {tableName}
-                            </span>
-                        </span>
-                        <span className="max-w-[6.75rem] shrink-0 text-right text-[12px] leading-snug text-[#C9CED6]">
-                            Kode meja terverifikasi
-                        </span>
-                    </section>
-
-                    <div className="flex flex-col gap-2.5">
-                        <p className="text-[15px] font-bold">Cara pesan</p>
-                        {steps.map((text, i) => (
-                            <div
-                                key={text}
-                                className="flex items-start gap-3 text-[13px] leading-[1.45] text-[#2A2E36] sm:text-sm"
+                {(links.length > 0 || hasInfo) && (
+                    <nav
+                        aria-label="Kontak kafe"
+                        className="mt-4 grid auto-cols-fr grid-flow-col gap-2"
+                    >
+                        {links.map((l) => (
+                            <a
+                                key={l.label}
+                                href={l.href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex min-h-11 min-w-0 items-center justify-center rounded-xl bg-[#F3F4F2] px-1 text-[13px] font-semibold"
                             >
-                                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#F0F1F3] text-[12px] font-bold">
-                                    {i + 1}
-                                </span>
-                                <span>{text}</span>
-                            </div>
+                                {l.label}
+                            </a>
                         ))}
-                    </div>
+                        {hasInfo && (
+                            <button
+                                type="button"
+                                onClick={onInfo}
+                                className="flex min-h-11 min-w-0 items-center justify-center rounded-xl bg-[#F3F4F2] px-1 text-[13px] font-semibold"
+                            >
+                                Wifi & info
+                            </button>
+                        )}
+                    </nav>
+                )}
 
-                    {(links.length > 0 || hasInfo) && (
-                        <div className="flex gap-2">
-                            {links.map((l) => (
-                                <a
-                                    key={l.label}
-                                    href={l.href}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-[#E4E6EB] bg-white text-[12px] font-semibold text-[#2A2E36] sm:text-[13px]"
-                                >
-                                    {l.label}
-                                </a>
-                            ))}
-                            {hasInfo && (
-                                <button
-                                    type="button"
-                                    onClick={onInfo}
-                                    className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border border-[#E4E6EB] bg-white text-[12px] font-semibold text-[#2A2E36] sm:text-[13px]"
-                                >
-                                    <Ico name="info" className="size-3.5" />
-                                    Info
-                                </button>
-                            )}
-                        </div>
-                    )}
+                <div className="mt-4 flex flex-col gap-2">
+                    <button type="button" onClick={onEnter} className={inkBtn}>
+                        Lihat menu
+                    </button>
+                    {call}
+                    {feedback}
                 </div>
-            </div>
-
-            <div className="mt-auto flex shrink-0 flex-col gap-2 border-t border-[#F0F1F3] bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                <button type="button" onClick={onEnter} className={inkBtn}>
-                    Lihat menu
-                </button>
-                {call}
-            </div>
+            </main>
         </div>
     );
 }
@@ -2020,14 +2021,14 @@ function Screen({
         };
     }, []);
 
-    const bg = tone === 'muted' ? 'bg-[#F5F6F8]' : 'bg-white';
+    const bg = tone === 'muted' ? 'bg-[#F3F4F2]' : 'bg-white';
 
     return (
         <div className={`fixed inset-0 z-30 flex justify-center ${bg}`}>
             <div
-                className={`flex h-full w-full max-w-lg flex-col ${bg} text-[#0F1115]`}
+                className={`flex h-full w-full max-w-lg flex-col ${bg} text-[#181A19]`}
             >
-                <header className="flex h-14 shrink-0 items-center gap-1 border-b border-[#E4E6EB] bg-white pr-4 pl-1">
+                <header className="flex h-14 shrink-0 items-center gap-1 border-b border-[#E2E3E0] bg-white pr-4 pl-1">
                     <button
                         type="button"
                         onClick={onBack}
@@ -2036,14 +2037,16 @@ function Screen({
                     >
                         <Ico name="back" className="size-[22px]" />
                     </button>
-                    <span className="text-[17px] font-bold">{title}</span>
+                    <span className="font-sans text-lg font-semibold">
+                        {title}
+                    </span>
                     <TableChip name={tableName} className="ml-auto" />
                 </header>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     {children}
                 </div>
                 {footer && (
-                    <div className="shrink-0 border-t border-[#E4E6EB] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <div className="shrink-0 border-t border-[#E2E3E0] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                         {footer}
                     </div>
                 )}
@@ -2081,7 +2084,7 @@ function ItemControl({
                 type="button"
                 onClick={onPick}
                 aria-label={`Pilih ${name}`}
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-[#0F1115] px-3 text-sm font-semibold text-white"
+                className="inline-flex h-11 min-w-24 shrink-0 items-center justify-center rounded-full border border-[#1F3D2F] bg-white px-4 text-sm font-bold text-[#1F3D2F]"
             >
                 {inCart > 0 ? `Pilih · ${inCart}` : 'Pilih'}
             </button>
@@ -2094,9 +2097,9 @@ function ItemControl({
                 type="button"
                 onClick={() => onBump(1)}
                 aria-label={`Tambah ${name}`}
-                className="grid size-11 shrink-0 place-items-center rounded-[10px] border border-[#D5D9E0] bg-white text-lg text-[#0F1115]"
+                className="inline-flex h-11 min-w-24 shrink-0 items-center justify-center rounded-full border border-[#1F3D2F] bg-white px-4 text-sm font-bold text-[#1F3D2F]"
             >
-                +
+                Tambah
             </button>
         );
     }
@@ -2126,7 +2129,7 @@ function Stepper({
     incLabel?: string;
 }) {
     const key =
-        'grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg text-[#0F1115]';
+        'grid size-11 place-items-center rounded-full border border-[#1F3D2F] bg-white text-lg text-[#1F3D2F]';
 
     return (
         <div className="flex shrink-0 items-center">
@@ -2177,10 +2180,10 @@ function PayOption({
             role="radio"
             aria-checked={on}
             onClick={onPick}
-            className={`flex w-full items-start gap-3.5 rounded-2xl border-2 bg-white p-4 text-left ${on ? 'border-[#0F1115]' : 'border-[#E4E6EB]'}`}
+            className={`flex w-full items-start gap-3.5 rounded-2xl border-2 bg-white p-4 text-left ${on ? 'border-[#181A19]' : 'border-[#E2E3E0]'}`}
         >
             <span
-                className={`mt-0.5 size-[22px] shrink-0 rounded-full ${on ? 'border-[7px] border-[#0F1115]' : 'border-2 border-[#A9B0BD]'}`}
+                className={`mt-0.5 size-[22px] shrink-0 rounded-full ${on ? 'border-[7px] border-[#181A19]' : 'border-2 border-[#A9B0BD]'}`}
             />
             <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold">
@@ -2191,11 +2194,11 @@ function PayOption({
                         </span>
                     )}
                 </span>
-                <span className="mt-1 block text-sm leading-snug text-[#4A505C]">
+                <span className="mt-1 block text-sm leading-snug text-[#474B48]">
                     {body}
                 </span>
             </span>
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#F5F6F8]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#F3F4F2]">
                 <Ico name={icon} className="size-[22px]" />
             </span>
         </button>
@@ -2204,7 +2207,7 @@ function PayOption({
 
 function OrderCard({ round, kds }: { round: StatusRound; kds: boolean }) {
     return (
-        <section className="flex flex-col gap-3 rounded-2xl border border-[#E4E6EB] bg-white p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#E2E3E0] bg-white p-4">
             <div className="flex items-center justify-between gap-2">
                 <h3 className="font-sans text-[15px] font-bold">
                     Status pesanan
@@ -2219,13 +2222,13 @@ function OrderCard({ round, kds }: { round: StatusRound; kds: boolean }) {
                     Alasan: {round.reject_reason}
                 </p>
             )}
-            <ul className="grid gap-1.5 text-sm text-[#4A505C]">
+            <ul className="grid gap-1.5 text-sm text-[#474B48]">
                 {round.items.map((i, k) => (
                     <li
                         key={k}
                         className={`flex gap-2 ${i.voided ? 'line-through opacity-60' : ''}`}
                     >
-                        <span className="font-semibold text-[#0F1115] tabular-nums">
+                        <span className="font-semibold text-[#181A19] tabular-nums">
                             {i.qty}×
                         </span>
                         <span className="min-w-0 flex-1">
@@ -2234,7 +2237,7 @@ function OrderCard({ round, kds }: { round: StatusRound; kds: boolean }) {
                                 ? ` (${i.modifiers.join(', ')})`
                                 : ''}
                             {i.note && (
-                                <span className="mt-0.5 block text-[13px] text-[#5B616E]">
+                                <span className="mt-0.5 block text-[13px] text-[#5C605D]">
                                     Catatan: {i.note}
                                 </span>
                             )}
@@ -2242,7 +2245,7 @@ function OrderCard({ round, kds }: { round: StatusRound; kds: boolean }) {
                     </li>
                 ))}
             </ul>
-            <p className="text-xs text-[#5B616E]">
+            <p className="text-xs text-[#5C605D]">
                 {new Date(round.created_at).toLocaleTimeString('id-ID', {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -2259,7 +2262,7 @@ function StatusBadge({ status }: { status: string }) {
             : status === 'Siap'
               ? 'bg-[#E7F5EC] text-[#146C34]'
               : status === 'Menunggu Konfirmasi'
-                ? 'bg-[#F0F1F3] text-[#4A505C]'
+                ? 'bg-[#ECEDEA] text-[#474B48]'
                 : 'bg-[#FEF3C7] text-[#8A4B08]';
     const text =
         status === 'Menunggu Konfirmasi'
@@ -2279,6 +2282,203 @@ function StatusBadge({ status }: { status: string }) {
     );
 }
 
+const RATINGS = ['Kurang', 'Cukup', 'Enak', 'Enak sekali'];
+
+/** A guest's rating and comment. `prompt` is the one-time nudge after paying: it goes away once something is sent. */
+function Feedback({
+    token,
+    reviewUrl,
+    prompt = false,
+}: {
+    token: string;
+    reviewUrl?: string | null;
+    prompt?: boolean;
+}) {
+    const [open, setOpen] = useState(false);
+    const [rating, setRating] = useState(0);
+    const [message, setMessage] = useState('');
+    const [name, setName] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [sent, setSent] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [sentBefore] = useState(() => {
+        try {
+            const at = Number(localStorage.getItem('qr.feedback.at') ?? 0);
+
+            return Date.now() - at < 12 * 3600 * 1000;
+        } catch {
+            return false;
+        }
+    });
+
+    const close = () => {
+        setOpen(false);
+
+        if (sent) {
+            setSent(false);
+            setRating(0);
+            setMessage('');
+        }
+    };
+
+    const send = async () => {
+        setBusy(true);
+        setError(null);
+
+        try {
+            const res = await fetch(`/m/${token}/feedback`, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': xsrf(),
+                },
+                body: JSON.stringify({
+                    rating,
+                    message: message.trim() || null,
+                    name: name.trim() || null,
+                }),
+            });
+
+            if (!res.ok) {
+                setError(
+                    res.status === 429
+                        ? 'Terlalu banyak kiriman. Coba lagi sebentar.'
+                        : 'Belum terkirim. Coba lagi.',
+                );
+
+                return;
+            }
+
+            setSent(true);
+
+            try {
+                localStorage.setItem('qr.feedback.at', String(Date.now()));
+            } catch {
+                // ignore
+            }
+        } catch {
+            setError('Koneksi terputus. Coba lagi.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    if (prompt && sentBefore && !open) {
+        return null;
+    }
+
+    const field =
+        'mt-1.5 block w-full rounded-xl border border-[#CDD0CB] bg-white px-3.5 text-base text-[#181A19]';
+
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className={
+                    prompt
+                        ? lineBtn
+                        : 'flex min-h-11 w-full items-center justify-center text-sm font-semibold text-[#1F3D2F] underline underline-offset-4'
+                }
+            >
+                {prompt ? 'Bagaimana makanannya? Beri nilai' : 'Kritik & saran'}
+            </button>
+
+            {open && (
+                <Sheet
+                    title={sent ? 'Terima kasih' : 'Kritik & saran'}
+                    onClose={close}
+                    footer={
+                        sent ? (
+                            <button
+                                type="button"
+                                onClick={close}
+                                className={lineBtn}
+                            >
+                                Tutup
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={send}
+                                disabled={busy || rating === 0}
+                                className={inkBtn}
+                            >
+                                {busy ? 'Mengirim…' : 'Kirim'}
+                            </button>
+                        )
+                    }
+                >
+                    {sent ? (
+                        <div className="grid gap-4 text-sm">
+                            <p>Masukan Anda sudah kami terima.</p>
+                            {reviewUrl && (
+                                <a
+                                    href={reviewUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className={inkBtn}
+                                >
+                                    Tulis ulasan di Google
+                                </a>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="grid gap-4">
+                            <fieldset>
+                                <legend className="text-sm font-bold">
+                                    Penilaian Anda
+                                </legend>
+                                <div className="mt-2 grid grid-cols-2 gap-2">
+                                    {RATINGS.map((label, i) => (
+                                        <button
+                                            key={label}
+                                            type="button"
+                                            aria-pressed={rating === i + 1}
+                                            onClick={() => setRating(i + 1)}
+                                            className={`h-12 rounded-xl border text-sm font-semibold ${rating === i + 1 ? 'border-[#1F3D2F] bg-[#1F3D2F] text-white' : 'border-[#CDD0CB] bg-white text-[#181A19]'}`}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </fieldset>
+                            <label className="text-sm font-bold">
+                                Kritik atau saran (boleh kosong)
+                                <textarea
+                                    rows={3}
+                                    maxLength={500}
+                                    value={message}
+                                    onChange={(e) => setMessage(e.target.value)}
+                                    className={`${field} py-3 font-normal`}
+                                />
+                            </label>
+                            <label className="text-sm font-bold">
+                                Nama (boleh kosong)
+                                <input
+                                    maxLength={60}
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    className={`${field} h-12 font-normal`}
+                                />
+                            </label>
+                            {error && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-[#B42318]"
+                                >
+                                    {error}
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </Sheet>
+            )}
+        </>
+    );
+}
+
 function ReviewAsk({
     url,
     outlet,
@@ -2290,14 +2490,14 @@ function ReviewAsk({
 }) {
     return (
         <div
-            className="qr-fade fixed inset-0 z-50 grid place-items-end justify-center bg-[#0F1115]/50 p-4 sm:place-items-center"
+            className="qr-fade fixed inset-0 z-50 grid place-items-end justify-center bg-[#181A19]/50 p-4 sm:place-items-center"
             role="dialog"
             aria-modal="true"
             aria-label="Review Google"
             onClick={onClose}
         >
             <div
-                className="qr-rise w-full max-w-lg rounded-2xl bg-[#0F1115] p-5 text-white shadow-2xl"
+                className="qr-rise w-full max-w-lg rounded-2xl bg-[#1F3D2F] p-5 text-white shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 <h2 className="font-sans text-base font-bold">
@@ -2313,14 +2513,14 @@ function ReviewAsk({
                         target="_blank"
                         rel="noreferrer"
                         onClick={onClose}
-                        className="flex h-12 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-[#0F1115]"
+                        className="flex h-12 flex-1 items-center justify-center rounded-xl bg-white text-[15px] font-bold text-[#181A19]"
                     >
                         Tulis ulasan
                     </a>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="h-12 rounded-xl border border-[#3A3F4A] px-4 text-sm font-semibold text-[#E3E6EB]"
+                        className="h-12 rounded-xl border border-[#3A3E3B] px-4 text-sm font-semibold text-[#E4E6E2]"
                     >
                         Nanti
                     </button>
@@ -2332,8 +2532,8 @@ function ReviewAsk({
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <div className="rounded-2xl bg-[#F5F6F8] p-3.5">
-            <dt className="mb-1 text-xs font-semibold text-[#5B616E]">
+        <div className="rounded-2xl bg-[#F3F4F2] p-3.5">
+            <dt className="mb-1 text-xs font-semibold text-[#5C605D]">
                 {label}
             </dt>
             <dd className="text-[15px] leading-snug break-words">{children}</dd>
@@ -2353,15 +2553,12 @@ function CopyField({ value }: { value: string }) {
             <button
                 type="button"
                 onClick={async () => {
-                    try {
-                        await navigator.clipboard.writeText(value);
+                    if (await copyText(value)) {
                         setCopied(true);
                         window.setTimeout(() => setCopied(false), 2000);
-                    } catch {
-                        // clipboard blocked: the password stays visible to type
                     }
                 }}
-                className="h-11 shrink-0 rounded-[10px] bg-[#0F1115] px-3.5 text-xs font-semibold text-white"
+                className="h-11 shrink-0 rounded-[10px] bg-[#1F3D2F] px-3.5 text-xs font-semibold text-white"
             >
                 {copied ? 'Tersalin' : 'Salin'}
             </button>
@@ -2410,14 +2607,14 @@ function Progress({ label, kds }: { label: string; kds: boolean }) {
                         : current
                           ? 'bg-[#D9A400]'
                           : waiting
-                            ? 'bg-[#8A93A5]'
-                            : 'bg-[#D5D9E0]';
+                            ? 'bg-[#8A8F8B]'
+                            : 'bg-[#CDD0CB]';
 
                     return (
                         <span key={n}>
                             <span className={`block h-1 rounded-full ${bar}`} />
                             <span
-                                className={`mt-1 block text-[12px] ${i <= index ? 'font-semibold text-[#0F1115]' : 'text-[#5B616E]'}`}
+                                className={`mt-1 block text-[12px] ${i <= index ? 'font-semibold text-[#181A19]' : 'text-[#5C605D]'}`}
                             >
                                 {n}
                             </span>
@@ -2661,17 +2858,17 @@ function PayBox({
                 <span className="grid size-16 place-items-center rounded-full bg-[#15803D] text-white">
                     <Ico name="check" className="size-8" />
                 </span>
-                <p className="font-display text-2xl font-semibold">
+                <p className="font-sans text-2xl font-semibold">
                     Pembayaran berhasil
                 </p>
-                <p className="text-[15px] text-[#4A505C] tabular-nums">
+                <p className="text-[15px] text-[#474B48] tabular-nums">
                     {rp(pay.amount)} · QRIS
                 </p>
                 {pay.receipt_url && (
                     <a
                         href={pay.receipt_url}
                         download
-                        className="mt-2 flex h-12 w-full items-center justify-center rounded-xl border border-[#D5D8DE] text-[15px] font-bold"
+                        className="mt-2 flex h-12 w-full items-center justify-center rounded-xl border border-[#CDD0CB] text-[15px] font-bold"
                     >
                         Unduh struk
                     </a>
@@ -2683,13 +2880,13 @@ function PayBox({
     return (
         <div className="flex flex-col items-center gap-3.5">
             <div className="flex flex-col items-center gap-0.5">
-                <span className="text-sm text-[#5B616E]">Total dibayar</span>
-                <span className="font-display text-4xl font-semibold tabular-nums">
+                <span className="text-sm text-[#5C605D]">Total dibayar</span>
+                <span className="font-sans text-4xl font-semibold tabular-nums">
                     {rp(amount)}
                 </span>
             </div>
             {pay?.status === 'pending' && pay.qr ? (
-                <div className="flex w-full flex-col items-center gap-3 rounded-[20px] border border-[#E4E6EB] bg-white p-[18px]">
+                <div className="flex w-full flex-col items-center gap-3 rounded-[20px] border border-[#E2E3E0] bg-white p-[18px]">
                     <img
                         src={pay.qr}
                         alt={`Kode QRIS untuk ${rp(pay.amount)}`}
@@ -2735,7 +2932,7 @@ function PayBox({
                     </button>
                 </div>
             )}
-            <ol className="list-decimal space-y-1 self-stretch pl-5 text-sm leading-relaxed text-[#4A505C]">
+            <ol className="list-decimal space-y-1 self-stretch pl-5 text-sm leading-relaxed text-[#474B48]">
                 <li>Buka aplikasi bank atau e-wallet, lalu scan.</li>
                 <li>Pakai HP ini? Unduh kodenya, lalu unggah di aplikasi.</li>
                 <li>Halaman berubah sendiri setelah lunas.</li>
@@ -2768,7 +2965,7 @@ function PayBox({
                 <button
                     type="button"
                     onClick={onCashier}
-                    className="flex h-11 items-center justify-center text-sm font-semibold text-[#2340D9]"
+                    className="flex h-11 items-center justify-center text-sm font-semibold text-[#1F3D2F]"
                 >
                     Ganti: bayar di kasir saja
                 </button>
@@ -2849,7 +3046,7 @@ function CallWaiter({
         ? 'border-[#8A4B08]/30 bg-[#FEF3C7] text-[#8A4B08]'
         : handled
           ? 'border-[#146C34]/30 bg-[#E7F5EC] text-[#146C34]'
-          : 'border-[#D5D9E0] bg-white text-[#0F1115]';
+          : 'border-[#CDD0CB] bg-white text-[#181A19]';
 
     return (
         <>
@@ -2880,7 +3077,7 @@ function CallWaiter({
                                 lagi kalau belum datang.
                             </p>
                         )}
-                        <p className="mb-3 text-sm text-[#5B616E]">
+                        <p className="mb-3 text-sm text-[#5C605D]">
                             Pilih keperluan, staf akan datang ke meja kamu.
                         </p>
                         <div className="grid gap-2">
@@ -2890,7 +3087,7 @@ function CallWaiter({
                                     type="button"
                                     disabled={busy}
                                     onClick={() => void send(key)}
-                                    className="flex h-14 items-center rounded-[14px] border border-[#E4E6EB] bg-white px-4 text-left text-base font-semibold disabled:opacity-50"
+                                    className="flex h-14 items-center rounded-[14px] border border-[#E2E3E0] bg-white px-4 text-left text-base font-semibold disabled:opacity-50"
                                 >
                                     {label}
                                 </button>
@@ -2937,31 +3134,31 @@ function Sheet({
 
     return (
         <div
-            className="qr-fade fixed inset-0 z-40 flex items-end justify-center bg-[#0F1115]/50"
+            className="qr-fade fixed inset-0 z-40 flex items-end justify-center bg-[#181A19]/50"
             role="dialog"
             aria-modal="true"
             aria-label={title}
             onClick={onClose}
         >
             <div
-                className="qr-rise flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white text-[#0F1115] shadow-2xl"
+                className="qr-rise flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white text-[#181A19] shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex justify-center pt-2.5">
                     <span
                         aria-hidden
-                        className="h-[5px] w-10 rounded-full bg-[#D5D9E0]"
+                        className="h-[5px] w-10 rounded-full bg-[#CDD0CB]"
                     />
                 </div>
-                <div className="flex items-start gap-2 border-b border-[#E4E6EB] py-2 pr-2 pl-5">
+                <div className="flex items-start gap-2 border-b border-[#E2E3E0] py-2 pr-2 pl-5">
                     <div className="min-w-0 flex-1 py-1">
                         <h2
-                            className={`text-[22px] leading-tight font-semibold ${displayTitle ? 'font-display' : 'font-sans text-xl'}`}
+                            className={`font-sans text-[22px] leading-tight font-semibold ${displayTitle ? '' : 'text-xl'}`}
                         >
                             {title}
                         </h2>
                         {subtitle && (
-                            <div className="mt-1 text-sm text-[#4A505C] tabular-nums">
+                            <div className="mt-1 text-sm text-[#474B48] tabular-nums">
                                 {subtitle}
                             </div>
                         )}
@@ -2970,7 +3167,7 @@ function Sheet({
                         type="button"
                         onClick={onClose}
                         aria-label="Tutup"
-                        className="grid size-11 place-items-center text-[#2A2E36]"
+                        className="grid size-11 place-items-center text-[#2E312F]"
                     >
                         <Ico name="close" className="size-[22px]" />
                     </button>
@@ -2979,7 +3176,7 @@ function Sheet({
                     {children}
                 </div>
                 {footer && (
-                    <div className="border-t border-[#E4E6EB] bg-white px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                    <div className="border-t border-[#E2E3E0] bg-white px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                         {footer}
                     </div>
                 )}
@@ -3009,15 +3206,15 @@ function OptButton({
             aria-pressed={on}
             disabled={disabled}
             onClick={onClick}
-            className={`flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left text-[15px] disabled:opacity-45 ${on ? 'border-[#3355FF] bg-[#EEF1FF] font-semibold text-[#2340D9]' : 'border-[#E4E6EB] bg-white text-[#0F1115]'}`}
+            className={`flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left text-[15px] disabled:opacity-45 ${on ? 'border-[#1F3D2F] bg-[#E8EFEA] font-semibold text-[#1F3D2F]' : 'border-[#E2E3E0] bg-white text-[#181A19]'}`}
         >
             {kind === 'radio' ? (
                 <span
-                    className={`size-[18px] shrink-0 rounded-full ${on ? 'border-[6px] border-[#3355FF]' : 'border-2 border-[#A9B0BD]'}`}
+                    className={`size-[18px] shrink-0 rounded-full ${on ? 'border-[6px] border-[#1F3D2F]' : 'border-2 border-[#A9B0BD]'}`}
                 />
             ) : (
                 <span
-                    className={`grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 text-white ${on ? 'border-[#3355FF] bg-[#3355FF]' : 'border-[#A9B0BD]'}`}
+                    className={`grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 text-white ${on ? 'border-[#1F3D2F] bg-[#1F3D2F]' : 'border-[#A9B0BD]'}`}
                 >
                     {on && <Ico name="check" className="size-3" />}
                 </span>
@@ -3025,7 +3222,7 @@ function OptButton({
             <span className="min-w-0 flex-1">{label}</span>
             {price && (
                 <span
-                    className={`shrink-0 text-sm tabular-nums ${on ? '' : 'text-[#4A505C]'}`}
+                    className={`shrink-0 text-sm tabular-nums ${on ? '' : 'text-[#474B48]'}`}
                 >
                     {price}
                 </span>
@@ -3109,7 +3306,7 @@ function Picker({
                         <button
                             type="button"
                             aria-label="Kurangi"
-                            className="grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg"
+                            className="grid size-11 place-items-center rounded-[10px] border border-[#E2E3E0] bg-white text-lg"
                             onClick={() => setQty((q) => Math.max(1, q - 1))}
                         >
                             −
@@ -3120,7 +3317,7 @@ function Picker({
                         <button
                             type="button"
                             aria-label="Tambah"
-                            className="grid size-11 place-items-center rounded-[10px] border border-[#E4E6EB] bg-white text-lg"
+                            className="grid size-11 place-items-center rounded-[10px] border border-[#E2E3E0] bg-white text-lg"
                             onClick={() => setQty((q) => Math.min(20, q + 1))}
                         >
                             +
@@ -3164,7 +3361,7 @@ function Picker({
                                         .join(' '),
                                 });
                             }}
-                            className="h-14 min-w-0 flex-1 rounded-[14px] bg-[#0F1115] px-3 text-[15px] font-bold text-white disabled:opacity-50"
+                            className="h-14 min-w-0 flex-1 rounded-[14px] bg-[#1F3D2F] px-3 text-[15px] font-bold text-white disabled:opacity-50"
                         >
                             Tambah · {rp(unit * qty)}
                         </button>
@@ -3181,7 +3378,7 @@ function Picker({
                     />
                 )}
                 {product.description && (
-                    <p className="-mt-2 text-sm leading-snug text-[#5B616E]">
+                    <p className="-mt-2 text-sm leading-snug text-[#5C605D]">
                         {product.description}
                     </p>
                 )}
@@ -3228,13 +3425,13 @@ function Picker({
                                 {required ? (
                                     <Wajib />
                                 ) : (
-                                    <span className="text-[13px] font-normal text-[#5B616E]">
+                                    <span className="text-[13px] font-normal text-[#5C605D]">
                                         opsional
                                         {g.max > 1 ? ` · maks ${g.max}` : ''}
                                     </span>
                                 )}
                                 {required && g.max > 1 && (
-                                    <span className="text-[13px] font-normal text-[#5B616E]">
+                                    <span className="text-[13px] font-normal text-[#5C605D]">
                                         maks {g.max}
                                     </span>
                                 )}
@@ -3282,7 +3479,7 @@ function Picker({
                         maxLength={120}
                         placeholder="Mis. tanpa bawang"
                         aria-label="Catatan untuk dapur"
-                        className="h-12 rounded-xl border border-[#D5D9E0] px-3.5 text-base font-normal outline-none placeholder:text-[#5B616E]"
+                        className="h-12 rounded-xl border border-[#CDD0CB] px-3.5 text-base font-normal outline-none placeholder:text-[#5C605D]"
                     />
                 </label>
             </div>
@@ -3351,7 +3548,7 @@ function GuestField({
             <div className="flex items-center justify-between gap-2">
                 <label
                     htmlFor={id}
-                    className="text-[13px] font-semibold text-[#2B303A]"
+                    className="text-[13px] font-semibold text-[#2E312F]"
                 >
                     {label}
                     {required && (
@@ -3365,13 +3562,13 @@ function GuestField({
                     )}
                 </label>
                 {!required && (
-                    <span className="rounded-full bg-[#EEF0F4] px-2 py-0.5 text-[11px] font-medium text-[#5B616E]">
+                    <span className="rounded-full bg-[#ECEDEA] px-2 py-0.5 text-[11px] font-medium text-[#5C605D]">
                         Opsional
                     </span>
                 )}
             </div>
-            <div className="group flex h-[52px] items-center overflow-hidden rounded-2xl border border-[#D5D9E2] bg-white transition-colors focus-within:border-[#2340D9] focus-within:ring-4 focus-within:ring-[#2340D9]/15">
-                <span className="grid h-full w-12 shrink-0 place-items-center border-r border-[#EDEFF3] bg-[#F7F8FA] text-[#5B616E] transition-colors group-focus-within:text-[#2340D9]">
+            <div className="group flex h-[52px] items-center overflow-hidden rounded-2xl border border-[#CDD0CB] bg-white transition-colors focus-within:border-[#1F3D2F] focus-within:ring-4 focus-within:ring-[#1F3D2F]/15">
+                <span className="grid h-full w-12 shrink-0 place-items-center border-r border-[#ECEDEA] bg-[#F6F7F5] text-[#5C605D] transition-colors group-focus-within:text-[#1F3D2F]">
                     <Ico name={icon} className="size-[18px]" />
                 </span>
                 <input
@@ -3381,11 +3578,11 @@ function GuestField({
                     value={value}
                     required={required}
                     onChange={(e) => onChange(e.target.value)}
-                    className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-base text-[#0F1115] outline-none placeholder:text-[#9AA0AC]"
+                    className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-base text-[#181A19] outline-none placeholder:text-[#8A8F8B]"
                     {...rest}
                 />
             </div>
-            {hint && <p className="text-xs text-[#5B616E]">{hint}</p>}
+            {hint && <p className="text-xs text-[#5C605D]">{hint}</p>}
         </div>
     );
 }
@@ -3425,7 +3622,7 @@ function QrMemberBox({
 
     return (
         <section
-            className={`mb-4 overflow-hidden rounded-2xl border transition-colors ${joining ? 'border-[#B9C5FA] bg-[#F5F7FF]' : 'border-[#E3E6EC] bg-white'} shadow-[0_1px_2px_rgba(15,17,21,0.04)]`}
+            className={`mb-4 overflow-hidden rounded-2xl border transition-colors ${joining ? 'border-[#A9C1B1] bg-[#F3F7F4]' : 'border-[#E4E6E2] bg-white'} shadow-[0_1px_2px_rgba(15,17,21,0.04)]`}
         >
             <button
                 type="button"
@@ -3435,7 +3632,7 @@ function QrMemberBox({
                 className="flex min-h-[72px] w-full items-center gap-3 p-4 text-left"
             >
                 <span
-                    className={`grid size-11 shrink-0 place-items-center rounded-full ${joining ? 'bg-[#2340D9] text-white' : 'bg-[#EEF1FE] text-[#2340D9]'}`}
+                    className={`grid size-11 shrink-0 place-items-center rounded-full ${joining ? 'bg-[#1F3D2F] text-white' : 'bg-[#E8EFEA] text-[#1F3D2F]'}`}
                 >
                     <Ico name="star" className="size-5" />
                 </span>
@@ -3443,13 +3640,13 @@ function QrMemberBox({
                     <span className="block text-[15px] font-semibold">
                         Ikut member
                     </span>
-                    <span className="block text-[13px] leading-snug text-[#5B616E]">
+                    <span className="block text-[13px] leading-snug text-[#5C605D]">
                         {hint}
                     </span>
                 </span>
                 <span
                     aria-hidden
-                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${joining ? 'bg-[#2340D9]' : 'bg-[#C9CED8]'}`}
+                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${joining ? 'bg-[#1F3D2F]' : 'bg-[#CDD0CB]'}`}
                 >
                     <span
                         className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${joining ? 'left-[22px]' : 'left-0.5'}`}
@@ -3459,7 +3656,7 @@ function QrMemberBox({
             {member.points_enabled && (
                 <ul
                     aria-label="Cara kerja poin"
-                    className="mx-4 mb-4 grid gap-2.5 border-t border-[#E3E6EC] pt-3.5 text-[13px] leading-snug text-[#4A505C]"
+                    className="mx-4 mb-4 grid gap-2.5 border-t border-[#E4E6E2] pt-3.5 text-[13px] leading-snug text-[#474B48]"
                 >
                     {[
                         `Setiap belanja ${rp(member.points_per)} dapat 1 poin.`,
@@ -3467,7 +3664,7 @@ function QrMemberBox({
                         'Poin masuk setelah pesanan dibayar. Tukar di kasir saat membayar.',
                     ].map((t) => (
                         <li key={t} className="flex items-start gap-2.5">
-                            <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#E4E9FD] text-[#2340D9]">
+                            <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#E8EFEA] text-[#1F3D2F]">
                                 <Ico name="check" className="size-3" />
                             </span>
                             {t}
@@ -3476,10 +3673,10 @@ function QrMemberBox({
                 </ul>
             )}
             {joining && (
-                <div className="grid gap-4 border-t border-[#DCE3FC] p-4">
+                <div className="grid gap-4 border-t border-[#D5E2D9] p-4">
                     <div
                         role="tablist"
-                        className="grid grid-cols-2 gap-1 rounded-xl bg-[#E4E9FD] p-1 text-sm font-semibold"
+                        className="grid grid-cols-2 gap-1 rounded-xl bg-[#E8EFEA] p-1 text-sm font-semibold"
                     >
                         {(
                             [
@@ -3493,17 +3690,17 @@ function QrMemberBox({
                                 role="tab"
                                 aria-selected={known === v}
                                 onClick={() => onKnown(v)}
-                                className={`h-10 rounded-lg transition-colors ${known === v ? 'bg-white text-[#0F1115] shadow-sm' : 'text-[#4A505C]'}`}
+                                className={`h-10 rounded-lg transition-colors ${known === v ? 'bg-white text-[#181A19] shadow-sm' : 'text-[#474B48]'}`}
                             >
                                 {label}
                             </button>
                         ))}
                     </div>
                     {known ? (
-                        <p className="flex gap-2 text-[13px] leading-snug text-[#4A505C]">
+                        <p className="flex gap-2 text-[13px] leading-snug text-[#474B48]">
                             <Ico
                                 name="info"
-                                className="mt-0.5 size-4 text-[#2340D9]"
+                                className="mt-0.5 size-4 text-[#1F3D2F]"
                             />
                             Cukup isi nomor WhatsApp yang terdaftar di atas.
                             Poin dan promo member langsung dipakai.
@@ -3545,7 +3742,7 @@ function QrMemberBox({
                                                                     : v,
                                                         })
                                                     }
-                                                    className={`h-12 rounded-xl border text-sm font-semibold ${data[k] === v ? 'border-[#2340D9] bg-white text-[#2340D9] ring-4 ring-[#2340D9]/15' : 'border-transparent bg-[#F3F4F7]'}`}
+                                                    className={`h-12 rounded-xl border text-sm font-semibold ${data[k] === v ? 'border-[#1F3D2F] bg-white text-[#1F3D2F] ring-4 ring-[#1F3D2F]/15' : 'border-transparent bg-[#F1F2F0]'}`}
                                                 >
                                                     {l}
                                                 </button>
@@ -3582,10 +3779,10 @@ function QrMemberBox({
                                     />
                                 ),
                             )}
-                            <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border border-[#D5D9E2] bg-white p-3.5 text-[13px] leading-snug text-[#4A505C] transition-colors has-[:checked]:border-[#2340D9]">
+                            <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border border-[#CDD0CB] bg-white p-3.5 text-[13px] leading-snug text-[#474B48] transition-colors has-[:checked]:border-[#1F3D2F]">
                                 <input
                                     type="checkbox"
-                                    className="mt-0.5 size-5 shrink-0 accent-[#2340D9]"
+                                    className="mt-0.5 size-5 shrink-0 accent-[#1F3D2F]"
                                     checked={consent}
                                     onChange={(e) =>
                                         onConsent(e.target.checked)

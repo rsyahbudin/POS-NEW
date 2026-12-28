@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/copy';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     Copy,
@@ -321,20 +322,15 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                                                     <DropdownMenuItem
                                                         className="h-11"
                                                         onSelect={() =>
-                                                            navigator.clipboard
-                                                                .writeText(
-                                                                    t.qr_url,
-                                                                )
-                                                                .then(
-                                                                    () =>
-                                                                        toast.success(
-                                                                            `Link ${t.name} disalin.`,
-                                                                        ),
-                                                                    () =>
-                                                                        toast.error(
-                                                                            'Gagal menyalin link.',
-                                                                        ),
-                                                                )
+                                                            void copyText(
+                                                                t.qr_url,
+                                                            ).then((done) => {
+                                                                if (done) {
+                                                                    toast.success(
+                                                                        `Link ${t.name} disalin.`,
+                                                                    );
+                                                                }
+                                                            })
                                                         }
                                                     >
                                                         <Copy /> Salin link QR

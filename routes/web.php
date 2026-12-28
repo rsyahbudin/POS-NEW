@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DayCloseController;
 use App\Http\Controllers\Admin\DiscountController;
 use App\Http\Controllers\Admin\DiscountPresetController;
 use App\Http\Controllers\Admin\ExpenseController;
+use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\FixedExpenseController;
 use App\Http\Controllers\Admin\FloorController;
 use App\Http\Controllers\Admin\InventoryController;
@@ -66,6 +67,7 @@ Route::prefix('m/{token}')->middleware('throttle:qr')->group(function () {
     Route::get('status', [QrMenuController::class, 'statusJson'])->name('qr.status');
     Route::post('order', [QrMenuController::class, 'store'])->middleware('throttle:qr-submit')->name('qr.order');
     Route::post('call', [QrMenuController::class, 'call'])->middleware('throttle:qr-call')->name('qr.call');
+    Route::post('feedback', [QrMenuController::class, 'feedback'])->middleware('throttle:qr-submit')->name('qr.feedback');
     Route::post('pay', [QrPaymentController::class, 'start'])->middleware('throttle:qr-submit')->name('qr.pay');
     Route::get('pay/{publicId}', [QrPaymentController::class, 'status'])->name('qr.pay.status');
     Route::post('pay/{publicId}/simulate', [QrPaymentController::class, 'simulate'])->middleware('throttle:qr-submit')->name('qr.pay.simulate');
@@ -471,6 +473,8 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('cash-ledger', [CashLedgerController::class, 'index'])->name('cash-ledger');
             Route::get('cash-ledger/export', [CashLedgerController::class, 'export'])->name('cash-ledger.export');
         });
+
+        Route::get('feedback', [FeedbackController::class, 'index'])->middleware('permission:view-feedback')->name('feedback');
 
         Route::middleware('permission:view-activity-log')->group(function () {
             Route::get('activity', [ActivityController::class, 'index'])->name('activity');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Qr;
 
+use App\Domain\Floor\Models\GuestFeedback;
 use App\Domain\Floor\Models\ServiceCall;
 use App\Domain\Floor\Models\Table;
 use App\Domain\Floor\ServiceCalls;
@@ -16,6 +17,7 @@ use App\Domain\Settings\Models\Outlet;
 use App\Domain\Settings\SettingsRepository;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MenuPresenter;
+use App\Support\BusinessDate;
 use App\Support\MediaUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,9 +48,25 @@ class QrMenuController extends Controller
             'call' => ['enabled' => app(ServiceCalls::class)->enabled(), 'reasons' => ServiceCall::REASONS],
             'kds' => (bool) app(SettingsRepository::class)->get('kitchen.enabled', false),
             'reviewPopup' => (bool) app(SettingsRepository::class)->get('qr.review_popup', true) && filled(Outlet::query()->whereKey($table->outlet_id)->value('google_review_url')),
+            'welcomeText' => trim((string) app(SettingsRepository::class)->get('qr.welcome_text', '')),
+            'feedback' => (bool) app(SettingsRepository::class)->get('qr.feedback', false),
             'member' => app(MemberService::class)->publicConfig(),
             'autoConfirm' => SubmitQrOrderAction::autoConfirms(app(SettingsRepository::class), app(OnlinePaymentService::class)),
         ]);
+    }
+
+    public function feedback(string $token, Request $request): JsonResponse
+    {
+        $table = Table::query()->where('qr_token', $token)->first();
+        abort_unless($table && $table->qr_enabled && (bool) app(SettingsRepository::class)->get('qr.feedback', false), 404);
+        $data = $request->validate([
+            'rating' => 'required|integer|between:1,4',
+            'message' => 'nullable|string|max:500',
+            'name' => 'nullable|string|max:60',
+        ]);
+        GuestFeedback::query()->create($data + ['outlet_id' => $table->outlet_id, 'table_id' => $table->id, 'business_date' => BusinessDate::for()]);
+
+        return response()->json(['ok' => true]);
     }
 
     /** @return array<string, mixed> what the guest sees about the cafe: banner, hours, contact, wifi */

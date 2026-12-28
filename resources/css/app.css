@@ -263,3 +263,9 @@
         animation: none !important;
     }
 }
+
+/* Menu items without a photo get a quiet neutral initial instead of the back-office tints. */
+.qr-cust div.qr-art {
+    background: #f1f2f0;
+    color: #1f3d2f;
+}

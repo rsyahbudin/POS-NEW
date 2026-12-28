@@ -192,6 +192,18 @@
         @endif
     </td></tr></table>
     </td></tr>
+    @if ($feedback !== [])
+    <tr><td style="padding:4px 24px 16px;"><div style="font-size:14px;font-weight:700;margin-bottom:8px;">Kritik &amp; saran pelanggan</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            @foreach ($feedback as $f)
+                <tr><td style="padding:6px 0;border-bottom:1px solid #f1f5f9;page-break-inside:avoid;">
+                    <div style="font-weight:600;">{{ $f['label'] }} <span style="font-weight:400;color:#64748b;">· Meja {{ $f['table'] }} · {{ $f['at'] }}@if ($f['name']) · {{ $f['name'] }}@endif</span></div>
+                    @if ($f['message'])<div style="color:#334155;">{{ $f['message'] }}</div>@endif
+                </td></tr>
+            @endforeach
+        </table>
+    </td></tr>
+    @endif
     @if ($shifts !== [])
     <tr><td style="padding:4px 24px 16px;"><div style="font-size:14px;font-weight:700;margin-bottom:8px;">Rekap per shift</div>
         @foreach ($shifts as $sh)

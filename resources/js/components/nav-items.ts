@@ -4,6 +4,7 @@ import {
     ChefHat,
     Coins,
     History,
+    MessageSquare,
     FileBarChart,
     LayoutGrid,
     Monitor,
@@ -225,6 +226,12 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 href: '/admin/online-payments',
                 icon: Smartphone,
                 permission: 'manage-online-payments',
+            },
+            {
+                title: 'Kritik & Saran',
+                href: '/admin/feedback',
+                icon: MessageSquare,
+                permission: 'view-feedback',
             },
             {
                 title: 'Jejak Aktivitas',

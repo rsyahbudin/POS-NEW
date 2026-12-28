@@ -31,6 +31,14 @@
         @endforeach
     </ul>
 @endif
+@if ($feedback !== [])
+    <p style="margin:0 0 6px;"><strong>Kritik &amp; saran pelanggan ({{ count($feedback) }})</strong></p>
+    <ul style="margin:0 0 14px;padding-left:20px;">
+        @foreach ($feedback as $f)
+            <li>{{ $f['label'] }} · Meja {{ $f['table'] }}@if ($f['name']) · {{ $f['name'] }}@endif @if ($f['message'])<br>"{{ $f['message'] }}"@endif</li>
+        @endforeach
+    </ul>
+@endif
 <p style="margin:0 0 14px;">Rincian lengkap (grafik per jam, menu terlaris, staf, dan pengeluaran) ada di PDF terlampir.</p>
 <p style="margin:0;">Salam,<br>{{ $outlet }}</p>
 </body>

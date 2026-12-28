@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Staffing\Models\JobTitle;
 use App\Models\User;
 use App\Support\PermissionCatalog;
 use App\Support\StaffPin;
@@ -120,4 +121,16 @@ it('keeps a job title apart from the role, and reports show the title, falling b
     // a new permission through the role never changes the title; clearing it falls back to the role's name
     $this->actingAs(userWithRole('owner'))->put("/admin/users/{$budi->id}", ['name' => 'Budi', 'job_title' => '', 'username' => 'budi', 'role' => 'cashier'])->assertSessionHasNoErrors();
     expect($budi->fresh()->job_title)->toBeNull()->and($budi->fresh()->jobTitle())->toBe(PermissionCatalog::roleLabel('cashier'));
+});
+
+it('picks the job title from a list that follows renames and keeps used titles', function () {
+    $owner = userWithRole('owner');
+    addStaff('budi', ['job_title' => 'Tukang parkir'])->assertSessionHasErrors('job_title');
+    addStaff('budi', ['job_title' => 'Barista'])->assertSessionHasNoErrors();
+    $bar = JobTitle::query()->where('name', 'Barista')->firstOrFail();
+
+    $this->actingAs($owner)->post('/admin/job-titles', ['name' => 'barista'])->assertSessionHasErrors('name');
+    $this->delete("/admin/job-titles/{$bar->id}")->assertSessionHas('error');
+    $this->put("/admin/job-titles/{$bar->id}", ['name' => 'Barista Senior'])->assertSessionHasNoErrors();
+    expect(User::query()->where('username', 'budi')->value('job_title'))->toBe('Barista Senior');
 });

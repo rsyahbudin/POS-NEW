@@ -19,9 +19,11 @@ import { StaffingTabs } from '@/components/pos/section-tabs';
 type ShiftType = {
     id: number;
     name: string;
+    code: string | null;
     starts_at: string;
     ends_at: string;
     is_active: boolean;
+    in_auto: boolean;
     hours: number;
 };
 type Entry = { type_id: number; positions: string[] };
@@ -96,9 +98,11 @@ export default function Schedule({
     const [typeForm, setTypeForm] = useState<{
         id?: number;
         name: string;
+        code: string;
         starts_at: string;
         ends_at: string;
         is_active: boolean;
+        in_auto: boolean;
     } | null>(null);
     const [manageTypes, setManageTypes] = useState(false);
     // Quick filling: pick a shift (or "Libur"), then tap days. null = off, tapping a day opens the editor instead.
@@ -340,6 +344,7 @@ export default function Schedule({
                                 key={t.id}
                                 className={`rounded-full border px-2 py-0.5 ${tone(t.id)}`}
                             >
+                                {t.code && <b>{t.code} · </b>}
                                 {t.name} {t.starts_at}–{t.ends_at}
                             </span>
                         ))}
@@ -390,6 +395,7 @@ export default function Schedule({
                                     }
                                 >
                                     <span className="font-medium">
+                                        {t.code && `${t.code} · `}
                                         {t.name}
                                     </span>
                                     <span className="text-xs opacity-80">
@@ -627,24 +633,43 @@ export default function Schedule({
                                                                             key={
                                                                                 e.type_id
                                                                             }
+                                                                            title={`${byId[e.type_id]?.name} ${byId[e.type_id]?.starts_at}–${byId[e.type_id]?.ends_at}`}
                                                                             className={`rounded-md border px-1.5 py-0.5 text-xs ${tone(e.type_id)}`}
                                                                         >
-                                                                            {
-                                                                                byId[
-                                                                                    e
-                                                                                        .type_id
-                                                                                ]
-                                                                                    ?.name
-                                                                            }{' '}
-                                                                            <span className="opacity-70">
-                                                                                {
-                                                                                    byId[
-                                                                                        e
-                                                                                            .type_id
-                                                                                    ]
-                                                                                        ?.starts_at
-                                                                                }
-                                                                            </span>
+                                                                            {byId[
+                                                                                e
+                                                                                    .type_id
+                                                                            ]
+                                                                                ?.code ? (
+                                                                                <b className="block text-center text-sm">
+                                                                                    {
+                                                                                        byId[
+                                                                                            e
+                                                                                                .type_id
+                                                                                        ]
+                                                                                            ?.code
+                                                                                    }
+                                                                                </b>
+                                                                            ) : (
+                                                                                <>
+                                                                                    {
+                                                                                        byId[
+                                                                                            e
+                                                                                                .type_id
+                                                                                        ]
+                                                                                            ?.name
+                                                                                    }{' '}
+                                                                                    <span className="opacity-70">
+                                                                                        {
+                                                                                            byId[
+                                                                                                e
+                                                                                                    .type_id
+                                                                                            ]
+                                                                                                ?.starts_at
+                                                                                        }
+                                                                                    </span>
+                                                                                </>
+                                                                            )}
                                                                             {extraText(
                                                                                 p,
                                                                                 e,
@@ -818,10 +843,12 @@ export default function Schedule({
                                     }
                                 >
                                     <span className="font-medium">
+                                        {t.code && `${t.code} · `}
                                         {t.name}
                                     </span>{' '}
                                     · {t.starts_at}–{t.ends_at} · {t.hours} jam
                                     {!t.is_active && ' · nonaktif'}
+                                    {!t.in_auto && ' · diisi manual'}
                                 </p>
                                 <Button
                                     variant="ghost"
@@ -830,9 +857,11 @@ export default function Schedule({
                                         setTypeForm({
                                             id: t.id,
                                             name: t.name,
+                                            code: t.code ?? '',
                                             starts_at: t.starts_at,
                                             ends_at: t.ends_at,
                                             is_active: t.is_active,
+                                            in_auto: t.in_auto,
                                         })
                                     }
                                 >
@@ -846,9 +875,11 @@ export default function Schedule({
                             onClick={() =>
                                 setTypeForm({
                                     name: '',
+                                    code: '',
                                     starts_at: '09:00',
                                     ends_at: '18:00',
                                     is_active: true,
+                                    in_auto: true,
                                 })
                             }
                         >
@@ -877,6 +908,28 @@ export default function Schedule({
                             }
                         />
                     </Field>
+                    <Field
+                        label="Kode"
+                        hint="Opsional, maks 5 huruf. Tampil di kotak jadwal, mis. 1 atau M."
+                    >
+                        <Input
+                            className="h-11"
+                            value={typeForm.code}
+                            maxLength={5}
+                            autoCapitalize="characters"
+                            onChange={(e) =>
+                                setTypeForm({
+                                    ...typeForm,
+                                    code: e.target.value,
+                                })
+                            }
+                        />
+                    </Field>
+                    {errors.code && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {errors.code}
+                        </p>
+                    )}
                     <div className="grid grid-cols-2 gap-2">
                         <Field label="Mulai">
                             <Input
@@ -908,6 +961,21 @@ export default function Schedule({
                             />
                         </Field>
                     </div>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={typeForm.in_auto}
+                            onChange={(e) =>
+                                setTypeForm({
+                                    ...typeForm,
+                                    in_auto: e.target.checked,
+                                })
+                            }
+                        />
+                        Ikut jadwal otomatis (matikan untuk shift khusus, mis.
+                        GA)
+                    </label>
                     {typeForm.id && (
                         <label className="flex items-center gap-2 text-sm">
                             <input

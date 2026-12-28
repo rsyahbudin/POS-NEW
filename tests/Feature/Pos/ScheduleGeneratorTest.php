@@ -71,3 +71,31 @@ it('writes the generated week, keeps days already planned unless told to replace
     expect($mine->clone()->distinct()->count('work_date'))->toBe(6)
         ->and($mine->clone()->whereDate('work_date', $monday)->value('work_shift_type_id'))->toBe($second->id);
 });
+
+it('leaves a pattern marked manual out of the automatic schedule', function () {
+    $owner = userWithRole('owner');
+    userWithRole('cashier');
+    setting('schedule.enabled', true);
+    setting('attendance.enabled', true);
+    $this->actingAs($owner)->post('/schedule/types', ['name' => 'Shift 1', 'starts_at' => '08:00', 'ends_at' => '16:00']);
+    $this->post('/schedule/types', ['name' => 'GA', 'starts_at' => '07:00', 'ends_at' => '15:00', 'in_auto' => false])->assertSessionHasNoErrors();
+    $ga = WorkShiftType::query()->where('name', 'GA')->firstOrFail();
+
+    $this->post('/schedule/generate', [
+        'week' => now()->startOfWeek()->addWeek()->toDateString(), 'replace' => false, 'holidays' => [],
+        'rules' => ['middle_type_id' => null, 'people' => [], 'stations' => ['cashier' => ['weekday' => 1, 'weekend' => 1, 'middle' => 0]]],
+    ]);
+
+    expect($ga->in_auto)->toBeFalse()
+        ->and(WorkSchedule::query()->count())->toBeGreaterThan(0)
+        ->and(WorkSchedule::query()->where('work_shift_type_id', $ga->id)->exists())->toBeFalse();
+});
+
+it('keeps a typed shift mark and refuses the same one twice', function () {
+    setting('schedule.enabled', true);
+    setting('attendance.enabled', true);
+    $this->actingAs(userWithRole('owner'))->post('/schedule/types', ['name' => 'Middle', 'code' => 'M', 'starts_at' => '11:00', 'ends_at' => '20:00'])->assertSessionHasNoErrors();
+    $this->post('/schedule/types', ['name' => 'Malam', 'code' => 'm', 'starts_at' => '15:00', 'ends_at' => '23:00'])->assertSessionHasErrors('code');
+    $type = WorkShiftType::query()->where('code', 'M')->firstOrFail();
+    $this->put("/schedule/types/{$type->id}", ['name' => 'Middle', 'code' => 'M', 'starts_at' => '11:00', 'ends_at' => '20:00'])->assertSessionHasNoErrors();
+});

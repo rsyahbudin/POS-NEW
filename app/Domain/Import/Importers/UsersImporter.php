@@ -5,6 +5,7 @@ namespace App\Domain\Import\Importers;
 use App\Domain\Import\ImportContext;
 use App\Domain\Import\Importer;
 use App\Domain\Payment\Online\OnlineActor;
+use App\Domain\Staffing\Models\JobTitle;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\PermissionCatalog;
@@ -54,7 +55,7 @@ class UsersImporter extends Importer
             '1. Satu baris = satu staf. Setiap staf baru langsung mendapat PIN sementara 6 digit yang unik, dan menggantinya sendiri saat masuk pertama kali.',
             '2. Peran harus yang masuk dengan PIN (mis. Kasir, Waiter, Dapur/Bar, MOD). Akun owner atau manager dibuat lewat tombol User baru karena memakai password.',
             '3. Username boleh kosong: dibuat dari Nama (huruf kecil, tanpa spasi). Username hanya huruf kecil, angka, titik, garis bawah, atau strip, 3 sampai 40 karakter.',
-            '4. Jabatan itu posisi kerja di laporan absensi (mis. Barista, Purchasing) dan tidak mengubah izin. Kosong: laporan memakai nama peran.',
+            '4. Jabatan itu posisi kerja di laporan absensi dan harus dipilih dari daftar Kelola jabatan di halaman User. Jabatan tidak mengubah izin. Kosong: laporan memakai nama peran.',
             '5. Username yang sudah ada hanya diperbarui Nama, Nama lengkap, dan Jabatan-nya. Peran dan PIN-nya tidak diubah.',
             '6. Setelah impor, PIN sementara dilihat lewat tombol Lihat PIN atau diunduh lewat Unduh PIN sementara di halaman User. Izin Lihat PIN staf diperlukan.',
         ];
@@ -71,14 +72,17 @@ class UsersImporter extends Importer
     {
         return [
             ['Budi', 'Budi Santoso', 'Barista', 'budi', 'Kasir'],
-            ['Sari', 'Sari Wulandari', 'Waiter', '', 'Waiter'],
-            ['Eko', '', 'Purchasing', 'eko.dapur', 'Dapur/Bar'],
+            ['Sari', 'Sari Wulandari', 'Junior Waiter/es', '', 'Waiter'],
+            ['Eko', '', 'Procurement', 'eko.dapur', 'Dapur/Bar'],
         ];
     }
 
     public function lists(int $outletId): array
     {
-        return ['role' => $this->pinRoles()->map(fn (Role $r) => $this->roleLabel($r->name))->values()->all()];
+        return [
+            'job_title' => JobTitle::query()->orderBy('name')->pluck('name')->all(),
+            'role' => $this->pinRoles()->map(fn (Role $r) => $this->roleLabel($r->name))->values()->all(),
+        ];
     }
 
     public function check(array $rows, ImportContext $ctx): array
@@ -91,6 +95,7 @@ class UsersImporter extends Importer
         }
         $existing = User::query()->pluck('id', 'username')->mapWithKeys(fn ($id, $u) => [mb_strtolower((string) $u) => $id])->all();
         $taken = $existing;
+        $titles = JobTitle::query()->pluck('name')->mapWithKeys(fn (string $n) => [mb_strtolower($n) => $n])->all();
         $out = [];
         foreach ($rows as $row) {
             $c = $row['cells'];
@@ -101,11 +106,14 @@ class UsersImporter extends Importer
             $username = $given !== '' ? $given : $this->usernameFrom((string) $name, $taken);
             $isNew = ! isset($existing[$username]);
 
+            $titleCell = $c['job_title'] ?? null;
+            $title = $titleCell === null ? null : ($titles[mb_strtolower($titleCell)] ?? null);
+
             $error = match (true) {
                 $name === null => 'Nama kosong.',
                 mb_strlen($name) > 80 => 'Nama terlalu panjang (maks 80).',
                 mb_strlen((string) ($c['full_name'] ?? '')) > 120 => 'Nama lengkap terlalu panjang (maks 120).',
-                mb_strlen((string) ($c['job_title'] ?? '')) > 60 => 'Jabatan terlalu panjang (maks 60).',
+                $titleCell !== null && $title === null => "Jabatan \"{$titleCell}\" belum ada di daftar. Tambah lewat Kelola jabatan di halaman User.",
                 $roleCell === null => 'Peran kosong.',
                 $role === null => "Peran \"{$roleCell}\" tidak dikenal atau tidak masuk dengan PIN. Pilih salah satu dari daftar.",
                 preg_match('/^[a-z0-9][a-z0-9._-]{2,39}$/', $username) !== 1 => 'Username harus 3 sampai 40 karakter: huruf kecil, angka, titik, garis bawah, atau strip.',
@@ -119,7 +127,7 @@ class UsersImporter extends Importer
             }
             $taken[$username] = $isNew ? 'file' : $existing[$username];
             $out[] = $this->result($row['line'], $isNew ? 'new' : 'update', null, $c + ['username' => $username], [
-                'name' => $name, 'full_name' => $c['full_name'] ?? null, 'job_title' => $c['job_title'] ?? null, 'username' => $username, 'role' => $role,
+                'name' => $name, 'full_name' => $c['full_name'] ?? null, 'job_title' => $title, 'username' => $username, 'role' => $role,
             ]);
         }
 

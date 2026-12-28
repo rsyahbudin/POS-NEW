@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FixedExpenseController;
 use App\Http\Controllers\Admin\FloorController;
 use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\JobTitleController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OnlinePaymentController;
@@ -385,6 +386,9 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('users', [UserController::class, 'index'])->name('users');
             Route::post('users', [UserController::class, 'store'])->name('users.store');
             Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::post('job-titles', [JobTitleController::class, 'store'])->name('job-titles.store');
+            Route::put('job-titles/{jobTitle}', [JobTitleController::class, 'update'])->name('job-titles.update');
+            Route::delete('job-titles/{jobTitle}', [JobTitleController::class, 'destroy'])->name('job-titles.destroy');
             Route::post('users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
             Route::post('users/{user}/password', [UserController::class, 'resetPassword'])->name('users.password');
             Route::post('users/{user}/pin', [UserController::class, 'setPin'])->name('users.pin');

@@ -1,5 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Download, Eye, EyeOff, FileSpreadsheet, Plus } from 'lucide-react';
+import {
+    Briefcase,
+    Download,
+    Eye,
+    EyeOff,
+    FileSpreadsheet,
+    Plus,
+} from 'lucide-react';
 import { useState } from 'react';
 import { FaceCapture } from '@/components/pos/face-capture';
 import { ImportDialog } from '@/components/pos/import-dialog';
@@ -36,18 +43,22 @@ type U = {
     station_ids: number[];
 };
 
+type Title = { id: number; name: string };
+
 export default function UsersPage({
     users,
     roles,
     stations,
     face,
     canViewPins,
+    jobTitles,
 }: {
     users: U[];
     stations: { id: number; name: string }[];
     roles: { name: string; label: string; pin_login: boolean }[];
     face: boolean;
     canViewPins: boolean;
+    jobTitles: Title[];
 }) {
     const errors = usePage().props.errors as Record<string, string>;
     const features = useFeatures();
@@ -89,6 +100,7 @@ export default function UsersPage({
         }
     };
     const [faceOf, setFaceOf] = useState<U | null>(null);
+    const [titles, setTitles] = useState(false);
     const [sec, setSec] = useState<{
         user: U;
         kind: 'password' | 'pin';
@@ -134,6 +146,13 @@ export default function UsersPage({
                                     {pins ? 'Sembunyikan PIN' : 'Lihat PIN'}
                                 </Button>
                             )}
+                            <Button
+                                variant="outline"
+                                className="h-11"
+                                onClick={() => setTitles(true)}
+                            >
+                                <Briefcase /> Kelola jabatan
+                            </Button>
                             <Button
                                 className="h-11"
                                 onClick={() =>
@@ -369,6 +388,14 @@ export default function UsersPage({
                 />
             )}
 
+            {titles && (
+                <JobTitles
+                    titles={jobTitles}
+                    users={users}
+                    onClose={() => setTitles(false)}
+                />
+            )}
+
             {importing && (
                 <ImportDialog
                     type="users"
@@ -444,19 +471,24 @@ export default function UsersPage({
                     </Field>
                     <Field
                         label="Jabatan"
-                        hint="Posisi kerja di laporan absensi, mis. Barista atau Purchasing. Tidak mengubah izin. Kosong: laporan memakai nama peran."
+                        hint="Posisi kerja di laporan absensi. Tidak mengubah izin. Daftarnya diatur lewat Kelola jabatan."
                     >
-                        <Input
-                            className="h-11"
+                        <Select
                             value={form.job_title}
-                            maxLength={60}
                             onChange={(e) =>
                                 setForm({
                                     ...form,
                                     job_title: e.target.value,
                                 })
                             }
-                        />
+                        >
+                            <option value="">Sama dengan nama peran</option>
+                            {jobTitles.map((t) => (
+                                <option key={t.id} value={t.name}>
+                                    {t.name}
+                                </option>
+                            ))}
+                        </Select>
                     </Field>
                     <Field label="Role">
                         <Select
@@ -612,5 +644,114 @@ export default function UsersPage({
                 </Modal>
             )}
         </>
+    );
+}
+
+/** Add, rename and remove the choices of the Jabatan field. A title in use cannot be removed. */
+function JobTitles({
+    titles,
+    users,
+    onClose,
+}: {
+    titles: Title[];
+    users: U[];
+    onClose: () => void;
+}) {
+    const errors = usePage().props.errors as Record<string, string>;
+    const [name, setName] = useState('');
+    const [editing, setEditing] = useState<Title | null>(null);
+    const keep = { preserveScroll: true, preserveState: true };
+
+    return (
+        <Modal open onClose={onClose} title="Kelola jabatan">
+            <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    const done = {
+                        ...keep,
+                        onSuccess: () => {
+                            setName('');
+                            setEditing(null);
+                        },
+                    };
+
+                    if (editing) {
+                        router.put(
+                            `/admin/job-titles/${editing.id}`,
+                            { name },
+                            done,
+                        );
+                    } else {
+                        router.post('/admin/job-titles', { name }, done);
+                    }
+                }}
+            >
+                <Input
+                    className="h-11"
+                    aria-label={
+                        editing ? `Nama baru ${editing.name}` : 'Jabatan baru'
+                    }
+                    placeholder="Jabatan baru"
+                    maxLength={60}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                />
+                <Button type="submit" className="h-11" disabled={!name.trim()}>
+                    {editing ? 'Simpan' : 'Tambah'}
+                </Button>
+            </form>
+            {errors.name && (
+                <p role="alert" className="text-sm text-destructive">
+                    {errors.name}
+                </p>
+            )}
+            <ul className="divide-y">
+                {titles.map((t) => {
+                    const used = users.filter(
+                        (u) => u.job_title === t.name,
+                    ).length;
+
+                    return (
+                        <li key={t.id} className="flex items-center gap-2 py-2">
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate font-medium">
+                                    {t.name}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                    {used > 0
+                                        ? `${used} user`
+                                        : 'Belum dipakai'}
+                                </span>
+                            </span>
+                            <Button
+                                variant="outline"
+                                className="h-11"
+                                onClick={() => {
+                                    setEditing(t);
+                                    setName(t.name);
+                                }}
+                            >
+                                Ubah
+                            </Button>
+                            <Button
+                                variant="outline"
+                                className="h-11"
+                                disabled={used > 0}
+                                onClick={() =>
+                                    confirm(`Hapus jabatan ${t.name}?`) &&
+                                    router.delete(
+                                        `/admin/job-titles/${t.id}`,
+                                        keep,
+                                    )
+                                }
+                            >
+                                Hapus
+                            </Button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </Modal>
     );
 }

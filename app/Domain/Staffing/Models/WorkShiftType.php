@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $outlet_id
  * @property string $name
+ * @property string|null $code short roster mark, unique in the outlet
  * @property string $starts_at HH:MM[:SS]
  * @property string $ends_at HH:MM[:SS], earlier than the start when the shift runs past midnight
  * @property bool $is_active
+ * @property bool $in_auto filled by the automatic schedule, or by hand only
  */
 class WorkShiftType extends Model
 {
@@ -20,7 +22,7 @@ class WorkShiftType extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'in_auto' => 'boolean'];
     }
 
     public function startMinute(): int

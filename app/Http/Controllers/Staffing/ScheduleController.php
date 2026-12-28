@@ -73,7 +73,7 @@ class ScheduleController extends Controller
         return Inertia::render('staffing/schedule', [
             'week' => $week->toDateString(),
             'days' => collect(range(0, 6))->map(fn (int $i) => $week->addDays($i)->toDateString())->all(),
-            'types' => $types->map(fn (WorkShiftType $t) => ['id' => $t->id, 'name' => $t->name, 'starts_at' => substr($t->starts_at, 0, 5), 'ends_at' => substr($t->ends_at, 0, 5), 'is_active' => $t->is_active, 'hours' => round($t->durationMinutes() / 60, 1)])->all(),
+            'types' => $types->map(fn (WorkShiftType $t) => ['id' => $t->id, 'name' => $t->name, 'code' => $t->code, 'starts_at' => substr($t->starts_at, 0, 5), 'ends_at' => substr($t->ends_at, 0, 5), 'is_active' => $t->is_active, 'in_auto' => $t->in_auto, 'hours' => round($t->durationMinutes() / 60, 1)])->all(),
             'people' => $this->roster($id)->map(fn (User $u) => [
                 'id' => $u->id, 'name' => $u->name, 'title' => $u->jobTitle(), 'default_position' => Positions::defaultFor($u), 'allowed_positions' => Positions::allowedFor($u), 'hours' => round(($minutes[$u->id] ?? 0) / 60, 1),
                 'shifts' => collect($assign[$u->id] ?? [])->map(fn ($types) => collect($types)->map(fn ($positions, $typeId) => ['type_id' => $typeId, 'positions' => array_values(array_filter($positions, fn ($p) => $p !== 'none'))])->values()->all())->all() ?: (object) [],
@@ -327,7 +327,7 @@ class ScheduleController extends Controller
             throw new OrderException('Shift middle tidak dikenal atau sudah nonaktif.');
         }
         // a middle shift is never a regular one: left unchosen, it is filled by hand
-        $shifts = array_values($types->reject(fn (WorkShiftType $t) => $t->id === $middle || str_contains(mb_strtolower($t->name), 'middle'))->keys()->all());
+        $shifts = array_values($types->reject(fn (WorkShiftType $t) => ! $t->in_auto || $t->id === $middle || str_contains(mb_strtolower($t->name), 'middle'))->keys()->all());
         if ($shifts === []) {
             throw new OrderException('Buat pola shift dulu (mis. Shift 1 dan Shift 2).');
         }
@@ -423,7 +423,14 @@ class ScheduleController extends Controller
         abort_if($type !== null && $type->outlet_id !== $id, 404);
         $data = $request->validate([
             'name' => 'required|string|max:40', 'starts_at' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'ends_at' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
-            'is_active' => 'boolean',
+            'is_active' => 'boolean', 'in_auto' => 'boolean',
+            // "m" and "M" are one mark on the roster
+            'code' => ['nullable', 'string', 'max:5', function (string $attribute, mixed $value, callable $fail) use ($id, $type) {
+                if (WorkShiftType::query()->where('outlet_id', $id)->whereRaw('lower(code) = ?', [mb_strtolower((string) $value)])
+                    ->when($type, fn ($q) => $q->whereKeyNot($type?->id))->exists()) {
+                    $fail('Kode itu sudah dipakai shift lain.');
+                }
+            }],
         ]);
         if ($data['starts_at'] === $data['ends_at']) {
             return back()->with('error', 'Jam mulai dan selesai tidak boleh sama.');
@@ -469,7 +476,7 @@ class ScheduleController extends Controller
                 $total += ShiftHours::unionMinutes($day->unique('work_shift_type_id')->map(fn (WorkSchedule $w) => $w->type)) / 60;
                 foreach ($day->groupBy('work_shift_type_id') as $group) {
                     $type = $group->firstOrFail()->type;
-                    $lines[] = [CarbonImmutable::parse($date)->translatedFormat('d M Y'), CarbonImmutable::parse($date)->translatedFormat('l'), $type->name, substr($type->starts_at, 0, 5).'–'.substr($type->ends_at, 0, 5), $group->pluck('position')->reject(fn ($p) => $p === 'none')->map(fn ($p) => Positions::ALL[$p] ?? $p)->implode(' + '), $hours($type)];
+                    $lines[] = [CarbonImmutable::parse($date)->translatedFormat('d M Y'), CarbonImmutable::parse($date)->translatedFormat('l'), $type->code ? "{$type->code} · {$type->name}" : $type->name, substr($type->starts_at, 0, 5).'–'.substr($type->ends_at, 0, 5), $group->pluck('position')->reject(fn ($p) => $p === 'none')->map(fn ($p) => Positions::ALL[$p] ?? $p)->implode(' + '), $hours($type)];
                 }
             }
 
@@ -492,14 +499,20 @@ class ScheduleController extends Controller
                     $type = $group->firstOrFail()->type;
                     $pos = $group->pluck('position')->reject(fn ($p) => $p === 'none')->map(fn ($p) => Positions::ALL[$p] ?? $p)->implode(' + ');
 
-                    return "{$type->name} ".substr($type->starts_at, 0, 5).'–'.substr($type->ends_at, 0, 5).($pos !== '' ? " ({$pos})" : '');
+                    // a mark says it all on the printed roster; the legend above the table explains it
+                    $label = $type->code ?: "{$type->name} ".substr($type->starts_at, 0, 5).'–'.substr($type->ends_at, 0, 5);
+
+                    return $label.($pos !== '' ? " ({$pos})" : '');
                 })->implode("\n");
             }
             $lines[] = [$person->name, $person->jobTitle(), ...$cells, round($sum, 1)];
         }
 
+        $legend = WorkShiftType::query()->where('outlet_id', $id)->where('is_active', true)->whereNotNull('code')->orderBy('starts_at')->get()
+            ->map(fn (WorkShiftType $t) => "{$t->code} = {$t->name} ".substr($t->starts_at, 0, 5).'–'.substr($t->ends_at, 0, 5))->implode(', ');
+
         return ReportFile::download($format, "Jadwal kerja {$week->toDateString()}", [
-            new ReportSheet('Jadwal kerja', 'Minggu '.$week->translatedFormat('d M').' – '.$week->addDays(6)->translatedFormat('d M Y'), ['Karyawan', 'Jabatan', ...array_map(fn (CarbonImmutable $d) => $d->translatedFormat('D d/m'), $days), 'Jam'], $lines),
+            new ReportSheet('Jadwal kerja', 'Minggu '.$week->translatedFormat('d M').' – '.$week->addDays(6)->translatedFormat('d M Y').($legend !== '' ? " · {$legend}" : ''), ['Karyawan', 'Jabatan', ...array_map(fn (CarbonImmutable $d) => $d->translatedFormat('D d/m'), $days), 'Jam'], $lines),
         ]);
     }
 

@@ -338,7 +338,7 @@ export function Field({
 
     return (
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2">
-            <div className="flex items-center gap-1">
+            <div className="flex h-5 items-center gap-1">
                 <Label>{label}</Label>
                 {long && <InfoTip label={`Info ${label}`}>{hint}</InfoTip>}
             </div>
@@ -1166,7 +1166,7 @@ export function Tabs<T extends string>({
     return (
         <div
             role="tablist"
-            className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden"
+            className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden max-sm:w-full max-sm:flex-wrap max-sm:*:flex-1"
         >
             {tabs.map((tb) => (
                 <button

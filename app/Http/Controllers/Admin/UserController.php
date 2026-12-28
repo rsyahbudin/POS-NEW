@@ -7,6 +7,7 @@ use App\Domain\Payment\Online\OnlineActor;
 use App\Domain\Settings\OutletContext;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Staffing\Models\FaceTemplate;
+use App\Domain\Staffing\Models\JobTitle;
 use App\Exports\ReportSheet;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -46,6 +47,7 @@ class UserController extends Controller
                 'id' => $u->id, 'name' => $u->name, 'full_name' => $u->full_name, 'job_title' => $u->job_title, 'username' => $u->username, 'email' => $u->email, 'is_active' => $u->is_active, 'face_samples' => (int) ($samples[$u->id] ?? 0),
                 'station_ids' => $u->stations->pluck('id')->all(), 'role' => $u->getRoleNames()->first(), 'has_pin' => $u->pin_hash !== null, 'pin_temp' => (bool) $u->pin_must_change, 'has_2fa' => $u->two_factor_confirmed_at !== null,
             ]),
+            'jobTitles' => JobTitle::query()->orderBy('name')->get(['id', 'name']),
             'canViewPins' => (bool) $request->user()?->can('view-staff-pins'),
             'roles' => Role::query()->orderBy('id')->pluck('name')->map(fn (string $n) => ['name' => $n, 'label' => PermissionCatalog::roleLabel($n), 'pin_login' => in_array($n, $pinRoles, true)])->all(),
         ]);
@@ -55,7 +57,7 @@ class UserController extends Controller
     {
         $this->normalizeAccount($request);
         $data = $request->validate([
-            'name' => 'required|string|max:80', 'full_name' => 'nullable|string|max:120', 'job_title' => 'nullable|string|max:60', 'username' => User::usernameRules(), 'email' => User::optionalEmailRules(),
+            'name' => 'required|string|max:80', 'full_name' => 'nullable|string|max:120', 'job_title' => ['nullable', Rule::exists('job_titles', 'name')], 'username' => User::usernameRules(), 'email' => User::optionalEmailRules(),
             'password' => ['nullable', 'string', 'min:8'], 'role' => ['required', Rule::exists('roles', 'name')],
             'pin' => 'nullable|digits:6', 'station_ids' => 'nullable|array', 'station_ids.*' => ['integer', Rule::exists('stations', 'id')->where('outlet_id', $outlet->id())],
         ]);
@@ -95,7 +97,7 @@ class UserController extends Controller
     {
         $this->normalizeAccount($request);
         $data = $request->validate([
-            'name' => 'required|string|max:80', 'full_name' => 'nullable|string|max:120', 'job_title' => 'nullable|string|max:60', 'username' => User::usernameRules($user->id), 'email' => User::optionalEmailRules($user->id),
+            'name' => 'required|string|max:80', 'full_name' => 'nullable|string|max:120', 'job_title' => ['nullable', Rule::exists('job_titles', 'name')], 'username' => User::usernameRules($user->id), 'email' => User::optionalEmailRules($user->id),
             'role' => ['required', Rule::exists('roles', 'name')],
             'station_ids' => 'nullable|array', 'station_ids.*' => ['integer', Rule::exists('stations', 'id')->where('outlet_id', $outlet->id())],
         ]);

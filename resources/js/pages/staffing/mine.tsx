@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AttendanceFields } from '@/components/pos/attendance-fields';
 import { FaceClock, ShiftPicker } from '@/components/pos/face-clock';
 import type { Action, ShiftChoice } from '@/components/pos/face-clock';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { MonthCalendar } from '@/components/pos/month-calendar';
 import {
@@ -706,40 +707,43 @@ export default function Mine({
                             {Object.values(errors)[0]}
                         </p>
                     )}
-                    <Button
-                        className="h-12"
-                        disabled={
-                            !ask.date ||
-                            !ask.shift_id ||
-                            !ask.clock_in ||
-                            (!ask.clock_out &&
-                                !filed?.clock_out &&
-                                ask.date !== today &&
-                                ask.date !== open_since?.slice(0, 10)) ||
-                            unchanged ||
-                            ask.reason.trim().length < 5
-                        }
-                        onClick={() =>
-                            router.post(
-                                '/attendance/requests',
-                                {
-                                    work_date: ask.date,
-                                    work_shift_type_id: ask.shift_id,
-                                    clock_in: ask.clock_in,
-                                    clock_out: ask.clock_out || null,
-                                    clear_out:
-                                        !ask.clock_out && !!filed?.clock_out,
-                                    reason: ask.reason,
-                                },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => setAsk(null),
-                                },
-                            )
-                        }
-                    >
-                        Kirim pengajuan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                !ask.date ||
+                                !ask.shift_id ||
+                                !ask.clock_in ||
+                                (!ask.clock_out &&
+                                    !filed?.clock_out &&
+                                    ask.date !== today &&
+                                    ask.date !== open_since?.slice(0, 10)) ||
+                                unchanged ||
+                                ask.reason.trim().length < 5
+                            }
+                            onClick={() =>
+                                router.post(
+                                    '/attendance/requests',
+                                    {
+                                        work_date: ask.date,
+                                        work_shift_type_id: ask.shift_id,
+                                        clock_in: ask.clock_in,
+                                        clock_out: ask.clock_out || null,
+                                        clear_out:
+                                            !ask.clock_out &&
+                                            !!filed?.clock_out,
+                                        reason: ask.reason,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => setAsk(null),
+                                    },
+                                )
+                            }
+                        >
+                            Kirim pengajuan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

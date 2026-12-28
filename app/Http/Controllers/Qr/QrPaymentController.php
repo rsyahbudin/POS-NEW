@@ -71,7 +71,8 @@ class QrPaymentController extends Controller
         }
 
         return [
-            'public_id' => $op->public_id, 'status' => $op->status, 'amount' => $op->amount,
+            'public_id' => $op->public_id, 'status' => $op->status,
+            'receipt_url' => $op->status === 'paid' ? route('receipt.pdf', $op->bill->public_id, false) : null, 'amount' => $op->amount,
             'expires_at' => $op->expires_at?->toIso8601String(), 'qr' => $svg, 'simulated' => $op->provider === 'fake', 'can_simulate' => $op->status === 'pending' && $this->canSimulate($op),
         ];
     }

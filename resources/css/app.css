@@ -188,6 +188,20 @@
         accent-color: var(--primary);
     }
 
+    /* iOS draws date and time fields with a width of their own that spills out of narrow forms */
+    input[type='date'],
+    input[type='month'],
+    input[type='time'],
+    input[type='datetime-local'] {
+        -webkit-appearance: none;
+        appearance: none;
+        min-width: 0;
+        max-width: 100%;
+    }
+    input::-webkit-date-and-time-value {
+        min-height: 1.5em;
+        text-align: left;
+    }
     input[type='file'] {
         @apply h-11 w-full rounded-xl border border-input bg-card px-2 py-1.5 text-sm text-muted-foreground;
     }
@@ -298,4 +312,10 @@
     [class*='pin-shake'] {
         animation: none !important;
     }
+}
+
+/* Menu items without a photo get a quiet neutral initial instead of the back-office tints. */
+.qr-cust div.qr-art {
+    background: #f1f2f0;
+    color: #1f3d2f;
 }

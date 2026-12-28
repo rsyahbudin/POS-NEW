@@ -22,6 +22,13 @@ export default function ReceiptPage({ receipt }: { receipt: Receipt }) {
             <Head title={`Struk ${receipt.order_number}`} />
             <main className="qr-cust min-h-dvh bg-slate-100 p-3 dark:bg-slate-950/50 print:bg-white print:p-0">
                 <ReceiptView r={shown} />
+                <a
+                    href={`${receipt.public_url}/pdf`}
+                    download
+                    className="mx-auto mt-3 flex h-12 max-w-sm items-center justify-center rounded-xl bg-slate-900 text-sm font-semibold text-white print:hidden"
+                >
+                    Unduh struk (PDF)
+                </a>
             </main>
         </>
     );

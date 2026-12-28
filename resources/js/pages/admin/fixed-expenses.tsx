@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -420,41 +421,47 @@ export default function FixedExpenses({
                             Aktif (tagihan bulan berikutnya tetap dibuat)
                         </label>
                     )}
-                    <Button
-                        className="h-12"
-                        disabled={
-                            !cost.name.trim() ||
-                            cost.amount === '' ||
-                            !cost.category_id
-                        }
-                        onClick={() => {
-                            const body = {
-                                name: cost.name,
-                                expense_category_id: cost.category_id,
-                                amount: cost.amount,
-                                due_day: cost.due_day,
-                                source_account_id:
-                                    cost.source_account_id || null,
-                                note: cost.note || null,
-                                is_active: cost.is_active ?? true,
-                            };
-                            const o = {
-                                preserveScroll: true,
-                                onSuccess: () => setCost(null),
-                            };
-                            if (cost.id) {
-                                router.put(
-                                    `/admin/fixed-expenses/${cost.id}`,
-                                    body,
-                                    o,
-                                );
-                            } else {
-                                router.post('/admin/fixed-expenses', body, o);
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                !cost.name.trim() ||
+                                cost.amount === '' ||
+                                !cost.category_id
                             }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                            onClick={() => {
+                                const body = {
+                                    name: cost.name,
+                                    expense_category_id: cost.category_id,
+                                    amount: cost.amount,
+                                    due_day: cost.due_day,
+                                    source_account_id:
+                                        cost.source_account_id || null,
+                                    note: cost.note || null,
+                                    is_active: cost.is_active ?? true,
+                                };
+                                const o = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setCost(null),
+                                };
+                                if (cost.id) {
+                                    router.put(
+                                        `/admin/fixed-expenses/${cost.id}`,
+                                        body,
+                                        o,
+                                    );
+                                } else {
+                                    router.post(
+                                        '/admin/fixed-expenses',
+                                        body,
+                                        o,
+                                    );
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -517,29 +524,31 @@ export default function FixedExpenses({
                             onChange={(receipt) => setPay({ ...pay, receipt })}
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={!pay.amount || !pay.source}
-                        onClick={() =>
-                            router.post(
-                                `/admin/fixed-expense-bills/${pay.bill.id}/pay`,
-                                {
-                                    date: pay.date,
-                                    amount: pay.amount,
-                                    source_account_id: pay.source,
-                                    note: pay.note || undefined,
-                                    receipt: pay.receipt ?? undefined,
-                                },
-                                {
-                                    forceFormData: true,
-                                    preserveScroll: true,
-                                    onSuccess: () => setPay(null),
-                                },
-                            )
-                        }
-                    >
-                        Bayar & catat pengeluaran
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={!pay.amount || !pay.source}
+                            onClick={() =>
+                                router.post(
+                                    `/admin/fixed-expense-bills/${pay.bill.id}/pay`,
+                                    {
+                                        date: pay.date,
+                                        amount: pay.amount,
+                                        source_account_id: pay.source,
+                                        note: pay.note || undefined,
+                                        receipt: pay.receipt ?? undefined,
+                                    },
+                                    {
+                                        forceFormData: true,
+                                        preserveScroll: true,
+                                        onSuccess: () => setPay(null),
+                                    },
+                                )
+                            }
+                        >
+                            Bayar & catat pengeluaran
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

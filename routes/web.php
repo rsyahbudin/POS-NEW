@@ -9,9 +9,11 @@ use App\Http\Controllers\Admin\DayCloseController;
 use App\Http\Controllers\Admin\DiscountController;
 use App\Http\Controllers\Admin\DiscountPresetController;
 use App\Http\Controllers\Admin\ExpenseController;
+use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\FixedExpenseController;
 use App\Http\Controllers\Admin\FloorController;
 use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\JobTitleController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OnlinePaymentController;
@@ -79,6 +81,7 @@ Route::prefix('m/{token}')->middleware('throttle:qr')->group(function () {
     Route::get('status', [QrMenuController::class, 'statusJson'])->name('qr.status');
     Route::post('order', [QrMenuController::class, 'store'])->middleware('throttle:qr-submit')->name('qr.order');
     Route::post('call', [QrMenuController::class, 'call'])->middleware('throttle:qr-call')->name('qr.call');
+    Route::post('feedback', [QrMenuController::class, 'feedback'])->middleware('throttle:qr-submit')->name('qr.feedback');
     Route::post('pay', [QrPaymentController::class, 'start'])->middleware('throttle:qr-submit')->name('qr.pay');
     Route::get('pay/{publicId}', [QrPaymentController::class, 'status'])->name('qr.pay.status');
     Route::post('pay/{publicId}/simulate', [QrPaymentController::class, 'simulate'])->middleware('throttle:qr-submit')->name('qr.pay.simulate');
@@ -89,6 +92,7 @@ Route::prefix('bridge/print')->name('bridge.print.')->middleware(['print.bridge'
 });
 Route::post('webhooks/qris/{provider}', QrisWebhookController::class)->middleware('throttle:120,1')->name('webhooks.qris');
 Route::get('r/{publicId}', [ReceiptController::class, 'show'])->middleware('throttle:60,1')->name('receipt.show');
+Route::get('r/{publicId}/pdf', [ReceiptController::class, 'pdf'])->middleware('throttle:20,1')->name('receipt.pdf');
 
 /*
 |--------------------------------------------------------------------------
@@ -404,6 +408,9 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('users', [UserController::class, 'index'])->name('users');
             Route::post('users', [UserController::class, 'store'])->name('users.store');
             Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::post('job-titles', [JobTitleController::class, 'store'])->name('job-titles.store');
+            Route::put('job-titles/{jobTitle}', [JobTitleController::class, 'update'])->name('job-titles.update');
+            Route::delete('job-titles/{jobTitle}', [JobTitleController::class, 'destroy'])->name('job-titles.destroy');
             Route::post('users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
             Route::post('users/{user}/password', [UserController::class, 'resetPassword'])->name('users.password');
             Route::post('users/{user}/pin', [UserController::class, 'setPin'])->name('users.pin');
@@ -502,6 +509,8 @@ Route::middleware(['auth', 'staff'])->group(function () {
             Route::get('cash-ledger', [CashLedgerController::class, 'index'])->name('cash-ledger');
             Route::get('cash-ledger/export', [CashLedgerController::class, 'export'])->name('cash-ledger.export');
         });
+
+        Route::get('feedback', [FeedbackController::class, 'index'])->middleware('permission:view-feedback')->name('feedback');
 
         Route::middleware('permission:view-activity-log')->group(function () {
             Route::get('activity', [ActivityController::class, 'index'])->name('activity');

@@ -27,8 +27,19 @@ type Row = {
     orders: number;
     total: number;
     net_sales: number;
+    gross_sales: number;
+    discount: number;
+    refunds: number;
 };
-type Day = { label: string; display: string; net_sales: number };
+type Day = {
+    label: string;
+    display: string;
+    net_sales: number;
+    orders: number;
+    gross_sales: number;
+    discount: number;
+    refunds: number;
+};
 type Sum = {
     orders: number;
     gross_sales: number;
@@ -105,6 +116,14 @@ function Growth({
     );
 }
 
+/** The figures behind one bar, shown when it is pointed at. */
+const figures = (row: Day | Row): [string, string][] => [
+    ['Order', String(row.orders)],
+    ['Gross Sales', rupiah(row.gross_sales)],
+    ['Diskon', rupiah(row.discount)],
+    ['Refund', rupiah(row.refunds)],
+];
+
 export default function Dashboard({
     setup,
     period,
@@ -158,7 +177,7 @@ export default function Dashboard({
                     <div
                         role="group"
                         aria-label="Periode"
-                        className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden"
+                        className="flex w-fit max-w-full [scrollbar-width:none] gap-0.5 overflow-x-auto rounded-xl border bg-muted p-1 [&::-webkit-scrollbar]:hidden max-sm:w-full max-sm:flex-wrap max-sm:*:flex-1"
                     >
                         {PERIODS.map(([k, label]) => (
                             <button
@@ -276,6 +295,7 @@ export default function Dashboard({
                                     data={hourly.map((h) => ({
                                         label: h.label.slice(0, 2),
                                         value: h.net_sales,
+                                        detail: figures(h),
                                     }))}
                                 />
                             </ChartCard>
@@ -286,6 +306,7 @@ export default function Dashboard({
                                     data={daily.map((d) => ({
                                         label: d.display,
                                         value: d.net_sales,
+                                        detail: figures(d),
                                     }))}
                                 />
                             </ChartCard>
@@ -310,6 +331,7 @@ export default function Dashboard({
                                 data={daily.map((d) => ({
                                     label: d.display,
                                     value: d.net_sales,
+                                    detail: figures(d),
                                 }))}
                             />
                         </ChartCard>

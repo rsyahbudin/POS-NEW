@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
 import { MenuSetupWizard } from '@/components/pos/menu-setup-wizard';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { ProductDetailSheet } from '@/components/pos/product-detail';
 import {
@@ -38,6 +39,8 @@ type Component = {
     product_id: number | '';
     /** Set: the line is open to a whole category and the guest picks one of its menu items. */
     category_id?: number | null;
+    /** Set: the guest picks one of these menu items. */
+    choice_ids?: number[] | null;
     variant_id: number | null;
     ask_modifiers: boolean;
     qty: number;
@@ -968,7 +971,35 @@ export default function MenuPage({
                                             menu baru di kategori otomatis ikut.
                                         </InfoNote>
                                         {draft.components.map((c, i) =>
-                                            c.category_id ? (
+                                            c.choice_ids ? (
+                                                <ChoiceLine
+                                                    key={i}
+                                                    line={c}
+                                                    options={products.filter(
+                                                        (p) =>
+                                                            !p.is_bundle &&
+                                                            p.id !== draft.id,
+                                                    )}
+                                                    onChange={(next) =>
+                                                        setDraft({
+                                                            ...draft,
+                                                            components: next
+                                                                ? draft.components.map(
+                                                                      (x, j) =>
+                                                                          j ===
+                                                                          i
+                                                                              ? next
+                                                                              : x,
+                                                                  )
+                                                                : draft.components.filter(
+                                                                      (_, j) =>
+                                                                          j !==
+                                                                          i,
+                                                                  ),
+                                                        })
+                                                    }
+                                                />
+                                            ) : c.category_id ? (
                                                 <div
                                                     key={i}
                                                     className="flex flex-wrap items-center gap-2"
@@ -1368,6 +1399,28 @@ export default function MenuPage({
                                         >
                                             + Pilih 1 dari kategori
                                         </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="h-10"
+                                            onClick={() =>
+                                                setDraft({
+                                                    ...draft,
+                                                    components: [
+                                                        ...draft.components,
+                                                        {
+                                                            product_id: '',
+                                                            choice_ids: [],
+                                                            variant_id: null,
+                                                            ask_modifiers: true,
+                                                            qty: 1,
+                                                        },
+                                                    ],
+                                                })
+                                            }
+                                        >
+                                            + Pilih 1 dari menu tertentu
+                                        </Button>
                                     </>
                                 )}
                             </fieldset>
@@ -1595,9 +1648,11 @@ export default function MenuPage({
                             </span>
                         </label>
                     </div>
-                    <Button className="h-12" onClick={save}>
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button className="h-12" onClick={save}>
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -1775,41 +1830,43 @@ export default function MenuPage({
                     >
                         + Opsi
                     </Button>
-                    <Button
-                        className="h-12"
-                        onClick={() => {
-                            const body = {
-                                name: group.name,
-                                min_select: group.min_select,
-                                max_select: group.max_select,
-                                is_required: group.is_required,
-                                modifiers: group.modifiers.map((m) => ({
-                                    name: m.name,
-                                    price_delta: m.price_delta,
-                                    is_default: !!m.is_default,
-                                })),
-                            };
-                            const opts = {
-                                preserveScroll: true,
-                                onSuccess: () => setGroup(null),
-                            };
-                            if (group.id) {
-                                router.put(
-                                    `/admin/modifier-groups/${group.id}`,
-                                    body,
-                                    opts,
-                                );
-                            } else {
-                                router.post(
-                                    '/admin/modifier-groups',
-                                    body,
-                                    opts,
-                                );
-                            }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            onClick={() => {
+                                const body = {
+                                    name: group.name,
+                                    min_select: group.min_select,
+                                    max_select: group.max_select,
+                                    is_required: group.is_required,
+                                    modifiers: group.modifiers.map((m) => ({
+                                        name: m.name,
+                                        price_delta: m.price_delta,
+                                        is_default: !!m.is_default,
+                                    })),
+                                };
+                                const opts = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setGroup(null),
+                                };
+                                if (group.id) {
+                                    router.put(
+                                        `/admin/modifier-groups/${group.id}`,
+                                        body,
+                                        opts,
+                                    );
+                                } else {
+                                    router.post(
+                                        '/admin/modifier-groups',
+                                        body,
+                                        opts,
+                                    );
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
             {importing && (
@@ -1833,5 +1890,108 @@ export default function MenuPage({
                 />
             )}
         </>
+    );
+}
+
+/** A bundle line "one of these": tick the menu items the guest may choose between. */
+function ChoiceLine({
+    line,
+    options,
+    onChange,
+}: {
+    line: Component;
+    options: Product[];
+    onChange: (next: Component | null) => void;
+}) {
+    const [search, setSearch] = useState('');
+    const picked = line.choice_ids ?? [];
+    const shown = options.filter((p) =>
+        p.name.toLowerCase().includes(search.trim().toLowerCase()),
+    );
+
+    return (
+        <div className="grid gap-2 rounded-xl border p-3">
+            <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 text-sm font-medium">
+                    Pilih 1 dari:{' '}
+                    {options
+                        .filter((p) => picked.includes(p.id))
+                        .map((p) => p.name)
+                        .join(' / ') || 'belum dipilih (minimal 2)'}
+                </span>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 shrink-0"
+                    aria-label="Hapus isi paket"
+                    onClick={() => onChange(null)}
+                >
+                    <Trash2 />
+                </Button>
+            </div>
+            <Input
+                className="h-11"
+                aria-label="Cari menu pilihan"
+                placeholder="Cari menu"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="grid max-h-48 gap-0.5 overflow-y-auto">
+                {shown.map((p) => (
+                    <label
+                        key={p.id}
+                        className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
+                    >
+                        <input
+                            type="checkbox"
+                            className="size-5"
+                            checked={picked.includes(p.id)}
+                            onChange={(e) =>
+                                onChange({
+                                    ...line,
+                                    choice_ids: e.target.checked
+                                        ? [...picked, p.id]
+                                        : picked.filter((id) => id !== p.id),
+                                })
+                            }
+                        />
+                        {p.name}
+                    </label>
+                ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-sm">
+                    Jumlah
+                    <Input
+                        className="h-11 w-20"
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={line.qty}
+                        onChange={(e) =>
+                            onChange({
+                                ...line,
+                                qty: Math.max(1, Number(e.target.value) || 1),
+                            })
+                        }
+                    />
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={line.ask_modifiers}
+                        onChange={(e) =>
+                            onChange({
+                                ...line,
+                                ask_modifiers: e.target.checked,
+                            })
+                        }
+                    />
+                    Pelanggan memilih opsi
+                </label>
+            </div>
+        </div>
     );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/pos/modal';
 import { Button } from '@/components/ui/button';
-import { MIN_FACE_SIZE, useFaceCamera } from '@/lib/face';
+import { averageFace, useFaceCamera } from '@/lib/face';
 
 const STEPS = [
     'Hadap lurus ke kamera',
@@ -9,6 +9,9 @@ const STEPS = [
     'Tengok sedikit ke kanan',
     'Hadap lurus lagi',
 ];
+
+/** Frames averaged into one sample. */
+const FRAMES = 3;
 
 export function FaceCapture({
     person,
@@ -32,18 +35,39 @@ export function FaceCapture({
         }
         let alive = true;
         let last = 0;
+        let frames: number[][] = [];
+        // the side of the first turn: the next one must go the other way
+        let side = 0;
         const tick = async () => {
             if (!alive) {
                 return;
             }
             const seen = await look().catch(() => null);
+            const step = samples.current.length;
+            const posed =
+                seen &&
+                (step === 1
+                    ? Math.abs(seen.turn) > 0.08
+                    : step === 2
+                      ? seen.turn * side < 0 && Math.abs(seen.turn) > 0.08
+                      : Math.abs(seen.turn) < 0.15);
             if (!seen) {
+                frames = [];
                 setHint('Wajah tidak terlihat');
-            } else if (seen.size < MIN_FACE_SIZE) {
-                setHint('Dekatkan wajah ke kamera');
-            } else if (Date.now() - last > 1800) {
+            } else if (seen.problem) {
+                frames = [];
+                setHint(seen.problem);
+            } else if (!posed) {
+                frames = [];
+                setHint(STEPS[step]);
+            } else if (
+                Date.now() - last > 700 &&
+                frames.push(seen.descriptor) >= FRAMES
+            ) {
                 last = Date.now();
-                samples.current = [...samples.current, seen.descriptor];
+                side = step === 1 ? Math.sign(seen.turn) : side;
+                samples.current = [...samples.current, averageFace(frames)];
+                frames = [];
                 setTaken(samples.current);
                 setHint('');
                 if (samples.current.length >= STEPS.length) {
@@ -54,7 +78,7 @@ export function FaceCapture({
                     return;
                 }
             }
-            setTimeout(tick, 400);
+            setTimeout(tick, 80);
         };
         void tick();
 
@@ -112,10 +136,11 @@ export function FaceCapture({
                         disabled={!consent || state !== 'ready'}
                         onClick={() => {
                             samples.current = [];
+                            setHint('Membaca wajah, tahan sebentar');
                             setRunning(true);
                         }}
                     >
-                        Mulai
+                        {state === 'ready' ? 'Mulai' : 'Menyiapkan…'}
                     </Button>
                 </>
             )}

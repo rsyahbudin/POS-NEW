@@ -16,8 +16,11 @@ class FaceMatcher
     /** Everybody else must be at least this much farther than the claimed person, or the face is too ambiguous to book. */
     public const MARGIN = 0.05;
 
-    /** A new face closer than this to someone already enrolled is the same person (or a look-alike): refused. */
-    public const DUPLICATE = 0.45;
+    /** A new face whose average is this close to the average of someone enrolled is the same person: refused. */
+    public const DUPLICATE = 0.4;
+
+    /** Each sample of one enrolment must be this close to their average, or the photos are too poor to trust. */
+    public const CONSISTENT = 0.4;
 
     /**
      * Is this face the face of the person who says they are at the camera? A 1:1 check against that person's own samples,
@@ -29,7 +32,7 @@ class FaceMatcher
      */
     public function verify(int $outletId, int $userId, array $descriptor): array
     {
-        $near = $this->nearestPerUser($outletId, $descriptor, null);
+        $near = $this->nearestPerUser($outletId, $descriptor);
         if (! isset($near[$userId])) {
             return ['ok' => false, 'reason' => 'not_enrolled', 'distance' => null];
         }
@@ -47,34 +50,60 @@ class FaceMatcher
     }
 
     /**
-     * The user whose face is nearly the same as this one, if any (used to stop one person enrolling as another).
+     * The user whose face is nearly the same as this enrolment, if any (used to stop one person enrolling as another).
+     * Averages are compared, not single samples: one blurred photo of anybody must not make two people look alike.
      *
-     * @param  list<float>  $descriptor
+     * @param  non-empty-list<list<float>>  $samples
      */
-    public function duplicateOf(int $outletId, array $descriptor, int $exceptUser): ?User
+    public function duplicateOf(int $outletId, array $samples, int $exceptUser): ?User
     {
-        $best = $this->nearestPerUser($outletId, $descriptor, $exceptUser);
-        if ($best === []) {
-            return null;
-        }
-        asort($best);
-        $id = array_key_first($best);
+        $mine = self::average($samples);
+        $best = FaceTemplate::query()->where('outlet_id', $outletId)->where('user_id', '!=', $exceptUser)->get(['user_id', 'descriptor'])
+            ->groupBy('user_id')
+            ->map(fn ($rows) => self::distance($mine, self::average(array_values($rows->map(fn (FaceTemplate $t) => $t->descriptor)->all()))))
+            ->sort();
+        $id = $best->keys()->first();
 
-        return $best[$id] < self::DUPLICATE ? User::query()->find($id) : null;
+        return $id !== null && $best[$id] < self::DUPLICATE ? User::query()->find($id) : null;
+    }
+
+    /** @param non-empty-list<list<float>> $samples */
+    public function consistent(array $samples): bool
+    {
+        $mean = self::average($samples);
+        foreach ($samples as $s) {
+            if (self::distance($s, $mean) > self::CONSISTENT) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<int, list<float>>  $samples
+     * @return list<float>
+     */
+    private static function average(array $samples): array
+    {
+        $sum = [];
+        foreach ($samples as $s) {
+            foreach ($s as $i => $v) {
+                $sum[$i] = ($sum[$i] ?? 0.0) + $v;
+            }
+        }
+
+        return array_values(array_map(fn (float $v): float => $v / max(1, count($samples)), $sum));
     }
 
     /**
      * @param  list<float>  $descriptor
      * @return array<int, float> user id => smallest distance over that person's samples
      */
-    private function nearestPerUser(int $outletId, array $descriptor, ?int $exceptUser): array
+    private function nearestPerUser(int $outletId, array $descriptor): array
     {
         $best = [];
-        $query = FaceTemplate::query()->where('outlet_id', $outletId);
-        if ($exceptUser !== null) {
-            $query->where('user_id', '!=', $exceptUser);
-        }
-        foreach ($query->get(['user_id', 'descriptor']) as $t) {
+        foreach (FaceTemplate::query()->where('outlet_id', $outletId)->get(['user_id', 'descriptor']) as $t) {
             $d = self::distance($descriptor, $t->descriptor);
             if ($d < ($best[$t->user_id] ?? INF)) {
                 $best[$t->user_id] = $d;

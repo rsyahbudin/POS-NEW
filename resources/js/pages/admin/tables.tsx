@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/copy';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     Copy,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { ImportDialog } from '@/components/pos/import-dialog';
+import { FormFooter } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import { Field, PageHeader, Select, Tabs } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
@@ -337,20 +339,15 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                                                     <DropdownMenuItem
                                                         className="h-11"
                                                         onSelect={() =>
-                                                            navigator.clipboard
-                                                                .writeText(
-                                                                    t.qr_url,
-                                                                )
-                                                                .then(
-                                                                    () =>
-                                                                        toast.success(
-                                                                            `Link ${t.name} disalin.`,
-                                                                        ),
-                                                                    () =>
-                                                                        toast.error(
-                                                                            'Gagal menyalin link.',
-                                                                        ),
-                                                                )
+                                                            void copyText(
+                                                                t.qr_url,
+                                                            ).then((done) => {
+                                                                if (done) {
+                                                                    toast.success(
+                                                                        `Link ${t.name} disalin.`,
+                                                                    );
+                                                                }
+                                                            })
                                                         }
                                                     >
                                                         <Copy /> Salin link QR
@@ -503,30 +500,32 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                             </Button>
                         </div>
                     )}
-                    <Button
-                        className="h-12"
-                        disabled={!areaForm.name.trim()}
-                        onClick={() =>
-                            // files only travel in a multipart POST
-                            router.post(
-                                `/admin/areas/${areaForm.id}`,
-                                {
-                                    _method: 'put',
-                                    name: areaForm.name,
-                                    note: areaForm.note,
-                                    photo: areaForm.file,
-                                    remove_photo: areaForm.remove ? 1 : 0,
-                                },
-                                {
-                                    preserveScroll: true,
-                                    forceFormData: true,
-                                    onSuccess: () => setAreaForm(null),
-                                },
-                            )
-                        }
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={!areaForm.name.trim()}
+                            onClick={() =>
+                                // files only travel in a multipart POST
+                                router.post(
+                                    `/admin/areas/${areaForm.id}`,
+                                    {
+                                        _method: 'put',
+                                        name: areaForm.name,
+                                        note: areaForm.note,
+                                        photo: areaForm.file,
+                                        remove_photo: areaForm.remove ? 1 : 0,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                        forceFormData: true,
+                                        onSuccess: () => setAreaForm(null),
+                                    },
+                                )
+                            }
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -576,23 +575,29 @@ export default function TablesPage({ areas }: { areas: Area[] }) {
                             ))}
                         </Select>
                     </Field>
-                    <Button
-                        className="h-12"
-                        disabled={!form.name.trim()}
-                        onClick={() => {
-                            const o = {
-                                preserveScroll: true,
-                                onSuccess: () => setForm(null),
-                            };
-                            if (form.id) {
-                                router.put(`/admin/tables/${form.id}`, form, o);
-                            } else {
-                                router.post('/admin/tables', form, o);
-                            }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={!form.name.trim()}
+                            onClick={() => {
+                                const o = {
+                                    preserveScroll: true,
+                                    onSuccess: () => setForm(null),
+                                };
+                                if (form.id) {
+                                    router.put(
+                                        `/admin/tables/${form.id}`,
+                                        form,
+                                        o,
+                                    );
+                                } else {
+                                    router.post('/admin/tables', form, o);
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

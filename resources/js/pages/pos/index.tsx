@@ -1440,8 +1440,8 @@ export default function PosPage(props: Props) {
                     </div>
                 )}
 
-                <main className="grid min-h-0 flex-1 gap-4 p-3 min-[600px]:grid-cols-[minmax(0,1fr)_272px] min-[600px]:gap-3 min-[600px]:p-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:p-5 2xl:grid-cols-[minmax(0,1fr)_392px]">
-                    <div className="flex min-h-0 flex-col gap-3">
+                <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-3 min-[600px]:grid-cols-[minmax(0,1fr)_272px] min-[600px]:gap-3 min-[600px]:p-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4 xl:p-5 2xl:grid-cols-[minmax(0,1fr)_392px]">
+                    <div className="flex min-h-0 min-w-0 flex-col gap-3">
                         <div
                             role="tablist"
                             className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 min-[600px]:hidden"
@@ -1472,16 +1472,16 @@ export default function PosPage(props: Props) {
 
                         {view === 'tables' ? (
                             <div className="min-h-0 flex-1 overflow-y-auto">
-                                <div className="mb-4 flex flex-wrap items-center gap-3">
-                                    <h1 className="font-display text-[26px] font-semibold">
+                                <div className="mb-3 flex flex-wrap items-center gap-3 min-[600px]:mb-4">
+                                    <h1 className="font-display text-[26px] font-semibold max-[599px]:sr-only">
                                         {t('Meja')}
                                     </h1>
-                                    <div className="ml-auto flex flex-wrap gap-2">
+                                    <div className="ml-auto flex flex-wrap gap-2 max-[599px]:grid max-[599px]:w-full max-[599px]:auto-cols-fr max-[599px]:grid-flow-col">
                                         {can.group_tables && (
                                             <Button
                                                 type="button"
                                                 variant="outline"
-                                                className="h-[52px] rounded-xl px-5 text-[15px] font-semibold"
+                                                className="h-[52px] rounded-xl px-5 text-[15px] font-semibold max-[599px]:h-16 max-[599px]:flex-col max-[599px]:gap-1 max-[599px]:px-1 max-[599px]:text-xs max-[599px]:leading-tight max-[599px]:whitespace-normal"
                                                 onClick={() =>
                                                     setDialog({
                                                         kind: 'group-tables',
@@ -1494,7 +1494,7 @@ export default function PosPage(props: Props) {
                                         <Button
                                             type="button"
                                             variant="outline"
-                                            className="h-[52px] rounded-xl px-5 text-[15px] font-semibold"
+                                            className="h-[52px] rounded-xl px-5 text-[15px] font-semibold max-[599px]:h-16 max-[599px]:flex-col max-[599px]:gap-1 max-[599px]:px-1 max-[599px]:text-xs max-[599px]:leading-tight max-[599px]:whitespace-normal"
                                             onClick={() =>
                                                 openTakeaway('dine_in')
                                             }
@@ -1504,7 +1504,7 @@ export default function PosPage(props: Props) {
                                         </Button>
                                         <Button
                                             type="button"
-                                            className="h-[52px] rounded-xl px-5 text-[15px] font-bold"
+                                            className="h-[52px] rounded-xl px-5 text-[15px] font-bold max-[599px]:h-16 max-[599px]:flex-col max-[599px]:gap-1 max-[599px]:px-1 max-[599px]:text-xs max-[599px]:leading-tight max-[599px]:whitespace-normal"
                                             onClick={() =>
                                                 openTakeaway('takeaway')
                                             }
@@ -1513,7 +1513,7 @@ export default function PosPage(props: Props) {
                                         </Button>
                                     </div>
                                 </div>
-                                <div className="relative mb-4">
+                                <div className="relative mb-3 min-[600px]:mb-4">
                                     <Search
                                         className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
                                         aria-hidden
@@ -1523,7 +1523,7 @@ export default function PosPage(props: Props) {
                                         enterKeyHint="search"
                                         autoCapitalize="off"
                                         autoCorrect="off"
-                                        className="h-[52px] w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-sm"
+                                        className="h-12 w-full rounded-[14px] border bg-card pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 min-[600px]:h-[52px] sm:text-sm"
                                         placeholder={t(
                                             'Cari nama tamu / nomor meja',
                                         )}
@@ -1557,13 +1557,13 @@ export default function PosPage(props: Props) {
                                         <h2 className="mb-2 text-sm font-medium text-muted-foreground">
                                             {t('Order terbuka (tanpa meja)')}
                                         </h2>
-                                        <div className="flex flex-wrap gap-2">
+                                        <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto min-[600px]:flex-wrap">
                                             {openTakeaways.map((o) => (
                                                 <Button
                                                     key={o.id}
                                                     type="button"
                                                     variant="outline"
-                                                    className="h-14 flex-col items-start justify-center gap-0 px-3 text-left"
+                                                    className="h-14 shrink-0 flex-col items-start justify-center gap-0 px-3 text-left"
                                                     onClick={() =>
                                                         openExisting(o.id)
                                                     }

@@ -55,9 +55,19 @@ final class SettingsCatalog
                     ['key' => 'qr.confirm_alert_seconds', 'type' => 'int', 'label' => 'Alarm jika belum dikonfirmasi (detik)', 'hint' => 'Hanya berlaku bila konfirmasi kasir diwajibkan. Bunyi dan notifikasi diulang sampai ditangani.', 'default' => 180, 'min' => 30, 'max' => 3600],
                 ],
             ], [
+                'title' => 'Halaman awal QR meja',
+                'fields' => [
+                    ['key' => 'qr.welcome_text', 'type' => 'text', 'label' => 'Teks sambutan', 'hint' => 'Tampil di bawah alamat. Kosongkan untuk memakai teks bawaan.', 'default' => '', 'max' => 200],
+                ],
+            ], [
                 'title' => 'Ajakan review Google',
                 'fields' => [
                     ['key' => 'qr.review_popup', 'type' => 'bool', 'label' => 'Ajak pelanggan memberi review Google setelah memesan', 'hint' => 'Muncul sebagai jendela kecil sekali setelah pesanan terkirim (tidak lebih dari sekali per 12 jam di HP yang sama), dengan tombol ke halaman review Google. Hanya tampil bila "Link review Google" diisi di Pengaturan > Profil outlet. Link yang sama selalu ada di Info kafe.', 'default' => true],
+                ],
+            ], [
+                'title' => 'Kritik & saran',
+                'fields' => [
+                    ['key' => 'qr.feedback', 'type' => 'bool', 'default' => false, 'label' => 'Terima kritik & saran dari QR meja', 'hint' => 'Tamu memberi penilaian dan tulisan dari HP. Masuk ke halaman Kritik & saran dan email laporan harian. Saat aktif, ajakan review Google pindah ke layar terima kasih.'],
                 ],
             ], [
                 'title' => 'Panggil waiter dari meja',

@@ -313,10 +313,11 @@ class AttendanceController extends Controller
         ]);
         $samples = array_map(fn (array $s) => array_values(array_map('floatval', $s)), $data['samples']);
 
-        foreach ($samples as $s) {
-            if ($other = $this->matcher->duplicateOf($id, $s, $user->id)) {
-                return back()->with('error', "Wajah ini mirip dengan {$other->name} yang sudah terdaftar. Pastikan yang difoto benar-benar {$user->name}.");
-            }
+        if (! $this->matcher->consistent($samples)) {
+            return back()->with('error', 'Foto wajah tidak konsisten. Ulangi di tempat terang, wajah saja di depan kamera, tanpa masker.');
+        }
+        if ($other = $this->matcher->duplicateOf($id, $samples, $user->id)) {
+            return back()->with('error', "Wajah ini mirip dengan {$other->name} yang sudah terdaftar. Pastikan yang difoto benar-benar {$user->name}. Bila wajah {$other->name} dulu difoto kurang jelas, daftarkan ulang wajahnya.");
         }
         FaceTemplate::query()->where('user_id', $user->id)->delete();
         foreach ($samples as $s) {

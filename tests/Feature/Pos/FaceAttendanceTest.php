@@ -456,3 +456,19 @@ it('lets a MOD register staff faces with the face-only right, without the team r
     $this->actingAs($mod)->delete("/attendance/faces/{$cashier->id}")->assertForbidden();
     $this->actingAs($manager)->get('/attendance/faces')->assertOk()->assertInertia(fn ($p) => $p->where('can_forget', true));
 });
+
+it('refuses an enrolment whose photos disagree, and one that is somebody already enrolled', function () {
+    setting('attendance.enabled', true);
+    $owner = userWithRole('owner');
+    $budi = userWithRole('waiter');
+    $siti = userWithRole('kitchen');
+    enrolled($budi, 3);
+    $send = fn (array $samples) => $this->actingAs($owner)->post("/attendance/faces/{$siti->id}", ['consent' => true, 'samples' => $samples]);
+
+    $send([face(5), face(5, 0.1), face(11)])->assertSessionHas('error');
+    $send([face(3), face(3, 0.1), face(3, 0.2)])->assertSessionHas('error');
+    expect(FaceTemplate::query()->where('user_id', $siti->id)->count())->toBe(0);
+
+    $send([face(5), face(5, 0.1), face(5, 0.2)])->assertSessionHas('success');
+    expect(FaceTemplate::query()->where('user_id', $siti->id)->count())->toBe(3);
+});

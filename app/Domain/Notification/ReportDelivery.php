@@ -3,6 +3,7 @@
 namespace App\Domain\Notification;
 
 use App\Domain\Expense\Models\Expense;
+use App\Domain\Floor\Models\GuestFeedback;
 use App\Domain\Member\MemberService;
 use App\Domain\Notification\Jobs\DeliverMessageJob;
 use App\Domain\Payment\Models\Payment;
@@ -109,6 +110,7 @@ class ReportDelivery
             'expenses' => $this->expenses($date),
             'shifts' => $this->shiftRows($date),
             'notes' => ShiftNote::forDay((int) app(OutletContext::class)->id(), $date),
+            'feedback' => GuestFeedback::query()->where('outlet_id', app(OutletContext::class)->id())->whereDate('business_date', $date)->with('table:id,name')->oldest('id')->get()->map(fn (GuestFeedback $f) => $f->present())->all(),
             'weekLabel' => $day->translatedFormat('l, d M'),
             'pdf' => false,
             'url' => url("/admin/reports/sales?from={$date}&to={$date}"),

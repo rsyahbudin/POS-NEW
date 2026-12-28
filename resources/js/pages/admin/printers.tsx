@@ -1,6 +1,8 @@
+import { copyText } from '@/lib/copy';
 import { Head, Link, router } from '@inertiajs/react';
 import { Copy, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { FormFooter, FormGroup } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -323,9 +325,7 @@ export default function PrintersPage({
                             <Button
                                 variant="outline"
                                 className="h-10 w-fit"
-                                onClick={() =>
-                                    void navigator.clipboard.writeText(command)
-                                }
+                                onClick={() => void copyText(command)}
                             >
                                 <Copy /> Salin perintah
                             </Button>
@@ -383,204 +383,218 @@ export default function PrintersPage({
                     onClose={() => setForm(null)}
                     title={form.id ? 'Ubah printer' : 'Tambah printer'}
                 >
-                    <Field label="Nama printer">
-                        <Input
-                            className="h-11"
-                            value={form.name}
-                            placeholder="mis. Printer Bar"
-                            onChange={(e) =>
-                                setForm({ ...form, name: e.target.value })
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Mencetak apa"
-                        hint="Satu printer boleh mencetak beberapa hal. Centang semua yang dicetak printer ini."
-                    >
-                        <div className="grid gap-2">
-                            {kinds.map((k) => (
-                                <label
-                                    key={k.key}
-                                    className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        className="size-5"
-                                        checked={form.roles.includes(k.key)}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                roles: e.target.checked
-                                                    ? [...form.roles, k.key]
-                                                    : form.roles.filter(
-                                                          (x) => x !== k.key,
-                                                      ),
-                                            })
-                                        }
-                                    />
-                                    {k.label}
-                                </label>
-                            ))}
-                        </div>
-                    </Field>
-                    {form.roles.includes('ticket') && (
-                        <label className="flex min-h-11 items-start gap-2 text-sm">
-                            <input
-                                type="checkbox"
-                                className="mt-0.5 size-5 shrink-0"
-                                checked={form.is_checker}
+                    <FormGroup title="Printer">
+                        <Field label="Nama printer">
+                            <Input
+                                className="h-11"
+                                value={form.name}
+                                placeholder="mis. Printer Bar"
                                 onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        is_checker: e.target.checked,
-                                    })
+                                    setForm({ ...form, name: e.target.value })
                                 }
                             />
-                            <span>
-                                Printer checker
-                                <span className="block text-muted-foreground">
-                                    Menerima semua item tiap pesanan, dengan
-                                    kotak [ ] untuk dicentang saat diantar.
-                                </span>
-                            </span>
-                        </label>
-                    )}
-                    {features.stations &&
-                        !form.is_checker &&
-                        form.roles.includes('ticket') && (
-                            <Field
-                                label="Station"
-                                hint="Printer ini hanya mencetak pesanan dari station yang dipilih (mis. Bar atau Dapur)."
-                            >
-                                <Select
-                                    value={form.station_id ?? ''}
+                        </Field>
+                        <Field
+                            label="Mencetak apa"
+                            hint="Satu printer boleh mencetak beberapa hal. Centang semua yang dicetak printer ini."
+                        >
+                            <div className="grid gap-2">
+                                {kinds.map((k) => (
+                                    <label
+                                        key={k.key}
+                                        className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            className="size-5"
+                                            checked={form.roles.includes(k.key)}
+                                            onChange={(e) =>
+                                                setForm({
+                                                    ...form,
+                                                    roles: e.target.checked
+                                                        ? [...form.roles, k.key]
+                                                        : form.roles.filter(
+                                                              (x) =>
+                                                                  x !== k.key,
+                                                          ),
+                                                })
+                                            }
+                                        />
+                                        {k.label}
+                                    </label>
+                                ))}
+                            </div>
+                        </Field>
+                        {form.roles.includes('ticket') && (
+                            <label className="flex min-h-11 items-start gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 size-5 shrink-0"
+                                    checked={form.is_checker}
                                     onChange={(e) =>
                                         setForm({
                                             ...form,
-                                            station_id: e.target.value
-                                                ? Number(e.target.value)
-                                                : null,
+                                            is_checker: e.target.checked,
+                                        })
+                                    }
+                                />
+                                <span>
+                                    Printer checker
+                                    <span className="block text-muted-foreground">
+                                        Menerima semua item tiap pesanan, dengan
+                                        kotak [ ] untuk dicentang saat diantar.
+                                    </span>
+                                </span>
+                            </label>
+                        )}
+                        {features.stations &&
+                            !form.is_checker &&
+                            form.roles.includes('ticket') && (
+                                <Field
+                                    label="Station"
+                                    hint="Printer ini hanya mencetak pesanan dari station yang dipilih (mis. Bar atau Dapur)."
+                                >
+                                    <Select
+                                        value={form.station_id ?? ''}
+                                        onChange={(e) =>
+                                            setForm({
+                                                ...form,
+                                                station_id: e.target.value
+                                                    ? Number(e.target.value)
+                                                    : null,
+                                            })
+                                        }
+                                    >
+                                        <option value="">Semua station</option>
+                                        {stations.map((s) => (
+                                            <option key={s.id} value={s.id}>
+                                                {s.name}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                            )}
+                    </FormGroup>
+                    <FormGroup title="Kertas">
+                        <div className="grid grid-cols-2 gap-2">
+                            <Field label="Lebar kertas">
+                                <Select
+                                    value={form.paper_width}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            paper_width: Number(e.target.value),
                                         })
                                     }
                                 >
-                                    <option value="">Semua station</option>
-                                    {stations.map((s) => (
-                                        <option key={s.id} value={s.id}>
-                                            {s.name}
-                                        </option>
-                                    ))}
+                                    <option value={58}>58 mm</option>
+                                    <option value={80}>80 mm</option>
                                 </Select>
                             </Field>
-                        )}
-                    <div className="grid grid-cols-2 gap-2">
-                        <Field label="Lebar kertas">
-                            <Select
-                                value={form.paper_width}
+                            <Field label="Jumlah salinan">
+                                <Input
+                                    className="h-11"
+                                    type="number"
+                                    min={1}
+                                    max={5}
+                                    value={form.copies}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            copies: Math.max(
+                                                1,
+                                                Math.min(
+                                                    5,
+                                                    Number(e.target.value) || 1,
+                                                ),
+                                            ),
+                                        })
+                                    }
+                                />
+                            </Field>
+                        </div>
+                    </FormGroup>
+                    <FormGroup title="Sambungan">
+                        <div className="grid grid-cols-[1fr_6rem] gap-2">
+                            <Field
+                                label="Alamat IP printer LAN (opsional)"
+                                hint="Isi untuk printer jaringan yang dilayani jembatan cetak. Kosongkan untuk printer yang tersambung ke perangkat (Bluetooth, USB, QZ Tray)."
+                            >
+                                <Input
+                                    className="h-11"
+                                    inputMode="decimal"
+                                    value={form.host ?? ''}
+                                    placeholder="192.168.1.50"
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            host: e.target.value.trim() || null,
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label="Port">
+                                <Input
+                                    className="h-11"
+                                    type="number"
+                                    min={1}
+                                    max={65535}
+                                    value={form.port}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            port:
+                                                Number(e.target.value) || 9100,
+                                        })
+                                    }
+                                />
+                            </Field>
+                        </div>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                className="size-5"
+                                checked={form.is_active}
                                 onChange={(e) =>
                                     setForm({
                                         ...form,
-                                        paper_width: Number(e.target.value),
+                                        is_active: e.target.checked,
                                     })
+                                }
+                            />
+                            Aktif
+                        </label>
+                    </FormGroup>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                form.name.trim() === '' ||
+                                form.roles.length === 0
+                            }
+                            onClick={save}
+                        >
+                            Simpan
+                        </Button>
+                        {form.id && (
+                            <Button
+                                variant="ghost"
+                                className="h-11 text-destructive"
+                                onClick={() =>
+                                    confirm(`Hapus printer ${form.name}?`) &&
+                                    router.delete(
+                                        `/admin/printers/${form.id}`,
+                                        {
+                                            preserveScroll: true,
+                                            onSuccess: () => setForm(null),
+                                        },
+                                    )
                                 }
                             >
-                                <option value={58}>58 mm</option>
-                                <option value={80}>80 mm</option>
-                            </Select>
-                        </Field>
-                        <Field label="Jumlah salinan">
-                            <Input
-                                className="h-11"
-                                type="number"
-                                min={1}
-                                max={5}
-                                value={form.copies}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        copies: Math.max(
-                                            1,
-                                            Math.min(
-                                                5,
-                                                Number(e.target.value) || 1,
-                                            ),
-                                        ),
-                                    })
-                                }
-                            />
-                        </Field>
-                    </div>
-                    <div className="grid grid-cols-[1fr_6rem] gap-2">
-                        <Field
-                            label="Alamat IP printer LAN (opsional)"
-                            hint="Isi untuk printer jaringan yang dilayani jembatan cetak. Kosongkan untuk printer yang tersambung ke perangkat (Bluetooth, USB, QZ Tray)."
-                        >
-                            <Input
-                                className="h-11"
-                                inputMode="decimal"
-                                value={form.host ?? ''}
-                                placeholder="192.168.1.50"
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        host: e.target.value.trim() || null,
-                                    })
-                                }
-                            />
-                        </Field>
-                        <Field label="Port">
-                            <Input
-                                className="h-11"
-                                type="number"
-                                min={1}
-                                max={65535}
-                                value={form.port}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        port: Number(e.target.value) || 9100,
-                                    })
-                                }
-                            />
-                        </Field>
-                    </div>
-                    <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            className="size-5"
-                            checked={form.is_active}
-                            onChange={(e) =>
-                                setForm({
-                                    ...form,
-                                    is_active: e.target.checked,
-                                })
-                            }
-                        />
-                        Aktif
-                    </label>
-                    <Button
-                        className="h-12"
-                        disabled={
-                            form.name.trim() === '' || form.roles.length === 0
-                        }
-                        onClick={save}
-                    >
-                        Simpan
-                    </Button>
-                    {form.id && (
-                        <Button
-                            variant="ghost"
-                            className="h-11 text-destructive"
-                            onClick={() =>
-                                confirm(`Hapus printer ${form.name}?`) &&
-                                router.delete(`/admin/printers/${form.id}`, {
-                                    preserveScroll: true,
-                                    onSuccess: () => setForm(null),
-                                })
-                            }
-                        >
-                            Hapus printer
-                        </Button>
-                    )}
+                                Hapus printer
+                            </Button>
+                        )}
+                    </FormFooter>
                 </Modal>
             )}
         </>

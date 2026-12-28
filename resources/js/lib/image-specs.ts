@@ -18,21 +18,21 @@ export const IMAGE_SPECS = {
         recommend: { w: 800, h: 800 },
         maxMb: IMAGE_MAX_MB,
         aspect: 'aspect-square',
-        note: `Disarankan 800 × 800 px (persegi). Maks ${IMAGE_MAX_MB} MB. Otomatis diubah ke WebP, sisi terpanjang maks 800 px.`,
+        note: `Otomatis diubah ke WebP, sisi terpanjang maks 800 px.`,
     },
     /** Outlet logo on QR welcome. Server → WebP ≤800px. */
     logo: {
         recommend: { w: 512, h: 512 },
         maxMb: IMAGE_MAX_MB,
         aspect: 'aspect-square',
-        note: `Disarankan 512 × 512 px (persegi, latar polos). Maks ${IMAGE_MAX_MB} MB. Otomatis diubah ke WebP, sisi terpanjang maks 800 px.`,
+        note: `Otomatis diubah ke WebP, sisi terpanjang maks 800 px.`,
     },
-    /** QR customer banner. Server → WebP ≤1400px. */
+    /** QR customer banner: near-square on the welcome screen, a wide strip on the menu. Server → WebP ≤1400px. */
     banner: {
-        recommend: { w: 1400, h: 600 },
+        recommend: { w: 1200, h: 1200 },
         maxMb: IMAGE_MAX_MB,
-        aspect: 'aspect-[7/3]',
-        note: `Disarankan 1400 × 600 px (lebar ~7:3, foto interior/promo). Maks ${IMAGE_MAX_MB} MB. Otomatis diubah ke WebP, sisi terpanjang maks 1400 px.`,
+        aspect: 'aspect-square',
+        note: `Foto persegi. Di halaman awal QR tampil hampir penuh, di halaman menu hanya bagian tengahnya (memanjang). Taruh objek utama di tengah, hindari tulisan di pinggir.`,
     },
     /** Receipt / nota photos (belanja, kas, pengeluaran). */
     receipt: {

@@ -63,7 +63,7 @@ class MenuController extends Controller
                 'modifier_group_ids' => $p->modifierGroups->pluck('id')->all(),
                 'printer_ids' => $p->printers->pluck('id')->all(),
                 'is_bundle' => $p->is_bundle,
-                'components' => $p->bundleItems->map(fn ($b) => ['product_id' => $b->product_id, 'category_id' => $b->category_id, 'variant_id' => $b->variant_id, 'ask_modifiers' => $b->ask_modifiers, 'qty' => $b->qty])->all(),
+                'components' => $p->bundleItems->map(fn ($b) => ['product_id' => $b->product_id, 'category_id' => $b->category_id, 'choice_ids' => $b->choice_ids, 'variant_id' => $b->variant_id, 'ask_modifiers' => $b->ask_modifiers, 'qty' => $b->qty])->all(),
                 'recipe_lines' => $canRecipe
                     ? $p->recipeLines->map(fn (RecipeLine $l) => ['variant_id' => $l->variant_id, 'ingredient_id' => $l->ingredient_id, 'qty' => $l->qty])->values()->all()
                     : [],
@@ -158,8 +158,10 @@ class MenuController extends Controller
             'printer_ids' => 'nullable|array', 'printer_ids.*' => ['integer', Printer::existsFor($outletId, 'ticket')],
             'is_bundle' => 'boolean',
             'components' => 'nullable|array|max:30',
-            'components.*.product_id' => ['nullable', 'required_without:components.*.category_id', 'integer', Rule::exists('products', 'id')->where('outlet_id', $outletId)],
+            'components.*.product_id' => ['nullable', 'required_without_all:components.*.category_id,components.*.choice_ids', 'integer', Rule::exists('products', 'id')->where('outlet_id', $outletId)],
             'components.*.category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('outlet_id', $outletId)],
+            'components.*.choice_ids' => 'nullable|array|max:30',
+            'components.*.choice_ids.*' => ['integer', Rule::exists('products', 'id')->where('outlet_id', $outletId)],
             'components.*.variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')],
             'components.*.ask_modifiers' => 'boolean',
             'components.*.qty' => 'required|integer|min:1|max:50',
@@ -224,8 +226,8 @@ class MenuController extends Controller
      * An item with variants either has the variant the bundle includes fixed (Es Teh Manis, Iced) or leaves it to the guest (no variant set).
      * The guest can also be given the item's own options (sambal, sweetness) to pick.
      *
-     * @param  array<int, array{product_id?: int|null, category_id?: int|null, variant_id?: int|null, ask_modifiers?: bool, qty: int}>  $components
-     * @return list<array{product_id: int|null, category_id: int|null, variant_id: int|null, ask_modifiers: bool, qty: int}>
+     * @param  array<int, array{product_id?: int|null, category_id?: int|null, choice_ids?: array<int, int|string>|null, variant_id?: int|null, ask_modifiers?: bool, qty: int}>  $components
+     * @return list<array{product_id: int|null, category_id: int|null, choice_ids?: list<int>|null, variant_id: int|null, ask_modifiers: bool, qty: int}>
      */
     private function bundleParts(array $components, ?Product $bundle): array
     {
@@ -233,7 +235,7 @@ class MenuController extends Controller
             throw ValidationException::withMessages(['components' => 'Paket harus berisi minimal satu menu.']);
         }
         // a line is a fixed menu item, or one menu item of a category that the guest picks
-        $fixed = array_values(array_filter($components, fn (array $c): bool => empty($c['category_id']) && ! empty($c['product_id'])));
+        $fixed = array_values(array_filter($components, fn (array $c): bool => empty($c['category_id']) && ! isset($c['choice_ids']) && ! empty($c['product_id'])));
         $ids = array_map(fn (array $c): int => (int) $c['product_id'], $fixed);
         if (count($ids) !== count(array_unique($ids))) {
             throw ValidationException::withMessages(['components' => 'Satu menu hanya boleh sekali dalam paket; naikkan jumlahnya.']);
@@ -244,6 +246,21 @@ class MenuController extends Controller
         $products = Product::query()->whereIn('id', $ids)->with('variants')->get()->keyBy('id');
         $parts = [];
         foreach ($components as $c) {
+            if (isset($c['choice_ids'])) {
+                $choices = array_values(array_unique(array_map(intval(...), $c['choice_ids'])));
+                if (count($choices) < 2) {
+                    throw ValidationException::withMessages(['components' => 'Pilihan menu minimal 2.']);
+                }
+                if (($bundle !== null && in_array($bundle->id, $choices, true)) || Product::query()->whereIn('id', $choices)->where('is_bundle', true)->exists()) {
+                    throw ValidationException::withMessages(['components' => 'Pilihan menu tidak boleh berupa paket.']);
+                }
+                $parts[] = [
+                    'product_id' => null, 'category_id' => null, 'choice_ids' => $choices, 'variant_id' => null, 'qty' => (int) $c['qty'],
+                    'ask_modifiers' => ! empty($c['ask_modifiers']),
+                ];
+
+                continue;
+            }
             if (! empty($c['category_id'])) {
                 $parts[] = [
                     'product_id' => null, 'category_id' => (int) $c['category_id'], 'variant_id' => null, 'qty' => (int) $c['qty'],

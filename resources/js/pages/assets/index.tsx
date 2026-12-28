@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { InfoNote, InfoTip } from '@/components/pos/info-tip';
 import { ImportDialog } from '@/components/pos/import-dialog';
 import { canImport, importPermissions } from '@/lib/can-import';
+import { FormFooter, FormGroup } from '@/components/pos/form-layout';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -1096,46 +1097,48 @@ export default function AssetsPage({
                             <Plus /> Kategori
                         </Button>
                     </div>
-                    <Button
-                        className="h-12"
-                        disabled={
-                            defaultLifeAmount === '' ||
-                            defaultRateAmount === '' ||
-                            lifeRows.length === 0 ||
-                            lifeRows.some(
-                                (r) =>
-                                    r.name.trim() === '' ||
-                                    r.life_amount === '' ||
-                                    r.rate_amount === '' ||
-                                    Number(r.life_amount) < 1 ||
-                                    Number(r.rate_amount) < 1,
-                            )
-                        }
-                        onClick={() =>
-                            router.put(
-                                '/assets/category-lives',
-                                {
-                                    default_life_amount: defaultLifeAmount,
-                                    default_life_unit: defaultLifeUnit,
-                                    default_rate_mode: defaultRateMode,
-                                    default_rate_amount: defaultRateAmount,
-                                    categories: lifeRows.map((r) => ({
-                                        name: r.name.trim(),
-                                        life_amount: Number(r.life_amount),
-                                        life_unit: r.life_unit,
-                                        rate_mode: r.rate_mode,
-                                        rate_amount: Number(r.rate_amount),
-                                    })),
-                                },
-                                {
-                                    ...opts,
-                                    onSuccess: () => setLivesOpen(false),
-                                },
-                            )
-                        }
-                    >
-                        Simpan depresiasi
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                defaultLifeAmount === '' ||
+                                defaultRateAmount === '' ||
+                                lifeRows.length === 0 ||
+                                lifeRows.some(
+                                    (r) =>
+                                        r.name.trim() === '' ||
+                                        r.life_amount === '' ||
+                                        r.rate_amount === '' ||
+                                        Number(r.life_amount) < 1 ||
+                                        Number(r.rate_amount) < 1,
+                                )
+                            }
+                            onClick={() =>
+                                router.put(
+                                    '/assets/category-lives',
+                                    {
+                                        default_life_amount: defaultLifeAmount,
+                                        default_life_unit: defaultLifeUnit,
+                                        default_rate_mode: defaultRateMode,
+                                        default_rate_amount: defaultRateAmount,
+                                        categories: lifeRows.map((r) => ({
+                                            name: r.name.trim(),
+                                            life_amount: Number(r.life_amount),
+                                            life_unit: r.life_unit,
+                                            rate_mode: r.rate_mode,
+                                            rate_amount: Number(r.rate_amount),
+                                        })),
+                                    },
+                                    {
+                                        ...opts,
+                                        onSuccess: () => setLivesOpen(false),
+                                    },
+                                )
+                            }
+                        >
+                            Simpan depresiasi
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -1149,252 +1152,274 @@ export default function AssetsPage({
                     title={form.id ? 'Ubah aset' : 'Tambah aset'}
                     className="sm:max-w-xl"
                 >
-                    <Field label="Nama" error={errors?.name}>
-                        <Input
-                            className="h-11"
-                            value={form.name}
-                            placeholder="mis. Mesin espresso"
-                            onChange={(e) =>
-                                setForm({ ...form, name: e.target.value })
-                            }
-                        />
-                    </Field>
-                    <div className="grid grid-cols-2 gap-3">
-                        <Field
-                            label="Kategori"
-                            error={errors?.category}
-                            hint={
-                                form.category && !newCategory
-                                    ? lifeFor(form.category).label
-                                    : newCategory
-                                      ? 'Kategori baru pakai aturan default; bisa diubah di Atur depresiasi'
-                                      : 'Pilih atau buat kategori baru'
-                            }
-                        >
-                            {newCategory ? (
-                                <div className="grid gap-2">
-                                    <Input
-                                        className="h-11"
-                                        placeholder="Nama kategori baru"
-                                        value={form.category}
-                                        maxLength={40}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                category: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <button
-                                        type="button"
-                                        className="text-left text-sm text-muted-foreground underline"
-                                        onClick={() => {
-                                            setNewCategory(false);
-                                            setForm({
-                                                ...form,
-                                                category:
-                                                    categoryDefaults[0]?.name ??
-                                                    '',
-                                            });
-                                        }}
-                                    >
-                                        Pilih dari daftar
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="grid gap-2">
-                                    <Select
-                                        value={form.category}
-                                        onChange={(e) => {
-                                            if (e.target.value === '__new__') {
-                                                setNewCategory(true);
-                                                setForm({
-                                                    ...form,
-                                                    category: '',
-                                                });
-                                                return;
-                                            }
-                                            setForm({
-                                                ...form,
-                                                category: e.target.value,
-                                            });
-                                        }}
-                                    >
-                                        <option value="" disabled>
-                                            Pilih kategori
-                                        </option>
-                                        {categoryDefaults.map((c) => (
-                                            <option key={c.name} value={c.name}>
-                                                {c.name}
-                                            </option>
-                                        ))}
-                                        <option value="__new__">
-                                            + Buat kategori baru…
-                                        </option>
-                                    </Select>
-                                </div>
-                            )}
-                        </Field>
-                        <Field
-                            label="Kode aset"
-                            hint="Dibuat otomatis, tidak bisa diubah"
-                        >
-                            <Input
-                                className="h-11 bg-muted"
-                                value={form.code || 'Otomatis (AST-xxxx)'}
-                                readOnly
-                                disabled
-                            />
-                        </Field>
-                        <Field label="Merek">
+                    <FormGroup title="Barang">
+                        <Field label="Nama" error={errors?.name}>
                             <Input
                                 className="h-11"
-                                value={form.brand}
+                                value={form.name}
+                                placeholder="mis. Mesin espresso"
                                 onChange={(e) =>
-                                    setForm({ ...form, brand: e.target.value })
+                                    setForm({ ...form, name: e.target.value })
                                 }
                             />
                         </Field>
-                        <Field label="Model">
-                            <Input
-                                className="h-11"
-                                value={form.model}
-                                onChange={(e) =>
-                                    setForm({ ...form, model: e.target.value })
-                                }
-                            />
-                        </Field>
-                        <Field label="No. seri">
-                            <Input
-                                className="h-11"
-                                value={form.serial}
-                                onChange={(e) =>
-                                    setForm({ ...form, serial: e.target.value })
-                                }
-                            />
-                        </Field>
-                        <Field
-                            label="Jumlah unit"
-                            hint={
-                                form.id
-                                    ? 'Ubah lewat Detail → Ubah jumlah, supaya pecah, hilang, atau beli lagi tercatat.'
-                                    : undefined
-                            }
-                        >
-                            <Input
-                                className="h-11"
-                                type="number"
-                                min={1}
-                                value={form.quantity}
-                                readOnly={Boolean(form.id)}
-                                disabled={Boolean(form.id)}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        quantity:
-                                            e.target.value === ''
-                                                ? ''
-                                                : Number(e.target.value),
-                                    })
-                                }
-                            />
-                        </Field>
-                        <Field label="Tanggal beli">
-                            <Input
-                                className="h-11"
-                                type="date"
-                                value={form.purchased_on}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        purchased_on: e.target.value,
-                                    })
-                                }
-                            />
-                        </Field>
-                        <Field label="Harga per unit">
-                            <MoneyInput
-                                value={form.purchase_price}
-                                onChange={(v) =>
-                                    setForm({ ...form, purchase_price: v })
-                                }
-                            />
-                        </Field>
-                        <Field label="Lokasi">
-                            <Input
-                                className="h-11"
-                                value={form.location}
-                                placeholder="mis. Bar, Dapur, Gudang"
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        location: e.target.value,
-                                    })
-                                }
-                            />
-                        </Field>
-                        <Field label="Kondisi">
-                            <Select
-                                value={form.condition}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        condition: e.target.value,
-                                    })
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="Kategori"
+                                error={errors?.category}
+                                hint={
+                                    form.category && !newCategory
+                                        ? lifeFor(form.category).label
+                                        : newCategory
+                                          ? 'Kategori baru pakai aturan default; bisa diubah di Atur depresiasi'
+                                          : 'Pilih atau buat kategori baru'
                                 }
                             >
-                                {conditions.map((c) => (
-                                    <option key={c.key} value={c.key}>
-                                        {c.label}
-                                    </option>
-                                ))}
-                            </Select>
+                                {newCategory ? (
+                                    <div className="grid gap-2">
+                                        <Input
+                                            className="h-11"
+                                            placeholder="Nama kategori baru"
+                                            value={form.category}
+                                            maxLength={40}
+                                            onChange={(e) =>
+                                                setForm({
+                                                    ...form,
+                                                    category: e.target.value,
+                                                })
+                                            }
+                                        />
+                                        <button
+                                            type="button"
+                                            className="text-left text-sm text-muted-foreground underline"
+                                            onClick={() => {
+                                                setNewCategory(false);
+                                                setForm({
+                                                    ...form,
+                                                    category:
+                                                        categoryDefaults[0]
+                                                            ?.name ?? '',
+                                                });
+                                            }}
+                                        >
+                                            Pilih dari daftar
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="grid gap-2">
+                                        <Select
+                                            value={form.category}
+                                            onChange={(e) => {
+                                                if (
+                                                    e.target.value === '__new__'
+                                                ) {
+                                                    setNewCategory(true);
+                                                    setForm({
+                                                        ...form,
+                                                        category: '',
+                                                    });
+                                                    return;
+                                                }
+                                                setForm({
+                                                    ...form,
+                                                    category: e.target.value,
+                                                });
+                                            }}
+                                        >
+                                            <option value="" disabled>
+                                                Pilih kategori
+                                            </option>
+                                            {categoryDefaults.map((c) => (
+                                                <option
+                                                    key={c.name}
+                                                    value={c.name}
+                                                >
+                                                    {c.name}
+                                                </option>
+                                            ))}
+                                            <option value="__new__">
+                                                + Buat kategori baru…
+                                            </option>
+                                        </Select>
+                                    </div>
+                                )}
+                            </Field>
+                            <Field
+                                label="Kode aset"
+                                hint="Dibuat otomatis, tidak bisa diubah"
+                            >
+                                <Input
+                                    className="h-11 bg-muted"
+                                    value={form.code || 'Otomatis (AST-xxxx)'}
+                                    readOnly
+                                    disabled
+                                />
+                            </Field>
+                            <Field label="Merek">
+                                <Input
+                                    className="h-11"
+                                    value={form.brand}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            brand: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label="Model">
+                                <Input
+                                    className="h-11"
+                                    value={form.model}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            model: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label="No. seri">
+                                <Input
+                                    className="h-11"
+                                    value={form.serial}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            serial: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                        </div>
+                    </FormGroup>
+                    <FormGroup title="Pembelian dan kondisi">
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="Jumlah unit"
+                                hint={
+                                    form.id
+                                        ? 'Ubah lewat Detail → Ubah jumlah, supaya pecah, hilang, atau beli lagi tercatat.'
+                                        : undefined
+                                }
+                            >
+                                <Input
+                                    className="h-11"
+                                    type="number"
+                                    min={1}
+                                    value={form.quantity}
+                                    readOnly={Boolean(form.id)}
+                                    disabled={Boolean(form.id)}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            quantity:
+                                                e.target.value === ''
+                                                    ? ''
+                                                    : Number(e.target.value),
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label="Tanggal beli">
+                                <Input
+                                    className="h-11"
+                                    type="date"
+                                    value={form.purchased_on}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            purchased_on: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label="Harga per unit">
+                                <MoneyInput
+                                    value={form.purchase_price}
+                                    onChange={(v) =>
+                                        setForm({ ...form, purchase_price: v })
+                                    }
+                                />
+                            </Field>
+                            <Field label="Lokasi">
+                                <Input
+                                    className="h-11"
+                                    value={form.location}
+                                    placeholder="mis. Bar, Dapur, Gudang"
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            location: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label="Kondisi">
+                                <Select
+                                    value={form.condition}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            condition: e.target.value,
+                                        })
+                                    }
+                                >
+                                    {conditions.map((c) => (
+                                        <option key={c.key} value={c.key}>
+                                            {c.label}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </Field>
+                        </div>
+                        <Field label="Catatan">
+                            <Input
+                                className="h-11"
+                                value={form.notes}
+                                onChange={(e) =>
+                                    setForm({ ...form, notes: e.target.value })
+                                }
+                            />
                         </Field>
-                    </div>
-                    <Field label="Catatan">
-                        <Input
-                            className="h-11"
-                            value={form.notes}
-                            onChange={(e) =>
-                                setForm({ ...form, notes: e.target.value })
+                    </FormGroup>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                form.name.trim() === '' ||
+                                form.category.trim() === '' ||
+                                form.quantity === ''
                             }
-                        />
-                    </Field>
-                    <Button
-                        className="h-12"
-                        disabled={
-                            form.name.trim() === '' ||
-                            form.category.trim() === '' ||
-                            form.quantity === ''
-                        }
-                        onClick={() => {
-                            const body = {
-                                name: form.name,
-                                category: form.category,
-                                brand: form.brand || null,
-                                model: form.model || null,
-                                serial: form.serial || null,
-                                quantity: form.quantity,
-                                purchase_price: form.purchase_price || 0,
-                                purchased_on: form.purchased_on || null,
-                                location: form.location || null,
-                                condition: form.condition,
-                                notes: form.notes || null,
-                            };
-                            const o = {
-                                ...opts,
-                                onSuccess: () => setForm(null),
-                            };
+                            onClick={() => {
+                                const body = {
+                                    name: form.name,
+                                    category: form.category,
+                                    brand: form.brand || null,
+                                    model: form.model || null,
+                                    serial: form.serial || null,
+                                    quantity: form.quantity,
+                                    purchase_price: form.purchase_price || 0,
+                                    purchased_on: form.purchased_on || null,
+                                    location: form.location || null,
+                                    condition: form.condition,
+                                    notes: form.notes || null,
+                                };
+                                const o = {
+                                    ...opts,
+                                    onSuccess: () => setForm(null),
+                                };
 
-                            if (form.id) {
-                                router.put(`/assets/${form.id}`, body, o);
-                            } else {
-                                router.post('/assets', body, o);
-                            }
-                        }}
-                    >
-                        Simpan
-                    </Button>
+                                if (form.id) {
+                                    router.put(`/assets/${form.id}`, body, o);
+                                } else {
+                                    router.post('/assets', body, o);
+                                }
+                            }}
+                        >
+                            Simpan
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -1481,28 +1506,30 @@ export default function AssetsPage({
                             }
                         />
                     </Field>
-                    <Button
-                        className="h-12"
-                        onClick={() =>
-                            router.post(
-                                `/assets/${log.asset.id}/logs`,
-                                {
-                                    type: log.type,
-                                    happened_on: log.happened_on,
-                                    cost: log.cost || 0,
-                                    note: log.note || null,
-                                    condition: log.condition || null,
-                                    location:
-                                        log.type === 'move'
-                                            ? log.location || null
-                                            : null,
-                                },
-                                { ...opts, onSuccess: () => setLog(null) },
-                            )
-                        }
-                    >
-                        Simpan riwayat
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            onClick={() =>
+                                router.post(
+                                    `/assets/${log.asset.id}/logs`,
+                                    {
+                                        type: log.type,
+                                        happened_on: log.happened_on,
+                                        cost: log.cost || 0,
+                                        note: log.note || null,
+                                        condition: log.condition || null,
+                                        location:
+                                            log.type === 'move'
+                                                ? log.location || null
+                                                : null,
+                                    },
+                                    { ...opts, onSuccess: () => setLog(null) },
+                                )
+                            }
+                        >
+                            Simpan riwayat
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
 
@@ -1611,33 +1638,35 @@ export default function AssetsPage({
                                 ' · aset ditandai tidak dipakai'}
                         </p>
                     )}
-                    <Button
-                        className="h-12"
-                        disabled={
-                            qtyChange.qty === '' ||
-                            qtyChange.qty < 1 ||
-                            (qtyChange.direction === 'out' &&
-                                qtyChange.qty > qtyChange.asset.quantity)
-                        }
-                        onClick={() =>
-                            router.post(
-                                `/assets/${qtyChange.asset.id}/quantity`,
-                                {
-                                    direction: qtyChange.direction,
-                                    reason: qtyChange.reason,
-                                    qty: qtyChange.qty,
-                                    happened_on: qtyChange.happened_on,
-                                    note: qtyChange.note || null,
-                                },
-                                {
-                                    ...opts,
-                                    onSuccess: () => setQtyChange(null),
-                                },
-                            )
-                        }
-                    >
-                        Simpan jumlah
-                    </Button>
+                    <FormFooter>
+                        <Button
+                            className="h-12"
+                            disabled={
+                                qtyChange.qty === '' ||
+                                qtyChange.qty < 1 ||
+                                (qtyChange.direction === 'out' &&
+                                    qtyChange.qty > qtyChange.asset.quantity)
+                            }
+                            onClick={() =>
+                                router.post(
+                                    `/assets/${qtyChange.asset.id}/quantity`,
+                                    {
+                                        direction: qtyChange.direction,
+                                        reason: qtyChange.reason,
+                                        qty: qtyChange.qty,
+                                        happened_on: qtyChange.happened_on,
+                                        note: qtyChange.note || null,
+                                    },
+                                    {
+                                        ...opts,
+                                        onSuccess: () => setQtyChange(null),
+                                    },
+                                )
+                            }
+                        >
+                            Simpan jumlah
+                        </Button>
+                    </FormFooter>
                 </Modal>
             )}
         </>

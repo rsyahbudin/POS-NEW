@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useSound } from '@/hooks/use-sound';
 import { api } from '@/lib/api';
-import { MIN_FACE_SIZE, useFaceCamera } from '@/lib/face';
+import { averageFace, useFaceCamera } from '@/lib/face';
 import { whereAmI } from '@/lib/location';
 import { timeId } from '@/lib/format';
 
@@ -274,7 +274,7 @@ export function FaceClock({
     const [result, setResult] = useState<Result | null>(null);
     const [hint, setHint] = useState('Menghadap kamera');
     const busy = useRef(false);
-    const steady = useRef(0);
+    const steady = useRef<number[][]>([]);
     const stop = useRef(false);
     const startedAt = useRef(Date.now());
     const [sending, setSending] = useState(false);
@@ -298,14 +298,15 @@ export function FaceClock({
                 try {
                     const seen = await look();
                     if (!seen) {
-                        steady.current = 0;
+                        steady.current = [];
                         setHint('Menghadap kamera');
-                    } else if (seen.size < MIN_FACE_SIZE) {
-                        steady.current = 0;
-                        setHint('Dekatkan wajah ke kamera');
-                    } else if (++steady.current >= STEADY) {
+                    } else if (seen.problem || Math.abs(seen.turn) > 0.2) {
+                        steady.current = [];
+                        setHint(seen.problem ?? 'Hadap lurus ke kamera');
+                    } else if (steady.current.push(seen.descriptor) >= STEADY) {
                         busy.current = true;
-                        steady.current = 0;
+                        const descriptor = averageFace(steady.current);
+                        steady.current = [];
                         setHint('Memeriksa…');
                         const fix = geofence ? await whereAmI() : null;
                         if (fix && !fix.ok) {
@@ -321,7 +322,7 @@ export function FaceClock({
                         const where = fix?.ok ? fix.where : null;
                         const r = await api<Result>('POST', scanUrl, {
                             action,
-                            descriptor: seen.descriptor,
+                            descriptor,
                             ...extra,
                             ...where,
                         });
@@ -397,7 +398,7 @@ export function FaceClock({
     const retry = () => {
         setResult(null);
         stop.current = false;
-        steady.current = 0;
+        steady.current = [];
         startedAt.current = Date.now();
         setHint('Menghadap kamera');
     };

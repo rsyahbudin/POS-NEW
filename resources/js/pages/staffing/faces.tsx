@@ -1,10 +1,11 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ScanFace } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FaceCapture } from '@/components/pos/face-capture';
 import { PageHeader } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { StaffingTabs } from '@/components/pos/section-tabs';
+import { loadFaceApi } from '@/lib/face';
 
 type Person = {
     id: number;
@@ -22,6 +23,10 @@ export default function Faces({
     max_samples: number;
     can_forget: boolean;
 }) {
+    // the model is a few MB: fetch it while the person is still picking a name
+    useEffect(() => {
+        void loadFaceApi().catch(() => undefined);
+    }, []);
     const errors = usePage().props.errors as Record<string, string>;
     const [who, setWho] = useState<Person | null>(null);
     const firstError = Object.values(errors ?? {})[0];

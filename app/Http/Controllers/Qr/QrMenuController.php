@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Qr;
 
+use App\Domain\Floor\Models\GuestFeedback;
 use App\Domain\Floor\Models\ServiceCall;
 use App\Domain\Floor\Models\Table;
 use App\Domain\Floor\ServiceCalls;
@@ -9,11 +10,14 @@ use App\Domain\Member\Customer;
 use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Actions\SubmitQrOrderAction;
 use App\Domain\Ordering\Models\Order;
+use App\Domain\Payment\Enums\BillStatus;
+use App\Domain\Payment\Models\Bill;
 use App\Domain\Payment\Online\OnlinePaymentService;
 use App\Domain\Settings\Models\Outlet;
 use App\Domain\Settings\SettingsRepository;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\MenuPresenter;
+use App\Support\BusinessDate;
 use App\Support\MediaUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,9 +48,25 @@ class QrMenuController extends Controller
             'call' => ['enabled' => app(ServiceCalls::class)->enabled(), 'reasons' => ServiceCall::REASONS],
             'kds' => (bool) app(SettingsRepository::class)->get('kitchen.enabled', false),
             'reviewPopup' => (bool) app(SettingsRepository::class)->get('qr.review_popup', true) && filled(Outlet::query()->whereKey($table->outlet_id)->value('google_review_url')),
+            'welcomeText' => trim((string) app(SettingsRepository::class)->get('qr.welcome_text', '')),
+            'feedback' => (bool) app(SettingsRepository::class)->get('qr.feedback', false),
             'member' => app(MemberService::class)->publicConfig(),
             'autoConfirm' => SubmitQrOrderAction::autoConfirms(app(SettingsRepository::class), app(OnlinePaymentService::class)),
         ]);
+    }
+
+    public function feedback(string $token, Request $request): JsonResponse
+    {
+        $table = Table::query()->where('qr_token', $token)->first();
+        abort_unless($table && $table->qr_enabled && (bool) app(SettingsRepository::class)->get('qr.feedback', false), 404);
+        $data = $request->validate([
+            'rating' => 'required|integer|between:1,4',
+            'message' => 'nullable|string|max:500',
+            'name' => 'nullable|string|max:60',
+        ]);
+        GuestFeedback::query()->create($data + ['outlet_id' => $table->outlet_id, 'table_id' => $table->id, 'business_date' => BusinessDate::for()]);
+
+        return response()->json(['ok' => true]);
     }
 
     /** @return array<string, mixed> what the guest sees about the cafe: banner, hours, contact, wifi */
@@ -70,7 +90,7 @@ class QrMenuController extends Controller
 
         $call = $this->callState($table);
         if (! $order) {
-            return ['rounds' => [], 'total' => 0, 'sold_out' => [], 'call' => $call];
+            return ['order' => null, 'rounds' => [], 'total' => 0, 'sold_out' => [], 'call' => $call];
         }
 
         $rounds = $order->rounds->sortBy('id')->map(function ($r) {
@@ -95,7 +115,7 @@ class QrMenuController extends Controller
 
         $member = $order->customer_id ? Customer::query()->find($order->customer_id) : null;
 
-        return ['rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'sold_out' => [], 'call' => $call, 'member' => $member ? ['name' => $member->name, 'points' => app(MemberService::class)->pointsEnabled() ? $member->points : null] : null];
+        return ['order' => $order->public_id, 'rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'sold_out' => [], 'call' => $call, 'member' => $member ? ['name' => $member->name, 'points' => app(MemberService::class)->pointsEnabled() ? $member->points : null] : null];
     }
 
     /** @return array{status: string, reason: string, at: string}|null the guest's latest call of the last 10 minutes */
@@ -116,9 +136,29 @@ class QrMenuController extends Controller
         return response()->json(['call' => $this->callState($table)]);
     }
 
-    public function statusJson(string $token): JsonResponse
+    public function statusJson(string $token, Request $request): JsonResponse
     {
-        return response()->json($this->status($token));
+        $table = Table::query()->where('qr_token', $token)->firstOrFail();
+
+        return response()->json([...$this->status($table), 'receipts' => $this->receipts($table, (string) $request->query('order'))]);
+    }
+
+    /**
+     * Paid bills of an order this phone has followed. The order id is unguessable and only shown while the
+     * order is open, so the next guests at the table do not get the previous guests' receipts.
+     *
+     * @return list<array{label: string|null, total: int, url: string}>
+     */
+    private function receipts(Table $table, string $orderPublicId): array
+    {
+        if ($orderPublicId === '') {
+            return [];
+        }
+        $order = Order::query()->where('public_id', $orderPublicId)->where('table_id', $table->id)
+            ->where('created_at', '>=', now()->subDay())->first();
+
+        return $order === null ? [] : array_values(Bill::query()->where('order_id', $order->id)->where('status', BillStatus::Paid)->orderBy('id')->get()
+            ->map(fn (Bill $b) => ['label' => $b->label, 'total' => $b->grand_total, 'url' => route('receipt.pdf', $b->public_id, false)])->all());
     }
 
     public function store(string $token, Request $request, SubmitQrOrderAction $action): JsonResponse

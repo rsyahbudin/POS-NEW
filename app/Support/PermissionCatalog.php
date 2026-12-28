@@ -62,6 +62,7 @@ final class PermissionCatalog
                 'view-sales-reports' => ['label' => 'Laporan penjualan & dashboard', 'hint' => 'Dashboard, laporan penjualan, laporan diskon/pembatalan/refund.'],
                 'view-kitchen-report' => ['label' => 'Laporan kinerja dapur', 'hint' => 'Berapa menit dapur menyelesaikan pesanan.'],
                 'view-margin-report' => ['label' => 'Laporan margin & HPP', 'hint' => 'Biaya bahan, laba kotor, dan nilai stok. Data sensitif, batasi ke owner/manager.'],
+                'view-feedback' => ['label' => 'Lihat kritik & saran pelanggan', 'hint' => 'Halaman Kritik & saran: penilaian dan tulisan tamu yang dikirim dari QR meja.'],
                 'view-activity-log' => ['label' => 'Lihat jejak aktivitas', 'hint' => 'Siapa melakukan apa dan kapan: pesanan, pembayaran, shift, stok, pengaturan.'],
                 'view-accounting' => ['label' => 'Lihat laporan akuntansi', 'hint' => 'Laba rugi, neraca, arus kas, buku besar, jurnal (hanya baca).'],
                 'manage-accounting' => ['label' => 'Kelola akuntansi', 'hint' => 'Jurnal manual, jurnal pembalik, tutup buku, ubah akun.'],
@@ -118,7 +119,7 @@ final class PermissionCatalog
         'view-sales-reports', 'view-accounting', 'manage-accounting', 'view-margin-report', 'view-kitchen-report', 'view-activity-log', 'view-waste-report', 'view-purchase-report',
         'manage-menu', 'manage-bundles', 'manage-inventory', 'manage-pricing', 'manage-discount-presets', 'manage-settings', 'manage-users', 'manage-roles', 'manage-tables',
         'manage-printers', 'manage-online-payments', 'manage-suppliers', 'manage-assets', 'import-data', 'export-receipts',
-        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members', 'manage-bookings',
+        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members', 'manage-bookings', 'view-feedback',
     ];
 
     /**

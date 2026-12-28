@@ -9,6 +9,8 @@ use App\Domain\Member\Customer;
 use App\Domain\Member\MemberService;
 use App\Domain\Ordering\Actions\SubmitQrOrderAction;
 use App\Domain\Ordering\Models\Order;
+use App\Domain\Payment\Enums\BillStatus;
+use App\Domain\Payment\Models\Bill;
 use App\Domain\Payment\Online\OnlinePaymentService;
 use App\Domain\Settings\Models\Outlet;
 use App\Domain\Settings\SettingsRepository;
@@ -70,7 +72,7 @@ class QrMenuController extends Controller
 
         $call = $this->callState($table);
         if (! $order) {
-            return ['rounds' => [], 'total' => 0, 'sold_out' => [], 'call' => $call];
+            return ['order' => null, 'rounds' => [], 'total' => 0, 'sold_out' => [], 'call' => $call];
         }
 
         $rounds = $order->rounds->sortBy('id')->map(function ($r) {
@@ -95,7 +97,7 @@ class QrMenuController extends Controller
 
         $member = $order->customer_id ? Customer::query()->find($order->customer_id) : null;
 
-        return ['rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'sold_out' => [], 'call' => $call, 'member' => $member ? ['name' => $member->name, 'points' => app(MemberService::class)->pointsEnabled() ? $member->points : null] : null];
+        return ['order' => $order->public_id, 'rounds' => $rounds, 'total' => $order->grand_total + $pendingTotal, 'sold_out' => [], 'call' => $call, 'member' => $member ? ['name' => $member->name, 'points' => app(MemberService::class)->pointsEnabled() ? $member->points : null] : null];
     }
 
     /** @return array{status: string, reason: string, at: string}|null the guest's latest call of the last 10 minutes */
@@ -116,9 +118,29 @@ class QrMenuController extends Controller
         return response()->json(['call' => $this->callState($table)]);
     }
 
-    public function statusJson(string $token): JsonResponse
+    public function statusJson(string $token, Request $request): JsonResponse
     {
-        return response()->json($this->status($token));
+        $table = Table::query()->where('qr_token', $token)->firstOrFail();
+
+        return response()->json([...$this->status($table), 'receipts' => $this->receipts($table, (string) $request->query('order'))]);
+    }
+
+    /**
+     * Paid bills of an order this phone has followed. The order id is unguessable and only shown while the
+     * order is open, so the next guests at the table do not get the previous guests' receipts.
+     *
+     * @return list<array{label: string|null, total: int, url: string}>
+     */
+    private function receipts(Table $table, string $orderPublicId): array
+    {
+        if ($orderPublicId === '') {
+            return [];
+        }
+        $order = Order::query()->where('public_id', $orderPublicId)->where('table_id', $table->id)
+            ->where('created_at', '>=', now()->subDay())->first();
+
+        return $order === null ? [] : array_values(Bill::query()->where('order_id', $order->id)->where('status', BillStatus::Paid)->orderBy('id')->get()
+            ->map(fn (Bill $b) => ['label' => $b->label, 'total' => $b->grand_total, 'url' => route('receipt.pdf', $b->public_id, false)])->all());
     }
 
     public function store(string $token, Request $request, SubmitQrOrderAction $action): JsonResponse

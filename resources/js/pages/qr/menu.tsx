@@ -37,6 +37,24 @@ type Line = {
     unit: number;
     label: string;
 };
+type Receipt = { label: string | null; total: number; url: string };
+
+function stored(key: string): string {
+    try {
+        return localStorage.getItem(key) ?? '';
+    } catch {
+        return '';
+    }
+}
+
+function store(key: string, value: string): void {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+        // private mode: the receipt card just does not survive a reload
+    }
+}
+
 type StatusRound = {
     id: number;
     status: string;
@@ -89,6 +107,7 @@ type MemberResult = {
     points: number | null;
 } | null;
 type Status = {
+    order?: string | null;
     rounds: StatusRound[];
     total: number;
     call?: CallState;
@@ -368,14 +387,34 @@ export default function QrMenu({
         });
     };
 
+    // The order this phone is following, kept so its receipt stays downloadable after payment closes the table.
+    const orderRef = useRef(initialStatus.order ?? stored('qr.order'));
+    const [receipts, setReceipts] = useState<Receipt[]>([]);
+
     const refresh = useCallback(async () => {
         try {
-            const res = await fetch(`/m/${token}/status`, {
-                headers: { Accept: 'application/json' },
-            });
+            const res = await fetch(
+                `/m/${token}/status?order=${orderRef.current}`,
+                {
+                    headers: { Accept: 'application/json' },
+                },
+            );
 
             if (res.ok) {
-                setStatus(await res.json());
+                const next = await res.json();
+
+                if (next.order && next.order !== orderRef.current) {
+                    orderRef.current = next.order;
+                    setReceipts([]);
+                } else {
+                    setReceipts(next.receipts ?? []);
+                }
+
+                if (orderRef.current) {
+                    store('qr.order', orderRef.current);
+                }
+
+                setStatus(next);
             }
         } catch {
             // offline: keep showing last known status
@@ -383,6 +422,7 @@ export default function QrMenu({
     }, [token]);
 
     useEffect(() => {
+        void refresh();
         const id = window.setInterval(() => void refresh(), 6000);
 
         return () => window.clearInterval(id);
@@ -861,6 +901,26 @@ export default function QrMenu({
                             </div>
 
                             <main className="px-4 pb-40">
+                                {receipts.map((r) => (
+                                    <a
+                                        key={r.url}
+                                        href={r.url}
+                                        download
+                                        className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-[#BBE5C8] bg-[#F0FBF3] px-4 py-2.5"
+                                    >
+                                        <span className="text-sm">
+                                            <span className="block font-bold text-[#15803D]">
+                                                Lunas {r.label ?? ''}
+                                            </span>
+                                            <span className="text-[#4A505C] tabular-nums">
+                                                {rp(r.total)}
+                                            </span>
+                                        </span>
+                                        <span className="text-sm font-bold underline">
+                                            Unduh struk
+                                        </span>
+                                    </a>
+                                ))}
                                 {sections.map((c) => (
                                     <section
                                         key={c.id}
@@ -2377,6 +2437,7 @@ type Pay = {
     qr: string | null;
     simulated: boolean;
     can_simulate?: boolean;
+    receipt_url?: string | null;
 };
 
 type PayResult = { ok: true; pay: Pay } | { ok: false; message: string };
@@ -2606,6 +2667,15 @@ function PayBox({
                 <p className="text-[15px] text-[#4A505C] tabular-nums">
                     {rp(pay.amount)} · QRIS
                 </p>
+                {pay.receipt_url && (
+                    <a
+                        href={pay.receipt_url}
+                        download
+                        className="mt-2 flex h-12 w-full items-center justify-center rounded-xl border border-[#D5D8DE] text-[15px] font-bold"
+                    >
+                        Unduh struk
+                    </a>
+                )}
             </div>
         );
     }

@@ -76,6 +76,7 @@ Route::prefix('bridge/print')->name('bridge.print.')->middleware(['print.bridge'
 });
 Route::post('webhooks/qris/{provider}', QrisWebhookController::class)->middleware('throttle:120,1')->name('webhooks.qris');
 Route::get('r/{publicId}', [ReceiptController::class, 'show'])->middleware('throttle:60,1')->name('receipt.show');
+Route::get('r/{publicId}/pdf', [ReceiptController::class, 'pdf'])->middleware('throttle:20,1')->name('receipt.pdf');
 
 /*
 |--------------------------------------------------------------------------

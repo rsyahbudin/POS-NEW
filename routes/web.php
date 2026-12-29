@@ -185,6 +185,9 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::middleware('permission:record-dp')->group(function () {
         Route::get('dp', [DepositController::class, 'index'])->name('dp');
         Route::post('dp', [DepositController::class, 'store'])->name('dp.store');
+        Route::put('dp/{deposit}', [DepositController::class, 'update'])->name('dp.update');
+        Route::post('dp/{deposit}/pay', [DepositController::class, 'pay'])->name('dp.pay');
+        Route::post('dp/{deposit}/cancel', [DepositController::class, 'cancel'])->name('dp.cancel');
         Route::post('dp/{deposit}/settle', [DepositController::class, 'settle'])->name('dp.settle');
     });
 

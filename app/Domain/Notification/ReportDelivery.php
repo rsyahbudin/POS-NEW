@@ -290,7 +290,7 @@ class ReportDelivery
     public function dailyTextFor(string $label, ZReportSummary $s, ?string $date = null): string
     {
         $m = fn (int $v) => Money::formatRupiah($v);
-        $lines = ["Laporan harian {$label}", "Order: {$s->orders}", "Net Sales: {$m($s->netSales)}", "Pajak: {$m($s->tax)}", "Service: {$m($s->service)}", "Diskon: {$m($s->discounts)}", "Refund: {$m($s->refunds)}", "Total diterima: {$m($s->net)}"];
+        $lines = ["Laporan harian {$label}", "Order: {$s->orders}", "Net Sales: {$m($s->netSales)}", "Pajak: {$m($s->tax)}", ...($s->service ? ["Service: {$m($s->service)}"] : []), "Diskon: {$m($s->discounts)}", "Refund: {$m($s->refunds)}", "Total diterima: {$m($s->net)}"];
         foreach ($s->byMethod as $name => $total) {
             $lines[] = "  {$name}: {$m($total)}";
         }

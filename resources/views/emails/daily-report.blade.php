@@ -50,7 +50,7 @@
     <td style="width:48%;">
         <div class="muted">Net Sales</div>
         <div class="big">{{ $m($s->netSales) }}</div>
-        <div class="muted">Penjualan setelah diskon, sebelum pajak dan service.</div>
+        <div class="muted">Penjualan setelah diskon, sebelum pajak{{ $s->service ? ' dan service' : '' }}.</div>
         <div class="muted">
             @if ($change === null) Tidak ada penjualan pada {{ $compareDay }} sebagai pembanding.
             @else {{ $change >= 0 ? 'Naik' : 'Turun' }} {{ abs($change) }}% dibanding {{ $compareDay }} saja ({{ $m($compare['last_week_revenue']) }}). @endif
@@ -59,11 +59,11 @@
     <td class="gap"></td>
     <td style="width:48%;">
         <table>
-            <tr><td>Gross Sales<div class="muted">Sebelum potongan, termasuk pajak dan service</div></td><td class="r">{{ $m($s->net + $s->discounts + $s->refunds) }}</td></tr>
+            <tr><td>Gross Sales<div class="muted">Sebelum potongan, termasuk pajak{{ $s->service ? ' dan service' : '' }}</div></td><td class="r">{{ $m($s->net + $s->discounts + $s->refunds) }}</td></tr>
             <tr><td>Diskon</td><td class="r">{{ $m(-$s->discounts) }}</td></tr>
             <tr><td>Refund</td><td class="r">{{ $m(-$s->refunds) }}</td></tr>
             <tr><td><strong>Total diterima</strong></td><td class="r"><strong>{{ $m($s->net) }}</strong></td></tr>
-            <tr><td>Service</td><td class="r">{{ $m($s->service) }}</td></tr>
+            @if ($s->service)<tr><td>Service</td><td class="r">{{ $m($s->service) }}</td></tr>@endif
             <tr><td>Pajak</td><td class="r">{{ $m($s->tax) }}</td></tr>
             <tr><td>Jumlah order</td><td class="r">{{ $s->orders }}</td></tr>
             <tr><td>Rata-rata per order</td><td class="r">{{ $m($average) }}</td></tr>
@@ -244,7 +244,7 @@
 @if (count($week) > 1 && ! \Carbon\CarbonImmutable::parse($reportDate)->isSunday())
 <div style="page-break-inside:avoid;">
 <h2>7 hari terakhir</h2>
-<p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak dan service, dikurangi refund). Setiap batang berisi satu hari, bukan penjumlahan.</p>
+<p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak{{ $s->service ? ' dan service' : '' }}, dikurangi refund). Setiap batang berisi satu hari, bukan penjumlahan.</p>
 @include('emails.partials.columns', ['columns' => array_map(fn ($d) => ['label' => $d['name'], 'sub' => $d['tag'] ?? null, 'values' => [(int) $d['total']]], array_values($week))])
 <table style="margin-top:8px;">
     <tr class="total"><td>Jumlah 7 hari</td><td class="r">{{ $m($weekTotal) }}</td></tr>

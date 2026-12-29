@@ -58,7 +58,7 @@ export const top: Item[] = [
         permission: ['create-order', 'receive-payment'],
     },
     {
-        title: 'DP',
+        title: 'Booking Dine-in',
         href: '/dp',
         icon: Coins,
         permission: 'record-dp',

@@ -17,7 +17,7 @@ type Deposit = {
     order_id: number | null;
 };
 
-/** Picks the down payment that belongs to the guest at this order. */
+/** Picks the dine-in booking that belongs to the guest at this order. */
 export function DepositPicker({
     order,
     onClose,
@@ -56,7 +56,7 @@ export function DepositPicker({
             onChanged(res.order);
         } catch (e) {
             toast.error(
-                e instanceof ApiError ? e.message : 'Gagal menyimpan DP.',
+                e instanceof ApiError ? e.message : 'Gagal menyimpan booking.',
             );
             setBusy(false);
         }
@@ -71,9 +71,9 @@ export function DepositPicker({
         .sort((a, b) => rank(a) - rank(b));
 
     return (
-        <Modal open onClose={onClose} title="Pakai DP">
+        <Modal open onClose={onClose} title="Pilih booking">
             <Input
-                aria-label="Cari nama atau kode DP"
+                aria-label="Cari nama atau kode booking"
                 placeholder="Cari nama atau kode"
                 className="h-11"
                 value={query}
@@ -81,7 +81,7 @@ export function DepositPicker({
             />
             {failed && (
                 <p className="text-sm text-destructive">
-                    Daftar DP gagal dimuat. Tutup lalu coba lagi.
+                    Daftar booking gagal dimuat. Tutup lalu coba lagi.
                 </p>
             )}
             {!failed && list === null && (
@@ -89,7 +89,7 @@ export function DepositPicker({
             )}
             {list !== null && shown.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                    Tidak ada DP yang bisa dipakai.
+                    Tidak ada booking yang bisa dipilih.
                 </p>
             )}
             <ul className="divide-y">
@@ -110,7 +110,9 @@ export function DepositPicker({
                                     · {d.pax} orang
                                 </p>
                                 <p className="text-sm font-semibold tabular-nums">
-                                    {rupiah(d.left)}
+                                    {d.left > 0
+                                        ? `DP ${rupiah(d.left)}`
+                                        : 'Tanpa DP'}
                                 </p>
                             </div>
                             <Button

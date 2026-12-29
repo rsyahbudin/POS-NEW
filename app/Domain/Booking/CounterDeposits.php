@@ -5,7 +5,6 @@ namespace App\Domain\Booking;
 use App\Domain\Accounting\Actions\PostJournalAction;
 use App\Domain\Accounting\SystemAccount;
 use App\Domain\Booking\Models\Booking;
-use App\Domain\Booking\Models\BookingPayment;
 use App\Domain\Ordering\DailyCounter;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Exceptions\OrderException;
@@ -19,37 +18,70 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Down payments taken at the till for a visit on any date. The money is owed to the guest until a bill uses it, or
+ * Dine-in bookings for any date, with or without a down payment. The money is owed to the guest until a bill uses it, or
  * until it is handed back or kept.
  */
 class CounterDeposits
 {
     public function __construct(private BookingService $bookings, private DailyCounter $counter, private PostJournalAction $journal) {}
 
-    /** @param  array{name: string, phone: string, date: string, pax: int, amount: int, payment_method_id: int, paid_on: string, note?: string|null}  $data */
+    /** @param  array{name: string, phone: string, date: string, pax: int, amount?: int, payment_method_id?: int, paid_on?: string, note?: string|null}  $data */
     public function record(int $outletId, array $data, User $user): Booking
     {
-        $method = PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)
-            ->where('type', '!=', PaymentMethodType::Deposit->value)->find($data['payment_method_id'])
-            ?? throw new OrderException('Cara bayar tidak valid.');
-        if ($method->type === PaymentMethodType::Cash && $data['paid_on'] !== BusinessDate::for()) {
-            throw new OrderException('Uang tunai masuk laci hari ini. Untuk tanggal lain pilih transfer.');
-        }
-
-        return DB::transaction(function () use ($outletId, $data, $user, $method) {
+        return DB::transaction(function () use ($outletId, $data, $user) {
             $number = $this->counter->next($outletId, now()->format('Y-01-01'), 'dp');
-            $booking = Booking::create([
-                'outlet_id' => $outletId, 'kind' => 'dp', 'code' => sprintf('DP-%s-%04d', now()->format('y'), $number), 'token' => strtolower(Str::random(32)),
-                'status' => 'confirmed', 'confirmed_by' => $user->id, 'source' => 'staff', 'name' => trim($data['name']), 'phone' => BookingService::whatsapp($data['phone']),
-                'pax' => $data['pax'], 'date' => $data['date'], 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
-                'lines' => [], 'total' => 0, 'dp_required' => $data['amount'],
+            $booking = Booking::create($this->details($data) + [
+                'outlet_id' => $outletId, 'kind' => 'dp', 'code' => sprintf('DI-%s-%04d', now()->format('y'), $number), 'token' => strtolower(Str::random(32)),
+                'status' => 'confirmed', 'confirmed_by' => $user->id, 'source' => 'staff', 'lines' => [], 'total' => 0, 'dp_required' => $data['amount'] ?? 0,
             ]);
-            $payment = $booking->payments()->create([
-                'public_id' => strtolower((string) Str::ulid()), 'amount' => $data['amount'], 'channel' => 'transfer', 'status' => 'pending', 'payment_method_id' => $method->id,
-            ]);
-            $this->bookings->receive($payment, $user, $data['paid_on']);
+            if (($data['amount'] ?? 0) > 0) {
+                $this->pay($booking, $data, $user);
+            }
 
             return $booking;
+        });
+    }
+
+    /** @param  array{name: string, phone: string, date: string, pax: int, note?: string|null}  $data */
+    public function update(Booking $booking, array $data, User $user): void
+    {
+        DB::transaction(function () use ($booking, $data, $user) {
+            $booking = $this->lock($booking);
+            if ($booking->status === 'cancelled') {
+                throw new OrderException('Booking ini sudah dibatalkan.');
+            }
+            $before = ['date' => $booking->date->format('Y-m-d'), 'pax' => $booking->pax];
+            $booking->update($this->details($data));
+            Audit::log('booking.updated', $booking, ['code' => $booking->code, 'before' => $before], $user);
+        });
+    }
+
+    /**
+     * Money that arrives after the booking was made.
+     *
+     * @param  array{amount: int, payment_method_id: int, paid_on: string}  $data
+     */
+    public function addPayment(Booking $booking, array $data, User $user): void
+    {
+        DB::transaction(function () use ($booking, $data, $user) {
+            $booking = $this->lock($booking);
+            if ($booking->status === 'cancelled' || $booking->dp_outcome !== null) {
+                throw new OrderException('Booking ini sudah ditutup.');
+            }
+            $this->pay($booking, $data, $user);
+        });
+    }
+
+    /** Ends a booking that never had money on it. */
+    public function cancel(Booking $booking, User $user): void
+    {
+        DB::transaction(function () use ($booking, $user) {
+            $booking = $this->lock($booking);
+            if ($booking->paid() > 0 || $this->onOpenOrder($booking)) {
+                throw new OrderException('Booking ini sudah ada DP atau sedang dipakai di tagihan.');
+            }
+            $booking->update(['status' => 'cancelled', 'cancelled_at' => now(), 'order_id' => null, 'sent_at' => null]);
+            Audit::log('booking.cancelled', $booking, ['code' => $booking->code], $user);
         });
     }
 
@@ -61,11 +93,8 @@ class CounterDeposits
             if (! in_array($order->status, [OrderStatus::Open, OrderStatus::PartiallyPaid], true)) {
                 throw new OrderException('Order ini sudah selesai.');
             }
-            if ($this->left($booking) <= 0) {
-                throw new OrderException('DP ini sudah habis dipakai.');
-            }
-            if ($booking->order_id !== null && $booking->order_id !== $order->id && $this->onOpenOrder($booking)) {
-                throw new OrderException('DP ini sedang dipakai di order lain. Lepas dulu dari sana.');
+            if ($reason = $this->blocked($booking, $order->id)) {
+                throw new OrderException($reason);
             }
             $booking->update(['order_id' => $order->id, 'sent_at' => now()]);
             Audit::log('booking.dp_attached', $booking, ['code' => $booking->code, 'order' => $order->number], $user);
@@ -101,14 +130,26 @@ class CounterDeposits
                 throw new OrderException('DP ini masih ada di tagihan yang belum lunas. Lepas atau selesaikan dulu.');
             }
             $untouched = $left === $booking->paid();
-            $payment = $booking->payments()->where('status', 'paid')->firstOrFail();
-            $method = PaymentMethod::query()->findOrFail($payment->payment_method_id);
-            if ($return && $method->type === PaymentMethodType::Cash) {
-                $this->bookings->drawer($booking, 'out', $left, "Kembalikan DP {$booking->code}", $user);
+            $credits = [];
+            $rest = $left;
+            foreach ($return ? $booking->payments()->where('status', 'paid')->orderByDesc('id')->get() : [] as $payment) {
+                $take = min($rest, $payment->amount);
+                if ($take <= 0) {
+                    break;
+                }
+                $rest -= $take;
+                $method = PaymentMethod::query()->findOrFail($payment->payment_method_id);
+                if ($method->type === PaymentMethodType::Cash) {
+                    $this->bookings->drawer($booking, 'out', $take, "Kembalikan DP {$booking->code}", $user);
+                }
+                $credits[] = ['account_id' => $method->account_id, 'debit' => 0, 'credit' => $take];
+            }
+            if (! $return) {
+                $credits[] = ['account_id' => SystemAccount::ForfeitedDeposit->resolve($booking->outlet_id)->id, 'debit' => 0, 'credit' => $left];
             }
             $this->journal->handle(BusinessDate::for(), ($return ? 'Kembalikan DP' : 'DP hangus')." {$booking->code}", [
                 ['account_id' => SystemAccount::BookingDeposit->resolve($booking->outlet_id)->id, 'debit' => $left, 'credit' => 0],
-                ['account_id' => $return ? $method->account_id : SystemAccount::ForfeitedDeposit->resolve($booking->outlet_id)->id, 'debit' => 0, 'credit' => $left],
+                ...$credits,
             ], $booking, $user->id, false, $booking->outlet_id);
             $booking->update([
                 'dp_outcome' => $return ? 'returned' : 'forfeited', 'dp_closed_date' => BusinessDate::for(), 'dp_closed_amount' => $left,
@@ -134,20 +175,71 @@ class CounterDeposits
             && Order::query()->whereKey($booking->order_id)->whereIn('status', [OrderStatus::Open, OrderStatus::PartiallyPaid])->exists();
     }
 
-    /** @return array{id: int, code: string, name: string, phone: string, date: string, pax: int, note: string|null, amount: int, left: int, method: string, paid_on: string|null, order: string|null, order_id: int|null, open: bool, outcome: string|null} */
+    /** Why this booking cannot be put on the order, or null when it can. */
+    public function blocked(Booking $booking, int $orderId): ?string
+    {
+        if ($booking->status === 'cancelled' || $booking->dp_outcome !== null) {
+            return 'Booking ini sudah ditutup.';
+        }
+        if ($booking->order_id === null || $booking->order_id === $orderId) {
+            return null;
+        }
+        if ($this->onOpenOrder($booking)) {
+            return 'Booking ini sedang dipakai di order lain. Lepas dulu dari sana.';
+        }
+        // money already taken off one bill would count again in full on a second one
+        if ($this->left($booking) < $booking->paid()) {
+            return 'DP ini sudah dipakai. Sisanya hanya bisa dikembalikan atau hangus.';
+        }
+        $previous = Order::query()->whereKey($booking->order_id)->first(['id', 'status']);
+
+        return $booking->paid() === 0 && $previous && $previous->status !== OrderStatus::Cancelled ? 'Booking ini sudah selesai.' : null;
+    }
+
+    /** @return array<string, mixed> */
     public function present(Booking $booking): array
     {
-        $booking->loadMissing(['payments', 'order:id,number']);
-        /** @var BookingPayment|null $payment */
-        $payment = $booking->payments->firstWhere('status', 'paid');
+        $booking->loadMissing(['payments', 'order:id,number,status,grand_total']);
+        $paid = $booking->payments->where('status', 'paid');
+        $order = $booking->order && $booking->order->status !== OrderStatus::Cancelled ? $booking->order : null;
+        $left = $this->left($booking);
+        $open = $this->onOpenOrder($booking);
 
         return [
             'id' => $booking->id, 'code' => $booking->code, 'name' => $booking->name, 'phone' => $booking->phone, 'date' => $booking->date->format('Y-m-d'),
-            'pax' => $booking->pax, 'note' => $booking->note, 'amount' => $booking->paid(), 'left' => $this->left($booking),
-            'method' => (string) PaymentMethod::query()->whereKey($payment?->payment_method_id)->value('name'),
-            'paid_on' => $payment?->business_date?->format('Y-m-d'), 'order' => $booking->order?->number, 'order_id' => $booking->order_id,
-            'open' => $this->onOpenOrder($booking), 'outcome' => $booking->dp_outcome,
+            'pax' => $booking->pax, 'note' => $booking->note, 'amount' => $booking->paid(), 'left' => $left,
+            'method' => PaymentMethod::query()->whereKey($paid->pluck('payment_method_id'))->pluck('name')->join(', '),
+            'paid_on' => $paid->max('business_date')?->format('Y-m-d'), 'order' => $order?->number, 'order_id' => $booking->order_id,
+            'bill_total' => $order?->grand_total, 'open' => $open, 'outcome' => $booking->dp_outcome, 'cancelled' => $booking->status === 'cancelled',
+            // still needs something: a visit to come, a bill to finish or money to settle
+            'active' => $booking->status !== 'cancelled' && ($left > 0 || $open || ($order === null && $booking->dp_outcome === null)),
         ];
+    }
+
+    /** @param  array{name: string, phone: string, date: string, pax: int, note?: string|null}  $data
+     * @return array<string, mixed> */
+    private function details(array $data): array
+    {
+        return [
+            'name' => trim($data['name']), 'phone' => BookingService::whatsapp($data['phone']), 'date' => $data['date'], 'pax' => $data['pax'],
+            'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+        ];
+    }
+
+    /** @param  array{amount?: int, payment_method_id?: int, paid_on?: string}  $data */
+    private function pay(Booking $booking, array $data, User $user): void
+    {
+        $method = PaymentMethod::query()->where('outlet_id', $booking->outlet_id)->where('is_active', true)
+            ->where('type', '!=', PaymentMethodType::Deposit->value)->find($data['payment_method_id'] ?? 0)
+            ?? throw new OrderException('Cara bayar tidak valid.');
+        $paidOn = $data['paid_on'] ?? BusinessDate::for();
+        if ($method->type === PaymentMethodType::Cash && $paidOn !== BusinessDate::for()) {
+            throw new OrderException('Uang tunai masuk laci hari ini. Untuk tanggal lain pilih transfer.');
+        }
+        $payment = $booking->payments()->create([
+            'public_id' => strtolower((string) Str::ulid()), 'amount' => $data['amount'] ?? 0, 'channel' => 'transfer', 'status' => 'pending', 'payment_method_id' => $method->id,
+        ]);
+        $this->bookings->receive($payment, $user, $paidOn);
     }
 
     private function lock(Booking $booking): Booking

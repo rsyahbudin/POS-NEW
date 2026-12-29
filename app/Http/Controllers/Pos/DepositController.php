@@ -22,17 +22,19 @@ class DepositController extends Controller
 {
     public function __construct(private CounterDeposits $deposits, private OutletContext $outlet) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $id = $this->outlet->id();
-        $query = fn () => Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $id)->where('kind', 'dp');
-        $all = $query()->orderBy('date')->orderBy('id')->get()->map(fn (Booking $b) => $this->deposits->present($b));
+        $month = $request->string('month')->toString();
+        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) ? $month : substr(BusinessDate::for(), 0, 7);
+        $all = Booking::query()->with(['payments', 'order:id,number,status,grand_total'])->where('outlet_id', $id)->where('kind', 'dp')
+            ->orderBy('date')->orderBy('id')->get()->map(fn (Booking $b) => $this->deposits->present($b));
 
         return Inertia::render('staffing/deposits', [
             'today' => BusinessDate::for(),
-            'waiting' => $all->filter(fn (array $d) => $d['left'] > 0)->values(),
-            // finished ones are only for looking back, so the latest are enough
-            'done' => $all->filter(fn (array $d) => $d['left'] <= 0)->sortByDesc('id')->take(50)->values(),
+            'month' => $month,
+            'waiting' => $all->where('active', true)->values(),
+            'done' => $all->where('active', false)->filter(fn (array $d) => str_starts_with($d['date'], $month))->sortByDesc('date')->values(),
             'methods' => PaymentMethod::query()->where('outlet_id', $id)->where('is_active', true)
                 ->whereIn('type', [PaymentMethodType::Cash->value, PaymentMethodType::Transfer->value, PaymentMethodType::Qris->value, PaymentMethodType::Card->value])
                 ->orderBy('sort')->get(['id', 'name', 'type']),
@@ -41,19 +43,61 @@ class DepositController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:80'], 'phone' => ['required', 'string', 'max:20'],
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.BusinessDate::for()],
-            'pax' => ['required', 'integer', 'min:1', 'max:2000'], 'amount' => ['required', 'integer', 'min:1'],
-            'payment_method_id' => ['required', 'integer'], 'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessDate::for()],
-            'note' => ['nullable', 'string', 'max:200'],
-        ]);
-        $data['pax'] = (int) $data['pax'];
-        $data['amount'] = (int) $data['amount'];
-        $data['payment_method_id'] = (int) $data['payment_method_id'];
+        $data = $this->details($request, BusinessDate::for());
+        if ((int) $request->input('amount') > 0) {
+            $data += $this->money($request);
+        }
         $booking = $this->deposits->record($this->outlet->id(), $data, $this->user($request));
 
-        return back()->with('success', "DP {$booking->code} dicatat.");
+        return back()->with('success', "Booking {$booking->code} dicatat.");
+    }
+
+    public function update(Request $request, int $deposit): RedirectResponse
+    {
+        $booking = $this->find($deposit);
+        // an old date may stay as it is, a new one cannot lie in the past
+        $earliest = min(BusinessDate::for(), $booking->date->format('Y-m-d'));
+        $this->deposits->update($booking, $this->details($request, $earliest), $this->user($request));
+
+        return back()->with('success', 'Booking diperbarui.');
+    }
+
+    public function pay(Request $request, int $deposit): RedirectResponse
+    {
+        $this->deposits->addPayment($this->find($deposit), $this->money($request), $this->user($request));
+
+        return back()->with('success', 'DP dicatat.');
+    }
+
+    public function cancel(Request $request, int $deposit): RedirectResponse
+    {
+        $this->deposits->cancel($this->find($deposit), $this->user($request));
+
+        return back()->with('success', 'Booking dibatalkan.');
+    }
+
+    /** @return array{name: string, phone: string, date: string, pax: int, note?: string|null} */
+    private function details(Request $request, string $earliest): array
+    {
+        /** @var array{name: string, phone: string, date: string, pax: int|string, note?: string|null} $data */
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'], 'phone' => ['required', 'string', 'max:20'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$earliest],
+            'pax' => ['required', 'integer', 'min:1', 'max:2000'], 'note' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return ['pax' => (int) $data['pax']] + $data;
+    }
+
+    /** @return array{amount: int, payment_method_id: int, paid_on: string} */
+    private function money(Request $request): array
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'integer', 'min:1'], 'payment_method_id' => ['required', 'integer'],
+            'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessDate::for()],
+        ]);
+
+        return ['amount' => (int) $data['amount'], 'payment_method_id' => (int) $data['payment_method_id'], 'paid_on' => (string) $data['paid_on']];
     }
 
     public function settle(Request $request, int $deposit): RedirectResponse
@@ -68,9 +112,12 @@ class DepositController extends Controller
     public function forOrder(Order $order): JsonResponse
     {
         abort_unless($order->outlet_id === $this->outlet->id(), 404);
-        $list = Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $order->outlet_id)->where('kind', 'dp')->whereNull('dp_outcome')
-            ->orderBy('date')->orderBy('id')->get()->map(fn (Booking $b) => $this->deposits->present($b))
-            ->filter(fn (array $d) => $d['left'] > 0 && (! $d['open'] || $d['order_id'] === $order->id))->values();
+        $today = BusinessDate::for();
+        $list = Booking::query()->with(['payments', 'order:id,number,status,grand_total'])->where('outlet_id', $order->outlet_id)->where('kind', 'dp')
+            ->where('status', '!=', 'cancelled')->whereNull('dp_outcome')->orderBy('date')->orderBy('id')->get()
+            // without money, a booking whose day has passed is only clutter
+            ->filter(fn (Booking $b) => $b->order_id === $order->id || ($this->deposits->blocked($b, $order->id) === null && ($b->date->format('Y-m-d') >= $today || $b->paid() > 0)))
+            ->map(fn (Booking $b) => $this->deposits->present($b))->values();
 
         return response()->json(['today' => BusinessDate::for(), 'deposits' => $list]);
     }

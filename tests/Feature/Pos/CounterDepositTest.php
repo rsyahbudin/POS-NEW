@@ -23,7 +23,7 @@ it('records a down payment on the day it arrived and takes it off the bill later
     $yesterday = now()->subDay()->toDateString();
     $this->actingAs($cashier)->post('/dp', recordDp(20000, 'transfer', $yesterday))->assertSessionHas('success');
     $dp = Booking::query()->where('kind', 'dp')->sole();
-    expect($dp->code)->toStartWith('DP-');
+    expect($dp->code)->toStartWith('DI-');
 
     $order = placeOrder($cashier);
     $this->actingAs($cashier)->postJson("/pos/orders/{$order->id}/dp/{$dp->id}")->assertOk()->assertJsonPath('order.deposit_left', 20000);
@@ -39,6 +39,8 @@ it('records a down payment on the day it arrived and takes it off the bill later
     $report = app(ReportDelivery::class);
     $summary = ZReportSummary::fromArray(app(ZReport::class)->build($yesterday));
     expect($report->dailyHtml($yesterday, $summary))->toContain('DP pelanggan', 'masih disimpan')
+        ->and(view('emails.daily-report', $report->dailyData($yesterday, $summary))->render())->not->toContain('<td>Service</td>')
+        ->and($report->dailyTextFor('Kemarin', $summary, $yesterday))->not->toContain('Service:')
         ->and($report->dailyTextFor('Kemarin', $summary, $yesterday))->toContain('DP diterima')
         ->and(view('emails.daily-report', $report->dailyData($yesterday, $summary))->render())->toContain('DP pelanggan', 'Sari');
 });
@@ -83,4 +85,43 @@ it('keeps down payments to people who may record them, and out of the Ramadan pa
     app(CounterDeposits::class)->record($cashier->outlet_id, recordDp(), $cashier);
     $visit = now()->addDays(5)->toDateString();
     $this->actingAs(userWithRole('owner'))->get("/admin/bookings?date={$visit}")->assertInertia(fn ($page) => $page->has('bookings', 0));
+});
+
+it('books without money, can be edited and topped up, and shows the bill total', function () {
+    $cs = userWithRole('cashier');
+    openShiftFor($cs, 0);
+    $data = collect(recordDp())->except(['amount', 'payment_method_id', 'paid_on'])->all();
+    $this->actingAs($cs)->post('/dp', $data)->assertSessionHas('success');
+    $dp = Booking::query()->where('kind', 'dp')->sole();
+    expect($dp->paid())->toBe(0);
+
+    $later = now()->addDays(9)->toDateString();
+    $this->actingAs($cs)->put("/dp/{$dp->id}", ['date' => $later, 'pax' => 12] + $data)->assertSessionHas('success');
+    expect($dp->refresh()->pax)->toBe(12)->and($dp->date->toDateString())->toBe($later);
+
+    $order = placeOrder($cs);
+    $this->actingAs($cs)->getJson("/pos/orders/{$order->id}/dp")->assertOk()->assertJsonCount(1, 'deposits');
+    $this->actingAs($cs)->postJson("/pos/orders/{$order->id}/dp/{$dp->id}")->assertOk();
+    $this->actingAs($cs)->post("/dp/{$dp->id}/pay", ['amount' => 10000, 'payment_method_id' => method('transfer')->id, 'paid_on' => BusinessDate::for()])
+        ->assertSessionHas('success');
+    pay($order->refresh(), $cs, 'cash', 34000);
+
+    $shown = app(CounterDeposits::class)->present($dp->refresh());
+    expect($shown)->toMatchArray(['bill_total' => 44000, 'amount' => 10000, 'left' => 0, 'active' => false]);
+});
+
+it('does not count the same money twice on a second bill, and cancels a booking without money', function () {
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 0);
+    $deposits = app(CounterDeposits::class);
+    $dp = $deposits->record($cashier->outlet_id, recordDp(100000), $cashier);
+    $order = placeOrder($cashier);
+    $deposits->attach($dp, $order, $cashier);
+    app(BookingService::class)->applyDeposit($order->bills()->firstOrFail(), $cashier);
+
+    $this->actingAs($cashier)->postJson('/pos/orders/'.placeOrder($cashier)->id."/dp/{$dp->id}")->assertStatus(422);
+
+    $empty = $deposits->record($cashier->outlet_id, collect(recordDp())->except(['amount', 'payment_method_id', 'paid_on'])->all(), $cashier);
+    $this->actingAs($cashier)->post("/dp/{$empty->id}/cancel")->assertSessionHas('success');
+    expect($empty->refresh()->status)->toBe('cancelled');
 });

@@ -333,7 +333,7 @@ export function PaymentDialog({
                             className="h-11"
                             onClick={onDeposit}
                         >
-                            {t('Pakai DP')}
+                            {t('Pilih booking / DP')}
                         </Button>
                     )}
 

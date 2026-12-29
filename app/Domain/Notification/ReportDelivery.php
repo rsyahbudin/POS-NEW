@@ -306,6 +306,12 @@ class ReportDelivery
                 $lines[] = "  Poin diberikan {$mb['points_earned']}, ditukar {$mb['points_redeemed']} ({$m($mb['redeemed_amount'])})";
             }
         }
+        if ($date !== null) {
+            $dp = app(DailyReportDetails::class)->for($date)['deposits'];
+            if ($dp['received'] !== [] || $dp['closed'] !== [] || $dp['used'] > 0) {
+                $lines[] = 'DP diterima: '.$m((int) array_sum(array_column($dp['received'], 'amount'))).', dipakai: '.$m($dp['used']).', masih disimpan: '.$m($dp['outstanding']);
+            }
+        }
         foreach ($date === null ? [] : $this->comparisons(app(SalesReports::class), CarbonImmutable::parse($date)) as $c) {
             $lines[] = '';
             $lines[] = "{$c['title']} ({$c['label']} dan {$c['previousLabel']}):";

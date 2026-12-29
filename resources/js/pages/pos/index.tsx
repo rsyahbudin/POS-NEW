@@ -31,6 +31,7 @@ import { registerShell } from '@/lib/offline';
 import { DevicePrinting } from '@/components/pos/device-printing';
 import { OrderPanel } from '@/components/pos/order-panel';
 import type { PanelActions, PickState } from '@/components/pos/order-panel';
+import { DepositPicker } from '@/components/pos/deposit-picker';
 import { PaymentDialog } from '@/components/pos/payment-dialog';
 import { usePinGate } from '@/components/pos/pin-gate';
 import { ProductGrid } from '@/components/pos/product-grid';
@@ -141,6 +142,7 @@ type Ctx = {
 
 type Dialog =
     | { kind: 'pay'; bill: Bill }
+    | { kind: 'dp'; bill: Bill }
     | { kind: 'split' }
     | { kind: 'discount'; item: OrderItem | null }
     | { kind: 'void-item'; item: OrderItem }
@@ -1695,6 +1697,19 @@ export default function PosPage(props: Props) {
                 }}
             />
 
+            {order && dialog?.kind === 'dp' && (
+                <DepositPicker
+                    order={order}
+                    onClose={() =>
+                        setDialog({ kind: 'pay', bill: dialog.bill })
+                    }
+                    onChanged={(o) => {
+                        apply(o);
+                        setDialog({ kind: 'pay', bill: dialog.bill });
+                    }}
+                />
+            )}
+
             {order && dialog?.kind === 'pay' && (
                 <PaymentDialog
                     quickCash={settings.quick_cash}
@@ -1705,6 +1720,9 @@ export default function PosPage(props: Props) {
                     methods={paymentMethods}
                     shift={props.shift}
                     onSplit={() => setDialog({ kind: 'split' })}
+                    onDeposit={() =>
+                        setDialog({ kind: 'dp', bill: dialog.bill })
+                    }
                     onDiscount={() =>
                         setDialog({ kind: 'discount', item: null })
                     }

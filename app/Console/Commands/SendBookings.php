@@ -27,7 +27,7 @@ class SendBookings extends Command
         if (now()->format('H:i') < $c['print_time']) {
             return self::SUCCESS;
         }
-        Booking::query()->whereDate('date', now()->toDateString())->where('status', 'confirmed')->whereNull('sent_at')->get()
+        Booking::query()->where('kind', 'ramadan')->whereDate('date', now()->toDateString())->where('status', 'confirmed')->whereNull('sent_at')->get()
             ->each(function (Booking $booking) use ($bookings, $notifier) {
                 try {
                     $bookings->send($booking, null);

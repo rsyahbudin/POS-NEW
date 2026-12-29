@@ -19,6 +19,9 @@
     @if (count($expenses['items']) > 0)<li>Pengeluaran kas: {{ $m($expenses['total']) }} ({{ count($expenses['items']) }} catatan)</li>@endif
     <li>Selisih kas: {{ $s->cashDifference === 0 ? 'cocok' : $m($s->cashDifference) }}</li>
 </ul>
+@if ($deposits['received'] !== [] || $deposits['closed'] !== [] || $deposits['used'] > 0)
+    <p style="margin:0 0 14px;"><strong>DP pelanggan</strong>: diterima {{ $m((int) array_sum(array_column($deposits['received'], 'amount'))) }}, dipakai {{ $m($deposits['used']) }}, masih disimpan {{ $m($deposits['outstanding']) }}.</p>
+@endif
 @foreach ($comparisons as $c)
     <p style="margin:0 0 6px;"><strong>{{ $c['title'] }}</strong>: {{ $c['label'] }} dibanding {{ $c['previousLabel'] }}</p>
     <ul style="margin:0 0 14px;padding-left:20px;">

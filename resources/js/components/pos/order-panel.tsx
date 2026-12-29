@@ -568,7 +568,7 @@ export function OrderPanel({
                             <dl className="grid gap-0.5 px-1 text-sm tabular-nums">
                                 <div className="flex justify-between">
                                     <dt className="text-muted-foreground">
-                                        {t('DP booking')}
+                                        {t('DP')}
                                     </dt>
                                     <dd>−{rupiah(order.deposit_left)}</dd>
                                 </div>

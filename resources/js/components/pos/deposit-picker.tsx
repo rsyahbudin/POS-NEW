@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Modal } from '@/components/pos/modal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { api, ApiError } from '@/lib/api';
+import { dateId, rupiah } from '@/lib/format';
+import type { Order } from '@/types/pos';
+
+type Deposit = {
+    id: number;
+    code: string;
+    name: string;
+    date: string;
+    pax: number;
+    left: number;
+    order_id: number | null;
+};
+
+/** Picks the down payment that belongs to the guest at this order. */
+export function DepositPicker({
+    order,
+    onClose,
+    onChanged,
+}: {
+    order: Order;
+    onClose: () => void;
+    onChanged: (order: Order) => void;
+}) {
+    const [list, setList] = useState<Deposit[] | null>(null);
+    const [today, setToday] = useState('');
+    const [failed, setFailed] = useState(false);
+    const [query, setQuery] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        api<{ today: string; deposits: Deposit[] }>(
+            'GET',
+            `/pos/orders/${order.id}/dp`,
+        )
+            .then((res) => {
+                setToday(res.today);
+                setList(res.deposits);
+            })
+            .catch(() => setFailed(true));
+    }, [order.id]);
+
+    const change = async (deposit: Deposit, attached: boolean) => {
+        setBusy(true);
+
+        try {
+            const res = await api<{ order: Order }>(
+                attached ? 'DELETE' : 'POST',
+                `/pos/orders/${order.id}/dp/${deposit.id}`,
+            );
+            onChanged(res.order);
+        } catch (e) {
+            toast.error(
+                e instanceof ApiError ? e.message : 'Gagal menyimpan DP.',
+            );
+            setBusy(false);
+        }
+    };
+
+    const needle = query.trim().toLowerCase();
+    // already on this bill first, then today's guests
+    const rank = (d: Deposit) =>
+        d.order_id === order.id ? 0 : d.date === today ? 1 : 2;
+    const shown = (list ?? [])
+        .filter((d) => `${d.name} ${d.code}`.toLowerCase().includes(needle))
+        .sort((a, b) => rank(a) - rank(b));
+
+    return (
+        <Modal open onClose={onClose} title="Pakai DP">
+            <Input
+                aria-label="Cari nama atau kode DP"
+                placeholder="Cari nama atau kode"
+                className="h-11"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+            />
+            {failed && (
+                <p className="text-sm text-destructive">
+                    Daftar DP gagal dimuat. Tutup lalu coba lagi.
+                </p>
+            )}
+            {!failed && list === null && (
+                <p className="text-sm text-muted-foreground">Memuat…</p>
+            )}
+            {list !== null && shown.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                    Tidak ada DP yang bisa dipakai.
+                </p>
+            )}
+            <ul className="divide-y">
+                {shown.map((d) => {
+                    const attached = d.order_id === order.id;
+
+                    return (
+                        <li key={d.id} className="flex items-center gap-3 py-3">
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold">
+                                    {d.name}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {d.code} ·{' '}
+                                    {d.date === today
+                                        ? 'hari ini'
+                                        : dateId(d.date)}{' '}
+                                    · {d.pax} orang
+                                </p>
+                                <p className="text-sm font-semibold tabular-nums">
+                                    {rupiah(d.left)}
+                                </p>
+                            </div>
+                            <Button
+                                className="h-11"
+                                variant={attached ? 'outline' : 'default'}
+                                disabled={busy}
+                                onClick={() => void change(d, attached)}
+                            >
+                                {attached ? 'Lepas' : 'Pakai'}
+                            </Button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </Modal>
+    );
+}

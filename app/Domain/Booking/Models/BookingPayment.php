@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $proof_path
  * @property Carbon|null $expires_at
  * @property Carbon|null $paid_at
+ * @property Carbon|null $business_date
  * @property-read Booking $booking
  */
 class BookingPayment extends Model
@@ -27,7 +28,7 @@ class BookingPayment extends Model
 
     protected function casts(): array
     {
-        return ['expires_at' => 'datetime', 'paid_at' => 'datetime'];
+        return ['expires_at' => 'datetime', 'paid_at' => 'datetime', 'business_date' => 'date:Y-m-d'];
     }
 
     public function gatewayOrderId(): string

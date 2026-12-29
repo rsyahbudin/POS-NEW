@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $sent_at
  * @property string|null $cancel_reason
  * @property string|null $dp_outcome
+ * @property string $kind
  * @property Carbon|null $created_at
  * @property-read Order|null $order
  * @property-read Collection<int, BookingPayment> $payments

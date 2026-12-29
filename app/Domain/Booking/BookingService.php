@@ -279,9 +279,10 @@ class BookingService
     }
 
     /** Books money received for a booking: it is owed to the guest until the bill uses it. */
-    public function receive(BookingPayment $payment, ?User $verifier): void
+    public function receive(BookingPayment $payment, ?User $verifier, ?string $date = null): void
     {
-        DB::transaction(function () use ($payment, $verifier) {
+        DB::transaction(function () use ($payment, $verifier, $date) {
+            $date ??= BusinessDate::for();
             $payment = BookingPayment::query()->lockForUpdate()->findOrFail($payment->id);
             if ($payment->status === 'paid') {
                 return;
@@ -289,8 +290,8 @@ class BookingService
             $booking = $payment->booking;
             $method = PaymentMethod::query()->where('outlet_id', $booking->outlet_id)->find($payment->payment_method_id)
                 ?? throw new OrderException('Metode pembayaran tidak valid.');
-            $payment->update(['status' => 'paid', 'paid_at' => now(), 'verified_by' => $verifier?->id]);
-            $this->journal->handle(BusinessDate::for(), "DP booking {$booking->code}", [
+            $payment->update(['status' => 'paid', 'paid_at' => now(), 'business_date' => $date, 'verified_by' => $verifier?->id]);
+            $this->journal->handle($date, "DP booking {$booking->code}", [
                 ['account_id' => $method->account_id, 'debit' => $payment->amount, 'credit' => 0],
                 ['account_id' => SystemAccount::BookingDeposit->resolve($booking->outlet_id)->id, 'debit' => 0, 'credit' => $payment->amount],
             ], $payment, $verifier?->id, false, $booking->outlet_id);
@@ -305,7 +306,7 @@ class BookingService
      * Cash for a deposit goes through the drawer, so the open shift has to know about it or its closing count will be
      * off. Only the drawer is recorded here; the journal entry is posted by the caller.
      */
-    private function drawer(Booking $booking, string $direction, int $amount, string $reason, ?User $user): void
+    public function drawer(Booking $booking, string $direction, int $amount, string $reason, ?User $user): void
     {
         $shift = Shift::query()->where('outlet_id', $booking->outlet_id)->whereNull('closed_at')->lockForUpdate()->latest('opened_at')->first();
         if (! $shift || ! $user) {
@@ -347,6 +348,7 @@ class BookingService
             $booking->update([
                 'status' => 'cancelled', 'cancelled_at' => now(), 'cancel_reason' => $reason,
                 'dp_outcome' => $paid->isEmpty() ? null : ($returnDeposit ? 'returned' : 'forfeited'),
+                'dp_closed_date' => $paid->isEmpty() ? null : BusinessDate::for(), 'dp_closed_amount' => $paid->isEmpty() ? null : (int) $paid->sum('amount'),
             ]);
             Audit::log('booking.cancelled', $booking, ['code' => $booking->code, 'dp' => $booking->dp_outcome, 'reason' => $reason], $user);
         });
@@ -405,17 +407,34 @@ class BookingService
         });
     }
 
-    /** The booking behind an order that still has unused down payment, with the amount left. */
+    /** The down payment behind an order that is still unused. */
     public function unusedDeposit(int $orderId): int
     {
-        $booking = Booking::query()->with('payments')->where('order_id', $orderId)->first();
-        if (! $booking) {
-            return 0;
+        return array_sum($this->depositsOf($orderId));
+    }
+
+    /**
+     * What each booking or down payment on this order still has. Money already used on the order is taken from the
+     * oldest one first.
+     *
+     * @return array<int, int> booking id => amount left
+     */
+    public function depositsOf(int $orderId): array
+    {
+        $bookings = Booking::query()->with('payments')->where('order_id', $orderId)->orderBy('id')->get();
+        if ($bookings->isEmpty()) {
+            return [];
         }
         $used = (int) Payment::query()->where('order_id', $orderId)
             ->whereIn('payment_method_id', PaymentMethod::query()->where('type', PaymentMethodType::Deposit->value)->select('id'))->sum('amount');
+        $left = [];
+        foreach ($bookings as $booking) {
+            $take = min($used, $booking->paid());
+            $used -= $take;
+            $left[$booking->id] = $booking->dp_outcome === null ? $booking->paid() - $take : 0;
+        }
 
-        return max(0, $booking->paid() - $used);
+        return $left;
     }
 
     /** Uses the down payment against a bill, like any other payment. */

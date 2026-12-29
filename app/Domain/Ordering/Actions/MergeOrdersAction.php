@@ -2,6 +2,7 @@
 
 namespace App\Domain\Ordering\Actions;
 
+use App\Domain\Booking\Models\Booking;
 use App\Domain\Floor\Actions\GroupTablesAction;
 use App\Domain\Floor\Actions\SyncTableStatusAction;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -30,6 +31,8 @@ class MergeOrdersAction
                 'status' => $source->status->transitionTo(OrderStatus::Cancelled),
                 'cancel_reason' => "Digabung ke {$target->number}", 'cancelled_by' => $actor->id, 'closed_at' => now(),
             ]);
+            // a down payment follows the guests to the bill they now share
+            Booking::query()->where('order_id', $source->id)->update(['order_id' => $target->id]);
             $source->rounds()->where('status', 'pending')->update(['status' => 'rejected', 'reject_reason' => 'Meja digabung']);
 
             if ($source->table_id && $target->table_id) {

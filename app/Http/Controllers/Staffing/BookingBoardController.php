@@ -31,12 +31,12 @@ class BookingBoardController extends Controller
             'date' => $date,
             'today' => now()->toDateString(),
             // the next days that have anybody coming, so there is no guessing which date to open
-            'days' => Booking::query()->where('outlet_id', $id)->where('status', '!=', 'cancelled')->whereDate('date', '>=', now()->toDateString())
+            'days' => Booking::query()->where('outlet_id', $id)->where('kind', 'ramadan')->where('status', '!=', 'cancelled')->whereDate('date', '>=', now()->toDateString())
                 ->selectRaw('date, count(*) as bookings, sum(pax) as pax')->groupBy('date')->orderBy('date')->limit(30)->toBase()->get()
                 ->map(fn (object $d) => ['date' => substr((string) $d->date, 0, 10), 'bookings' => (int) $d->bookings, 'pax' => (int) $d->pax]),
             'menu' => array_map(fn (array $m) => ['name' => $m['name'], 'options' => $m['options'], 'qty' => $m['qty']], $reports->build($id, $date, $date)['menu']),
             'seating' => $seating->board($id, $date),
-            'bookings' => Booking::query()->where('outlet_id', $id)->whereDate('date', $date)->where('status', '!=', 'cancelled')
+            'bookings' => Booking::query()->where('outlet_id', $id)->where('kind', 'ramadan')->whereDate('date', $date)->where('status', '!=', 'cancelled')
                 ->orderBy('created_at')->get()->map(fn (Booking $b) => [
                     'id' => $b->id, 'code' => $b->code, 'name' => $b->name, 'pax' => $b->pax, 'status' => $b->status, 'note' => $b->note,
                     'table_ids' => $b->table_ids ?? [], 'sent' => $b->sent_at !== null,

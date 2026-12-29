@@ -12,6 +12,7 @@ use App\Domain\Shift\Models\CashMovement;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The line-by-line records behind the totals of the daily report: what was cancelled, voided, given away,
@@ -21,7 +22,7 @@ class DailyReportDetails
 {
     public function __construct(private OutletContext $outlet) {}
 
-    /** @return array{cancelled: list<array<string, mixed>>, voided: list<array<string, mixed>>, comps: list<array<string, mixed>>, discountList: list<array<string, mixed>>, refundList: list<array<string, mixed>>, cashIn: list<array<string, mixed>>} */
+    /** @return array{cancelled: list<array<string, mixed>>, voided: list<array<string, mixed>>, comps: list<array<string, mixed>>, discountList: list<array<string, mixed>>, refundList: list<array<string, mixed>>, cashIn: list<array<string, mixed>>, deposits: array{received: list<array<string, mixed>>, closed: list<array<string, mixed>>, used: int, outstanding: int}} */
     public function for(string $date): array
     {
         $outletId = $this->outlet->id();
@@ -76,6 +77,34 @@ class DailyReportDetails
         return [
             'cancelled' => array_values($cancelled), 'voided' => array_values($voided), 'comps' => array_values($comps),
             'discountList' => array_values($discounts), 'refundList' => array_values($refunds), 'cashIn' => array_values($cashIn),
+            'deposits' => $this->deposits($date),
+        ];
+    }
+
+    /**
+     * Down payments are money held for a guest, not sales: what came in that day, what a bill used, what was handed
+     * back or kept, and what is still held at the end of the day.
+     *
+     * @return array{received: list<array<string, mixed>>, closed: list<array<string, mixed>>, used: int, outstanding: int}
+     */
+    private function deposits(string $date): array
+    {
+        $outletId = $this->outlet->id();
+        $payments = fn () => DB::table('booking_payments as p')->join('bookings as b', 'b.id', '=', 'p.booking_id')
+            ->where('b.outlet_id', $outletId)->where('p.status', 'paid');
+        $usedOn = fn (string $operator) => (int) DB::table('payments as p')->join('orders as o', 'o.id', '=', 'p.order_id')
+            ->join('payment_methods as m', 'm.id', '=', 'p.payment_method_id')
+            ->where('o.outlet_id', $outletId)->where('m.type', 'deposit')->where('o.business_date', $operator, $date)->sum('p.amount');
+        $closed = DB::table('bookings')->where('outlet_id', $outletId)->whereNotNull('dp_closed_date');
+
+        return [
+            'received' => array_values($payments()->join('payment_methods as m', 'm.id', '=', 'p.payment_method_id')->where('p.business_date', $date)->orderBy('p.id')
+                ->get(['b.code', 'b.name', 'b.date', 'm.name as method', 'p.amount'])
+                ->map(fn (object $r) => ['code' => $r->code, 'name' => $r->name, 'visit' => substr((string) $r->date, 0, 10), 'method' => $r->method, 'amount' => (int) $r->amount])->all()),
+            'closed' => array_values((clone $closed)->where('dp_closed_date', $date)->orderBy('id')->get(['code', 'name', 'dp_outcome', 'dp_closed_amount'])
+                ->map(fn (object $r) => ['code' => $r->code, 'name' => $r->name, 'outcome' => $r->dp_outcome === 'returned' ? 'Dikembalikan' : 'Hangus', 'amount' => (int) $r->dp_closed_amount])->all()),
+            'used' => $usedOn('='),
+            'outstanding' => (int) $payments()->where('p.business_date', '<=', $date)->sum('p.amount') - $usedOn('<=') - (int) $closed->where('dp_closed_date', '<=', $date)->sum('dp_closed_amount'),
         ];
     }
 }

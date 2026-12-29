@@ -34,6 +34,7 @@ export function PaymentDialog({
     onSplit,
     onDiscount,
     onPartial,
+    onDeposit,
 }: {
     order: Order;
     bill: Bill | null;
@@ -49,6 +50,7 @@ export function PaymentDialog({
     onSplit?: () => void;
     onDiscount?: () => void;
     onPartial?: () => void;
+    onDeposit?: () => void;
 }) {
     const [methodId, setMethodId] = useState<number>(methods[0]?.id ?? 0);
     const [amount, setAmount] = useState<number | ''>('');
@@ -209,8 +211,7 @@ export function PaymentDialog({
             {deposit > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
                     <p className="text-sm font-semibold">
-                        DP booking {rupiah(deposit)} sudah dipotong dari angka
-                        di atas
+                        DP {rupiah(deposit)} sudah dipotong dari angka di atas
                     </p>
                     {remaining === 0 && (
                         <Button
@@ -323,6 +324,17 @@ export function PaymentDialog({
                                 {rupiah(change)}
                             </strong>
                         </p>
+                    )}
+
+                    {onDeposit && (
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="h-11"
+                            onClick={onDeposit}
+                        >
+                            {t('Pakai DP')}
+                        </Button>
                     )}
 
                     {(onSplit || onPartial || onDiscount) && (

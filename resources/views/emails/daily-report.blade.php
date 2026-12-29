@@ -79,6 +79,17 @@
     <tr><td>Selisih kas</td><td class="r" style="color:{{ $s->cashDifference === 0 ? '#047857' : '#b91c1c' }};">{{ $s->cashDifference === 0 ? 'Cocok' : $m($s->cashDifference) }}</td></tr>
 </table>
 
+@if ($deposits['received'] !== [] || $deposits['closed'] !== [] || $deposits['used'] > 0)
+<h2>DP pelanggan</h2>
+<p class="muted" style="margin:0 0 4px;">Uang muka dihitung sebagai penjualan saat tagihan lunas. DP yang dipakai hari ini uangnya bisa saja sudah masuk di hari lain.</p>
+<table>
+    @foreach ($deposits['received'] as $d)<tr><td>Diterima: {{ $d['name'] }} <span class="muted">· {{ $d['code'] }} · datang {{ \Carbon\CarbonImmutable::parse($d['visit'])->translatedFormat('d M') }} · {{ $d['method'] }}</span></td><td class="r">{{ $m($d['amount']) }}</td></tr>@endforeach
+    @if ($deposits['used'] > 0)<tr><td>Dipakai di tagihan hari ini</td><td class="r">{{ $m($deposits['used']) }}</td></tr>@endif
+    @foreach ($deposits['closed'] as $d)<tr><td>{{ $d['outcome'] }}: {{ $d['name'] }} <span class="muted">· {{ $d['code'] }}</span></td><td class="r">{{ $m($d['amount']) }}</td></tr>@endforeach
+    <tr class="total"><td>DP yang masih disimpan</td><td class="r">{{ $m($deposits['outstanding']) }}</td></tr>
+</table>
+@endif
+
 @if ($notes !== [])
 <h2>Catatan station</h2>
 <table>

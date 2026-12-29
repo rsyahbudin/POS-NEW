@@ -19,7 +19,7 @@ class BookingReports
     public function build(int $outletId, string $from, string $to): array
     {
         /** @var Collection<int, Booking> $bookings */
-        $bookings = Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $outletId)
+        $bookings = Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $outletId)->where('kind', 'ramadan')
             ->whereBetween('date', [$from, $to])->orderBy('date')->orderBy('created_at')->get();
         $methods = PaymentMethod::query()->where('outlet_id', $outletId)->pluck('name', 'id');
         $tables = Table::query()->where('outlet_id', $outletId)->pluck('name', 'id');

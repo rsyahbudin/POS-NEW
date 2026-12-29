@@ -56,7 +56,7 @@ class BookingAdminController extends Controller
             'config' => $config,
             'link' => url('/booking'),
             'day' => ['cutoff_time' => $day?->cutoff_time, 'closed' => (bool) ($day->closed ?? false)],
-            'bookings' => Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $id)->whereDate('date', $date)
+            'bookings' => Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $id)->where('kind', 'ramadan')->whereDate('date', $date)
                 ->orderByRaw("status = 'cancelled'")->orderBy('created_at')->get()->map(fn (Booking $b) => [
                     'id' => $b->id, 'code' => $b->code, 'token' => $b->token, 'status' => $b->status, 'source' => $b->source, 'name' => $b->name, 'phone' => $b->phone, 'instagram' => $b->instagram,
                     'pax' => $b->pax, 'note' => $b->note, 'area_choice_1' => $b->area_choice_1, 'area_choice_2' => $b->area_choice_2,
@@ -280,7 +280,7 @@ class BookingAdminController extends Controller
 
     private function own(Booking $booking): Booking
     {
-        abort_unless($booking->outlet_id === $this->outlet->id(), 404);
+        abort_unless($booking->outlet_id === $this->outlet->id() && $booking->kind !== 'dp', 404);
 
         return $booking;
     }

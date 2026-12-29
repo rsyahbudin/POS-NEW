@@ -54,6 +54,7 @@ final class PermissionCatalog
                 'serve-members' => ['label' => 'Layani member di kasir', 'hint' => 'Mencari member lewat nomor HP, mendaftarkan member baru, menautkannya ke order, dan menukar poin sebagai potongan. Hanya tampil bila Member diaktifkan di Pengaturan.'],
                 'view-members' => ['label' => 'Lihat daftar member', 'hint' => 'Halaman Member: daftar, profil, riwayat poin, jumlah kunjungan dan total belanja. Berisi data pribadi, batasi ke owner dan manager.'],
                 'manage-members' => ['label' => 'Kelola member', 'hint' => 'Mengubah dan menghapus member, menyesuaikan poin, dan mengunduh data member.'],
+                'record-dp' => ['label' => 'Catat DP', 'hint' => 'Halaman DP: catat uang muka tamu untuk tanggal apa pun, kembalikan atau hanguskan. Memakai DP di tagihan cukup dengan izin Terima pembayaran.'],
                 'view-bookings' => ['label' => 'Lihat booking', 'hint' => 'Halaman Pesanan Booking: jumlah tamu dan menu per tanggal. Hanya lihat, tanpa nomor HP dan uang.'],
                 'seat-bookings' => ['label' => 'Atur meja booking', 'hint' => 'Pilih dan gabung meja untuk tamu booking di halaman Pesanan Booking. Tidak bisa ubah menu atau pembayaran.'],
                 'manage-bookings' => ['label' => 'Kelola booking', 'hint' => 'Halaman Booking: konfirmasi, ubah menu, atur meja, batalkan, input manual, catat DP, dan pengaturan booking.'],

@@ -33,6 +33,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Pos\DepositController;
 use App\Http\Controllers\Pos\MemberController as PosMemberController;
 use App\Http\Controllers\Pos\OfflineSaleController;
 use App\Http\Controllers\Pos\OrderController;
@@ -157,6 +158,11 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::post('rounds/{round}/confirm', [OrderController::class, 'confirmRound'])->name('rounds.confirm');
         Route::post('rounds/{round}/reject', [OrderController::class, 'rejectRound'])->name('rounds.reject');
         Route::post('bills/{bill}/deposit', [OrderController::class, 'deposit'])->name('bills.deposit');
+        Route::middleware('permission:receive-payment')->group(function () {
+            Route::get('orders/{order}/dp', [DepositController::class, 'forOrder'])->name('orders.dp');
+            Route::post('orders/{order}/dp/{deposit}', [DepositController::class, 'attach'])->name('orders.dp.attach');
+            Route::delete('orders/{order}/dp/{deposit}', [DepositController::class, 'detach'])->name('orders.dp.detach');
+        });
         Route::post('payments/{payment}/refund', [OrderController::class, 'refund'])->name('payments.refund');
 
         Route::get('bills/{bill}/receipt', [ReceiptController::class, 'data'])->name('bills.receipt');
@@ -174,6 +180,12 @@ Route::middleware(['auth', 'staff'])->group(function () {
 
         Route::get('qz/certificate', [QzTrayController::class, 'certificate'])->name('qz.certificate');
         Route::post('qz/sign', [QzTrayController::class, 'sign'])->name('qz.sign');
+    });
+
+    Route::middleware('permission:record-dp')->group(function () {
+        Route::get('dp', [DepositController::class, 'index'])->name('dp');
+        Route::post('dp', [DepositController::class, 'store'])->name('dp.store');
+        Route::post('dp/{deposit}/settle', [DepositController::class, 'settle'])->name('dp.settle');
     });
 
     // Shift

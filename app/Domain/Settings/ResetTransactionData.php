@@ -26,6 +26,13 @@ class ResetTransactionData
             'hint' => 'Order, pembayaran, refund, bayar online QRIS, tiket cetak, panggilan meja. Nomor order mulai lagi dari awal.',
             'tables' => ['orders', 'order_items', 'order_rounds', 'order_charges', 'discounts', 'bills', 'bill_items', 'bill_charges', 'payments', 'refunds', 'online_payments', 'business_days', 'daily_counters', 'print_jobs', 'service_calls', 'receipt_exports', 'customer_points'],
             'count' => 'orders',
+            'requires' => ['bookings'],
+        ],
+        'bookings' => [
+            'label' => 'Booking',
+            'hint' => 'Semua booking beserta pembayaran DP-nya, termasuk yang tanggalnya belum lewat. Ikut terhapus bila penjualan dihapus.',
+            'tables' => ['bookings', 'booking_payments'],
+            'count' => 'bookings',
             'requires' => [],
         ],
         'shifts' => [

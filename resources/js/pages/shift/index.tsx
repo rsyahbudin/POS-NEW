@@ -82,7 +82,7 @@ type Props = {
         paid: number;
         status: string;
     }[];
-    can: { operate: boolean; reopen_id: number | null };
+    can: { view: boolean; operate: boolean; reopen_id: number | null };
     notes: StationNote[] | null;
 };
 
@@ -119,9 +119,11 @@ export default function ShiftPage({
                 <PageHeader
                     title="Shift & Kas"
                     subtitle={
-                        shift
-                            ? `${shift.opened_by ?? '-'} · ${t('dibuka')} ${dateId(shift.opened_at)} ${timeId(shift.opened_at)} · ${openFor(shift.opened_at)}`
-                            : t('Belum ada shift terbuka')
+                        !can.view
+                            ? t('Catatan station')
+                            : shift
+                              ? `${shift.opened_by ?? '-'} · ${t('dibuka')} ${dateId(shift.opened_at)} ${timeId(shift.opened_at)} · ${openFor(shift.opened_at)}`
+                              : t('Belum ada shift terbuka')
                     }
                     actions={
                         <Button asChild variant="outline" className="h-11">
@@ -134,7 +136,21 @@ export default function ShiftPage({
                         {Object.values(errors)[0]}
                     </p>
                 )}
-                {shift ? (
+                {!can.view ? (
+                    notes ? (
+                        <StationNotes
+                            notes={notes}
+                            bodies={bodies}
+                            onChange={(station, body) =>
+                                setBodies((b) => ({ ...b, [station]: body }))
+                            }
+                        />
+                    ) : (
+                        <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+                            {t('Belum ada shift terbuka.')}
+                        </p>
+                    )
+                ) : shift ? (
                     <Open
                         shift={shift}
                         accounts={accounts}

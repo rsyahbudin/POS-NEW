@@ -70,7 +70,7 @@ it('wipes only the chosen groups and pulls in the ones they depend on', function
         ->and((float) DB::table('ingredients')->where('name', 'Gula uji')->value('stock'))->toBe(12.0)
         ->and(DB::table('assets')->where('code', 'AST-UJI')->exists())->toBeTrue();
 
-    expect(app(ResetTransactionData::class)->expand(['shifts']))->toEqualCanonicalizing(['shifts', 'sales', 'expenses', 'purchasing']);
+    expect(app(ResetTransactionData::class)->expand(['shifts']))->toEqualCanonicalizing(['shifts', 'sales', 'expenses', 'purchasing', 'bookings']);
 });
 
 it('zeroes member points when sales are wiped but members are kept', function () {

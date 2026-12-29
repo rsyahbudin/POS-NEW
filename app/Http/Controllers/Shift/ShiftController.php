@@ -38,7 +38,10 @@ class ShiftController extends Controller
     {
         $user = $this->actor($request);
         $operate = $user->can('open-close-shift');
-        $shift = $resolver->current();
+        $current = $resolver->current();
+        // A person who may only write station notes (the kitchen) gets the notes, never the takings.
+        $viewsShift = $user->canAny(['open-close-shift', 'manage-shifts-any', 'view-own-shift-recap', 'create-order', 'receive-payment']);
+        $shift = $viewsShift ? $current : null;
         $outletId = $this->outlet->id();
         $stockTracked = app(InventoryService::class)->enabled();
 
@@ -56,7 +59,7 @@ class ShiftController extends Controller
                 'other' => Account::query()->where('outlet_id', $outletId)->whereIn('type', ['equity', 'revenue', 'liability'])->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name', 'type']),
                 'bank' => Account::query()->where('outlet_id', $outletId)->where('type', 'asset')->where('system_key', null)->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
             ] : ['expense' => [], 'other' => [], 'bank' => []],
-            'recent' => Shift::query()->where('outlet_id', $outletId)->whereNotNull('closed_at')->with(['user:id,name', 'closer:id,name'])->latest('closed_at')->limit(10)->get()->map(fn ($s) => $this->present($s, $cash))->all(),
+            'recent' => ! $viewsShift ? [] : Shift::query()->where('outlet_id', $outletId)->whereNotNull('closed_at')->with(['user:id,name', 'closer:id,name'])->latest('closed_at')->limit(10)->get()->map(fn ($s) => $this->present($s, $cash))->all(),
             // The transactions inside the shift are visible to everybody: the shift is one unit for the store.
             'transactions' => $shift ? Order::query()->where('shift_id', $shift->id)->with(['table:id,name', 'payments.receiver:id,name'])->latest('id')->limit(300)->get()
                 ->map(fn ($o) => [
@@ -68,8 +71,8 @@ class ShiftController extends Controller
                 'id' => $o->id, 'number' => $o->number, 'where' => $o->table->name ?? $o->call_number ?? $o->platform ?? ucfirst((string) $o->type->value),
                 'total' => $o->grand_total, 'paid' => $o->paid_total, 'status' => $o->status->label(),
             ])->all() : [],
-            'notes' => $shift && $user->can('write-shift-notes') ? $this->notes($outletId, $shift->business_date->toDateString()) : null,
-            'can' => ['operate' => $operate, 'reopen_id' => $shift ? null : $this->reopenable($request)],
+            'notes' => $current && $user->can('write-shift-notes') ? $this->notes($outletId, $current->business_date->toDateString()) : null,
+            'can' => ['view' => $viewsShift, 'operate' => $operate, 'reopen_id' => $shift ? null : $this->reopenable($request)],
         ]);
     }
 

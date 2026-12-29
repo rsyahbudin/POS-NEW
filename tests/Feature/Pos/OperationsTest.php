@@ -119,7 +119,9 @@ it('shows the shift and its history to every staff role but lets only the shift 
     $this->actingAs(userWithRole('waiter'))->get('/shift')->assertOk()->assertInertia(fn ($p) => $p->where('shift.opened_by', $cashier->name)->where('can.operate', false));
     $this->actingAs(userWithRole('waiter'))->post('/shift/close', ['counted_cash' => 0, 'cash_left' => 0, 'close_key' => 'x'])->assertForbidden();
     $this->actingAs(userWithRole('waiter'))->post('/shift/open', ['opening_cash' => 0])->assertForbidden();
-    $this->actingAs(userWithRole('kitchen'))->get('/shift')->assertForbidden();
+    // the kitchen opens the page to write its note, without seeing any money
+    $this->actingAs(userWithRole('kitchen'))->get('/shift')->assertOk()->assertInertia(fn ($p) => $p
+        ->where('can.view', false)->where('shift', null)->where('recent', [])->where('transactions', [])->where('unsettled', []));
 });
 
 // ---------------------------------------------------------------- optional kitchen display

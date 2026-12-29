@@ -27,7 +27,7 @@
     .chart td { border: 0; padding: 0 1px; text-align: center; }
     .chart .plot td { vertical-align: bottom; border-bottom: 1px solid #9ca3af; }
     .chart .col { margin: 0 auto; border-radius: 3px 3px 0 0; }
-    .chart .val { font-size: 8px; color: #374151; margin-bottom: 2px; }
+    .chart .val { font-size: 7.5px; white-space: nowrap; color: #374151; margin-bottom: 2px; }
     .chart .axis td { font-size: 8px; padding-top: 3px; vertical-align: top; }
     .key { display: inline-block; width: 8px; height: 8px; margin: 0 4px 0 0; }
 </style>
@@ -225,7 +225,7 @@
 @if ($hours !== [])
 <div style="page-break-inside:avoid;">
 <h2>Penjualan per jam</h2>
-<p class="muted" style="margin:0 0 6px;">Order dihitung pada jam saat order selesai dibayar, bukan saat mulai dipesan.</p>
+<p class="muted" style="margin:0 0 6px;">Order dihitung pada jam saat order selesai dibayar, bukan saat mulai dipesan. Angka di atas batang dalam rupiah.</p>
 @include('emails.partials.columns', ['columns' => array_map(fn ($h) => ['label' => $h['hour'].':00', 'sub' => $h['orders'].' order', 'values' => [(int) $h['total']]], array_values($hours))])
 </div>
 @endif

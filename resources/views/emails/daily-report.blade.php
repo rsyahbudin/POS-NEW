@@ -228,21 +228,26 @@
 </table>
 @endif
 
-@if ($weekly !== null)
-<h2>Perbandingan mingguan</h2>
-<p class="muted" style="margin:0 0 4px;">Minggu ini {{ $weekly['label'] }} dibanding minggu lalu {{ $weekly['previousLabel'] }} (Senin sampai Minggu).</p>
+@foreach ($comparisons as $c)
+<div style="page-break-inside:avoid;">
+<h2>{{ $c['title'] }}</h2>
+<p class="muted" style="margin:0 0 4px;">{{ $c['now'] }} {{ $c['label'] }} dibanding {{ mb_strtolower($c['previous']) }} {{ $c['previousLabel'] }}.</p>
 <table>
-    <thead><tr><th></th><th class="r">Minggu ini</th><th class="r">Minggu lalu</th><th class="r">Perubahan</th></tr></thead>
-    @foreach ($weekly['rows'] as $row)
+    <thead><tr><th></th><th class="r">{{ $c['now'] }}</th><th class="r">{{ $c['previous'] }}</th><th class="r">Perubahan</th></tr></thead>
+    @foreach ($c['rows'] as $row)
         <tr><td>{{ $row['name'] }}</td><td class="r">{{ $row['money'] ? $m($row['now']) : $row['now'] }}</td><td class="r">{{ $row['money'] ? $m($row['previous']) : $row['previous'] }}</td><td class="r">{{ $row['change'] === null ? '-' : ($row['change'] > 0 ? '+' : '').str_replace('.', ',', (string) $row['change']).'%' }}</td></tr>
     @endforeach
 </table>
-<h3>Uang diterima per hari</h3>
+<h3>{{ $c['partsTitle'] }}</h3>
 <table>
-    <thead><tr><th>Hari</th><th class="r">Minggu ini</th><th class="r">Minggu lalu</th></tr></thead>
-    @foreach ($weekly['days'] as $d)<tr><td>{{ $d['name'] }}</td><td class="r">{{ $m($d['now']) }}</td><td class="r">{{ $m($d['previous']) }}</td></tr>@endforeach
+    <thead><tr><th>Periode</th><th class="r">{{ $c['now'] }}</th><th class="r">{{ $c['previous'] }}</th></tr></thead>
+    @foreach ($c['parts'] as $d)<tr><td>{{ $d['name'] }}</td><td class="r">{{ $m($d['now']) }}</td><td class="r">{{ $m($d['previous']) }}</td></tr>@endforeach
 </table>
-@elseif (count($week) > 1)
+</div>
+@endforeach
+
+@if (count($week) > 1 && ! \Carbon\CarbonImmutable::parse($reportDate)->isSunday())
+<div style="page-break-inside:avoid;">
 <h2>7 hari terakhir</h2>
 <p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak dan service, dikurangi refund). Setiap baris berisi satu hari, bukan penjumlahan.</p>
 <table>
@@ -252,6 +257,7 @@
     <tr class="total"><td colspan="2">Jumlah 7 hari</td><td class="r">{{ $m($weekTotal) }}</td></tr>
     <tr><td colspan="2">Rata-rata per hari (jumlah dibagi 7)</td><td class="r">{{ $m(intdiv($weekTotal, 7)) }}</td></tr>
 </table>
+</div>
 @endif
 
 @if ($one)

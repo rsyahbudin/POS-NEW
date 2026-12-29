@@ -114,7 +114,7 @@ class ReportDelivery
             'notes' => ShiftNote::forDay((int) app(OutletContext::class)->id(), $date),
             'feedback' => GuestFeedback::query()->where('outlet_id', app(OutletContext::class)->id())->whereDate('business_date', $date)->with('table:id,name')->oldest('id')->get()->map(fn (GuestFeedback $f) => $f->present())->all(),
             'weekLabel' => $day->translatedFormat('l, d M'),
-            'weekly' => $this->weekly($sales, $day),
+            'comparisons' => $this->comparisons($sales, $day),
             'accent' => ['blue' => '#2563eb', 'green' => '#059669', 'orange' => '#ea580c', 'violet' => '#7c3aed'][Accent::key()],
             'url' => url("/admin/reports/sales?from={$date}&to={$date}"),
         ] + app(DailyReportDetails::class)->for($date);
@@ -188,29 +188,85 @@ class ReportDelivery
     }
 
     /**
-     * Monday to Sunday against the week before; only the report of a Sunday carries it.
+     * Comparisons of whole periods: the week on a Sunday, the month on its last day, the year on 31 December.
+     * Each is set against the calendar period right before it.
      *
-     * @return array{label: string, previousLabel: string, rows: list<array{name: string, money: bool, now: int, previous: int, change: float|null}>, days: list<array{name: string, now: int, previous: int}>}|null
+     * @return list<array{title: string, now: string, previous: string, label: string, previousLabel: string, rows: list<array{name: string, money: bool, now: int, previous: int, change: float|null}>, partsTitle: string, parts: list<array{name: string, now: int, previous: int}>}>
      */
-    private function weekly(SalesReports $sales, CarbonImmutable $day): ?array
+    private function comparisons(SalesReports $sales, CarbonImmutable $day): array
     {
-        if (! $day->isSunday()) {
-            return null;
-        }
-        $from = $day->subDays(6);
-        $o = $sales->overview($from->toDateString(), $day->toDateString());
-        $rows = [];
-        foreach (['net_sales' => ['Net Sales', true], 'net' => ['Total diterima', true], 'orders' => ['Jumlah order', false], 'average' => ['Rata-rata per order', true], 'items' => ['Item terjual', false]] as $key => [$name, $money]) {
-            $rows[] = ['name' => $name, 'money' => $money, 'now' => $o['now'][$key], 'previous' => $o['previous'][$key], 'change' => $o['growth'][$key]];
-        }
-        $before = $this->week($sales, $day->subDays(7));
-        $days = [];
-        foreach ($this->week($sales, $day) as $i => $d) {
-            $days[] = ['name' => $from->addDays($i)->translatedFormat('l'), 'now' => $d['total'], 'previous' => $before[$i]['total']];
-        }
-        $range = fn (CarbonImmutable $a, CarbonImmutable $b) => $a->translatedFormat('d M').' – '.$b->translatedFormat('d M');
+        $out = [];
+        $short = fn (CarbonImmutable $a, CarbonImmutable $b) => $a->translatedFormat('d M').' – '.$b->translatedFormat('d M');
 
-        return ['label' => $range($from, $day), 'previousLabel' => $range($from->subDays(7), $day->subDays(7)), 'rows' => $rows, 'days' => $days];
+        if ($day->isSunday()) {
+            $from = $day->subDays(6);
+            $names = [];
+            for ($i = 0; $i < 7; $i++) {
+                $names[] = $from->addDays($i)->translatedFormat('l');
+            }
+            $out[] = $this->comparison($sales, 'Perbandingan mingguan', 'Minggu ini', 'Minggu lalu', [$from, $day], [$from->subDays(7), $day->subDays(7)],
+                $short($from, $day), $short($from->subDays(7), $day->subDays(7)), 'Uang diterima per hari', $names,
+                fn (CarbonImmutable $d) => $d->dayOfWeekIso - 1);
+        }
+
+        if ($day->isLastOfMonth()) {
+            $from = $day->startOfMonth();
+            $before = $from->subMonthNoOverflow();
+            $out[] = $this->comparison($sales, 'Perbandingan bulanan', 'Bulan ini', 'Bulan lalu', [$from, $day], [$before, $before->endOfMonth()],
+                $from->translatedFormat('F Y'), $before->translatedFormat('F Y'), 'Uang diterima per tanggal', ['Tanggal 1–7', 'Tanggal 8–14', 'Tanggal 15–21', 'Tanggal 22–akhir'],
+                fn (CarbonImmutable $d) => min(3, intdiv($d->day - 1, 7)));
+        }
+
+        if ($day->month === 12 && $day->day === 31) {
+            $from = $day->startOfYear();
+            $names = [];
+            for ($i = 0; $i < 12; $i++) {
+                $names[] = $from->addMonths($i)->translatedFormat('F');
+            }
+            $out[] = $this->comparison($sales, 'Perbandingan tahunan', 'Tahun ini', 'Tahun lalu', [$from, $day], [$from->subYear(), $day->subYear()],
+                (string) $day->year, (string) ($day->year - 1), 'Uang diterima per bulan', $names,
+                fn (CarbonImmutable $d) => $d->month - 1);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array{CarbonImmutable, CarbonImmutable}  $period
+     * @param  array{CarbonImmutable, CarbonImmutable}  $before
+     * @param  list<string>  $partNames
+     * @param  \Closure(CarbonImmutable): int  $partOf  which of the parts a date belongs to
+     * @return array{title: string, now: string, previous: string, label: string, previousLabel: string, rows: list<array{name: string, money: bool, now: int, previous: int, change: float|null}>, partsTitle: string, parts: list<array{name: string, now: int, previous: int}>}
+     */
+    private function comparison(SalesReports $sales, string $title, string $nowName, string $previousName, array $period, array $before, string $label, string $previousLabel, string $partsTitle, array $partNames, \Closure $partOf): array
+    {
+        $figures = function (CarbonImmutable $from, CarbonImmutable $to) use ($sales) {
+            $s = $sales->summary($from->toDateString(), $to->toDateString());
+
+            return $s + ['daily' => intdiv($s['net_sales'], (int) $from->diffInDays($to) + 1)];
+        };
+        $parts = function (CarbonImmutable $from, CarbonImmutable $to) use ($sales, $partNames, $partOf) {
+            $totals = array_fill(0, count($partNames), 0);
+            foreach ($sales->by('day', $from->toDateString(), $to->toDateString()) as $row) {
+                $totals[$partOf(CarbonImmutable::parse($row->label))] += (int) $row->total;
+            }
+
+            return $totals;
+        };
+
+        $now = $figures(...$period);
+        $previous = $figures(...$before);
+        $rows = [];
+        foreach (['net_sales' => ['Net Sales', true], 'net' => ['Total diterima', true], 'orders' => ['Jumlah order', false], 'average' => ['Rata-rata per order', true], 'daily' => ['Net Sales rata-rata per hari', true], 'items' => ['Item terjual', false]] as $key => [$name, $money]) {
+            $rows[] = ['name' => $name, 'money' => $money, 'now' => $now[$key], 'previous' => $previous[$key], 'change' => $previous[$key] > 0 ? round(($now[$key] - $previous[$key]) / $previous[$key] * 100, 1) : null];
+        }
+        $old = $parts(...$before);
+        $list = [];
+        foreach ($parts(...$period) as $i => $total) {
+            $list[] = ['name' => $partNames[$i], 'now' => $total, 'previous' => $old[$i]];
+        }
+
+        return ['title' => $title, 'now' => $nowName, 'previous' => $previousName, 'label' => $label, 'previousLabel' => $previousLabel, 'rows' => $rows, 'partsTitle' => $partsTitle, 'parts' => $list];
     }
 
     /**
@@ -250,13 +306,12 @@ class ReportDelivery
                 $lines[] = "  Poin diberikan {$mb['points_earned']}, ditukar {$mb['points_redeemed']} ({$m($mb['redeemed_amount'])})";
             }
         }
-        $weekly = $date === null ? null : $this->weekly(app(SalesReports::class), CarbonImmutable::parse($date));
-        if ($weekly !== null) {
+        foreach ($date === null ? [] : $this->comparisons(app(SalesReports::class), CarbonImmutable::parse($date)) as $c) {
             $lines[] = '';
-            $lines[] = "Minggu {$weekly['label']}:";
-            foreach ($weekly['rows'] as $row) {
+            $lines[] = "{$c['title']} ({$c['label']} dan {$c['previousLabel']}):";
+            foreach ($c['rows'] as $row) {
                 $value = fn (int $v) => $row['money'] ? $m($v) : (string) $v;
-                $lines[] = "  {$row['name']}: {$value($row['now'])} (minggu lalu {$value($row['previous'])})";
+                $lines[] = "  {$row['name']}: {$value($row['now'])} ({$c['previous']} {$value($row['previous'])})";
             }
         }
         if ($date !== null) {

@@ -346,6 +346,25 @@ it('compares the week with the one before, on a Sunday only', function () {
             .$delivery->dailyHtml($date, $summary).$delivery->dailyTextFor('x', $summary, $date);
     };
 
-    expect($render(BusinessDate::for()))->toContain('Perbandingan mingguan')->toContain('minggu lalu Rp0')->not->toContain('7 hari terakhir')->not->toContain('Komplimen:')
+    expect($render(BusinessDate::for()))->toContain('Perbandingan mingguan')->toContain('Minggu lalu')->not->toContain('7 hari terakhir')->not->toContain('Komplimen:')
         ->and($render(now()->subDay()->toDateString()))->not->toContain('Perbandingan mingguan')->toContain('7 hari terakhir');
+});
+
+it('compares the month on its last day and the year on 31 December', function () {
+    $this->travelTo(now()->endOfYear()->setTime(12, 0));
+    openShiftFor(userWithRole('cashier'), 0);
+    pay(placeOrder());
+    $delivery = app(ReportDelivery::class);
+    $date = BusinessDate::for();
+    $data = $delivery->dailyData($date, ZReportSummary::fromArray(app(ZReport::class)->build($date)));
+    $byTitle = collect($data['comparisons'])->keyBy('title');
+
+    expect($byTitle['Perbandingan bulanan']['parts'][3]['now'])->toBe(44000)
+        ->and($byTitle['Perbandingan tahunan']['parts'][11]['now'])->toBe(44000)
+        ->and($byTitle['Perbandingan tahunan']['rows'][0])->toMatchArray(['now' => 44000, 'previous' => 0, 'change' => null])
+        ->and(view('emails.daily-report', $data)->render())->toContain('Perbandingan bulanan')->toContain('Perbandingan tahunan');
+
+    $ordinary = now()->setDate((int) now()->year, 12, 15)->toDateString();
+    $titles = array_column($delivery->dailyData($ordinary, ZReportSummary::fromArray(null))['comparisons'], 'title');
+    expect($titles)->not->toContain('Perbandingan bulanan')->not->toContain('Perbandingan tahunan');
 });

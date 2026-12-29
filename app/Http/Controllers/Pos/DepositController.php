@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Pos;
 
+use App\Domain\Booking\BookingConfig;
 use App\Domain\Booking\CounterDeposits;
 use App\Domain\Booking\Models\Booking;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Payment\Enums\PaymentMethodType;
 use App\Domain\Payment\Models\PaymentMethod;
 use App\Domain\Settings\OutletContext;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\MenuPresenter;
 use App\Http\Presenters\OrderPresenter;
 use App\Models\User;
 use App\Support\BusinessDate;
@@ -20,7 +23,7 @@ use Inertia\Response;
 
 class DepositController extends Controller
 {
-    public function __construct(private CounterDeposits $deposits, private OutletContext $outlet) {}
+    public function __construct(private CounterDeposits $deposits, private OutletContext $outlet, private BookingConfig $config) {}
 
     public function index(Request $request): Response
     {
@@ -33,6 +36,9 @@ class DepositController extends Controller
         return Inertia::render('staffing/deposits', [
             'today' => BusinessDate::for(),
             'month' => $month,
+            'ramadan' => $this->config->inSeason($id),
+            // loaded only when the form is opened: the whole menu is heavy
+            'menu' => Inertia::optional(fn () => MenuPresenter::categories($id)),
             'waiting' => $all->where('active', true)->values(),
             'done' => $all->where('active', false)->filter(fn (array $d) => str_starts_with($d['date'], $month))->sortByDesc('date')->values(),
             'methods' => PaymentMethod::query()->where('outlet_id', $id)->where('is_active', true)
@@ -76,17 +82,25 @@ class DepositController extends Controller
         return back()->with('success', 'Booking dibatalkan.');
     }
 
-    /** @return array{name: string, phone: string, date: string, pax: int, note?: string|null} */
+    /** @return array{name: string, phone: string, date: string, pax: int, note?: string|null, items?: list<array<string, mixed>>} */
     private function details(Request $request, string $earliest): array
     {
-        /** @var array{name: string, phone: string, date: string, pax: int|string, note?: string|null} $data */
-        $data = $request->validate([
+        /** @var array{name: string, phone: string, date: string, pax: int|string, note?: string|null, items?: list<array<string, mixed>>} $data */
+        $data = $request->validate($this->itemRules() + [
             'name' => ['required', 'string', 'max:80'], 'phone' => ['required', 'string', 'max:20'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$earliest],
             'pax' => ['required', 'integer', 'min:1', 'max:2000'], 'note' => ['nullable', 'string', 'max:200'],
         ]);
 
         return ['pax' => (int) $data['pax']] + $data;
+    }
+
+    /** @return array<string, list<string>> the same menu rules as the Ramadan booking, but the menu is optional */
+    private function itemRules(): array
+    {
+        $rules = array_filter(BookingController::rules(), fn (string $key) => str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
+
+        return ['items' => ['sometimes', 'array', 'max:200']] + $rules;
     }
 
     /** @return array{amount: int, payment_method_id: int, paid_on: string} */
@@ -125,7 +139,7 @@ class DepositController extends Controller
     public function attach(Request $request, Order $order, int $deposit): JsonResponse
     {
         abort_unless($order->outlet_id === $this->outlet->id(), 404);
-        $this->deposits->attach($this->find($deposit), $order, $this->user($request));
+        $this->deposits->attach($this->find($deposit), $order, $this->user($request), $request->boolean('with_menu'));
 
         return response()->json(['order' => OrderPresenter::full($order->refresh())]);
     }

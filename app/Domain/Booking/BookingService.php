@@ -126,7 +126,7 @@ class BookingService
      * @param  list<array<string, mixed>>  $requests
      * @return list<array{request: array<string, mixed>, row: array<string, mixed>}>
      */
-    private function lines(int $outletId, string $date, array $requests, ?Booking $booking): array
+    public function lines(int $outletId, string $date, array $requests, ?Booking $booking): array
     {
         if ($requests === []) {
             throw new OrderException('Pilih minimal satu menu.');
@@ -385,26 +385,35 @@ class BookingService
                     'customer_name' => $booking->name, 'customer_phone' => $booking->phone, 'business_date' => $date,
                 ]);
             }
-            $round = OrderRound::create([
-                'order_id' => $order->id, 'source' => RoundSource::Pos, 'status' => RoundStatus::Confirmed, 'customer_name' => $booking->name,
-                'confirmed_by' => $user?->id, 'confirmed_at' => now(), 'created_by' => $user?->id,
-            ]);
-            foreach ($booking->lines as $line) {
-                $item = $round->items()->create($line['row'] + ['order_id' => $order->id, 'status' => 'new']);
-                app(StockService::class)->reserve($item);
-            }
+            $this->addToOrder($booking, $order, $user);
             $booking->update(['order_id' => $order->id, 'sent_at' => now()]);
-            app(ApplyPromotionsAction::class)->handle($order);
-            app(RecalculateOrderAction::class)->handle($order);
-            app(SyncTableStatusAction::class)->handle($table->id);
             Audit::log('booking.sent', $booking, ['code' => $booking->code, 'order' => $order->number, 'table' => $table->name], $user);
-
-            $stations = $round->items()->pluck('station_id');
-            Realtime::dispatch(new OrderRoundConfirmed($booking->outlet_id, $order->id, $round->id, array_map('intval', $stations->filter()->unique()->values()->all()), $table->public_id, stationNames: StationLabels::names($stations)));
-            PrintDispatcher::later(fn (PrintDispatcher $d) => $d->tickets($round));
 
             return $order;
         });
+    }
+
+    /** Puts the pre-ordered menu on a bill as one confirmed round, and sends it to the bar and kitchen. */
+    public function addToOrder(Booking $booking, Order $order, ?User $user): void
+    {
+        $round = OrderRound::create([
+            'order_id' => $order->id, 'source' => RoundSource::Pos, 'status' => RoundStatus::Confirmed, 'customer_name' => $booking->name,
+            'confirmed_by' => $user?->id, 'confirmed_at' => now(), 'created_by' => $user?->id,
+        ]);
+        foreach ($booking->lines as $line) {
+            $item = $round->items()->create($line['row'] + ['order_id' => $order->id, 'status' => 'new']);
+            app(StockService::class)->reserve($item);
+        }
+        app(ApplyPromotionsAction::class)->handle($order);
+        app(RecalculateOrderAction::class)->handle($order);
+        $table = $order->table_id ? Table::query()->find($order->table_id) : null;
+        if ($table) {
+            app(SyncTableStatusAction::class)->handle($table->id);
+        }
+
+        $stations = $round->items()->pluck('station_id');
+        Realtime::dispatch(new OrderRoundConfirmed($booking->outlet_id, $order->id, $round->id, array_map('intval', $stations->filter()->unique()->values()->all()), $table?->public_id, stationNames: StationLabels::names($stations)));
+        PrintDispatcher::later(fn (PrintDispatcher $d) => $d->tickets($round));
     }
 
     /** The down payment behind an order that is still unused. */

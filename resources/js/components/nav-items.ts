@@ -58,16 +58,16 @@ export const top: Item[] = [
         permission: ['create-order', 'receive-payment'],
     },
     {
-        title: 'Booking Dine-in',
+        // one entry for dine-in and Ramadan; the tabs on the page switch between them
+        title: 'Booking',
         href: '/dp',
-        icon: Coins,
-        permission: 'record-dp',
-    },
-    {
-        title: 'Pesanan Booking',
-        href: '/booking-list',
+        paths: [
+            { href: '/dp', permission: 'record-dp' },
+            { href: '/booking-list', permission: 'view-bookings' },
+        ],
+        match: ['/dp', '/booking-list'],
         icon: CalendarCheck,
-        permission: 'view-bookings',
+        permission: ['record-dp', 'view-bookings'],
     },
     {
         title: 'Dapur (KDS)',
@@ -161,7 +161,7 @@ export const sections: (Omit<NavSection, 'items'> & { items: Item[] })[] = [
                 feature: 'member',
             },
             {
-                title: 'Booking',
+                title: 'Booking Ramadhan',
                 href: '/admin/bookings',
                 icon: CalendarCheck,
                 permission: 'manage-bookings',

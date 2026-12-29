@@ -10,6 +10,7 @@ import {
     tableNames,
 } from '@/components/pos/booking-seating';
 import type { Seating } from '@/components/pos/booking-seating';
+import { BookingTabs } from '@/components/pos/booking-tabs';
 import { PageHeader, Tabs } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,8 @@ type Booking = {
 type Menu = { name: string; options: string; qty: number };
 type Props = {
     date: string;
+    type: 'ramadan' | 'dinein';
+    ramadan: boolean;
     today: string;
     days: { date: string; bookings: number; pax: number }[];
     seating: Seating;
@@ -59,9 +62,6 @@ const FILTERS = [
     { id: 'sent', label: 'Diproses', test: (b: Booking) => b.sent },
 ];
 
-const open = (date: string) =>
-    router.get('/booking-list', { date }, { preserveScroll: true });
-
 /** Noon keeps the day the same in every time zone. */
 const shift = (date: string, by: number) => {
     const d = new Date(`${date}T12:00:00Z`);
@@ -72,6 +72,8 @@ const shift = (date: string, by: number) => {
 
 export default function BookingBoard({
     date,
+    type,
+    ramadan,
     today,
     days,
     seating,
@@ -82,6 +84,15 @@ export default function BookingBoard({
         permissions?: string[];
         roles?: string[];
     };
+    // dine-in guests get their table from the till on the day
+    const dineIn = type === 'dinein';
+    const filters = dineIn ? FILTERS.slice(0, 1) : FILTERS;
+    const open = (day: string) =>
+        router.get(
+            '/booking-list',
+            { date: day, ...(dineIn ? { type } : {}) },
+            { preserveScroll: true },
+        );
     const canSeat =
         !!who.roles?.includes('owner') ||
         !!who.permissions?.some((p) =>
@@ -106,10 +117,10 @@ export default function BookingBoard({
 
     return (
         <>
-            <Head title="Pesanan Booking" />
+            <Head title="Booking" />
             <div className="mx-auto grid w-full max-w-[1200px] gap-4 p-4 md:p-6">
                 <PageHeader
-                    title="Pesanan Booking"
+                    title="Booking"
                     subtitle={`${date === today ? 'Hari ini · ' : ''}${dateId(date)}`}
                     actions={
                         <div className="flex items-center rounded-xl border bg-card">
@@ -141,6 +152,7 @@ export default function BookingBoard({
                         </div>
                     }
                 />
+                <BookingTabs current={type} ramadan={ramadan} />
 
                 {days.length > 0 && (
                     <nav
@@ -168,7 +180,9 @@ export default function BookingBoard({
                     </nav>
                 )}
 
-                <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+                <dl
+                    className={`grid gap-2 sm:gap-3 ${dineIn ? 'hidden' : 'grid-cols-3'}`}
+                >
                     {[
                         {
                             label: 'Orang',
@@ -214,7 +228,9 @@ export default function BookingBoard({
                         onChange={setView}
                         tabs={[
                             { id: 'guests', label: 'Tamu' },
-                            { id: 'tables', label: 'Meja' },
+                            ...(dineIn
+                                ? []
+                                : [{ id: 'tables' as View, label: 'Meja' }]),
                             { id: 'prep', label: 'Disiapkan' },
                         ]}
                     />
@@ -236,13 +252,13 @@ export default function BookingBoard({
                                 />
                             </div>
                         )}
-                        {bookings.length > 0 && (
+                        {bookings.length > 0 && !dineIn && (
                             <div
                                 role="group"
                                 aria-label="Saring tamu"
                                 className="flex flex-wrap gap-2 2xl:col-span-2"
                             >
-                                {FILTERS.map((f) => (
+                                {filters.map((f) => (
                                     <button
                                         key={f.id}
                                         type="button"
@@ -268,6 +284,7 @@ export default function BookingBoard({
                                 key={b.id}
                                 booking={b}
                                 seating={seating}
+                                dineIn={dineIn}
                                 onSeat={
                                     canSeat && !b.sent
                                         ? () => setSeating(b)
@@ -285,10 +302,12 @@ export default function BookingBoard({
                                 view === 'prep' ? 'hidden lg:block' : undefined
                             }
                         >
-                            <AreaSeats
-                                seating={seating}
-                                className="sm:grid-cols-2 lg:grid-cols-1"
-                            />
+                            {!dineIn && (
+                                <AreaSeats
+                                    seating={seating}
+                                    className="sm:grid-cols-2 lg:grid-cols-1"
+                                />
+                            )}
                         </div>
                         <div
                             className={
@@ -366,10 +385,12 @@ function Prep({ menu }: { menu: Menu[] }) {
 function Guest({
     booking: b,
     seating,
+    dineIn,
     onSeat,
 }: {
     booking: Booking;
     seating: Seating;
+    dineIn: boolean;
     onSeat?: () => void;
 }) {
     const table = tableNames(seating, b.table_ids);
@@ -390,19 +411,21 @@ function Guest({
                         {b.areas.length > 0 && ` · ${b.areas.join(' / ')}`}
                     </p>
                 </div>
-                <Badge
-                    variant={
-                        b.status === 'confirmed' || b.sent
-                            ? 'success'
-                            : 'warning'
-                    }
-                >
-                    {b.sent
-                        ? 'Diproses'
-                        : b.status === 'confirmed'
-                          ? 'Terkonfirmasi'
-                          : 'Menunggu'}
-                </Badge>
+                {!dineIn && (
+                    <Badge
+                        variant={
+                            b.status === 'confirmed' || b.sent
+                                ? 'success'
+                                : 'warning'
+                        }
+                    >
+                        {b.sent
+                            ? 'Diproses'
+                            : b.status === 'confirmed'
+                              ? 'Terkonfirmasi'
+                              : 'Menunggu'}
+                    </Badge>
+                )}
             </div>
 
             <OrderLines lines={b.lines} />
@@ -412,7 +435,9 @@ function Guest({
                 </p>
             )}
 
-            <div className="flex items-center justify-between gap-3 border-t pt-3">
+            <div
+                className={`items-center justify-between gap-3 border-t pt-3 ${dineIn ? 'hidden' : 'flex'}`}
+            >
                 <p
                     className={`text-sm font-semibold ${table ? '' : 'text-warning'}`}
                 >

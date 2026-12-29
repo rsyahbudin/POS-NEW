@@ -2,6 +2,7 @@
 
 namespace App\Domain\Booking;
 
+use App\Domain\Booking\Models\Booking;
 use App\Domain\Booking\Models\BookingDay;
 use App\Domain\Settings\SettingsRepository;
 use Carbon\CarbonImmutable;
@@ -58,6 +59,13 @@ TXT;
         foreach (array_intersect_key($values, self::DEFAULTS) as $key => $value) {
             $this->settings->set("booking.{$key}", $value);
         }
+    }
+
+    /** The Ramadan pages only show while bookings are open or somebody is still coming. */
+    public function inSeason(int $outletId): bool
+    {
+        return $this->all()['enabled'] || Booking::query()->where('outlet_id', $outletId)->where('kind', 'ramadan')
+            ->where('status', '!=', 'cancelled')->whereDate('date', '>=', now()->toDateString())->exists();
     }
 
     public function cutoff(int $outletId, string $date): CarbonImmutable

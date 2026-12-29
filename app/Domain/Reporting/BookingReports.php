@@ -16,10 +16,10 @@ class BookingReports
     /**
      * @return array{summary: array<string, int>, bookings: list<array<string, mixed>>, menu: list<array{date: string, name: string, options: string, qty: int, total: int}>, payments: list<array<string, mixed>>}
      */
-    public function build(int $outletId, string $from, string $to): array
+    public function build(int $outletId, string $from, string $to, string $kind = 'ramadan'): array
     {
         /** @var Collection<int, Booking> $bookings */
-        $bookings = Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $outletId)->where('kind', 'ramadan')
+        $bookings = Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $outletId)->where('kind', $kind)
             ->whereBetween('date', [$from, $to])->orderBy('date')->orderBy('created_at')->get();
         $methods = PaymentMethod::query()->where('outlet_id', $outletId)->pluck('name', 'id');
         $tables = Table::query()->where('outlet_id', $outletId)->pluck('name', 'id');

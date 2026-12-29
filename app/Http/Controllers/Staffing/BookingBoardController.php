@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Staffing;
 
+use App\Domain\Booking\BookingConfig;
 use App\Domain\Booking\BookingSeating;
 use App\Domain\Booking\Models\Booking;
 use App\Domain\Floor\Models\Area;
@@ -20,23 +21,30 @@ class BookingBoardController extends Controller
 {
     public function __construct(private OutletContext $outlet) {}
 
-    public function __invoke(Request $request, BookingReports $reports, BookingSeating $seating): Response
+    public function __invoke(Request $request, BookingReports $reports, BookingSeating $seating, BookingConfig $config): Response
     {
         $id = $this->outlet->id();
         $date = (string) $request->query('date', now()->toDateString());
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : now()->toDateString();
+        $ramadan = $config->inSeason($id);
+        // dine-in is the everyday one, Ramadan only shows in its season
+        $type = $ramadan && $request->query('type') !== 'dinein' ? 'ramadan' : 'dinein';
+        $kind = $type === 'ramadan' ? 'ramadan' : 'dp';
         $areas = Area::query()->where('outlet_id', $id)->pluck('name', 'id');
 
         return Inertia::render('staffing/bookings', [
             'date' => $date,
+            'type' => $type,
+            'ramadan' => $ramadan,
             'today' => now()->toDateString(),
             // the next days that have anybody coming, so there is no guessing which date to open
-            'days' => Booking::query()->where('outlet_id', $id)->where('kind', 'ramadan')->where('status', '!=', 'cancelled')->whereDate('date', '>=', now()->toDateString())
+            'days' => Booking::query()->where('outlet_id', $id)->where('kind', $kind)->where('status', '!=', 'cancelled')->whereDate('date', '>=', now()->toDateString())
                 ->selectRaw('date, count(*) as bookings, sum(pax) as pax')->groupBy('date')->orderBy('date')->limit(30)->toBase()->get()
                 ->map(fn (object $d) => ['date' => substr((string) $d->date, 0, 10), 'bookings' => (int) $d->bookings, 'pax' => (int) $d->pax]),
-            'menu' => array_map(fn (array $m) => ['name' => $m['name'], 'options' => $m['options'], 'qty' => $m['qty']], $reports->build($id, $date, $date)['menu']),
-            'seating' => $seating->board($id, $date),
-            'bookings' => Booking::query()->where('outlet_id', $id)->where('kind', 'ramadan')->whereDate('date', $date)->where('status', '!=', 'cancelled')
+            'menu' => array_map(fn (array $m) => ['name' => $m['name'], 'options' => $m['options'], 'qty' => $m['qty']], $reports->build($id, $date, $date, $kind)['menu']),
+            // dine-in guests are seated on the day by the till, so there is no table plan for them
+            'seating' => $kind === 'ramadan' ? $seating->board($id, $date) : [],
+            'bookings' => Booking::query()->where('outlet_id', $id)->where('kind', $kind)->whereDate('date', $date)->where('status', '!=', 'cancelled')
                 ->orderBy('created_at')->get()->map(fn (Booking $b) => [
                     'id' => $b->id, 'code' => $b->code, 'name' => $b->name, 'pax' => $b->pax, 'status' => $b->status, 'note' => $b->note,
                     'table_ids' => $b->table_ids ?? [], 'sent' => $b->sent_at !== null,

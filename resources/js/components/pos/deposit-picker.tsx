@@ -15,6 +15,8 @@ type Deposit = {
     pax: number;
     left: number;
     order_id: number | null;
+    lines: { qty: number; name: string }[];
+    menu_sent: boolean;
 };
 
 /** Picks the dine-in booking that belongs to the guest at this order. */
@@ -45,13 +47,18 @@ export function DepositPicker({
             .catch(() => setFailed(true));
     }, [order.id]);
 
-    const change = async (deposit: Deposit, attached: boolean) => {
+    const change = async (
+        deposit: Deposit,
+        attached: boolean,
+        withMenu = false,
+    ) => {
         setBusy(true);
 
         try {
             const res = await api<{ order: Order }>(
                 attached ? 'DELETE' : 'POST',
                 `/pos/orders/${order.id}/dp/${deposit.id}`,
+                attached ? undefined : { with_menu: withMenu },
             );
             onChanged(res.order);
         } catch (e) {
@@ -97,8 +104,8 @@ export function DepositPicker({
                     const attached = d.order_id === order.id;
 
                     return (
-                        <li key={d.id} className="flex items-center gap-3 py-3">
-                            <div className="min-w-0 flex-1">
+                        <li key={d.id} className="grid gap-2 py-3">
+                            <div className="min-w-0">
                                 <p className="truncate font-semibold">
                                     {d.name}
                                 </p>
@@ -114,15 +121,59 @@ export function DepositPicker({
                                         ? `DP ${rupiah(d.left)}`
                                         : 'Tanpa DP'}
                                 </p>
+                                {d.lines.length > 0 && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {d.menu_sent
+                                            ? 'Menu sudah masuk: '
+                                            : 'Pesan: '}
+                                        {d.lines
+                                            .map((l) => `${l.qty}× ${l.name}`)
+                                            .join(', ')}
+                                    </p>
+                                )}
                             </div>
-                            <Button
-                                className="h-11"
-                                variant={attached ? 'outline' : 'default'}
-                                disabled={busy}
-                                onClick={() => void change(d, attached)}
-                            >
-                                {attached ? 'Lepas' : 'Pakai'}
-                            </Button>
+                            <div className="flex flex-wrap justify-end gap-2">
+                                {attached ? (
+                                    <Button
+                                        className="h-11"
+                                        variant="outline"
+                                        disabled={busy}
+                                        onClick={() => void change(d, true)}
+                                    >
+                                        Lepas
+                                    </Button>
+                                ) : d.lines.length > 0 && !d.menu_sent ? (
+                                    <>
+                                        <Button
+                                            className="h-11"
+                                            variant="outline"
+                                            disabled={busy}
+                                            onClick={() =>
+                                                void change(d, false)
+                                            }
+                                        >
+                                            Tanpa menu
+                                        </Button>
+                                        <Button
+                                            className="h-11"
+                                            disabled={busy}
+                                            onClick={() =>
+                                                void change(d, false, true)
+                                            }
+                                        >
+                                            Pakai + masukkan menu
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <Button
+                                        className="h-11"
+                                        disabled={busy}
+                                        onClick={() => void change(d, false)}
+                                    >
+                                        Pakai
+                                    </Button>
+                                )}
+                            </div>
                         </li>
                     );
                 })}

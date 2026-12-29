@@ -125,3 +125,24 @@ it('does not count the same money twice on a second bill, and cancels a booking 
     $this->actingAs($cashier)->post("/dp/{$empty->id}/cancel")->assertSessionHas('success');
     expect($empty->refresh()->status)->toBe('cancelled');
 });
+
+it('keeps a pre-ordered menu and puts it on the bill once when asked', function () {
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 0);
+    $data = collect(recordDp())->except(['amount', 'payment_method_id', 'paid_on'])->all()
+        + ['items' => [['product_id' => product('Americano')->id, 'qty' => 3]]];
+    $this->actingAs($cashier)->post('/dp', $data)->assertSessionHas('success');
+    $dp = Booking::query()->where('kind', 'dp')->sole();
+    expect($dp->lines)->toHaveCount(1)->and($dp->total)->toBeGreaterThan(0);
+
+    $visit = $dp->date->toDateString();
+    $this->actingAs($cashier)->get("/booking-list?type=dinein&date={$visit}")
+        ->assertInertia(fn ($page) => $page->where('type', 'dinein')->has('bookings', 1)->has('menu', 1));
+
+    $order = placeOrder($cashier);
+    $url = "/pos/orders/{$order->id}/dp/{$dp->id}";
+    $this->actingAs($cashier)->postJson($url, ['with_menu' => true])->assertOk();
+    expect($order->refresh()->items()->sum('qty'))->toBe(5)->and($dp->refresh()->sent_at)->not->toBeNull();
+    $this->actingAs($cashier)->postJson($url, ['with_menu' => true])->assertStatus(422);
+    $this->actingAs($cashier)->put("/dp/{$dp->id}", ['items' => [['product_id' => product('Americano')->id, 'qty' => 1]]] + $data)->assertSessionHas('error');
+});

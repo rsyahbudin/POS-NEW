@@ -25,14 +25,14 @@ class CounterDeposits
 {
     public function __construct(private BookingService $bookings, private DailyCounter $counter, private PostJournalAction $journal) {}
 
-    /** @param  array{name: string, phone: string, date: string, pax: int, amount?: int, payment_method_id?: int, paid_on?: string, note?: string|null}  $data */
+    /** @param  array{name: string, phone: string, date: string, pax: int, amount?: int, payment_method_id?: int, paid_on?: string, note?: string|null, items?: list<array<string, mixed>>}  $data */
     public function record(int $outletId, array $data, User $user): Booking
     {
         return DB::transaction(function () use ($outletId, $data, $user) {
             $number = $this->counter->next($outletId, now()->format('Y-01-01'), 'dp');
-            $booking = Booking::create($this->details($data) + [
+            $booking = Booking::create($this->details($data) + $this->menu($outletId, $data, null) + [
                 'outlet_id' => $outletId, 'kind' => 'dp', 'code' => sprintf('DI-%s-%04d', now()->format('y'), $number), 'token' => strtolower(Str::random(32)),
-                'status' => 'confirmed', 'confirmed_by' => $user->id, 'source' => 'staff', 'lines' => [], 'total' => 0, 'dp_required' => $data['amount'] ?? 0,
+                'status' => 'confirmed', 'confirmed_by' => $user->id, 'source' => 'staff', 'dp_required' => $data['amount'] ?? 0,
             ]);
             if (($data['amount'] ?? 0) > 0) {
                 $this->pay($booking, $data, $user);
@@ -42,7 +42,7 @@ class CounterDeposits
         });
     }
 
-    /** @param  array{name: string, phone: string, date: string, pax: int, note?: string|null}  $data */
+    /** @param  array{name: string, phone: string, date: string, pax: int, note?: string|null, items?: list<array<string, mixed>>}  $data */
     public function update(Booking $booking, array $data, User $user): void
     {
         DB::transaction(function () use ($booking, $data, $user) {
@@ -51,7 +51,11 @@ class CounterDeposits
                 throw new OrderException('Booking ini sudah dibatalkan.');
             }
             $before = ['date' => $booking->date->format('Y-m-d'), 'pax' => $booking->pax];
-            $booking->update($this->details($data));
+            $menu = $this->menu($booking->outlet_id, $data, $booking);
+            if ($this->menuSent($booking) && array_column($menu['lines'], 'request') != array_column($booking->lines, 'request')) {
+                throw new OrderException('Menu sudah masuk tagihan. Ubah pesanannya lewat kasir.');
+            }
+            $booking->update($this->details($data) + $menu);
             Audit::log('booking.updated', $booking, ['code' => $booking->code, 'before' => $before], $user);
         });
     }
@@ -85,10 +89,10 @@ class CounterDeposits
         });
     }
 
-    /** Puts the down payment on an order, so the till takes it off the bill. */
-    public function attach(Booking $booking, Order $order, User $user): void
+    /** Puts the booking on an order: its down payment comes off the bill, and its menu goes on it when asked. */
+    public function attach(Booking $booking, Order $order, User $user, bool $withMenu = false): void
     {
-        DB::transaction(function () use ($booking, $order, $user) {
+        DB::transaction(function () use ($booking, $order, $user, $withMenu) {
             $booking = $this->lock($booking);
             if (! in_array($order->status, [OrderStatus::Open, OrderStatus::PartiallyPaid], true)) {
                 throw new OrderException('Order ini sudah selesai.');
@@ -96,7 +100,16 @@ class CounterDeposits
             if ($reason = $this->blocked($booking, $order->id)) {
                 throw new OrderException($reason);
             }
-            $booking->update(['order_id' => $order->id, 'sent_at' => now()]);
+            // sent_at marks that the menu is already on a bill, so it is never cooked twice
+            $sentAt = $this->menuSent($booking) ? $booking->sent_at : null;
+            if ($withMenu && $booking->lines !== []) {
+                if ($sentAt) {
+                    throw new OrderException('Menu booking ini sudah masuk tagihan.');
+                }
+                $this->bookings->addToOrder($booking, $order, $user);
+                $sentAt = now();
+            }
+            $booking->update(['order_id' => $order->id, 'sent_at' => $sentAt]);
             Audit::log('booking.dp_attached', $booking, ['code' => $booking->code, 'order' => $order->number], $user);
         });
     }
@@ -210,14 +223,42 @@ class CounterDeposits
             'pax' => $booking->pax, 'note' => $booking->note, 'amount' => $booking->paid(), 'left' => $left,
             'method' => PaymentMethod::query()->whereKey($paid->pluck('payment_method_id'))->pluck('name')->join(', '),
             'paid_on' => $paid->max('business_date')?->format('Y-m-d'), 'order' => $order?->number, 'order_id' => $booking->order_id,
+            'total' => $booking->total, 'menu_sent' => $this->menuSent($booking),
+            'lines' => array_map(fn (array $l) => [
+                'request' => $l['request'], 'name' => $l['row']['name_snapshot'], 'qty' => $l['row']['qty'], 'note' => $l['row']['note'],
+                'options' => array_column($l['row']['modifiers_snapshot'] ?? [], 'name'),
+            ], $booking->lines),
             'bill_total' => $order?->grand_total, 'open' => $open, 'outcome' => $booking->dp_outcome, 'cancelled' => $booking->status === 'cancelled',
             // still needs something: a visit to come, a bill to finish or money to settle
             'active' => $booking->status !== 'cancelled' && ($left > 0 || $open || ($order === null && $booking->dp_outcome === null)),
         ];
     }
 
-    /** @param  array{name: string, phone: string, date: string, pax: int, note?: string|null}  $data
-     * @return array<string, mixed> */
+    private function menuSent(Booking $booking): bool
+    {
+        return $booking->sent_at !== null && ! Order::query()->whereKey($booking->order_id)->where('status', OrderStatus::Cancelled)->exists();
+    }
+
+    /**
+     * The pre-ordered menu, which may be empty. An update that says nothing about it leaves it alone.
+     *
+     * @param  array{date: string, items?: list<array<string, mixed>>}  $data
+     * @return array{lines: list<array<string, mixed>>, total: int}
+     */
+    private function menu(int $outletId, array $data, ?Booking $booking): array
+    {
+        if ($booking && ! array_key_exists('items', $data)) {
+            return ['lines' => $booking->lines, 'total' => $booking->total];
+        }
+        $lines = ($data['items'] ?? []) === [] ? [] : $this->bookings->lines($outletId, $data['date'], $data['items'], $booking);
+
+        return ['lines' => $lines, 'total' => $lines === [] ? 0 : $this->bookings->total($outletId, array_column($lines, 'row'))];
+    }
+
+    /**
+     * @param  array{name: string, phone: string, date: string, pax: int, note?: string|null}  $data
+     * @return array<string, mixed>
+     */
     private function details(array $data): array
     {
         return [

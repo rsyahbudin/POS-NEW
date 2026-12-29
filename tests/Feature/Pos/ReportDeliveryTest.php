@@ -175,6 +175,7 @@ it('shows the report of any day, lists its shifts, and sends it on request', fun
 });
 
 it('emails the daily report as a short note with the designed report attached as PDF', function () {
+    $this->travelTo(now()->next('Tuesday')->setTime(12, 0));
     setUpChannels(false, true, false);
     config(['mail.default' => 'array']);
     openShiftFor(userWithRole('cashier'), 0);
@@ -331,4 +332,20 @@ it('lists cancelled orders, voided items and the cash that moved in the daily PD
     if ($out = getenv('PDF_OUT')) {
         file_put_contents($out, $delivery->dailyPdf($date, $summary));
     }
+});
+
+it('compares the week with the one before, on a Sunday only', function () {
+    $this->travelTo(now()->next('Sunday')->setTime(12, 0));
+    openShiftFor(userWithRole('cashier'), 0);
+    pay(placeOrder());
+    $delivery = app(ReportDelivery::class);
+    $render = function (string $date) use ($delivery) {
+        $summary = ZReportSummary::fromArray(app(ZReport::class)->build($date));
+
+        return view('emails.daily-report', $delivery->dailyData($date, $summary))->render()
+            .$delivery->dailyHtml($date, $summary).$delivery->dailyTextFor('x', $summary, $date);
+    };
+
+    expect($render(BusinessDate::for()))->toContain('Perbandingan mingguan')->toContain('minggu lalu Rp0')->not->toContain('7 hari terakhir')->not->toContain('Komplimen:')
+        ->and($render(now()->subDay()->toDateString()))->not->toContain('Perbandingan mingguan')->toContain('7 hari terakhir');
 });

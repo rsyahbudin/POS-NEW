@@ -19,6 +19,14 @@
     @if (count($expenses['items']) > 0)<li>Pengeluaran kas: {{ $m($expenses['total']) }} ({{ count($expenses['items']) }} catatan)</li>@endif
     <li>Selisih kas: {{ $s->cashDifference === 0 ? 'cocok' : $m($s->cashDifference) }}</li>
 </ul>
+@if ($weekly !== null)
+    <p style="margin:0 0 6px;"><strong>Minggu {{ $weekly['label'] }}</strong> (dibanding {{ $weekly['previousLabel'] }})</p>
+    <ul style="margin:0 0 14px;padding-left:20px;">
+        @foreach ($weekly['rows'] as $row)
+            <li>{{ $row['name'] }}: {{ $row['money'] ? $m($row['now']) : $row['now'] }} (minggu lalu {{ $row['money'] ? $m($row['previous']) : $row['previous'] }})</li>
+        @endforeach
+    </ul>
+@endif
 @if ($shifts !== [])
     <p style="margin:0 0 6px;"><strong>Rekap per shift</strong></p>
     <ul style="margin:0 0 14px;padding-left:20px;">

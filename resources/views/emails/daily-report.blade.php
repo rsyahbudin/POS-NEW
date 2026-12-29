@@ -70,7 +70,7 @@
 <p class="muted" style="margin:0 0 4px;">Pembatalan menghitung item batal dan item di order yang dibatalkan.</p>
 <table>
     <tr><td>Pembatalan</td><td class="r">{{ $s->voidItems }} item · {{ $m($s->voidValue) }}</td></tr>
-    <tr><td>Komplimen / staff meal</td><td class="r">{{ $s->compItems }} item · {{ $m($s->compValue) }}</td></tr>
+    @if ($s->compItems > 0)<tr><td>Komplimen</td><td class="r">{{ $s->compItems }} item · {{ $m($s->compValue) }}</td></tr>@endif
     <tr><td>Selisih kas</td><td class="r" style="color:{{ $s->cashDifference === 0 ? '#047857' : '#b91c1c' }};">{{ $s->cashDifference === 0 ? 'Cocok' : $m($s->cashDifference) }}</td></tr>
 </table>
 
@@ -185,11 +185,11 @@
 @endif
 
 @if ($comps !== [])
-<h2>Komplimen dan staff meal</h2>
+<h2>Komplimen</h2>
 <table>
-    <thead><tr><th>Order</th><th>Menu</th><th>Jenis</th><th>Alasan</th><th>Disetujui</th><th class="r">Nilai</th></tr></thead>
-    @foreach ($comps as $c)<tr><td class="nowrap">{{ $c['number'] }}</td><td>{{ $c['qty'] }}× {{ $c['name'] }}</td><td class="nowrap">{{ $c['type'] }}</td><td>{{ $c['reason'] ?: '-' }}</td><td>{{ $c['by'] ?? '-' }}</td><td class="r">{{ $m($c['value']) }}</td></tr>@endforeach
-    <tr class="total"><td colspan="5">Total</td><td class="r">{{ $m($s->compValue) }}</td></tr>
+    <thead><tr><th>Order</th><th>Menu</th><th>Alasan</th><th>Disetujui</th><th class="r">Nilai</th></tr></thead>
+    @foreach ($comps as $c)<tr><td class="nowrap">{{ $c['number'] }}</td><td>{{ $c['qty'] }}× {{ $c['name'] }}{{ $c['type'] === 'Staff meal' ? ' (staff meal)' : '' }}</td><td>{{ $c['reason'] ?: '-' }}</td><td>{{ $c['by'] ?? '-' }}</td><td class="r">{{ $m($c['value']) }}</td></tr>@endforeach
+    <tr class="total"><td colspan="4">Total</td><td class="r">{{ $m($s->compValue) }}</td></tr>
 </table>
 @endif
 
@@ -228,7 +228,21 @@
 </table>
 @endif
 
-@if (count($week) > 1)
+@if ($weekly !== null)
+<h2>Perbandingan mingguan</h2>
+<p class="muted" style="margin:0 0 4px;">Minggu ini {{ $weekly['label'] }} dibanding minggu lalu {{ $weekly['previousLabel'] }} (Senin sampai Minggu).</p>
+<table>
+    <thead><tr><th></th><th class="r">Minggu ini</th><th class="r">Minggu lalu</th><th class="r">Perubahan</th></tr></thead>
+    @foreach ($weekly['rows'] as $row)
+        <tr><td>{{ $row['name'] }}</td><td class="r">{{ $row['money'] ? $m($row['now']) : $row['now'] }}</td><td class="r">{{ $row['money'] ? $m($row['previous']) : $row['previous'] }}</td><td class="r">{{ $row['change'] === null ? '-' : ($row['change'] > 0 ? '+' : '').str_replace('.', ',', (string) $row['change']).'%' }}</td></tr>
+    @endforeach
+</table>
+<h3>Uang diterima per hari</h3>
+<table>
+    <thead><tr><th>Hari</th><th class="r">Minggu ini</th><th class="r">Minggu lalu</th></tr></thead>
+    @foreach ($weekly['days'] as $d)<tr><td>{{ $d['name'] }}</td><td class="r">{{ $m($d['now']) }}</td><td class="r">{{ $m($d['previous']) }}</td></tr>@endforeach
+</table>
+@elseif (count($week) > 1)
 <h2>7 hari terakhir</h2>
 <p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak dan service, dikurangi refund). Setiap baris berisi satu hari, bukan penjumlahan.</p>
 <table>

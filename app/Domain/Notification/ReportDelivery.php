@@ -114,6 +114,7 @@ class ReportDelivery
             'notes' => ShiftNote::forDay((int) app(OutletContext::class)->id(), $date),
             'feedback' => GuestFeedback::query()->where('outlet_id', app(OutletContext::class)->id())->whereDate('business_date', $date)->with('table:id,name')->oldest('id')->get()->map(fn (GuestFeedback $f) => $f->present())->all(),
             'weekLabel' => $day->translatedFormat('l, d M'),
+            'weekly' => $this->weekly($sales, $day),
             'accent' => ['blue' => '#2563eb', 'green' => '#059669', 'orange' => '#ea580c', 'violet' => '#7c3aed'][Accent::key()],
             'url' => url("/admin/reports/sales?from={$date}&to={$date}"),
         ] + app(DailyReportDetails::class)->for($date);
@@ -187,6 +188,32 @@ class ReportDelivery
     }
 
     /**
+     * Monday to Sunday against the week before; only the report of a Sunday carries it.
+     *
+     * @return array{label: string, previousLabel: string, rows: list<array{name: string, money: bool, now: int, previous: int, change: float|null}>, days: list<array{name: string, now: int, previous: int}>}|null
+     */
+    private function weekly(SalesReports $sales, CarbonImmutable $day): ?array
+    {
+        if (! $day->isSunday()) {
+            return null;
+        }
+        $from = $day->subDays(6);
+        $o = $sales->overview($from->toDateString(), $day->toDateString());
+        $rows = [];
+        foreach (['net_sales' => ['Net Sales', true], 'net' => ['Total diterima', true], 'orders' => ['Jumlah order', false], 'average' => ['Rata-rata per order', true], 'items' => ['Item terjual', false]] as $key => [$name, $money]) {
+            $rows[] = ['name' => $name, 'money' => $money, 'now' => $o['now'][$key], 'previous' => $o['previous'][$key], 'change' => $o['growth'][$key]];
+        }
+        $before = $this->week($sales, $day->subDays(7));
+        $days = [];
+        foreach ($this->week($sales, $day) as $i => $d) {
+            $days[] = ['name' => $from->addDays($i)->translatedFormat('l'), 'now' => $d['total'], 'previous' => $before[$i]['total']];
+        }
+        $range = fn (CarbonImmutable $a, CarbonImmutable $b) => $a->translatedFormat('d M').' – '.$b->translatedFormat('d M');
+
+        return ['label' => $range($from, $day), 'previousLabel' => $range($from->subDays(7), $day->subDays(7)), 'rows' => $rows, 'days' => $days];
+    }
+
+    /**
      * The 7 days up to and including the report day; days without sales count as zero.
      *
      * @return list<array{name: string, tag: string|null, orders: int, total: int, today: bool}>
@@ -212,13 +239,24 @@ class ReportDelivery
             $lines[] = "  {$name}: {$m($total)}";
         }
         $lines[] = "Pembatalan: {$s->voidItems} item ({$m($s->voidValue)})";
-        $lines[] = "Komplimen/staff meal: {$s->compItems} item ({$m($s->compValue)})";
+        if ($s->compItems > 0) {
+            $lines[] = "Komplimen: {$s->compItems} item ({$m($s->compValue)})";
+        }
         $lines[] = "Selisih kas: {$m($s->cashDifference)}";
         if ($date !== null && app(MemberService::class)->enabled()) {
             $mb = app(SalesReports::class)->memberSummary($date, $date);
             if ($mb['orders'] > 0 || $mb['new_members'] > 0) {
                 $lines[] = "Member: {$mb['orders']} order ({$m($mb['spent'])}), {$mb['new_members']} member baru";
                 $lines[] = "  Poin diberikan {$mb['points_earned']}, ditukar {$mb['points_redeemed']} ({$m($mb['redeemed_amount'])})";
+            }
+        }
+        $weekly = $date === null ? null : $this->weekly(app(SalesReports::class), CarbonImmutable::parse($date));
+        if ($weekly !== null) {
+            $lines[] = '';
+            $lines[] = "Minggu {$weekly['label']}:";
+            foreach ($weekly['rows'] as $row) {
+                $value = fn (int $v) => $row['money'] ? $m($v) : (string) $v;
+                $lines[] = "  {$row['name']}: {$value($row['now'])} (minggu lalu {$value($row['previous'])})";
             }
         }
         if ($date !== null) {

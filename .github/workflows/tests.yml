@@ -100,27 +100,49 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: production
+    # Never run two deploys at once, and never cancel one half way.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
-        with:
-          php-version: '8.4'
-          tools: composer:v2
       - uses: actions/download-artifact@v4
         with:
           name: build
-          path: public/build
-      - run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Deploy via Deployer (SSH)
+          path: build
+
+      - name: Set up SSH
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}.git
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-          vendor/bin/dep deploy production
+
+      - name: Upload frontend build
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          tar -C build -czf - . | ssh "$TARGET" 'set -e; cd /var/www/pos-resto; rm -rf public/build.new; mkdir public/build.new; tar -xzf - -C public/build.new'
+
+      - name: Update the server
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh "$TARGET" bash -s <<'REMOTE'
+          set -euo pipefail
+          cd /var/www/pos-resto
+          export COMPOSER_ALLOW_SUPERUSER=1
+          php artisan backup:run --only-db
+          git pull --ff-only origin main
+          composer install --no-dev --optimize-autoloader --no-interaction
+          rm -rf public/build.old
+          if [ -d public/build ]; then mv public/build public/build.old; fi
+          mv public/build.new public/build
+          php artisan migrate --force
+          php artisan optimize:clear
+          php artisan optimize
+          php artisan horizon:terminate
+          php artisan reverb:restart
+          REMOTE

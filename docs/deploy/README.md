@@ -50,14 +50,13 @@ Catatan: layar Dapur (KDS) kini opsional dan default MATI. Aktifkan di Pengatura
 ## 4. Alur deploy
 
 1. Push ke `main` memicu GitHub Actions (`.github/workflows/tests.yml`): Pint, Larastan level 8,
-   ESLint, `tsc`, Pest dengan PostgreSQL 17 + Redis.
-2. Jika lulus, aset frontend dibangun di CI lalu `vendor/bin/dep deploy production` membuat rilis baru via SSH.
-3. Deployer menjalankan `migrate --force`, cache config/route/view, lalu mengganti symlink `current`
-   (zero-downtime), lalu `horizon:terminate` dan `reverb:restart` secara graceful.
-4. 5 rilis terakhir disimpan. Rollback cepat: `vendor/bin/dep rollback production`.
-5. Migrasi yang mengubah data uang wajib punya rencana rollback tertulis di PR.
+   ESLint, `tsc`, build, Playwright, Pest dengan PostgreSQL 17 + Redis.
+2. Jika semua lulus, job `deploy` mengirim `public/build` ke server lewat SSH, lalu di `/var/www/pos-resto`:
+   backup database, `git pull --ff-only`, `composer install`, `migrate --force`, cache ulang,
+   `horizon:terminate`, `reverb:restart`. Jika satu langkah gagal, langkah berikutnya tidak jalan.
+3. Jika CI merah, tidak ada deploy.
 
-Secrets GitHub yang dibutuhkan: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
+Secrets GitHub (environment `production`): `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
 
 ## 5. Backup & monitoring
 

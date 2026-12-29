@@ -1,6 +1,8 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { ArrivalModal } from '@/components/pos/arrival-modal';
+import type { FloorTable } from '@/components/pos/arrival-modal';
 import { OrderLines } from '@/components/pos/booking-seating';
 import { BookingTabs } from '@/components/pos/booking-tabs';
 import { Modal } from '@/components/pos/modal';
@@ -51,11 +53,13 @@ type SavedLine = {
 type Method = { id: number; name: string; type: string };
 type Props = {
     today: string;
+    visitDay: string;
     month: string;
     waiting: Booking[];
     done: Booking[];
     methods: Method[];
     ramadan: boolean;
+    tables: FloorTable[];
     menu?: Category[];
 };
 type Money = { amount: number | ''; method: string; paidOn: string };
@@ -91,20 +95,25 @@ const firstMethod = (methods: Method[]) =>
 
 export default function Deposits({
     today,
+    visitDay,
     month,
     waiting,
     done,
     methods,
     ramadan,
+    tables,
     menu,
 }: Props) {
     const who = usePage().props.auth.user as unknown as {
         permissions?: string[];
         roles?: string[];
     };
-    const seesBoard =
+    const maySeat =
         !!who.roles?.includes('owner') ||
-        !!who.permissions?.includes('view-bookings');
+        !!who.permissions?.some((p) =>
+            ['seat-bookings', 'manage-bookings'].includes(p),
+        );
+    const [arriving, setArriving] = useState<Booking | null>(null);
     const [view, setView] = useState<'waiting' | 'done'>('waiting');
     const [query, setQuery] = useState('');
     const [editing, setEditing] = useState<Booking | 'new' | null>(null);
@@ -151,14 +160,6 @@ export default function Deposits({
                     }
                 />
                 <BookingTabs current="dinein" ramadan={ramadan} />
-                {seesBoard && (
-                    <Link
-                        href="/booking-list?type=dinein"
-                        className="text-sm font-medium text-primary underline underline-offset-2"
-                    >
-                        Tamu datang hari ini: pilih meja
-                    </Link>
-                )}
                 <Tabs
                     value={view}
                     onChange={setView}
@@ -216,11 +217,11 @@ export default function Deposits({
                                         <p className="flex flex-wrap items-center gap-2 font-semibold">
                                             {b.name}
                                             {view === 'waiting' &&
-                                                b.date === today && (
+                                                b.date === visitDay && (
                                                     <Badge>Hari ini</Badge>
                                                 )}
                                             {view === 'waiting' &&
-                                                b.date < today && (
+                                                b.date < visitDay && (
                                                     <Badge variant="destructive">
                                                         Lewat tanggal
                                                     </Badge>
@@ -287,6 +288,17 @@ export default function Deposits({
                                         </p>
                                     </div>
                                 )}
+                                {maySeat &&
+                                    view === 'waiting' &&
+                                    b.date === visitDay &&
+                                    !b.open && (
+                                        <Button
+                                            className="h-12 w-full"
+                                            onClick={() => setArriving(b)}
+                                        >
+                                            Tamu datang, pilih meja
+                                        </Button>
+                                    )}
                                 {view === 'waiting' && !b.cancelled && (
                                     <div className="flex flex-wrap justify-end gap-2">
                                         {!b.outcome && (
@@ -324,6 +336,14 @@ export default function Deposits({
                 )}
             </div>
 
+            {arriving && (
+                <ArrivalModal
+                    booking={arriving}
+                    tables={tables}
+                    hasMenu={arriving.lines.length > 0 && !arriving.menu_sent}
+                    onClose={() => setArriving(null)}
+                />
+            )}
             {paying && (
                 <PayForm
                     booking={paying}

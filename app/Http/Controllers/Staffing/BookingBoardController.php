@@ -6,9 +6,7 @@ use App\Domain\Booking\BookingConfig;
 use App\Domain\Booking\BookingSeating;
 use App\Domain\Booking\Models\Booking;
 use App\Domain\Floor\Models\Area;
-use App\Domain\Floor\Models\Table;
 use App\Domain\Ordering\Enums\OrderStatus;
-use App\Domain\Ordering\Models\Order;
 use App\Domain\Reporting\BookingReports;
 use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
@@ -47,7 +45,7 @@ class BookingBoardController extends Controller
             'menu' => array_map(fn (array $m) => ['name' => $m['name'], 'options' => $m['options'], 'qty' => $m['qty']], $reports->build($id, $date, $date, $kind)['menu']),
             // dine-in guests are seated on the day by the till, so there is no table plan for them
             'seating' => $kind === 'ramadan' ? $seating->board($id, $date) : [],
-            'tables' => $kind === 'dp' ? $this->tables($id) : [],
+            'tables' => $kind === 'dp' ? $seating->floor($id) : [],
             'bookings' => Booking::query()->with('order.table')->where('outlet_id', $id)->where('kind', $kind)->whereDate('date', $date)->where('status', '!=', 'cancelled')
                 ->orderBy('created_at')->get()->map(fn (Booking $b) => [
                     'id' => $b->id, 'code' => $b->code, 'name' => $b->name, 'pax' => $b->pax, 'status' => $b->status, 'note' => $b->note,
@@ -65,15 +63,5 @@ class BookingBoardController extends Controller
                     ], $b->lines),
                 ]),
         ]);
-    }
-
-    /** @return list<array{id: int, name: string, area: string, busy: bool}> */
-    private function tables(int $outletId): array
-    {
-        $busy = Order::query()->where('outlet_id', $outletId)->whereIn('status', [OrderStatus::Open, OrderStatus::PartiallyPaid])
-            ->whereNotNull('table_id')->pluck('table_id')->flip();
-
-        return array_values(Table::query()->with('area:id,name')->where('outlet_id', $outletId)->orderBy('area_id')->orderBy('name')->get()
-            ->map(fn (Table $t) => ['id' => $t->id, 'name' => $t->name, 'area' => (string) $t->area->name, 'busy' => $busy->has($t->id)])->all());
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pos;
 
 use App\Domain\Booking\BookingConfig;
+use App\Domain\Booking\BookingSeating;
 use App\Domain\Booking\CounterDeposits;
 use App\Domain\Booking\Models\Booking;
 use App\Domain\Ordering\Models\Order;
@@ -36,6 +37,8 @@ class DepositController extends Controller
         return Inertia::render('staffing/deposits', [
             'today' => BusinessDate::for(),
             'month' => $month,
+            'visitDay' => now()->toDateString(),
+            'tables' => app(BookingSeating::class)->floor($id),
             'ramadan' => $this->config->inSeason($id),
             // loaded only when the form is opened: the whole menu is heavy
             'menu' => Inertia::optional(fn () => MenuPresenter::categories($id)),

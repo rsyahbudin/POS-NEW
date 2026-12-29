@@ -5,6 +5,8 @@ namespace App\Domain\Booking;
 use App\Domain\Booking\Models\Booking;
 use App\Domain\Floor\Models\Area;
 use App\Domain\Floor\Models\Table;
+use App\Domain\Ordering\Enums\OrderStatus;
+use App\Domain\Ordering\Models\Order;
 
 /** Which tables are spoken for on a day, area by area: what CS and the floor coordinate on. */
 class BookingSeating
@@ -29,5 +31,19 @@ class BookingSeating
         }
 
         return array_values($board);
+    }
+
+    /**
+     * Every table with whether somebody sits there now, for seating a dine-in booking.
+     *
+     * @return list<array{id: int, name: string, area: string, busy: bool}>
+     */
+    public function floor(int $outletId): array
+    {
+        $busy = Order::query()->where('outlet_id', $outletId)->whereIn('status', [OrderStatus::Open, OrderStatus::PartiallyPaid])
+            ->whereNotNull('table_id')->pluck('table_id')->flip();
+
+        return array_values(Table::query()->with('area:id,name')->where('outlet_id', $outletId)->orderBy('area_id')->orderBy('name')->get()
+            ->map(fn (Table $t) => ['id' => $t->id, 'name' => $t->name, 'area' => (string) $t->area->name, 'busy' => $busy->has($t->id)])->all());
     }
 }

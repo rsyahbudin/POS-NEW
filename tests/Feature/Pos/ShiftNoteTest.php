@@ -19,6 +19,7 @@ it('saves a note per station, offers the previous one and puts it in the report'
     $today = ShiftNote::query()->where('station', 'kitchen')->firstOrFail()->business_date->toDateString();
     $report = app(ReportDelivery::class);
     $summary = ZReportSummary::fromArray(app(ZReport::class)->build($today));
+    expect(view('emails.daily-report', $report->dailyData($today, $summary))->render())->toContain('Catatan station')->toContain('Gas habis');
     expect($report->dailyHtml($today, $summary))->toContain('Gas habis')
         ->and($report->dailyTextFor('x', $summary, $today))->toContain('Kitchen: Gas habis');
 

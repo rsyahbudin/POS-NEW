@@ -7,11 +7,14 @@ use App\Domain\Notification\DailyReportSender;
 use App\Domain\Notification\Jobs\DeliverMessageJob;
 use App\Domain\Notification\Notifier;
 use App\Domain\Notification\ReportDelivery;
+use App\Domain\Ordering\Actions\VoidItemAction;
+use App\Domain\Ordering\Actions\VoidOrderAction;
 use App\Domain\Reporting\SalesReports;
 use App\Domain\Settings\Models\Outlet;
 use App\Domain\Settings\SettingsRepository;
 use App\Domain\Shift\Actions\AddCashMovementAction;
 use App\Domain\Shift\Actions\CloseShiftAction;
+use App\Domain\Shift\Models\Shift;
 use App\Domain\Shift\ZReport;
 use App\Domain\Shift\ZReportSummary;
 use App\Support\BusinessDate;
@@ -187,7 +190,7 @@ it('emails the daily report as a short note with the designed report attached as
         ->and($message->getTextBody())->toContain('Net Sales')->toContain('Total diterima')->toContain('Penjualan per jam:')->toContain('1 order');
 
     // the designed report (charts and all) is what the PDF is made from
-    $full = view('emails.daily-report', ['pdf' => true] + $delivery->dailyData($date, $summary))->render();
+    $full = view('emails.daily-report', $delivery->dailyData($date, $summary))->render();
     expect($full)->toContain('Menu terlaris')->toContain('Penjualan per jam')->toContain('7 hari terakhir')->toContain('hari ini')->not->toContain('Hr 1')->toContain('Dilayani oleh');
 });
 
@@ -234,7 +237,7 @@ it('shows two staff lists in the report only when more than one person worked', 
     $summary = ZReportSummary::fromArray(app(ZReport::class)->build($date));
     $delivery = app(ReportDelivery::class);
 
-    $html = view('emails.daily-report', ['pdf' => true] + $delivery->dailyData($date, $summary))->render();
+    $html = view('emails.daily-report', $delivery->dailyData($date, $summary))->render();
 
     expect($html)->toContain('Order dicatat oleh')->toContain('Pembayaran diterima oleh')->not->toContain('Dilayani oleh')
         ->and(app(SalesReports::class)->by('receiver', $date, $date)->first()->label)->toBe($cashier->name);
@@ -260,7 +263,7 @@ it('adds the cash that left the business to the report, from the drawer and from
     $delivery->deliver('Laporan harian', $delivery->dailyTextFor($date, $summary, $date), null, $delivery->dailyHtml($date, $summary), $delivery->dailyPdfFile($date, $summary));
     $message = app('mailer')->getSymfonyTransport()->messages()[0]->getOriginalMessage();
 
-    $full = view('emails.daily-report', ['pdf' => true] + $delivery->dailyData($date, $summary))->render();
+    $full = view('emails.daily-report', $delivery->dailyData($date, $summary))->render();
     expect($message->getHtmlBody())->toContain('Pengeluaran kas: Rp45.000')
         ->and($full)->toContain('Pengeluaran kas')->toContain('beli es batu')->toContain('Rp45.000')->toContain('Order dihitung pada jam')
         ->and($message->getTextBody())->toContain('Pengeluaran kas: Rp45.000')
@@ -304,7 +307,28 @@ it('puts a recap of every closed shift in the daily report note and in its PDF l
     expect($rows)->toHaveCount(1)->and($rows[0]['who'])->toBe($cashier->name)->and($rows[0]['total'])->toBe(44000)
         ->and($rows[0]['difference'])->toBe(-4000)->and($rows[0]['reason'])->toBe('uang kembalian kurang');
 
-    foreach ([$delivery->dailyHtml($date, $summary), view('emails.daily-report', ['pdf' => true] + $delivery->dailyData($date, $summary))->render()] as $html) {
+    foreach ([$delivery->dailyHtml($date, $summary), view('emails.daily-report', $delivery->dailyData($date, $summary))->render()] as $html) {
         expect($html)->toContain('Rekap per shift')->toContain($cashier->name)->toContain('uang kembalian kurang');
+    }
+});
+
+it('lists cancelled orders, voided items and the cash that moved in the daily PDF', function () {
+    openShiftFor($cashier = userWithRole('cashier'), 0);
+    pay(placeOrder($cashier), $cashier);
+    $kept = placeOrder($cashier);
+    app(VoidItemAction::class)->handle($kept->items->first()->fresh(), userWithRole('manager'), 'salah pesan');
+    app(VoidOrderAction::class)->handle(placeOrder($cashier)->refresh(), userWithRole('manager'), 'tamu pulang');
+    app(AddCashMovementAction::class)->handle(Shift::query()->latest('id')->firstOrFail(), $cashier, 'in', 20000, 'tambah receh', Account::query()->where('is_active', true)->firstOrFail()->id);
+
+    $delivery = app(ReportDelivery::class);
+    $date = BusinessDate::for();
+    $summary = ZReportSummary::fromArray(app(ZReport::class)->build($date));
+    $html = view('emails.daily-report', $delivery->dailyData($date, $summary))->render();
+
+    expect($html)->toContain('Order dibatalkan')->toContain('tamu pulang')->toContain('Item dibatalkan')->toContain('salah pesan')
+        ->toContain('Kas masuk ke laci')->toContain('tambah receh')
+        ->and($delivery->dailyPdf($date, $summary))->toStartWith('%PDF');
+    if ($out = getenv('PDF_OUT')) {
+        file_put_contents($out, $delivery->dailyPdf($date, $summary));
     }
 });

@@ -17,6 +17,7 @@ use App\Domain\Shift\Models\ShiftNote;
 use App\Domain\Shift\ShiftCash;
 use App\Domain\Shift\ZReportSummary;
 use App\Models\User;
+use App\Support\Accent;
 use App\Support\Money;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
@@ -98,10 +99,11 @@ class ReportDelivery
         return [
             'outlet' => (string) Outlet::query()->find(app(OutletContext::class)->id())?->name,
             'dateLabel' => $day->translatedFormat('l, d F Y'),
+            'reportDate' => $date,
             's' => $s,
             'average' => $s->orders > 0 ? intdiv($s->netSales, $s->orders) : 0,
             'compare' => $sales->dashboard($date),
-            'top' => $sales->by('product', $date, $date)->take(5)->map(fn ($r) => ['name' => $r->label, 'qty' => $r->orders, 'total' => $r->total])->values()->all(),
+            'top' => $sales->by('product', $date, $date)->map(fn ($r) => ['name' => $r->label, 'qty' => $r->orders, 'total' => $r->total])->values()->all(),
             'hours' => $this->hourly($sales->by('hour', $date, $date)),
             'week' => $this->week($sales, $day),
             'types' => $sales->by('type', $date, $date)->map(fn ($r) => ['name' => $r->display, 'orders' => $r->orders, 'total' => $r->total])->values()->all(),
@@ -112,9 +114,9 @@ class ReportDelivery
             'notes' => ShiftNote::forDay((int) app(OutletContext::class)->id(), $date),
             'feedback' => GuestFeedback::query()->where('outlet_id', app(OutletContext::class)->id())->whereDate('business_date', $date)->with('table:id,name')->oldest('id')->get()->map(fn (GuestFeedback $f) => $f->present())->all(),
             'weekLabel' => $day->translatedFormat('l, d M'),
-            'pdf' => false,
+            'accent' => ['blue' => '#2563eb', 'green' => '#059669', 'orange' => '#ea580c', 'violet' => '#7c3aed'][Accent::key()],
             'url' => url("/admin/reports/sales?from={$date}&to={$date}"),
-        ];
+        ] + app(DailyReportDetails::class)->for($date);
     }
 
     /** The email body: a short note with the headline numbers. The full designed report travels as the attached PDF. */
@@ -155,31 +157,10 @@ class ReportDelivery
         return Storage::disk('local')->path($name);
     }
 
-    /**
-     * The PDF library cannot keep a table row together on one page, so a heading could be left alone at the foot of a
-     * page. For the PDF every section is lifted out of the table into a block, and the detail sections start on page 2
-     * (the first page is the overview: headline, hours, week, payment methods).
-     */
-    private function sectionsAsBlocks(string $html): string
-    {
-        $open = '<tr><td style="padding:4px 24px 16px;page-break-inside:avoid;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="page-break-inside:avoid;"><tr><td>';
-        $close = "</td></tr></table>\n    </td></tr>";
-        $table = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">';
-        $html = str_replace($close, '</div>'.$table, $html);
-        $first = true;
-
-        return (string) preg_replace_callback('/'.preg_quote($open, '/').'(?=(.{0,400}))/s', function (array $m) use (&$first) {
-            $details = str_contains($m[1], 'Menu terlaris') && $first;
-            $first = $first && ! $details;
-
-            return '</table><div style="padding:4px 24px 16px;text-align:left;'.($details ? 'page-break-before:always;' : 'page-break-inside:avoid;').'">';
-        }, $html);
-    }
-
     /** The same designed report as a PDF (attached to the email and sent as a file on Telegram). */
     public function dailyPdf(string $date, ZReportSummary $s): string
     {
-        $html = $this->sectionsAsBlocks(view('emails.daily-report', ['pdf' => true] + $this->dailyData($date, $s))->render());
+        $html = view('emails.daily-report', $this->dailyData($date, $s))->render();
 
         return Pdf::loadHTML($html)->setPaper('a4', 'portrait')->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])->output();
     }

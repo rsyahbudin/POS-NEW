@@ -23,15 +23,19 @@
     .big { font-size: 26px; font-weight: bold; line-height: 1.2; }
     .two > tbody > tr > td { border: 0; padding: 0; }
     .two .gap { width: 4%; }
-    .bar { height: 5px; background: {{ $accent }}; }
+    .chart { table-layout: fixed; page-break-inside: avoid; }
+    .chart td { border: 0; padding: 0 1px; text-align: center; }
+    .chart .plot td { vertical-align: bottom; border-bottom: 1px solid #9ca3af; }
+    .chart .col { margin: 0 auto; border-radius: 3px 3px 0 0; }
+    .chart .val { font-size: 8px; color: #374151; margin-bottom: 2px; }
+    .chart .axis td { font-size: 8px; padding-top: 3px; vertical-align: top; }
+    .key { display: inline-block; width: 8px; height: 8px; margin: 0 4px 0 0; }
 </style>
 </head>
 <body>
 @php
     $m = fn (int $v) => ($v < 0 ? '-' : '').'Rp'.number_format(abs($v), 0, ',', '.');
     $change = $compare['change_percent'];
-    $hourMax = max(1, collect($hours)->max('total') ?? 1);
-    $weekMax = max(1, collect($week)->max('total') ?? 1);
     $compareDay = \Carbon\CarbonImmutable::parse($reportDate)->subDays(7)->translatedFormat('l, d M');
     $weekTotal = (int) collect($week)->sum('total');
     $one = count($recorders) === 1 && count($receivers) === 1 && $recorders[0]['name'] === $receivers[0]['name'];
@@ -55,13 +59,14 @@
     <td class="gap"></td>
     <td style="width:48%;">
         <table>
+            <tr><td>Gross Sales<div class="muted">Sebelum potongan, termasuk pajak dan service</div></td><td class="r">{{ $m($s->net + $s->discounts + $s->refunds) }}</td></tr>
+            <tr><td>Diskon</td><td class="r">{{ $m(-$s->discounts) }}</td></tr>
+            <tr><td>Refund</td><td class="r">{{ $m(-$s->refunds) }}</td></tr>
+            <tr><td><strong>Total diterima</strong></td><td class="r"><strong>{{ $m($s->net) }}</strong></td></tr>
             <tr><td>Service</td><td class="r">{{ $m($s->service) }}</td></tr>
             <tr><td>Pajak</td><td class="r">{{ $m($s->tax) }}</td></tr>
-            <tr><td><strong>Total diterima</strong></td><td class="r"><strong>{{ $m($s->net) }}</strong></td></tr>
             <tr><td>Jumlah order</td><td class="r">{{ $s->orders }}</td></tr>
             <tr><td>Rata-rata per order</td><td class="r">{{ $m($average) }}</td></tr>
-            <tr><td>Diskon</td><td class="r">{{ $m($s->discounts) }}</td></tr>
-            <tr><td>Refund</td><td class="r">{{ $m($s->refunds) }}</td></tr>
         </table>
     </td>
 </tr></table>
@@ -218,14 +223,11 @@
 @endif
 
 @if ($hours !== [])
+<div style="page-break-inside:avoid;">
 <h2>Penjualan per jam</h2>
-<p class="muted" style="margin:0 0 4px;">Order dihitung pada jam saat order selesai dibayar, bukan saat mulai dipesan.</p>
-<table>
-    <thead><tr><th style="width:90px;">Jam</th><th style="width:50px;" class="r">Order</th><th></th><th class="r" style="width:90px;">Penjualan</th></tr></thead>
-    @foreach ($hours as $h)
-        <tr><td>{{ $h['hour'] }}:00–{{ $h['hour'] }}:59</td><td class="r">{{ $h['orders'] }}</td><td>@if ($h['total'] > 0)<div class="bar" style="width:{{ (int) round($h['total'] / $hourMax * 100) }}%;margin-top:4px;"></div>@endif</td><td class="r">{{ $m($h['total']) }}</td></tr>
-    @endforeach
-</table>
+<p class="muted" style="margin:0 0 6px;">Order dihitung pada jam saat order selesai dibayar, bukan saat mulai dipesan.</p>
+@include('emails.partials.columns', ['columns' => array_map(fn ($h) => ['label' => $h['hour'].':00', 'sub' => $h['orders'].' order', 'values' => [(int) $h['total']]], array_values($hours))])
+</div>
 @endif
 
 @foreach ($comparisons as $c)
@@ -239,7 +241,9 @@
     @endforeach
 </table>
 <h3>{{ $c['partsTitle'] }}</h3>
-<table>
+<div class="muted" style="margin:0 0 6px;"><span class="key" style="background:{{ $accent }};"></span>{{ $c['now'] }} &nbsp;&nbsp;<span class="key" style="background:#9ca3af;"></span>{{ $c['previous'] }}</div>
+@include('emails.partials.columns', ['columns' => array_map(fn ($d) => ['label' => str_replace('Tanggal ', '', count($c['parts']) > 7 ? mb_substr($d['name'], 0, 3) : $d['name']), 'values' => [(int) $d['now'], (int) $d['previous']]], $c['parts'])])
+<table style="margin-top:8px;">
     <thead><tr><th>Periode</th><th class="r">{{ $c['now'] }}</th><th class="r">{{ $c['previous'] }}</th></tr></thead>
     @foreach ($c['parts'] as $d)<tr><td>{{ $d['name'] }}</td><td class="r">{{ $m($d['now']) }}</td><td class="r">{{ $m($d['previous']) }}</td></tr>@endforeach
 </table>
@@ -249,13 +253,11 @@
 @if (count($week) > 1 && ! \Carbon\CarbonImmutable::parse($reportDate)->isSunday())
 <div style="page-break-inside:avoid;">
 <h2>7 hari terakhir</h2>
-<p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak dan service, dikurangi refund). Setiap baris berisi satu hari, bukan penjumlahan.</p>
-<table>
-    @foreach ($week as $d)
-        <tr><td style="width:140px;">{{ $d['name'] }}{{ ! empty($d['tag']) ? ' · '.$d['tag'] : '' }}</td><td>@if ($d['total'] > 0)<div class="bar" style="width:{{ (int) round($d['total'] / $weekMax * 100) }}%;margin-top:4px;"></div>@endif</td><td class="r" style="width:90px;">{{ $m($d['total']) }}</td></tr>
-    @endforeach
-    <tr class="total"><td colspan="2">Jumlah 7 hari</td><td class="r">{{ $m($weekTotal) }}</td></tr>
-    <tr><td colspan="2">Rata-rata per hari (jumlah dibagi 7)</td><td class="r">{{ $m(intdiv($weekTotal, 7)) }}</td></tr>
+<p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak dan service, dikurangi refund). Setiap batang berisi satu hari, bukan penjumlahan.</p>
+@include('emails.partials.columns', ['columns' => array_map(fn ($d) => ['label' => $d['name'], 'sub' => $d['tag'] ?? null, 'values' => [(int) $d['total']]], array_values($week))])
+<table style="margin-top:8px;">
+    <tr class="total"><td>Jumlah 7 hari</td><td class="r">{{ $m($weekTotal) }}</td></tr>
+    <tr><td>Rata-rata per hari (jumlah dibagi 7)</td><td class="r">{{ $m(intdiv($weekTotal, 7)) }}</td></tr>
 </table>
 </div>
 @endif

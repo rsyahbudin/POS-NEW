@@ -5,6 +5,7 @@ namespace App\Domain\Booking;
 use App\Domain\Accounting\Actions\PostJournalAction;
 use App\Domain\Accounting\SystemAccount;
 use App\Domain\Booking\Models\Booking;
+use App\Domain\Floor\Models\Table;
 use App\Domain\Ordering\DailyCounter;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Exceptions\OrderException;
@@ -111,6 +112,32 @@ class CounterDeposits
             }
             $booking->update(['order_id' => $order->id, 'sent_at' => $sentAt]);
             Audit::log('booking.dp_attached', $booking, ['code' => $booking->code, 'order' => $order->number], $user);
+        });
+    }
+
+    /**
+     * The guests have arrived: the booking goes on their table's bill, and a pre-ordered menu is made right away.
+     *
+     * @param  array<int, int>  $tableIds
+     */
+    public function seat(Booking $booking, array $tableIds, User $user): Order
+    {
+        return DB::transaction(function () use ($booking, $tableIds, $user) {
+            $booking = $this->lock($booking);
+            if ($booking->date->format('Y-m-d') !== now()->toDateString()) {
+                throw new OrderException('Booking ini bukan untuk hari ini. Ubah tanggalnya dulu.');
+            }
+            if ($this->onOpenOrder($booking)) {
+                throw new OrderException('Tamu ini sudah punya meja. Pindah meja lewat kasir.');
+            }
+            $ids = array_values(array_unique($tableIds));
+            if (Table::query()->where('outlet_id', $booking->outlet_id)->whereIn('id', $ids)->count() !== count($ids)) {
+                throw new OrderException('Meja tidak ditemukan.');
+            }
+            [$order] = $this->bookings->orderForTables($booking, $ids, $user);
+            $this->attach($booking, $order, $user, ! $this->menuSent($booking));
+
+            return $order;
         });
     }
 

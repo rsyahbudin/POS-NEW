@@ -30,7 +30,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view-members', 'manage-members', 'serve-members', 'sell-offline', 'manage-bookings', 'view-bookings', 'record-dp', 'seat-bookings', 'view-feedback',
         ],
         'cashier' => ['write-shift-notes', 'view-bookings', 'record-dp', 'seat-bookings', 'serve-members', 'sell-offline', 'reprint-receipt', 'reprint-ticket', 'handle-calls', 'use-attendance-kiosk', 'view-own-attendance', 'clock-own-attendance', 'view-schedule', 'reopen-shift', 'view-today-summary', 'create-order', 'receive-payment', 'discount-within-limit', 'open-close-shift', 'update-kitchen-status', 'view-own-shift-recap', 'cancel-order', 'use-print-station', 'view-stock', 'count-stock', 'view-assets', 'record-purchase', 'pay-purchase-from-drawer'],
-        'waiter' => ['write-shift-notes', 'view-bookings', 'reprint-receipt', 'reprint-ticket', 'handle-calls', 'view-schedule', 'view-own-attendance', 'clock-own-attendance', 'view-today-summary', 'create-order', 'cancel-order', 'use-print-station', 'view-stock', 'count-stock', 'view-assets'],
+        'waiter' => ['write-shift-notes', 'view-bookings', 'seat-bookings', 'reprint-receipt', 'reprint-ticket', 'handle-calls', 'view-schedule', 'view-own-attendance', 'clock-own-attendance', 'view-today-summary', 'create-order', 'cancel-order', 'use-print-station', 'view-stock', 'count-stock', 'view-assets'],
         'mod' => [
             'write-shift-notes',
             'view-bookings',

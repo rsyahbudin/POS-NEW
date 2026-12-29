@@ -3,8 +3,10 @@
 use App\Domain\Booking\BookingService;
 use App\Domain\Booking\CounterDeposits;
 use App\Domain\Booking\Models\Booking;
+use App\Domain\Floor\Models\Table;
 use App\Domain\Notification\DailyReportDetails;
 use App\Domain\Notification\ReportDelivery;
+use App\Domain\Ordering\Models\Order;
 use App\Domain\Shift\ZReport;
 use App\Domain\Shift\ZReportSummary;
 use App\Support\BusinessDate;
@@ -145,4 +147,22 @@ it('keeps a pre-ordered menu and puts it on the bill once when asked', function 
     expect($order->refresh()->items()->sum('qty'))->toBe(5)->and($dp->refresh()->sent_at)->not->toBeNull();
     $this->actingAs($cashier)->postJson($url, ['with_menu' => true])->assertStatus(422);
     $this->actingAs($cashier)->put("/dp/{$dp->id}", ['items' => [['product_id' => product('Americano')->id, 'qty' => 1]]] + $data)->assertSessionHas('error');
+});
+
+it('lets a waiter seat arrived guests, which sends their menu to their table', function () {
+    $cashier = userWithRole('cashier');
+    openShiftFor($cashier, 0);
+    $data = collect(recordDp())->except(['amount', 'payment_method_id', 'paid_on'])->all()
+        + ['items' => [['product_id' => product('Americano')->id, 'qty' => 4]]];
+    $dp = app(CounterDeposits::class)->record($cashier->outlet_id, $data, $cashier);
+    $waiter = userWithRole('waiter');
+    $table = Table::query()->where('outlet_id', $cashier->outlet_id)->firstOrFail();
+    $url = "/booking-list/dinein/{$dp->id}/seat";
+
+    $this->actingAs($waiter)->post($url, ['table_ids' => [$table->id]])->assertSessionHas('error');
+    $dp->update(['date' => now()->toDateString()]);
+    $this->actingAs($waiter)->post($url, ['table_ids' => [$table->id]])->assertSessionHas('success');
+    $order = Order::query()->findOrFail($dp->refresh()->order_id);
+    expect($order->table_id)->toBe($table->id)->and((int) $order->items()->sum('qty'))->toBe(4)->and($dp->sent_at)->not->toBeNull();
+    $this->actingAs($waiter)->post($url, ['table_ids' => [$table->id]])->assertSessionHas('error');
 });

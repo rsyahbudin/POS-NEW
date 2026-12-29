@@ -191,6 +191,8 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::post('dp/{deposit}/settle', [DepositController::class, 'settle'])->name('dp.settle');
     });
 
+    Route::post('booking-list/dinein/{deposit}/seat', [DepositController::class, 'seat'])->middleware('permission:seat-bookings|manage-bookings')->name('booking-list.seat');
+
     // Shift
     Route::get('booking-list', BookingBoardController::class)->middleware('permission:view-bookings')->name('booking-list');
     Route::post('booking-list/{booking}/tables', [BookingAdminController::class, 'tables'])->middleware('permission:seat-bookings|manage-bookings')->name('booking-list.tables');

@@ -249,7 +249,7 @@ it('seats a party on joined tables, keeps others off them, and joins them on the
     $this->post('/booking', ($this->form)(['date' => '2027-02-10', 'name' => 'Budi']));
     [$a, $b] = Booking::orderBy('id')->get()->all();
 
-    $this->actingAs(userWithRole('waiter'))->post("/booking-list/{$a->id}/tables", ['table_ids' => $tables])->assertForbidden();
+    $this->actingAs(userWithRole('kitchen'))->post("/booking-list/{$a->id}/tables", ['table_ids' => $tables])->assertForbidden();
     $cashier = userWithRole('cashier');
     openShiftFor($cashier, 0);
     $this->actingAs($cashier)->post("/booking-list/{$a->id}/tables", ['table_ids' => $tables])->assertSessionHas('success');

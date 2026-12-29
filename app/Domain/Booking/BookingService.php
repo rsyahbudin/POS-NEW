@@ -369,28 +369,42 @@ class BookingService
             if ($tableIds === []) {
                 throw new OrderException('Pilih meja dulu sebelum memproses pesanan.');
             }
-            $table = Table::query()->lockForUpdate()->findOrFail($tableIds[0]);
-            // joined tables share one bill, the same as gabung meja on the till
-            if (count($tableIds) > 1) {
-                app(GroupTablesAction::class)->handle($tableIds, $user, $booking->outlet_id);
-                $table->refresh();
-            }
-            $order = Order::query()->whereIn('table_id', TableParty::memberIds($table))->whereIn('status', ['open', 'partially_paid'])->lockForUpdate()->latest('id')->first();
-            if (! $order) {
-                $date = BusinessDate::for();
-                $order = Order::create([
-                    'outlet_id' => $booking->outlet_id,
-                    'number' => sprintf('ORD-%s-%04d', CarbonImmutable::parse($date)->format('ymd'), $this->counter->next($booking->outlet_id, $date, 'order')),
-                    'type' => OrderType::DineIn, 'table_id' => $table->id, 'status' => OrderStatus::Open,
-                    'customer_name' => $booking->name, 'customer_phone' => $booking->phone, 'business_date' => $date,
-                ]);
-            }
+            [$order, $table] = $this->orderForTables($booking, $tableIds, $user);
             $this->addToOrder($booking, $order, $user);
             $booking->update(['order_id' => $order->id, 'sent_at' => now()]);
             Audit::log('booking.sent', $booking, ['code' => $booking->code, 'order' => $order->number, 'table' => $table->name], $user);
 
             return $order;
         });
+    }
+
+    /**
+     * The open bill of the chosen tables, or a new one. Call inside a transaction.
+     *
+     * @param  array<int, int>  $tableIds
+     * @return array{Order, Table}
+     */
+    public function orderForTables(Booking $booking, array $tableIds, ?User $user): array
+    {
+        $tableIds = array_values($tableIds);
+        $table = Table::query()->lockForUpdate()->findOrFail($tableIds[0]);
+        // joined tables share one bill, the same as gabung meja on the till
+        if (count($tableIds) > 1) {
+            app(GroupTablesAction::class)->handle($tableIds, $user, $booking->outlet_id);
+            $table->refresh();
+        }
+        $order = Order::query()->whereIn('table_id', TableParty::memberIds($table))->whereIn('status', ['open', 'partially_paid'])->lockForUpdate()->latest('id')->first();
+        if (! $order) {
+            $date = BusinessDate::for();
+            $order = Order::create([
+                'outlet_id' => $booking->outlet_id,
+                'number' => sprintf('ORD-%s-%04d', CarbonImmutable::parse($date)->format('ymd'), $this->counter->next($booking->outlet_id, $date, 'order')),
+                'type' => OrderType::DineIn, 'table_id' => $table->id, 'status' => OrderStatus::Open,
+                'customer_name' => $booking->name, 'customer_phone' => $booking->phone, 'business_date' => $date,
+            ]);
+        }
+
+        return [$order, $table];
     }
 
     /** Puts the pre-ordered menu on a bill as one confirmed round, and sends it to the bar and kitchen. */

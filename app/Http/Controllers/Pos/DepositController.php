@@ -122,6 +122,15 @@ class DepositController extends Controller
         return back()->with('success', $data['return'] ? 'DP dikembalikan.' : 'DP dicatat hangus.');
     }
 
+    /** Arrived guests get a table from the staff booking screen, without opening the till. */
+    public function seat(Request $request, int $deposit): RedirectResponse
+    {
+        $data = $request->validate(['table_ids' => ['required', 'array', 'min:1', 'max:30'], 'table_ids.*' => ['integer']]);
+        $order = $this->deposits->seat($this->find($deposit), array_map('intval', $data['table_ids']), $this->user($request));
+
+        return back()->with('success', "Meja disimpan, order {$order->number}.");
+    }
+
     /** The down payments the cashier can put on this order, and those already on it. */
     public function forOrder(Order $order): JsonResponse
     {

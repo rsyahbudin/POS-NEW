@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { OrderLines } from '@/components/pos/booking-seating';
@@ -98,6 +98,13 @@ export default function Deposits({
     ramadan,
     menu,
 }: Props) {
+    const who = usePage().props.auth.user as unknown as {
+        permissions?: string[];
+        roles?: string[];
+    };
+    const seesBoard =
+        !!who.roles?.includes('owner') ||
+        !!who.permissions?.includes('view-bookings');
     const [view, setView] = useState<'waiting' | 'done'>('waiting');
     const [query, setQuery] = useState('');
     const [editing, setEditing] = useState<Booking | 'new' | null>(null);
@@ -144,6 +151,14 @@ export default function Deposits({
                     }
                 />
                 <BookingTabs current="dinein" ramadan={ramadan} />
+                {seesBoard && (
+                    <Link
+                        href="/booking-list?type=dinein"
+                        className="text-sm font-medium text-primary underline underline-offset-2"
+                    >
+                        Tamu datang hari ini: pilih meja
+                    </Link>
+                )}
                 <Tabs
                     value={view}
                     onChange={setView}

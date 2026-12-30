@@ -25,10 +25,10 @@
     .two .gap { width: 4%; }
     .chart { table-layout: fixed; page-break-inside: avoid; }
     .chart td { border: 0; padding: 0 1px; text-align: center; }
-    .chart .plot td { vertical-align: bottom; border-bottom: 1px solid #9ca3af; }
-    .chart .col { margin: 0 auto; border-radius: 3px 3px 0 0; }
     .chart .val { font-size: 7.5px; white-space: nowrap; color: #374151; margin-bottom: 2px; }
     .chart .axis td { font-size: 8px; padding-top: 3px; vertical-align: top; }
+    .donut { page-break-inside: avoid; }
+    .donut > tbody > tr > td { border: 0; padding: 0; vertical-align: middle; }
     .key { display: inline-block; width: 8px; height: 8px; margin: 0 4px 0 0; }
 </style>
 </head>
@@ -99,28 +99,32 @@
 </table>
 @endif
 
-<table class="two"><tr>
-    <td style="width:48%;">
-        <h2>Per metode bayar</h2>
-        @if ($s->byMethod === [])<p class="empty">Belum ada pembayaran.</p>
-        @else
-        <table>
-            @foreach ($s->byMethod as $name => $total)<tr><td>{{ $name }}</td><td class="r">{{ $m($total) }}</td></tr>@endforeach
-            <tr class="total"><td>Total</td><td class="r">{{ $m((int) array_sum($s->byMethod)) }}</td></tr>
-        </table>
-        @endif
-    </td>
-    <td class="gap"></td>
-    <td style="width:48%;">
-        <h2>Per tipe order</h2>
-        @if ($types === [])<p class="empty">Belum ada order.</p>
-        @else
-        <table>
-            @foreach ($types as $t)<tr><td>{{ $t['name'] }} <span class="muted">· {{ $t['orders'] }} order</span></td><td class="r">{{ $m($t['total']) }}</td></tr>@endforeach
-        </table>
-        @endif
-    </td>
-</tr></table>
+@php
+    $methodSlices = collect($s->byMethod)->map(fn ($total, $name) => ['name' => $name, 'total' => $total])->values()->all();
+    $typeSlices = array_map(fn ($t) => ['name' => $t['name'], 'note' => $t['orders'].' order', 'total' => (int) $t['total']], array_values($types));
+@endphp
+<div style="page-break-inside:avoid;">
+<h2>Per metode bayar</h2>
+@if ($s->byMethod === [])<p class="empty">Belum ada pembayaran.</p>
+@elseif (count(array_filter($s->byMethod, fn ($v) => $v > 0)) > 1)
+@include('emails.partials.donut', ['slices' => $methodSlices])
+@else
+<table>
+    @foreach ($s->byMethod as $name => $total)<tr><td>{{ $name }}</td><td class="r">{{ $m($total) }}</td></tr>@endforeach
+</table>
+@endif
+</div>
+<div style="page-break-inside:avoid;">
+<h2>Per tipe order</h2>
+@if ($types === [])<p class="empty">Belum ada order.</p>
+@elseif (count(array_filter($typeSlices, fn ($t) => $t['total'] > 0)) > 1)
+@include('emails.partials.donut', ['slices' => $typeSlices])
+@else
+<table>
+    @foreach ($types as $t)<tr><td>{{ $t['name'] }} <span class="muted">· {{ $t['orders'] }} order</span></td><td class="r">{{ $m($t['total']) }}</td></tr>@endforeach
+</table>
+@endif
+</div>
 
 @if ($shifts !== [])
 <h2>Rekap per shift</h2>
@@ -198,24 +202,24 @@
 @if ($top !== [])
 <h2>Menu terlaris <span class="muted" style="font-weight:normal;">· 5 teratas menurut jumlah terjual</span></h2>
 <table>
-    <thead><tr><th style="width:24px;">No</th><th>Menu</th><th class="r">Terjual</th><th class="r">Penjualan</th></tr></thead>
-    @foreach ($top as $p)<tr><td>{{ $loop->iteration }}</td><td>{{ $p['name'] }}</td><td class="r">{{ $p['qty'] }}</td><td class="r">{{ $m($p['total']) }}</td></tr>@endforeach
+    <thead><tr><th style="width:24px;">No</th><th>Menu</th><th style="width:38%;"></th><th class="r">Terjual</th><th class="r">Penjualan</th></tr></thead>
+    @foreach ($top as $p)<tr><td>{{ $loop->iteration }}</td><td>{{ $p['name'] }}</td><td style="vertical-align:middle;"><div style="height:8px;border-radius:2px;background:{{ $accent }};width:{{ max(2, (int) round($p['qty'] / max(1, max(array_column($top, 'qty'))) * 100)) }}%;"></div></td><td class="r">{{ $p['qty'] }}</td><td class="r">{{ $m($p['total']) }}</td></tr>@endforeach
 </table>
 @endif
 
 @if ($hours !== [])
 <div style="page-break-inside:avoid;">
 <h2>Penjualan per jam</h2>
-<p class="muted" style="margin:0 0 6px;">Order dihitung pada jam saat order selesai dibayar, bukan saat mulai dipesan. Angka di atas batang dalam rupiah.</p>
-@include('emails.partials.columns', ['columns' => array_map(fn ($h) => ['label' => $h['hour'].':00', 'sub' => $h['orders'].' order', 'values' => [(int) $h['total']]], array_values($hours))])
+<p class="muted" style="margin:0 0 6px;">Order dihitung pada jam saat order selesai dibayar, bukan saat mulai dipesan. Angka di bawah titik dalam rupiah.</p>
+@include('emails.partials.line', ['columns' => array_map(fn ($h) => ['label' => $h['hour'].':00', 'sub' => $h['orders'].' order', 'values' => [(int) $h['total']]], array_values($hours))])
 </div>
 @endif
 
 @if (count($week) > 1 && ! \Carbon\CarbonImmutable::parse($reportDate)->isSunday())
 <div style="page-break-inside:avoid;">
 <h2>7 hari terakhir</h2>
-<p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak{{ $s->service ? ' dan service' : '' }}, dikurangi refund). Setiap batang berisi satu hari, bukan penjumlahan.</p>
-@include('emails.partials.columns', ['columns' => array_map(fn ($d) => ['label' => $d['name'], 'sub' => $d['tag'] ?? null, 'values' => [(int) $d['total']]], array_values($week))])
+<p class="muted" style="margin:0 0 4px;">Uang diterima per hari (termasuk pajak{{ $s->service ? ' dan service' : '' }}, dikurangi refund). Setiap titik berisi satu hari, bukan penjumlahan.</p>
+@include('emails.partials.line', ['columns' => array_map(fn ($d) => ['label' => $d['name'], 'sub' => $d['tag'] ?? null, 'values' => [(int) $d['total']]], array_values($week))])
 <table style="margin-top:8px;">
     <tr class="total"><td>Jumlah 7 hari</td><td class="r">{{ $m($weekTotal) }}</td></tr>
     <tr><td>Rata-rata per hari (jumlah dibagi 7)</td><td class="r">{{ $m(intdiv($weekTotal, 7)) }}</td></tr>
@@ -249,7 +253,7 @@
 </table>
 <h3>{{ $c['partsTitle'] }}</h3>
 <div class="muted" style="margin:0 0 6px;"><span class="key" style="background:{{ $accent }};"></span>{{ $c['now'] }} &nbsp;&nbsp;<span class="key" style="background:#9ca3af;"></span>{{ $c['previous'] }}</div>
-@include('emails.partials.columns', ['columns' => array_map(fn ($d) => ['label' => str_replace('Tanggal ', '', count($c['parts']) > 7 ? mb_substr($d['name'], 0, 3) : $d['name']), 'values' => [(int) $d['now'], (int) $d['previous']]], $c['parts'])])
+@include('emails.partials.line', ['columns' => array_map(fn ($d) => ['label' => str_replace('Tanggal ', '', count($c['parts']) > 7 ? mb_substr($d['name'], 0, 3) : $d['name']), 'values' => [(int) $d['now'], (int) $d['previous']]], $c['parts'])])
 <table style="margin-top:8px;">
     <thead><tr><th>Periode</th><th class="r">{{ $c['now'] }}</th><th class="r">{{ $c['previous'] }}</th></tr></thead>
     @foreach ($c['parts'] as $d)<tr><td>{{ $d['name'] }}</td><td class="r">{{ $m($d['now']) }}</td><td class="r">{{ $m($d['previous']) }}</td></tr>@endforeach

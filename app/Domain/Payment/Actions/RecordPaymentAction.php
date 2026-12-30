@@ -78,7 +78,7 @@ class RecordPaymentAction
                 throw new OrderException('Alokasikan item baru ke tagihan dulu.');
             }
 
-            $method = PaymentMethod::query()->where('outlet_id', $order->outlet_id)->where('is_active', true)->find($methodId)
+            $method = PaymentMethod::query()->where('outlet_id', $order->outlet_id)->where('is_active', true)->where('at_cashier', true)->find($methodId)
                 ?? throw new OrderException('Metode pembayaran tidak valid.');
 
             // a booking's down payment comes off first, whoever is paying and however, so it is never collected twice

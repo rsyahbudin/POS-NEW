@@ -88,3 +88,18 @@ it('does not let a user without manage-pricing delete payment settings', functio
 
     $this->actingAs(userWithRole('cashier'))->delete("/admin/tax-rules/{$rule->id}")->assertForbidden();
 });
+
+it('can keep a method for bookings while the till does not offer it', function () {
+    $owner = userWithRole('owner');
+    $transfer = PaymentMethod::query()->where('type', 'transfer')->firstOrFail();
+
+    $this->actingAs($owner)->put("/admin/payment-methods/{$transfer->id}", [...$transfer->only(['name', 'account_id', 'is_active']), 'type' => 'transfer', 'at_cashier' => false])->assertSessionHasNoErrors();
+
+    $offered = fn (string $url, string $prop) => collect($this->actingAs($owner)->get($url)->viewData('page')['props'][$prop])->pluck('type');
+    expect($offered('/pos', 'paymentMethods'))->not->toContain('transfer')->toContain('cash')
+        ->and($offered('/bookings', 'methods'))->toContain('transfer');
+
+    $cash = PaymentMethod::query()->where('type', 'cash')->firstOrFail();
+    $this->actingAs($owner)->put("/admin/payment-methods/{$cash->id}", [...$cash->only(['name', 'account_id', 'is_active']), 'type' => 'cash', 'at_cashier' => false]);
+    expect($cash->refresh()->at_cashier)->toBeTrue();
+});

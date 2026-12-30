@@ -28,6 +28,7 @@ type PM = {
     account_id: number;
     fee_bp: number;
     is_active: boolean;
+    at_cashier: boolean;
 };
 type Tax = {
     id: number;
@@ -197,6 +198,7 @@ function Methods({ methods, accounts }: { methods: PM[]; accounts: Acc[] }) {
                                         m.type === 'online') &&
                                         ` · biaya ${ratePercent(m.fee_bp)}`}{' '}
                                     · masuk ke {accountName(m.account_id)}
+                                    {!m.at_cashier && ' · hanya untuk booking'}
                                 </p>
                             </div>
                         </div>
@@ -258,6 +260,7 @@ function MethodForm({
         type: method?.type ?? 'qris',
         account_id: method?.account_id ?? accounts[0]?.id ?? 0,
         is_active: method?.is_active ?? true,
+        at_cashier: method?.at_cashier ?? true,
     });
     const [mdr, setMdr] = useState(
         method ? String((method.fee_bp ?? 0) / 100) : '0',
@@ -360,8 +363,18 @@ function MethodForm({
                         checked={f.is_active}
                         onChange={(v) => setF({ ...f, is_active: v })}
                     />
-                    Tampil di kasir
+                    Aktif
                 </label>
+                {!['cash', 'online'].includes(f.type) && (
+                    <label className="flex items-center gap-3 text-sm">
+                        <Switch
+                            label="Tampil di kasir"
+                            checked={f.at_cashier}
+                            onChange={(v) => setF({ ...f, at_cashier: v })}
+                        />
+                        Tampil di kasir (mati: hanya untuk booking)
+                    </label>
+                )}
                 <Button
                     className="h-12"
                     disabled={!f.name.trim() || busy}

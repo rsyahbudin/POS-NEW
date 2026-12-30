@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
  * @property int $account_id
  * @property int $fee_bp MDR in basis points (card methods)
  * @property bool $is_active
+ * @property bool $at_cashier
  * @property int $sort
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -45,7 +46,7 @@ class PaymentMethod extends Model
 
     protected function casts(): array
     {
-        return ['type' => PaymentMethodType::class, 'is_active' => 'boolean'];
+        return ['type' => PaymentMethodType::class, 'is_active' => 'boolean', 'at_cashier' => 'boolean'];
     }
 
     /** @return BelongsTo<Account, $this> */

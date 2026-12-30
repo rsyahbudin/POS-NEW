@@ -145,8 +145,12 @@ class SettingsController extends Controller
             'account_id' => ['required', Rule::exists('accounts', 'id')->where('outlet_id', $id)->where('type', 'asset')->where('is_active', true)->where(function ($q) {
                 $q->whereNull('system_key')->orWhereIn('system_key', [SystemAccount::CashDrawer->value, SystemAccount::PurchasePayment->value]);
             })],
-            'is_active' => 'boolean',
+            'is_active' => 'boolean', 'at_cashier' => 'boolean',
         ]);
+        // cash is what the drawer and offline sales run on, so the till always has it
+        if ($data['type'] === 'cash') {
+            $data['at_cashier'] = true;
+        }
         $data['fee_bp'] = in_array($data['type'], ['card', 'online'], true) ? (int) ($data['fee_bp'] ?? 0) : 0; // only a card or the gateway keeps a fee
         $method ? $method->update($data) : $method = PaymentMethod::create($data + ['outlet_id' => $id]);
         Audit::log('settings.payment_method', $method, $data);

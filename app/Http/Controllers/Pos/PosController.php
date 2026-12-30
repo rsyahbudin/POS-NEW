@@ -42,7 +42,7 @@ class PosController extends Controller
 
         return Inertia::render('pos/index', [
             'menu' => MenuPresenter::categories($outletId),
-            'paymentMethods' => Cache::remember(PaymentMethod::cacheKey($outletId), 600, fn () => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->whereNotIn('type', [PaymentMethodType::Online->value, PaymentMethodType::Deposit->value])->orderBy('sort')->get(['id', 'name', 'type', 'fee_bp'])->toArray()),
+            'paymentMethods' => Cache::remember(PaymentMethod::cacheKey($outletId), 600, fn () => PaymentMethod::query()->where('outlet_id', $outletId)->where('is_active', true)->where('at_cashier', true)->whereNotIn('type', [PaymentMethodType::Online->value, PaymentMethodType::Deposit->value])->orderBy('sort')->get(['id', 'name', 'type', 'fee_bp'])->toArray()),
             'shift' => $shift ? ['id' => $shift->id, 'opened_at' => $shift->opened_at->toIso8601String(), 'mine' => $shift->user_id === $user->id, 'owner' => $shift->user?->name] : null,
             'suggestedOpening' => app(OpenShiftAction::class)->suggestedOpeningCash(),
             'can' => [

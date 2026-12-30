@@ -96,7 +96,25 @@ const KINDS: Record<Kind, string> = {
 };
 
 export default function BookingHub(props: Props) {
-    const { today, visitDay, when, season, categories, menu, methods } = props;
+    const { today, visitDay, when, season, categories, methods } = props;
+    // a save that fails comes back without the lazily loaded menus, so the last ones are kept
+    const [kept, setKept] = useState<{
+        menu?: Category[];
+        ramadanMenu?: Category[];
+    }>({});
+
+    if (
+        (props.menu && props.menu !== kept.menu) ||
+        (props.ramadanMenu && props.ramadanMenu !== kept.ramadanMenu)
+    ) {
+        setKept({
+            menu: props.menu ?? kept.menu,
+            ramadanMenu: props.ramadanMenu ?? kept.ramadanMenu,
+        });
+    }
+
+    const menu = props.menu ?? kept.menu;
+    const ramadanMenu = props.ramadanMenu ?? kept.ramadanMenu;
     const who = usePage().props.auth.user as unknown as {
         permissions?: string[];
         roles?: string[];
@@ -423,7 +441,7 @@ export default function BookingHub(props: Props) {
                 key="ramadan"
                 booking={editing.kind === 'ramadan' ? editing.data : null}
                 date={editing.kind === 'ramadan' ? editing.data.date : visitDay}
-                menu={props.ramadanMenu ?? []}
+                menu={ramadanMenu ?? []}
                 areas={props.areas}
                 switcher={switcher}
                 onClose={done}

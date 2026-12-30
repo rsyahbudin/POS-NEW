@@ -253,7 +253,7 @@ export function EventForm({
             <Head title="Booking" />
             <form
                 onSubmit={submit}
-                className="mx-auto grid w-full max-w-[1000px] gap-4 p-4 md:p-6"
+                className="mx-auto grid w-full max-w-[680px] gap-4 p-4 md:p-6 lg:max-w-[1040px]"
             >
                 <PageHeader
                     title={event ? `Ubah ${event.code}` : 'Acara baru'}
@@ -270,7 +270,7 @@ export function EventForm({
                     }
                 />
                 {switcher}
-                <div className="grid items-start gap-4 lg:grid-cols-2">
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                     <div className="grid min-w-0 content-start gap-4">
                         <FormCard title="Acara">
                             <Field label="Nama acara" error={errors.title}>
@@ -282,125 +282,159 @@ export function EventForm({
                                     onChange={set('title')}
                                 />
                             </Field>
-                            <CategorySelect
-                                empty="Tanpa jenis"
-                                categories={categories}
-                                value={form.event_category_id}
-                                onChange={(id) =>
-                                    setForm((f) => ({
-                                        ...f,
-                                        event_category_id: id,
-                                    }))
-                                }
-                                error={errors.event_category_id}
-                            />
-                            <div className="grid grid-cols-2 gap-3">
-                                <Field label="Tanggal" error={errors.date}>
-                                    <Input
-                                        type="date"
-                                        required
-                                        className="h-11"
-                                        value={form.date}
-                                        onChange={set('date')}
-                                    />
-                                </Field>
-                                <Field label="Jam mulai" error={errors.time}>
-                                    <Input
-                                        type="time"
-                                        required
-                                        className="h-11"
-                                        value={form.time}
-                                        onChange={set('time')}
-                                    />
-                                </Field>
-                                <Field
-                                    label="Jam selesai (opsional)"
-                                    error={errors.end_time}
-                                >
-                                    <Input
-                                        type="time"
-                                        className="h-11"
-                                        value={form.end_time}
-                                        onChange={set('end_time')}
-                                    />
-                                </Field>
-                                <Field label="Orang" error={errors.pax}>
-                                    <Input
-                                        type="number"
-                                        required
-                                        min={1}
-                                        inputMode="numeric"
-                                        className="h-11"
-                                        value={form.pax}
-                                        onChange={set('pax')}
-                                    />
-                                </Field>
-                                <Field label="Tempat" error={errors.place}>
-                                    <Input
-                                        maxLength={100}
-                                        className="h-11"
-                                        value={form.place}
-                                        onChange={set('place')}
-                                    />
-                                </Field>
+                            <div className="w-52">
+                                <CategorySelect
+                                    empty="Tanpa jenis"
+                                    categories={categories}
+                                    value={form.event_category_id}
+                                    onChange={(id) =>
+                                        setForm((f) => ({
+                                            ...f,
+                                            event_category_id: id,
+                                        }))
+                                    }
+                                    error={errors.event_category_id}
+                                />
+                            </div>
+                            <div className="flex flex-wrap items-start gap-3">
+                                <div className="w-40">
+                                    <Field label="Tanggal" error={errors.date}>
+                                        <Input
+                                            type="date"
+                                            required
+                                            className="h-11"
+                                            value={form.date}
+                                            onChange={set('date')}
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="w-28">
+                                    <Field
+                                        label="Jam mulai"
+                                        error={errors.time}
+                                    >
+                                        <Input
+                                            type="time"
+                                            required
+                                            className="h-11"
+                                            value={form.time}
+                                            onChange={set('time')}
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="w-32">
+                                    <Field
+                                        label="Selesai (opsional)"
+                                        error={errors.end_time}
+                                    >
+                                        <Input
+                                            type="time"
+                                            className="h-11"
+                                            value={form.end_time}
+                                            onChange={set('end_time')}
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="w-20">
+                                    <Field label="Orang" error={errors.pax}>
+                                        <Input
+                                            type="number"
+                                            required
+                                            min={1}
+                                            inputMode="numeric"
+                                            className="h-11"
+                                            value={form.pax}
+                                            onChange={set('pax')}
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="w-full max-w-72">
+                                    <Field label="Tempat" error={errors.place}>
+                                        <Input
+                                            maxLength={100}
+                                            className="h-11"
+                                            value={form.place}
+                                            onChange={set('place')}
+                                        />
+                                    </Field>
+                                </div>
                             </div>
                         </FormCard>
                         <FormCard title="Pemesan">
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <Field label="Nama" error={errors.name}>
-                                    <Input
-                                        required
-                                        maxLength={80}
-                                        className="h-11"
-                                        value={form.name}
-                                        onChange={set('name')}
-                                    />
-                                </Field>
-                                <Field label="Nomor WA" error={errors.phone}>
-                                    <Input
-                                        inputMode="tel"
-                                        maxLength={20}
-                                        className="h-11"
-                                        value={form.phone}
-                                        onChange={set('phone')}
-                                    />
-                                </Field>
+                            <div className="flex flex-wrap items-start gap-3">
+                                <div className="min-w-0 flex-1 basis-52">
+                                    <Field label="Nama" error={errors.name}>
+                                        <Input
+                                            required
+                                            maxLength={80}
+                                            className="h-11"
+                                            value={form.name}
+                                            onChange={set('name')}
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="w-44">
+                                    <Field
+                                        label="Nomor WA"
+                                        error={errors.phone}
+                                    >
+                                        <Input
+                                            inputMode="tel"
+                                            maxLength={20}
+                                            className="h-11"
+                                            value={form.phone}
+                                            onChange={set('phone')}
+                                        />
+                                    </Field>
+                                </div>
                             </div>
                         </FormCard>
                         <FormCard title="Invoice">
-                            <Field
-                                label="Nilai acara"
-                                hint="Kosong: pakai harga menu"
-                                error={errors.value}
-                            >
-                                <MoneyInput value={value} onChange={setValue} />
-                            </Field>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <Field label="Status" error={errors.billing}>
-                                    <Select
-                                        value={form.billing}
-                                        onChange={set('billing')}
-                                    >
-                                        {Object.entries(billing).map(
-                                            ([id, label]) => (
-                                                <option key={id} value={id}>
-                                                    {label}
-                                                </option>
-                                            ),
-                                        )}
-                                    </Select>
-                                </Field>
+                            <div className="w-52">
                                 <Field
-                                    label="Nomor invoice"
-                                    error={errors.invoice_no}
+                                    label="Nilai acara"
+                                    hint="Kosong: pakai harga menu"
+                                    error={errors.value}
                                 >
-                                    <Input
-                                        maxLength={60}
-                                        className="h-11"
-                                        value={form.invoice_no}
-                                        onChange={set('invoice_no')}
+                                    <MoneyInput
+                                        value={value}
+                                        onChange={setValue}
                                     />
                                 </Field>
+                            </div>
+                            <div className="flex flex-wrap items-start gap-3">
+                                <div className="w-40">
+                                    <Field
+                                        label="Status"
+                                        error={errors.billing}
+                                    >
+                                        <Select
+                                            value={form.billing}
+                                            onChange={set('billing')}
+                                        >
+                                            {Object.entries(billing).map(
+                                                ([id, label]) => (
+                                                    <option key={id} value={id}>
+                                                        {label}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </Select>
+                                    </Field>
+                                </div>
+                                <div className="min-w-0 flex-1 basis-52">
+                                    <Field
+                                        label="Nomor invoice"
+                                        error={errors.invoice_no}
+                                    >
+                                        <Input
+                                            maxLength={60}
+                                            className="h-11"
+                                            value={form.invoice_no}
+                                            onChange={set('invoice_no')}
+                                        />
+                                    </Field>
+                                </div>
                             </div>
                         </FormCard>
                     </div>

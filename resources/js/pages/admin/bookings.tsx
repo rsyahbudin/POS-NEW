@@ -1184,7 +1184,7 @@ export function Editor({
     return (
         <>
             <Head title="Booking" />
-            <div className="mx-auto grid w-full max-w-[1400px] gap-5 p-4 md:p-6">
+            <div className="mx-auto grid w-full max-w-[680px] gap-5 p-4 md:p-6 lg:max-w-[1200px]">
                 <PageHeader
                     title={booking ? `Ubah ${booking.code}` : 'Booking baru'}
                     actions={
@@ -1206,81 +1206,104 @@ export function Editor({
                         {flash.error}
                     </p>
                 )}
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="grid content-start gap-3 rounded-2xl border bg-card p-4">
-                        <Field label="Nama">
-                            <Input
-                                value={form.name}
-                                onChange={(e) => set('name', e.target.value)}
-                            />
-                        </Field>
-                        <Field label="Nomor WhatsApp">
-                            <Input
-                                type="tel"
-                                value={form.phone}
-                                onChange={(e) => set('phone', e.target.value)}
-                            />
-                        </Field>
-                        <Field label="Instagram (opsional)">
-                            <Input
-                                value={form.instagram}
-                                maxLength={60}
-                                onChange={(e) =>
-                                    set('instagram', e.target.value)
-                                }
-                            />
-                        </Field>
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field label="Tanggal">
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+                    <div className="flex min-w-0 flex-wrap content-start items-start gap-3 rounded-2xl border bg-card p-4">
+                        <div className="min-w-0 flex-1 basis-52">
+                            <Field label="Nama">
                                 <Input
-                                    type="date"
-                                    value={form.date}
+                                    value={form.name}
                                     onChange={(e) =>
-                                        set('date', e.target.value)
+                                        set('name', e.target.value)
                                     }
                                 />
                             </Field>
-                            <Field label="Jumlah orang">
+                        </div>
+                        <div className="w-44">
+                            <Field label="Nomor WhatsApp">
                                 <Input
-                                    inputMode="numeric"
-                                    value={form.pax}
+                                    type="tel"
+                                    value={form.phone}
                                     onChange={(e) =>
-                                        set(
-                                            'pax',
-                                            e.target.value.replace(/\D/g, ''),
-                                        )
+                                        set('phone', e.target.value)
                                     }
                                 />
                             </Field>
+                        </div>
+                        <div className="w-44">
+                            <Field label="Instagram (opsional)">
+                                <Input
+                                    value={form.instagram}
+                                    maxLength={60}
+                                    onChange={(e) =>
+                                        set('instagram', e.target.value)
+                                    }
+                                />
+                            </Field>
+                        </div>
+                        <div className="flex w-full flex-wrap items-start gap-3">
+                            <div className="w-40">
+                                <Field label="Tanggal">
+                                    <Input
+                                        type="date"
+                                        value={form.date}
+                                        onChange={(e) =>
+                                            set('date', e.target.value)
+                                        }
+                                    />
+                                </Field>
+                            </div>
+                            <div className="w-20">
+                                <Field label="Orang">
+                                    <Input
+                                        inputMode="numeric"
+                                        value={form.pax}
+                                        onChange={(e) =>
+                                            set(
+                                                'pax',
+                                                e.target.value.replace(
+                                                    /\D/g,
+                                                    '',
+                                                ),
+                                            )
+                                        }
+                                    />
+                                </Field>
+                            </div>
                             {(['area_choice_1', 'area_choice_2'] as const).map(
                                 (key, i) => (
-                                    <Field
-                                        key={key}
-                                        label={`Area pilihan ${i + 1}`}
-                                    >
-                                        <Select
-                                            value={form[key]}
-                                            onChange={(e) =>
-                                                set(key, e.target.value)
-                                            }
-                                        >
-                                            <option value="">Bebas</option>
-                                            {areas.map((a) => (
-                                                <option key={a.id} value={a.id}>
-                                                    {a.name}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                    </Field>
+                                    <div key={key} className="w-36">
+                                        <Field label={`Area pilihan ${i + 1}`}>
+                                            <Select
+                                                value={form[key]}
+                                                onChange={(e) =>
+                                                    set(key, e.target.value)
+                                                }
+                                            >
+                                                <option value="">Bebas</option>
+                                                {areas.map((a) => (
+                                                    <option
+                                                        key={a.id}
+                                                        value={a.id}
+                                                    >
+                                                        {a.name}
+                                                    </option>
+                                                ))}
+                                            </Select>
+                                        </Field>
+                                    </div>
                                 ),
                             )}
                         </div>
-                        <Field label="Catatan">
-                            <TextArea
-                                value={form.note}
-                                onChange={(e) => set('note', e.target.value)}
-                            />
-                        </Field>
+                        <div className="w-full">
+                            <Field label="Catatan">
+                                <TextArea
+                                    value={form.note}
+                                    onChange={(e) =>
+                                        set('note', e.target.value)
+                                    }
+                                />
+                            </Field>
+                        </div>
                     </div>
                     <div className="grid content-start gap-3 rounded-2xl border bg-card p-4">
                         <p className="font-semibold">Pesanan</p>

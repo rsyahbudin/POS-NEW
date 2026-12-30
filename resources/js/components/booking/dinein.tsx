@@ -346,7 +346,7 @@ export function DineInForm({
         <>
             <Head title="Booking" />
             <form
-                className="mx-auto grid w-full max-w-[1000px] gap-4 p-4 md:p-6"
+                className="mx-auto grid w-full max-w-[680px] gap-4 p-4 md:p-6 lg:max-w-[1040px]"
                 onSubmit={submit}
             >
                 <PageHeader
@@ -363,124 +363,148 @@ export function DineInForm({
                     }
                 />
                 {switcher}
-                <div className="grid items-start gap-4 lg:grid-cols-2">
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                     <div className="grid min-w-0 content-start gap-4">
                         <FormCard title="Tamu">
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <Field label="Nama" error={errors.name}>
-                                    <Input
-                                        className="h-11"
-                                        value={name}
-                                        onChange={(e) =>
-                                            setName(e.target.value)
-                                        }
-                                    />
-                                </Field>
-                                <Field label="Nomor WA" error={errors.phone}>
-                                    <Input
-                                        className="h-11"
-                                        inputMode="tel"
-                                        value={phone}
-                                        onChange={(e) =>
-                                            setPhone(e.target.value)
-                                        }
-                                    />
-                                </Field>
-                            </div>
-                            <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
-                                <Field
-                                    label="Tanggal datang"
-                                    error={errors.date}
-                                >
-                                    <Input
-                                        type="date"
-                                        min={
-                                            booking && booking.date < today
-                                                ? booking.date
-                                                : today
-                                        }
-                                        className="h-11"
-                                        value={date}
-                                        onChange={(e) =>
-                                            setDate(e.target.value)
-                                        }
-                                    />
-                                </Field>
-                                <Field label="Orang" error={errors.pax}>
-                                    <Input
-                                        className="h-11"
-                                        inputMode="numeric"
-                                        value={pax}
-                                        onChange={(e) =>
-                                            setPax(
-                                                e.target.value.replace(
-                                                    /\D/g,
-                                                    '',
-                                                ),
-                                            )
-                                        }
-                                    />
-                                </Field>
-                                <div className="col-span-full grid grid-cols-2 gap-3">
-                                    <Field
-                                        label="Jam mulai (opsional)"
-                                        error={errors.time}
-                                    >
+                            <div className="flex flex-wrap items-start gap-3">
+                                <div className="min-w-0 flex-1 basis-52">
+                                    <Field label="Nama" error={errors.name}>
                                         <Input
-                                            type="time"
                                             className="h-11"
-                                            value={time}
+                                            value={name}
                                             onChange={(e) =>
-                                                setTime(e.target.value)
+                                                setName(e.target.value)
                                             }
                                         />
                                     </Field>
+                                </div>
+                                <div className="w-44">
                                     <Field
-                                        label="Jam selesai (opsional)"
-                                        error={errors.end_time}
+                                        label="Nomor WA"
+                                        error={errors.phone}
                                     >
                                         <Input
-                                            type="time"
                                             className="h-11"
-                                            value={endTime}
+                                            inputMode="tel"
+                                            value={phone}
                                             onChange={(e) =>
-                                                setEndTime(e.target.value)
+                                                setPhone(e.target.value)
+                                            }
+                                        />
+                                    </Field>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-start gap-3">
+                                <div className="w-40">
+                                    <Field
+                                        label="Tanggal datang"
+                                        error={errors.date}
+                                    >
+                                        <Input
+                                            type="date"
+                                            min={
+                                                booking && booking.date < today
+                                                    ? booking.date
+                                                    : today
+                                            }
+                                            className="h-11"
+                                            value={date}
+                                            onChange={(e) =>
+                                                setDate(e.target.value)
+                                            }
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="w-20">
+                                    <Field label="Orang" error={errors.pax}>
+                                        <Input
+                                            className="h-11"
+                                            inputMode="numeric"
+                                            value={pax}
+                                            onChange={(e) =>
+                                                setPax(
+                                                    e.target.value.replace(
+                                                        /\D/g,
+                                                        '',
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="flex gap-3">
+                                    <div className="w-28">
+                                        <Field
+                                            label="Jam mulai"
+                                            error={errors.time}
+                                        >
+                                            <Input
+                                                type="time"
+                                                className="h-11"
+                                                value={time}
+                                                onChange={(e) =>
+                                                    setTime(e.target.value)
+                                                }
+                                            />
+                                        </Field>
+                                    </div>
+                                    <div className="w-28">
+                                        <Field
+                                            label="Jam selesai"
+                                            error={errors.end_time}
+                                        >
+                                            <Input
+                                                type="time"
+                                                className="h-11"
+                                                value={endTime}
+                                                onChange={(e) =>
+                                                    setEndTime(e.target.value)
+                                                }
+                                            />
+                                        </Field>
+                                    </div>
+                                </div>
+                            </div>
+                        </FormCard>
+                        <FormCard title="Jenis booking">
+                            <div className="flex flex-wrap items-start gap-3">
+                                <div className="w-52">
+                                    <CategorySelect
+                                        empty="Dine-in"
+                                        categories={categories}
+                                        value={category}
+                                        onChange={setCategory}
+                                        error={errors.event_category_id}
+                                    />
+                                </div>
+                                <div className="min-w-0 flex-1 basis-52">
+                                    <Field
+                                        label="Nama acara"
+                                        error={errors.title}
+                                    >
+                                        <Input
+                                            className="h-11"
+                                            maxLength={120}
+                                            value={title}
+                                            onChange={(e) =>
+                                                setTitle(e.target.value)
                                             }
                                         />
                                     </Field>
                                 </div>
                             </div>
                         </FormCard>
-                        <FormCard title="Jenis booking">
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <CategorySelect
-                                    empty="Dine-in"
-                                    categories={categories}
-                                    value={category}
-                                    onChange={setCategory}
-                                    error={errors.event_category_id}
-                                />
-                                <Field label="Nama acara" error={errors.title}>
-                                    <Input
-                                        className="h-11"
-                                        maxLength={120}
-                                        value={title}
-                                        onChange={(e) =>
-                                            setTitle(e.target.value)
-                                        }
-                                    />
-                                </Field>
-                            </div>
-                        </FormCard>
                         {!booking && (
                             <FormCard title="Pembayaran (DP atau lunas, boleh kosong)">
-                                <MoneyFields
-                                    label="Jumlah"
-                                    money={money}
-                                    onChange={setMoney}
-                                    methods={methods}
-                                    today={today}
-                                />
+                                <div className="flex flex-wrap items-start gap-3 [&>div]:w-44">
+                                    <MoneyFields
+                                        label="Jumlah"
+                                        money={money}
+                                        onChange={setMoney}
+                                        methods={methods}
+                                        today={today}
+                                    />
+                                </div>
                             </FormCard>
                         )}
                     </div>

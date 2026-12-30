@@ -1185,6 +1185,8 @@ export function Tabs<T extends string>({
             {tabs.map((tb) => (
                 <button
                     key={tb.id}
+                    // tabs are used inside forms, where a button submits unless told otherwise
+                    type="button"
                     role="tab"
                     aria-selected={value === tb.id}
                     onClick={() => onChange(tb.id)}

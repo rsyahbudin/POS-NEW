@@ -10,6 +10,11 @@ import {
     Settings,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import {
+    BookingTable,
+    ramadanStatus,
+    useLayout,
+} from '@/components/booking/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -153,6 +158,7 @@ export default function Bookings(props: Props) {
     const [cutoff, setCutoff] = useState(day.cutoff_time ?? '');
     const [filter, setFilter] = useState<FilterId>('all');
     const [view, setView] = useState<'guests' | 'tables'>('guests');
+    const [layout, setLayout] = useLayout();
     const active = bookings.filter((b) => b.status !== 'cancelled');
     const [query, setQuery] = useState('');
     const shown = (
@@ -175,6 +181,19 @@ export default function Bookings(props: Props) {
             { date, cutoff_time: time || null, closed },
             keep,
         );
+
+    const card = (b: Booking) => (
+        <BookingCard
+            key={b.id}
+            booking={b}
+            seating={props.seating}
+            onTables={() => setSeating(b)}
+            onEdit={() => setEditing(b)}
+            onPay={() => setPaying(b)}
+            onProof={() => setChecking(b)}
+            onCancel={() => setCancelling(b)}
+        />
+    );
 
     if (editing) {
         return (
@@ -364,19 +383,45 @@ export default function Bookings(props: Props) {
                                     : 'Tidak ada yang perlu ditangani di sini.'}
                             </p>
                         )}
-                        <div className="grid items-start gap-3 2xl:grid-cols-2">
-                            {shown.map((b) => (
-                                <BookingCard
-                                    key={b.id}
-                                    booking={b}
-                                    seating={props.seating}
-                                    onTables={() => setSeating(b)}
-                                    onEdit={() => setEditing(b)}
-                                    onPay={() => setPaying(b)}
-                                    onProof={() => setChecking(b)}
-                                    onCancel={() => setCancelling(b)}
+                        {bookings.length > 0 && (
+                            <div className="hidden justify-end md:flex">
+                                <Tabs
+                                    value={layout}
+                                    onChange={setLayout}
+                                    tabs={[
+                                        { id: 'table', label: 'Tabel' },
+                                        { id: 'cards', label: 'Kartu' },
+                                    ]}
                                 />
-                            ))}
+                            </div>
+                        )}
+                        {layout === 'table' && shown.length > 0 && (
+                            <div className="hidden min-w-0 md:block">
+                                <BookingTable
+                                    oneDay
+                                    rows={shown.map((b) => ({
+                                        key: String(b.id),
+                                        date,
+                                        name: b.name,
+                                        detail: `${b.code} · ${waNumber(b.phone)}`,
+                                        kind: 'Ramadhan',
+                                        pax: b.pax,
+                                        value: b.total,
+                                        paid: b.paid,
+                                        cancelled: b.status === 'cancelled',
+                                        card: card(b),
+                                        ...ramadanStatus(b, {
+                                            proof: () => setChecking(b),
+                                            tables: () => setSeating(b),
+                                        }),
+                                    }))}
+                                />
+                            </div>
+                        )}
+                        <div
+                            className={`grid items-start gap-3 2xl:grid-cols-2 ${layout === 'table' ? 'md:hidden' : ''}`}
+                        >
+                            {shown.map((b) => card(b))}
                         </div>
                     </div>
                     <aside

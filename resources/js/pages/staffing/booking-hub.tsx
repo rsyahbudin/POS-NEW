@@ -15,6 +15,12 @@ import {
     EventForm,
 } from '@/components/booking/event';
 import type { EventCategory, EventRow } from '@/components/booking/event';
+import {
+    BookingTable,
+    ramadanStatus,
+    useLayout,
+} from '@/components/booking/table';
+import type { BookingLine } from '@/components/booking/table';
 import { ArrivalModal } from '@/components/pos/arrival-modal';
 import type { FloorTable } from '@/components/pos/arrival-modal';
 import { TablePicker } from '@/components/pos/booking-seating';
@@ -116,6 +122,7 @@ export default function BookingHub(props: Props) {
     const [action, setAction] = useState<Action | null>(null);
     const [managing, setManaging] = useState(false);
     const close = () => setAction(null);
+    const [layout, setLayout] = useLayout();
 
     const rows: Row[] = [
         ...props.dineIn.map((b): Row => ({
@@ -209,6 +216,158 @@ export default function BookingHub(props: Props) {
         window.scrollTo(0, 0);
     }, [editing]);
 
+    const card = (r: Row) =>
+        r.kind === 'dinein' ? (
+            <DineInCard
+                key={r.key}
+                booking={r.data}
+                visitDay={visitDay}
+                mayManage={can('record-dp')}
+                maySeat={maySeat}
+                onEdit={() =>
+                    open({
+                        kind: 'dinein',
+                        data: r.data,
+                    })
+                }
+                onPay={() =>
+                    setAction({
+                        type: 'dp',
+                        booking: r.data,
+                    })
+                }
+                onEnd={() =>
+                    setAction({
+                        type: 'end',
+                        booking: r.data,
+                    })
+                }
+                onArrive={() =>
+                    setAction({
+                        type: 'arrive',
+                        booking: r.data,
+                    })
+                }
+            />
+        ) : r.kind === 'event' ? (
+            <EventCard
+                key={r.key}
+                event={r.data}
+                billing={props.billing}
+                onEdit={() =>
+                    open({
+                        kind: 'event',
+                        data: r.data,
+                    })
+                }
+                onCancel={() =>
+                    setAction({
+                        type: 'cancelEvent',
+                        event: r.data,
+                    })
+                }
+            />
+        ) : (
+            <RamadanCard
+                key={r.key}
+                booking={{ ...r.data, date: r.date }}
+                seating={props.seating}
+                onAction={(type, booking) =>
+                    type === 'tables'
+                        ? seat(booking)
+                        : setAction({ type, booking })
+                }
+                onEdit={(booking) =>
+                    open({
+                        kind: 'ramadan',
+                        data: booking,
+                    })
+                }
+            />
+        );
+
+    const line = (r: Row): BookingLine => {
+        const base = {
+            key: r.key,
+            date: r.date,
+            name: r.data.name,
+            pax: r.pax,
+            cancelled: r.cancelled,
+            card: card(r),
+        };
+
+        if (r.kind === 'event') {
+            const e = r.data;
+
+            return {
+                ...base,
+                detail: `${e.title} · ${e.code}`,
+                kind: e.category ?? 'Acara',
+                value: e.value,
+                paid: null,
+                status: e.cancelled
+                    ? 'Batal'
+                    : (props.billing[e.billing ?? ''] ?? ''),
+                tone: e.cancelled
+                    ? 'destructive'
+                    : e.billing === 'paid'
+                      ? 'success'
+                      : 'neutral',
+            };
+        }
+
+        if (r.kind === 'ramadan') {
+            const b = r.data;
+            const booking = { ...b, date: r.date };
+
+            return {
+                ...base,
+                detail: `${b.code} · ${b.phone}`,
+                kind: 'Ramadhan',
+                value: b.total,
+                paid: b.paid,
+                ...ramadanStatus(b, {
+                    proof: () => setAction({ type: 'proof', booking }),
+                    tables: () => seat(booking),
+                }),
+            };
+        }
+
+        const b = r.data;
+        const due = b.active && !b.open && b.date === visitDay;
+
+        return {
+            ...base,
+            detail: `${b.code} · ${b.phone}`,
+            kind: b.category ?? 'Dine-in',
+            value: b.bill_total ?? (b.total || null),
+            paid: b.amount,
+            status: b.cancelled
+                ? 'Batal'
+                : b.open
+                  ? 'Di meja'
+                  : b.bill_total !== null || b.outcome
+                    ? 'Selesai'
+                    : b.date < visitDay
+                      ? 'Lewat tanggal'
+                      : b.amount > 0
+                        ? 'Sudah bayar'
+                        : 'Belum bayar',
+            tone: b.cancelled
+                ? 'destructive'
+                : b.open || b.bill_total !== null || b.amount > 0
+                  ? 'success'
+                  : 'warning',
+            next:
+                due && maySeat
+                    ? {
+                          label: 'Tamu datang',
+                          run: () => setAction({ type: 'arrive', booking: b }),
+                      }
+                    : undefined,
+        };
+    };
+
     if (editing) {
         const target = editing.kind === 'new' ? editing.as : editing.kind;
         const done = () => setEditing(null);
@@ -273,7 +432,9 @@ export default function BookingHub(props: Props) {
     return (
         <>
             <Head title="Booking" />
-            <div className="mx-auto grid w-full max-w-[900px] grid-cols-[minmax(0,1fr)] gap-4 p-4 md:p-6">
+            <div
+                className={`mx-auto grid w-full grid-cols-[minmax(0,1fr)] gap-4 p-4 md:p-6 ${layout === 'table' ? 'md:max-w-[1200px]' : ''} max-w-[900px]`}
+            >
                 <PageHeader
                     title="Booking"
                     actions={
@@ -365,6 +526,16 @@ export default function BookingHub(props: Props) {
                     <Chip on={onlyTodo} onClick={() => setOnlyTodo(!onlyTodo)}>
                         Perlu tindakan {todo}
                     </Chip>
+                    <div className="ml-auto hidden md:block">
+                        <Tabs
+                            value={layout}
+                            onChange={setLayout}
+                            tabs={[
+                                { id: 'table', label: 'Tabel' },
+                                { id: 'cards', label: 'Kartu' },
+                            ]}
+                        />
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums">
@@ -412,100 +583,42 @@ export default function BookingHub(props: Props) {
                             : 'Tidak ada yang cocok.'}
                     </p>
                 )}
-                {days.map((day) => {
-                    const same = shown.filter((r) => r.date === day);
+                {/* phones always get cards; a table does not fit them */}
+                {layout === 'table' && shown.length > 0 && (
+                    <div className="hidden md:block">
+                        <BookingTable rows={shown.map(line)} />
+                    </div>
+                )}
+                <div
+                    className={`grid grid-cols-[minmax(0,1fr)] gap-4 ${layout === 'table' ? 'md:hidden' : ''}`}
+                >
+                    {days.map((day) => {
+                        const same = shown.filter((r) => r.date === day);
 
-                    return (
-                        <section
-                            key={day}
-                            className="grid grid-cols-[minmax(0,1fr)] gap-3"
-                        >
-                            <h2 className="flex items-baseline justify-between gap-3 pt-2 font-display font-semibold">
-                                <span>
-                                    {day === visitDay ? 'Hari ini · ' : ''}
-                                    {dateId(day)}
-                                </span>
-                                <span className="text-sm font-normal text-muted-foreground tabular-nums">
-                                    {same.reduce(
-                                        (n, r) => n + (r.cancelled ? 0 : r.pax),
-                                        0,
-                                    )}{' '}
-                                    orang
-                                </span>
-                            </h2>
-                            {same.map((r) =>
-                                r.kind === 'dinein' ? (
-                                    <DineInCard
-                                        key={r.key}
-                                        booking={r.data}
-                                        visitDay={visitDay}
-                                        mayManage={can('record-dp')}
-                                        maySeat={maySeat}
-                                        onEdit={() =>
-                                            open({
-                                                kind: 'dinein',
-                                                data: r.data,
-                                            })
-                                        }
-                                        onPay={() =>
-                                            setAction({
-                                                type: 'dp',
-                                                booking: r.data,
-                                            })
-                                        }
-                                        onEnd={() =>
-                                            setAction({
-                                                type: 'end',
-                                                booking: r.data,
-                                            })
-                                        }
-                                        onArrive={() =>
-                                            setAction({
-                                                type: 'arrive',
-                                                booking: r.data,
-                                            })
-                                        }
-                                    />
-                                ) : r.kind === 'event' ? (
-                                    <EventCard
-                                        key={r.key}
-                                        event={r.data}
-                                        billing={props.billing}
-                                        onEdit={() =>
-                                            open({
-                                                kind: 'event',
-                                                data: r.data,
-                                            })
-                                        }
-                                        onCancel={() =>
-                                            setAction({
-                                                type: 'cancelEvent',
-                                                event: r.data,
-                                            })
-                                        }
-                                    />
-                                ) : (
-                                    <RamadanCard
-                                        key={r.key}
-                                        booking={{ ...r.data, date: r.date }}
-                                        seating={props.seating}
-                                        onAction={(type, booking) =>
-                                            type === 'tables'
-                                                ? seat(booking)
-                                                : setAction({ type, booking })
-                                        }
-                                        onEdit={(booking) =>
-                                            open({
-                                                kind: 'ramadan',
-                                                data: booking,
-                                            })
-                                        }
-                                    />
-                                ),
-                            )}
-                        </section>
-                    );
-                })}
+                        return (
+                            <section
+                                key={day}
+                                className="grid grid-cols-[minmax(0,1fr)] gap-3"
+                            >
+                                <h2 className="flex items-baseline justify-between gap-3 pt-2 font-display font-semibold">
+                                    <span>
+                                        {day === visitDay ? 'Hari ini · ' : ''}
+                                        {dateId(day)}
+                                    </span>
+                                    <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                                        {same.reduce(
+                                            (n, r) =>
+                                                n + (r.cancelled ? 0 : r.pax),
+                                            0,
+                                        )}{' '}
+                                        orang
+                                    </span>
+                                </h2>
+                                {same.map((r) => card(r))}
+                            </section>
+                        );
+                    })}
+                </div>
             </div>
 
             {action?.type === 'arrive' && (

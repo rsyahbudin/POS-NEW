@@ -226,7 +226,7 @@
 @endif
 
 @if ($top !== [])
-<h2>Menu terlaris <span class="muted" style="font-weight:normal;">· semua yang terjual</span></h2>
+<h2>Menu terlaris <span class="muted" style="font-weight:normal;">· 5 teratas menurut jumlah terjual</span></h2>
 <table>
     <thead><tr><th style="width:24px;">No</th><th>Menu</th><th class="r">Terjual</th><th class="r">Penjualan</th></tr></thead>
     @foreach ($top as $p)<tr><td>{{ $loop->iteration }}</td><td>{{ $p['name'] }}</td><td class="r">{{ $p['qty'] }}</td><td class="r">{{ $m($p['total']) }}</td></tr>@endforeach

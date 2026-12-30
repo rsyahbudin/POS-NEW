@@ -104,7 +104,7 @@ class ReportDelivery
             's' => $s,
             'average' => $s->orders > 0 ? intdiv($s->netSales, $s->orders) : 0,
             'compare' => $sales->dashboard($date),
-            'top' => $sales->by('product', $date, $date)->map(fn ($r) => ['name' => $r->label, 'qty' => $r->orders, 'total' => $r->total])->values()->all(),
+            'top' => $sales->by('product', $date, $date)->sortByDesc(fn ($r) => [(int) $r->orders, (int) $r->total])->take(5)->map(fn ($r) => ['name' => $r->label, 'qty' => $r->orders, 'total' => $r->total])->values()->all(),
             'hours' => $this->hourly($sales->by('hour', $date, $date)),
             'week' => $this->week($sales, $day),
             'types' => $sales->by('type', $date, $date)->map(fn ($r) => ['name' => $r->display, 'orders' => $r->orders, 'total' => $r->total])->values()->all(),

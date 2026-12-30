@@ -368,3 +368,15 @@ it('compares the month on its last day and the year on 31 December', function ()
     $titles = array_column($delivery->dailyData($ordinary, ZReportSummary::fromArray(null))['comparisons'], 'title');
     expect($titles)->not->toContain('Perbandingan bulanan')->not->toContain('Perbandingan tahunan');
 });
+
+it('names the category of a drawer cost once', function () {
+    $cashier = userWithRole('cashier');
+    $shift = openShiftFor($cashier, 100000);
+    $category = ExpenseCategory::query()->where('allow_drawer', true)->firstOrFail();
+    $action = app(AddCashMovementAction::class);
+    $action->handle($shift, $cashier, 'out', 20000, 'Gas', null, $category->id);
+    $action->handle($shift, $cashier, 'out', 5000, '', null, $category->id);
+
+    expect(array_column(app(ReportDelivery::class)->expenses(BusinessDate::for())['items'], 'label'))
+        ->toEqualCanonicalizing(["{$category->name} · Gas", $category->name]);
+});

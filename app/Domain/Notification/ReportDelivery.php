@@ -23,6 +23,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Sends reports and important alerts to the owner's phone or inbox: Telegram, email and WhatsApp (through a
@@ -142,11 +143,19 @@ class ReportDelivery
             });
         Expense::query()->where('outlet_id', $outletId)->whereBetween('date', [$date, $to])->with(['category:id,name', 'creator:id,name'])->oldest('date')->oldest('id')->get()
             ->each(function (Expense $e) use (&$items) {
-                $items[] = ['date' => CarbonImmutable::parse($e->date)->toDateString(), 'source' => $e->cash_movement_id ? 'Kas laci' : 'Pengeluaran', 'label' => trim($e->category->name.($e->note ? " · {$e->note}" : '')), 'by' => $e->creator?->name, 'amount' => $e->amount];
+                $items[] = ['date' => CarbonImmutable::parse($e->date)->toDateString(), 'source' => $e->cash_movement_id ? 'Kas laci' : 'Pengeluaran', 'label' => self::expenseLabel($e->category->name, (string) $e->note), 'by' => $e->creator?->name, 'amount' => $e->amount];
             });
         usort($items, fn ($x, $y) => $x['date'] <=> $y['date']);
 
         return ['items' => $items, 'total' => (int) array_sum(array_column($items, 'amount'))];
+    }
+
+    /** A cost paid from the drawer keeps "Category: note" as its note, so the category is not written twice. */
+    private static function expenseLabel(string $category, string $note): string
+    {
+        $note = trim($note === $category ? '' : Str::after($note, "{$category}: "));
+
+        return $note === '' ? $category : "{$category} · {$note}";
     }
 
     /** Writes the daily PDF to disk (the queued jobs read it from there) and returns its path. */

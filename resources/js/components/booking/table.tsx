@@ -10,6 +10,7 @@ import type { Booking as Ramadan } from '@/pages/admin/bookings';
 export type BookingLine = {
     key: string;
     date: string;
+    hours?: string;
     name: string;
     detail: string;
     kind: string;
@@ -137,6 +138,11 @@ export function BookingTable({
                                     {!oneDay && (
                                         <td className="px-3 py-2 whitespace-nowrap tabular-nums">
                                             {dateId(r.date)}
+                                            {r.hours && (
+                                                <p className="text-[13px] text-muted-foreground">
+                                                    {r.hours}
+                                                </p>
+                                            )}
                                         </td>
                                     )}
                                     <td className="max-w-60 px-3 py-2">

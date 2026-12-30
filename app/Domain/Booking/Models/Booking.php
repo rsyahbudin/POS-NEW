@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property string|null $time
+ * @property string|null $end_time
  * @property int $id
  * @property int $outlet_id
  * @property string $code

@@ -247,7 +247,7 @@ class CounterDeposits
 
         return [
             'id' => $booking->id, 'code' => $booking->code, 'name' => $booking->name, 'phone' => $booking->phone, 'date' => $booking->date->format('Y-m-d'),
-            'pax' => $booking->pax, 'note' => $booking->note, 'title' => $booking->title, 'category_id' => $booking->event_category_id,
+            'time' => $booking->time, 'end_time' => $booking->end_time, 'pax' => $booking->pax, 'note' => $booking->note, 'title' => $booking->title, 'category_id' => $booking->event_category_id,
             'category' => $booking->eventCategory?->name, 'amount' => $booking->paid(), 'left' => $left,
             'method' => PaymentMethod::query()->whereKey($paid->pluck('payment_method_id'))->pluck('name')->join(', '),
             'paid_on' => $paid->max('business_date')?->format('Y-m-d'), 'order' => $order?->number, 'order_id' => $booking->order_id,
@@ -291,6 +291,7 @@ class CounterDeposits
     {
         return [
             'name' => trim($data['name']), 'phone' => BookingService::whatsapp($data['phone']), 'date' => $data['date'], 'pax' => $data['pax'],
+            'time' => $data['time'] ?? null, 'end_time' => $data['end_time'] ?? null,
             'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
             'title' => filled($data['title'] ?? null) ? trim((string) $data['title']) : null,
             'event_category_id' => $data['event_category_id'] ?? null,

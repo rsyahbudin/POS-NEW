@@ -34,7 +34,7 @@ class EventBookingController extends Controller
         return ReportFile::download('xlsx', "Rekap booking {$month}", [
             new ReportSheet('Booking', "Bulan {$month}", ['Tanggal', 'Jam', 'Jenis', 'Bayar', 'Kode', 'Kategori', 'Acara', 'Nama', 'Nomor HP', 'Orang', 'Tempat', 'Nilai (Rp)', 'Pembayaran', 'No. invoice', 'Status', 'Catatan'],
                 array_map(fn (array $r) => [
-                    $r['date'], $r['time'], $r['event'] ? 'Acara' : 'Dine-in', $r['via'] === 'kasir' ? 'Kasir' : 'Invoice', $r['code'], $r['category'], $r['title'], $r['name'], $r['phone'], $r['pax'], $r['place'], $r['value'],
+                    $r['date'], implode(' - ', array_filter([$r['time'], $r['end_time']])), $r['event'] ? 'Acara' : 'Dine-in', $r['via'] === 'kasir' ? 'Kasir' : 'Invoice', $r['code'], $r['category'], $r['title'], $r['name'], $r['phone'], $r['pax'], $r['place'], $r['value'],
                     EventBooking::BILLING[$r['billing'] ?? ''] ?? '', $r['invoice_no'], $r['cancelled'] ? 'Batal' : 'Jalan', $r['note'],
                 ], $rows)),
             new ReportSheet('Per kategori', "Bulan {$month} (tanpa yang batal)", ['Kategori', 'Booking', 'Orang', 'Nilai (Rp)'], $this->byCategory($rows)),
@@ -121,7 +121,7 @@ class EventBookingController extends Controller
         $items = array_filter(BookingController::rules(), fn (string $key) => str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
         $data = $request->validate(['items' => ['sometimes', 'array', 'max:200']] + $items + [
             'title' => ['required', 'string', 'max:120'], 'name' => ['required', 'string', 'max:80'], 'phone' => ['nullable', 'string', 'max:20'],
-            'date' => ['required', 'date_format:Y-m-d'], 'time' => ['nullable', 'date_format:H:i'], 'pax' => ['required', 'integer', 'min:1', 'max:5000'],
+            'date' => ['required', 'date_format:Y-m-d'], 'time' => ['nullable', 'date_format:H:i'], 'end_time' => ['nullable', 'date_format:H:i', 'different:time'], 'pax' => ['required', 'integer', 'min:1', 'max:5000'],
             'place' => ['nullable', 'string', 'max:100'], 'value' => ['nullable', 'integer', 'min:0'], 'billing' => ['required', Rule::in(array_keys(EventBooking::BILLING))],
             'invoice_no' => ['nullable', 'string', 'max:60'],
             'event_category_id' => ['nullable', 'integer', Rule::exists('event_categories', 'id')], 'note' => ['nullable', 'string', 'max:1000'],

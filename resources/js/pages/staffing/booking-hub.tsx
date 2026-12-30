@@ -28,7 +28,7 @@ import type { Seating } from '@/components/pos/booking-seating';
 import { PageHeader, Tabs } from '@/components/pos/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { dateId, rupiah } from '@/lib/format';
+import { dateId, hours, rupiah } from '@/lib/format';
 import {
     BookingCard,
     CancelModal,
@@ -130,7 +130,7 @@ export default function BookingHub(props: Props) {
             kind: 'dinein',
             data: b,
             date: b.date,
-            time: '99:99',
+            time: b.time ?? '99:99',
             pax: b.pax,
             value: b.bill_total ?? 0,
             search: `${b.name} ${b.code} ${b.phone} ${b.title ?? ''}`,
@@ -290,6 +290,8 @@ export default function BookingHub(props: Props) {
         const base = {
             key: r.key,
             date: r.date,
+            hours:
+                r.kind === 'ramadan' ? '' : hours(r.data.time, r.data.end_time),
             name: r.data.name,
             pax: r.pax,
             cancelled: r.cancelled,

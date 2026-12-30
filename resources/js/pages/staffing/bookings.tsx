@@ -15,7 +15,7 @@ import type { FloorTable } from '@/components/pos/arrival-modal';
 import { PageHeader, Tabs } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { dateId } from '@/lib/format';
+import { dateId, hours } from '@/lib/format';
 
 type Line = {
     qty: number;
@@ -50,6 +50,7 @@ type Props = {
         category: string | null;
         name: string;
         time: string | null;
+        end_time: string | null;
         pax: number;
         place: string | null;
         note: string | null;
@@ -232,7 +233,7 @@ export default function BookingBoard({
                         <p className="font-semibold">Acara: {e.title}</p>
                         <p className="text-sm text-muted-foreground tabular-nums">
                             {e.category ? `${e.category} · ` : ''}
-                            {e.time ? `${e.time} · ` : ''}
+                            {e.time ? `${hours(e.time, e.end_time)} · ` : ''}
                             {e.pax} orang · {e.name}
                             {e.place ? ` · ${e.place}` : ''}
                         </p>

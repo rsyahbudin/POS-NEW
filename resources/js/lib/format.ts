@@ -90,3 +90,8 @@ export function longshiftText(hours: number, standard: number): string {
 
     return `${hours} jam (${shifts} shift${rest ? ` + ${rest} jam` : ''})`;
 }
+
+/** "12:00–15:00", only the start when the end is open, nothing when no time was noted. */
+export function hours(start?: string | null, end?: string | null) {
+    return [start, end].filter(Boolean).join('–');
+}

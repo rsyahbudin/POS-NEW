@@ -19,7 +19,7 @@ class BookingRecap
         $dineIn = Booking::query()->with(['order:id,status,grand_total', 'eventCategory:id,name'])->where('outlet_id', $outletId)->where('kind', 'dp')->whereBetween('date', [$from, $to])->get()
             ->map(fn (Booking $b) => [
                 'type' => 'dinein', 'event' => $b->title !== null || $b->event_category_id !== null, 'via' => 'kasir', 'id' => $b->id, 'code' => $b->code, 'title' => $b->title, 'name' => $b->name, 'phone' => $b->phone,
-                'date' => $b->date->format('Y-m-d'), 'time' => null, 'pax' => $b->pax, 'place' => null,
+                'date' => $b->date->format('Y-m-d'), 'time' => $b->time, 'end_time' => $b->end_time, 'pax' => $b->pax, 'place' => null,
                 // what the guests were billed, once they have a bill
                 'value' => $b->order && $b->order->status !== OrderStatus::Cancelled ? $b->order->grand_total : null,
                 'category_id' => $b->event_category_id, 'category' => $b->eventCategory?->name, 'billing' => null, 'invoice_no' => null, 'note' => $b->note, 'cancelled' => $b->status === 'cancelled',
@@ -57,7 +57,7 @@ class BookingRecap
             ->when(! $to, fn ($q) => $q->whereNull('cancelled_at'))->orderBy('date')->orderBy('time')->get()
             ->map(fn (EventBooking $e) => [
                 'type' => 'event', 'event' => true, 'via' => 'invoice', 'id' => $e->id, 'code' => $e->code, 'title' => $e->title, 'name' => $e->name, 'phone' => $e->phone,
-                'date' => $e->date->format('Y-m-d'), 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'value' => $e->value ?? ($e->total ?: null), 'entered_value' => $e->value, 'total' => $e->total,
+                'date' => $e->date->format('Y-m-d'), 'time' => $e->time, 'end_time' => $e->end_time, 'pax' => $e->pax, 'place' => $e->place, 'value' => $e->value ?? ($e->total ?: null), 'entered_value' => $e->value, 'total' => $e->total,
                 'lines' => BookingRecap::lines($e->lines ?? []), 'printed' => $e->printed_at !== null,
                 'category_id' => $e->event_category_id, 'category' => $e->category?->name, 'billing' => $e->billing, 'invoice_no' => $e->invoice_no, 'note' => $e->note, 'cancelled' => $e->cancelled_at !== null,
             ])->all());

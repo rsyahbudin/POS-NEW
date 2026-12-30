@@ -55,13 +55,14 @@ class DepositController extends Controller
         return back()->with('success', 'Booking dibatalkan.');
     }
 
-    /** @return array{name: string, phone: string, date: string, pax: int, note?: string|null, title?: string|null, event_category_id?: int|null, items?: list<array<string, mixed>>} */
+    /** @return array{name: string, phone: string, date: string, pax: int, note?: string|null, time?: string|null, end_time?: string|null, title?: string|null, event_category_id?: int|null, items?: list<array<string, mixed>>} */
     private function details(Request $request, string $earliest): array
     {
-        /** @var array{name: string, phone: string, date: string, pax: int|string, note?: string|null, title?: string|null, event_category_id?: int|null, items?: list<array<string, mixed>>} $data */
+        /** @var array{name: string, phone: string, date: string, pax: int|string, note?: string|null, time?: string|null, end_time?: string|null, title?: string|null, event_category_id?: int|null, items?: list<array<string, mixed>>} $data */
         $data = $request->validate($this->itemRules() + [
             'name' => ['required', 'string', 'max:80'], 'phone' => ['required', 'string', 'max:20'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$earliest],
+            'time' => ['nullable', 'date_format:H:i'], 'end_time' => ['nullable', 'date_format:H:i', 'different:time'],
             'pax' => ['required', 'integer', 'min:1', 'max:2000'], 'note' => ['nullable', 'string', 'max:200'],
             'title' => ['nullable', 'string', 'max:120'], 'event_category_id' => ['nullable', 'integer', Rule::exists('event_categories', 'id')],
         ]);

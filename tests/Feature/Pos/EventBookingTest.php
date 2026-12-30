@@ -100,3 +100,11 @@ it('lists every kind of booking on one page, each kind only for those who may ma
     $this->actingAs(userWithRole('cashier'))->get('/bookings')->assertInertia(fn ($p) => $p->has('events', 0)->has('ramadan', 0));
     $this->get('/dp')->assertRedirect('/bookings');
 });
+
+it('keeps a start and an optional end time on events and dine-in bookings', function () {
+    $this->actingAs(userWithRole('manager'))->post('/acara', eventData(['end_time' => '15:00']))->assertSessionHasNoErrors();
+    $this->post('/acara', eventData(['end_time' => '12:00']))->assertSessionHasErrors('end_time');
+    $this->post('/dp', ['name' => 'Andi', 'phone' => '081200000000', 'date' => now()->toDateString(), 'pax' => 4, 'time' => '19:00'])->assertSessionHasNoErrors();
+
+    $this->get('/bookings')->assertInertia(fn ($p) => $p->where('events.0.end_time', '15:00')->where('dineIn.0.time', '19:00')->where('dineIn.0.end_time', null));
+});

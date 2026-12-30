@@ -17,7 +17,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { dateId, rupiah } from '@/lib/format';
+import { dateId, hours, rupiah } from '@/lib/format';
 import type { Category } from '@/types/pos';
 
 export type DineIn = {
@@ -26,6 +26,8 @@ export type DineIn = {
     name: string;
     phone: string;
     date: string;
+    time: string | null;
+    end_time: string | null;
     pax: number;
     note: string | null;
     amount: number;
@@ -120,7 +122,9 @@ export function DineInCard({
                         {b.cancelled && <Badge variant="outline">Batal</Badge>}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                        {dateId(b.date)} · {b.pax} orang ·{' '}
+                        {dateId(b.date)}
+                        {b.time ? ` ${hours(b.time, b.end_time)}` : ''} ·{' '}
+                        {b.pax} orang ·{' '}
                         <a
                             className="underline underline-offset-2"
                             href={`https://wa.me/${b.phone}`}
@@ -289,6 +293,8 @@ export function DineInForm({
     const [name, setName] = useState(booking?.name ?? '');
     const [phone, setPhone] = useState(booking?.phone ?? '');
     const [date, setDate] = useState(booking?.date ?? '');
+    const [time, setTime] = useState(booking?.time ?? '');
+    const [endTime, setEndTime] = useState(booking?.end_time ?? '');
     const [pax, setPax] = useState(booking ? String(booking.pax) : '');
     const [note, setNote] = useState(booking?.note ?? '');
     const [items, setItems] = useState(() => savedItems(booking?.lines ?? []));
@@ -311,6 +317,8 @@ export function DineInForm({
             date,
             pax,
             note,
+            time,
+            end_time: endTime,
             title,
             event_category_id: category,
             items: items.map((i) => i.request),
@@ -413,6 +421,34 @@ export function DineInForm({
                                         }
                                     />
                                 </Field>
+                                <div className="col-span-full grid grid-cols-2 gap-3">
+                                    <Field
+                                        label="Jam mulai (opsional)"
+                                        error={errors.time}
+                                    >
+                                        <Input
+                                            type="time"
+                                            className="h-11"
+                                            value={time}
+                                            onChange={(e) =>
+                                                setTime(e.target.value)
+                                            }
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="Jam selesai (opsional)"
+                                        error={errors.end_time}
+                                    >
+                                        <Input
+                                            type="time"
+                                            className="h-11"
+                                            value={endTime}
+                                            onChange={(e) =>
+                                                setEndTime(e.target.value)
+                                            }
+                                        />
+                                    </Field>
+                                </div>
                             </div>
                         </FormCard>
                         <FormCard title="Jenis booking">

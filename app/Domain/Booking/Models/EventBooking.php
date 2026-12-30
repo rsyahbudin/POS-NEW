@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property Carbon $date
  * @property string|null $time
+ * @property string|null $end_time
  * @property int $pax
  * @property string|null $place
  * @property int|null $value

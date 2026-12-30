@@ -16,7 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { dateId, rupiah } from '@/lib/format';
+import { dateId, hours, rupiah } from '@/lib/format';
 import type { Category as Menu } from '@/types/pos';
 
 export type EventRow = {
@@ -28,6 +28,7 @@ export type EventRow = {
     phone: string | null;
     date: string;
     time: string | null;
+    end_time: string | null;
     pax: number;
     place: string | null;
     value: number | null;
@@ -74,7 +75,8 @@ export function EventCard({
                     </p>
                     <p className="text-sm text-muted-foreground">
                         {dateId(r.date)}
-                        {r.time ? ` ${r.time}` : ''} · {r.pax} orang
+                        {r.time ? ` ${hours(r.time, r.end_time)}` : ''} ·{' '}
+                        {r.pax} orang
                         {r.place ? ` · ${r.place}` : ''}
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -205,6 +207,7 @@ export function EventForm({
         phone: event?.phone ?? '',
         date: event?.date ?? today,
         time: event?.time ?? '',
+        end_time: event?.end_time ?? '',
         pax: event ? String(event.pax) : '',
         place: event?.place ?? '',
         billing: event?.billing ?? 'unpaid',
@@ -301,12 +304,24 @@ export function EventForm({
                                         onChange={set('date')}
                                     />
                                 </Field>
-                                <Field label="Jam" error={errors.time}>
+                                <Field label="Jam mulai" error={errors.time}>
                                     <Input
                                         type="time"
+                                        required
                                         className="h-11"
                                         value={form.time}
                                         onChange={set('time')}
+                                    />
+                                </Field>
+                                <Field
+                                    label="Jam selesai (opsional)"
+                                    error={errors.end_time}
+                                >
+                                    <Input
+                                        type="time"
+                                        className="h-11"
+                                        value={form.end_time}
+                                        onChange={set('end_time')}
                                     />
                                 </Field>
                                 <Field label="Orang" error={errors.pax}>

@@ -139,7 +139,9 @@ export function DineInCard({
                 </div>
                 <div className="text-right tabular-nums">
                     <p className="font-semibold">
-                        {b.amount > 0 ? `DP ${rupiah(b.amount)}` : 'Tanpa DP'}
+                        {b.amount > 0
+                            ? `Dibayar ${rupiah(b.amount)}`
+                            : 'Belum bayar'}
                     </p>
                     {b.left > 0 && b.left < b.amount && (
                         <p className="text-sm text-muted-foreground">
@@ -191,7 +193,7 @@ export function DineInCard({
                                 className="h-11"
                                 onClick={onPay}
                             >
-                                Tambah DP
+                                Catat pembayaran
                             </Button>
                         </>
                     )}
@@ -224,7 +226,7 @@ export function EndDineInModal({
             title={`Batalkan booking ${ending.name}?`}
             description={
                 ending.left > 0
-                    ? `DP ${rupiah(ending.left)} belum dipakai. Pilihan ini tidak bisa diulang.`
+                    ? `Pembayaran ${rupiah(ending.left)} belum dipakai. Pilihan ini tidak bisa diulang.`
                     : 'Booking yang dibatalkan tidak bisa dibuka lagi.'
             }
         >
@@ -244,7 +246,7 @@ export function EndDineInModal({
                                 )
                             }
                         >
-                            {back ? 'Uang dikembalikan' : 'DP hangus'}
+                            {back ? 'Uang dikembalikan' : 'Uang hangus'}
                         </Button>
                     ))}
                 </div>
@@ -445,7 +447,7 @@ export function DineInForm({
                             </div>
                         </FormCard>
                         {!booking && (
-                            <FormCard title="DP (boleh kosong)">
+                            <FormCard title="Pembayaran (DP atau lunas, boleh kosong)">
                                 <MoneyFields
                                     label="Jumlah"
                                     money={money}
@@ -511,7 +513,11 @@ export function PayForm({
     const [busy, setBusy] = useState(false);
 
     return (
-        <Modal open onClose={onClose} title={`Tambah DP ${booking.name}`}>
+        <Modal
+            open
+            onClose={onClose}
+            title={`Catat pembayaran ${booking.name}`}
+        >
             <form
                 className="grid gap-3"
                 onSubmit={(e) => {
@@ -526,7 +532,7 @@ export function PayForm({
                 }}
             >
                 <MoneyFields
-                    label="Jumlah DP"
+                    label="Jumlah"
                     money={money}
                     onChange={setMoney}
                     methods={methods}
@@ -537,7 +543,7 @@ export function PayForm({
                     className="h-12"
                     disabled={!money.amount || busy}
                 >
-                    {busy ? 'Menyimpan…' : 'Simpan DP'}
+                    {busy ? 'Menyimpan…' : 'Simpan pembayaran'}
                 </Button>
             </form>
         </Modal>

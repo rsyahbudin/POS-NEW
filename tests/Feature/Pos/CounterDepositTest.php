@@ -82,8 +82,8 @@ it('keeps what is left after a small bill, and lets an unused one be taken off a
 it('keeps down payments to people who may record them, and out of the Ramadan pages', function () {
     $cashier = userWithRole('cashier');
     openShiftFor($cashier, 0);
-    $this->actingAs(userWithRole('waiter'))->get('/dp')->assertForbidden();
-    $this->actingAs($cashier)->get('/dp')->assertOk();
+    $this->actingAs(userWithRole('waiter'))->get('/bookings')->assertForbidden();
+    $this->actingAs($cashier)->get('/bookings')->assertOk();
     app(CounterDeposits::class)->record($cashier->outlet_id, recordDp(), $cashier);
     $visit = now()->addDays(5)->toDateString();
     $this->actingAs(userWithRole('owner'))->get("/admin/bookings?date={$visit}")->assertInertia(fn ($page) => $page->has('bookings', 0));

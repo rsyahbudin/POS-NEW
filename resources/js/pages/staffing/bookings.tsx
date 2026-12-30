@@ -10,7 +10,6 @@ import {
     tableNames,
 } from '@/components/pos/booking-seating';
 import type { Seating } from '@/components/pos/booking-seating';
-import { BookingTabs } from '@/components/pos/booking-tabs';
 import { ArrivalModal } from '@/components/pos/arrival-modal';
 import type { FloorTable } from '@/components/pos/arrival-modal';
 import { PageHeader, Tabs } from '@/components/pos/ui';
@@ -182,7 +181,21 @@ export default function BookingBoard({
                         </div>
                     }
                 />
-                <BookingTabs current={type} ramadan={ramadan} />
+                {ramadan && (
+                    <Tabs
+                        value={type}
+                        onChange={(next) =>
+                            router.get('/booking-list', {
+                                date,
+                                ...(next === 'dinein' ? { type: next } : {}),
+                            })
+                        }
+                        tabs={[
+                            { id: 'ramadan', label: 'Ramadhan' },
+                            { id: 'dinein', label: 'Dine-in' },
+                        ]}
+                    />
+                )}
 
                 {days.length > 0 && (
                     <nav

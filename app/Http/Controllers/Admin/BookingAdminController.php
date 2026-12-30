@@ -57,19 +57,7 @@ class BookingAdminController extends Controller
             'link' => url('/booking'),
             'day' => ['cutoff_time' => $day?->cutoff_time, 'closed' => (bool) ($day->closed ?? false)],
             'bookings' => Booking::query()->with(['payments', 'order:id,number'])->where('outlet_id', $id)->where('kind', 'ramadan')->whereDate('date', $date)
-                ->orderByRaw("status = 'cancelled'")->orderBy('created_at')->get()->map(fn (Booking $b) => [
-                    'id' => $b->id, 'code' => $b->code, 'token' => $b->token, 'status' => $b->status, 'source' => $b->source, 'name' => $b->name, 'phone' => $b->phone, 'instagram' => $b->instagram,
-                    'pax' => $b->pax, 'note' => $b->note, 'area_choice_1' => $b->area_choice_1, 'area_choice_2' => $b->area_choice_2,
-                    'areas' => array_values(array_filter([$areas[$b->area_choice_1] ?? null, $areas[$b->area_choice_2] ?? null])),
-                    'table_ids' => $b->table_ids ?? [], 'total' => $b->total, 'dp_required' => $b->dp_required, 'paid' => $b->paid(),
-                    'sent' => $b->sent_at !== null,
-                    'proofs' => $b->payments->where('channel', 'transfer')->where('status', 'pending')->whereNotNull('proof_path')
-                        ->map(fn ($p) => ['id' => $p->id, 'amount' => $p->amount])->values()->all(), 'order' => $b->order?->number, 'dp_outcome' => $b->dp_outcome, 'cancel_reason' => $b->cancel_reason,
-                    'lines' => array_map(fn (array $l) => [
-                        'request' => $l['request'], 'name' => $l['row']['name_snapshot'], 'qty' => $l['row']['qty'], 'total' => $l['row']['line_total'],
-                        'options' => array_column($l['row']['modifiers_snapshot'] ?? [], 'name'), 'note' => $l['row']['note'],
-                    ], $b->lines),
-                ]),
+                ->orderByRaw("status = 'cancelled'")->orderBy('created_at')->get()->map(fn (Booking $b) => self::present($b, $areas->all())),
             'areas' => Area::query()->where('outlet_id', $id)->orderBy('id')->get(['id', 'name']),
             'seating' => app(BookingSeating::class)->board($id, $date),
             'categories' => Category::query()->where('outlet_id', $id)->where('is_active', true)->orderBy('sort')->get(['id', 'name']),
@@ -77,6 +65,29 @@ class BookingAdminController extends Controller
             'methods' => PaymentMethod::query()->where('outlet_id', $id)->where('is_active', true)
                 ->whereIn('type', [PaymentMethodType::Cash->value, PaymentMethodType::Transfer->value, PaymentMethodType::Qris->value, PaymentMethodType::Card->value])->orderBy('sort')->get(['id', 'name', 'type']),
         ]);
+    }
+
+    /**
+     * One Ramadan booking as the booking pages show it.
+     *
+     * @param  array<int, string>  $areas  area names by id
+     * @return array<string, mixed>
+     */
+    public static function present(Booking $b, array $areas): array
+    {
+        return [
+            'id' => $b->id, 'date' => $b->date->format('Y-m-d'), 'code' => $b->code, 'token' => $b->token, 'status' => $b->status, 'source' => $b->source, 'name' => $b->name, 'phone' => $b->phone, 'instagram' => $b->instagram,
+            'pax' => $b->pax, 'note' => $b->note, 'area_choice_1' => $b->area_choice_1, 'area_choice_2' => $b->area_choice_2,
+            'areas' => array_values(array_filter([$areas[$b->area_choice_1] ?? null, $areas[$b->area_choice_2] ?? null])),
+            'table_ids' => $b->table_ids ?? [], 'total' => $b->total, 'dp_required' => $b->dp_required, 'paid' => $b->paid(),
+            'sent' => $b->sent_at !== null,
+            'proofs' => $b->payments->where('channel', 'transfer')->where('status', 'pending')->whereNotNull('proof_path')
+                ->map(fn ($p) => ['id' => $p->id, 'amount' => $p->amount])->values()->all(), 'order' => $b->order?->number, 'dp_outcome' => $b->dp_outcome, 'cancel_reason' => $b->cancel_reason,
+            'lines' => array_map(fn (array $l) => [
+                'request' => $l['request'], 'name' => $l['row']['name_snapshot'], 'qty' => $l['row']['qty'], 'total' => $l['row']['line_total'],
+                'options' => array_column($l['row']['modifiers_snapshot'] ?? [], 'name'), 'note' => $l['row']['note'],
+            ], $b->lines),
+        ];
     }
 
     public function report(Request $request, BookingReports $reports): Response

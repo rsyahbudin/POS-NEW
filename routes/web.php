@@ -33,6 +33,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Pos\BookingHubController;
 use App\Http\Controllers\Pos\DepositController;
 use App\Http\Controllers\Pos\EventBookingController;
 use App\Http\Controllers\Pos\EventCategoryController;
@@ -185,7 +186,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     });
 
     Route::middleware('permission:record-dp')->group(function () {
-        Route::get('dp', [DepositController::class, 'index'])->name('dp');
+        Route::get('dp', fn () => redirect('/bookings'))->name('dp');
         Route::post('dp', [DepositController::class, 'store'])->name('dp.store');
         Route::put('dp/{deposit}', [DepositController::class, 'update'])->name('dp.update');
         Route::post('dp/{deposit}/pay', [DepositController::class, 'pay'])->name('dp.pay');
@@ -194,7 +195,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     });
 
     Route::middleware('permission:manage-event-bookings')->group(function () {
-        Route::get('acara', [EventBookingController::class, 'index'])->name('events');
+        Route::get('acara', fn () => redirect('/bookings'))->name('events');
         Route::get('acara/export', [EventBookingController::class, 'export'])->name('events.export');
         Route::post('acara', [EventBookingController::class, 'store'])->name('events.store');
         Route::put('acara/{event}', [EventBookingController::class, 'update'])->name('events.update');
@@ -207,6 +208,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::post('booking-list/dinein/{deposit}/seat', [DepositController::class, 'seat'])->middleware('permission:seat-bookings|manage-bookings')->name('booking-list.seat');
 
     // Shift
+    Route::get('bookings', BookingHubController::class)->middleware('permission:record-dp|manage-event-bookings|manage-bookings')->name('booking.hub');
     Route::get('booking-list', BookingBoardController::class)->middleware('permission:view-bookings')->name('booking-list');
     Route::post('booking-list/{booking}/tables', [BookingAdminController::class, 'tables'])->middleware('permission:seat-bookings|manage-bookings')->name('booking-list.tables');
 

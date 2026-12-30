@@ -9,6 +9,7 @@ import {
     Plus,
     Settings,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -48,7 +49,7 @@ type BookingLine = {
     options: string[];
     note: string | null;
 };
-type Booking = {
+export type Booking = {
     id: number;
     code: string;
     token: string;
@@ -444,7 +445,7 @@ function shift(date: string, days: number) {
 }
 
 /** One booking: who, what is still missing, and the next thing to do about it. */
-function BookingCard({
+export function BookingCard({
     booking: b,
     seating,
     onTables,
@@ -638,7 +639,7 @@ function BookingCard({
     );
 }
 
-function PayModal({
+export function PayModal({
     booking,
     methods,
     onClose,
@@ -692,7 +693,7 @@ function PayModal({
     );
 }
 
-function ProofModal({
+export function ProofModal({
     booking,
     methods,
     onClose,
@@ -764,7 +765,7 @@ function ProofModal({
     );
 }
 
-function CancelModal({
+export function CancelModal({
     booking,
     onClose,
 }: {
@@ -1049,13 +1050,18 @@ function SettingsModal({
 }
 
 /** The team's form: same menu picker as guests, no closing time or package rule. */
-function Editor({
+export function Editor({
     booking,
     date,
     menu,
     areas,
     onClose,
-}: Props & { booking: Booking | null; onClose: () => void }) {
+    switcher,
+}: Pick<Props, 'date' | 'menu' | 'areas'> & {
+    booking: Booking | null;
+    onClose: () => void;
+    switcher?: ReactNode;
+}) {
     const { flash } = usePage().props as { flash?: { error?: string } };
     const [form, setForm] = useState({
         name: booking?.name ?? '',
@@ -1146,6 +1152,7 @@ function Editor({
                         </Button>
                     }
                 />
+                {switcher}
                 {flash?.error && (
                     <p
                         role="alert"

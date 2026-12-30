@@ -58,17 +58,23 @@ export const top: Item[] = [
         permission: ['create-order', 'receive-payment'],
     },
     {
-        // one entry for dine-in and Ramadan; the tabs on the page switch between them
+        // one entry for every kind: the team gets the whole list, floor staff the day's board
         title: 'Booking',
-        href: '/dp',
+        href: '/bookings',
         paths: [
-            { href: '/dp', permission: 'record-dp' },
-            { href: '/acara', permission: 'manage-event-bookings' },
+            { href: '/bookings', permission: 'record-dp' },
+            { href: '/bookings', permission: 'manage-event-bookings' },
+            { href: '/bookings', permission: 'manage-bookings' },
             { href: '/booking-list', permission: 'view-bookings' },
         ],
-        match: ['/dp', '/acara', '/booking-list'],
+        match: ['/bookings', '/booking-list'],
         icon: CalendarCheck,
-        permission: ['record-dp', 'manage-event-bookings', 'view-bookings'],
+        permission: [
+            'record-dp',
+            'manage-event-bookings',
+            'manage-bookings',
+            'view-bookings',
+        ],
     },
     {
         title: 'Dapur (KDS)',

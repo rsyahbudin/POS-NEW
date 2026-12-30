@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers\Pos;
 
-use App\Domain\Booking\BookingConfig;
 use App\Domain\Booking\BookingRecap;
 use App\Domain\Booking\BookingService;
 use App\Domain\Booking\Models\EventBooking;
-use App\Domain\Booking\Models\EventCategory;
 use App\Domain\Ordering\DailyCounter;
 use App\Domain\Ordering\Exceptions\OrderException;
 use App\Domain\Printing\PrintDispatcher;
@@ -14,37 +12,18 @@ use App\Domain\Settings\OutletContext;
 use App\Exports\ReportSheet;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Controller;
-use App\Http\Presenters\MenuPresenter;
 use App\Support\Audit;
 use App\Support\ReportFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as FileResponse;
 
-/** Writes events down and lists them with the dine-in bookings of a month. */
+/** Writes events down, prints their menu and downloads the month with the dine-in bookings. */
 class EventBookingController extends Controller
 {
     public function __construct(private OutletContext $outlet, private BookingRecap $recap, private BookingService $bookings) {}
-
-    public function index(Request $request, BookingConfig $config): Response
-    {
-        $month = $this->monthOf($request);
-
-        return Inertia::render('staffing/events', [
-            'month' => $month,
-            'today' => now()->toDateString(),
-            'ramadan' => $config->inSeason($this->outlet->id()),
-            'rows' => $this->recap->month($this->outlet->id(), $month),
-            'billing' => EventBooking::BILLING,
-            'categories' => EventCategory::query()->orderBy('name')->get(['id', 'name']),
-            // loaded only when the form is opened: the whole menu is heavy
-            'menu' => Inertia::optional(fn () => MenuPresenter::categories($this->outlet->id(), withBookingOnly: true)),
-        ]);
-    }
 
     public function export(Request $request): FileResponse
     {

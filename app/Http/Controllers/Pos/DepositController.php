@@ -2,18 +2,12 @@
 
 namespace App\Http\Controllers\Pos;
 
-use App\Domain\Booking\BookingConfig;
-use App\Domain\Booking\BookingSeating;
 use App\Domain\Booking\CounterDeposits;
 use App\Domain\Booking\Models\Booking;
-use App\Domain\Booking\Models\EventCategory;
 use App\Domain\Ordering\Models\Order;
-use App\Domain\Payment\Enums\PaymentMethodType;
-use App\Domain\Payment\Models\PaymentMethod;
 use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Controller;
-use App\Http\Presenters\MenuPresenter;
 use App\Http\Presenters\OrderPresenter;
 use App\Models\User;
 use App\Support\BusinessDate;
@@ -21,37 +15,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class DepositController extends Controller
 {
-    public function __construct(private CounterDeposits $deposits, private OutletContext $outlet, private BookingConfig $config) {}
-
-    public function index(Request $request): Response
-    {
-        $id = $this->outlet->id();
-        $month = $request->string('month')->toString();
-        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) ? $month : substr(BusinessDate::for(), 0, 7);
-        $all = Booking::query()->with(['payments', 'order:id,number,status,grand_total'])->where('outlet_id', $id)->where('kind', 'dp')
-            ->orderBy('date')->orderBy('id')->get()->map(fn (Booking $b) => $this->deposits->present($b));
-
-        return Inertia::render('staffing/deposits', [
-            'today' => BusinessDate::for(),
-            'month' => $month,
-            'visitDay' => now()->toDateString(),
-            'tables' => app(BookingSeating::class)->floor($id),
-            'ramadan' => $this->config->inSeason($id),
-            // loaded only when the form is opened: the whole menu is heavy
-            'menu' => Inertia::optional(fn () => MenuPresenter::categories($id, withBookingOnly: true)),
-            'categories' => EventCategory::query()->orderBy('name')->get(['id', 'name']),
-            'waiting' => $all->where('active', true)->values(),
-            'done' => $all->where('active', false)->filter(fn (array $d) => str_starts_with($d['date'], $month))->sortByDesc('date')->values(),
-            'methods' => PaymentMethod::query()->where('outlet_id', $id)->where('is_active', true)
-                ->whereIn('type', [PaymentMethodType::Cash->value, PaymentMethodType::Transfer->value, PaymentMethodType::Qris->value, PaymentMethodType::Card->value])
-                ->orderBy('sort')->get(['id', 'name', 'type']),
-        ]);
-    }
+    public function __construct(private CounterDeposits $deposits, private OutletContext $outlet) {}
 
     public function store(Request $request): RedirectResponse
     {

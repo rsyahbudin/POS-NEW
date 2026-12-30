@@ -317,7 +317,7 @@ export default function Schedule({
                     >
                         <ChevronLeft />
                     </Button>
-                    <h2 className="min-w-0 flex-1 text-center sm:min-w-56 sm:flex-none font-semibold">
+                    <h2 className="min-w-0 flex-1 text-center font-semibold sm:min-w-56 sm:flex-none">
                         {rangeLabel(days)}
                     </h2>
                     <Button

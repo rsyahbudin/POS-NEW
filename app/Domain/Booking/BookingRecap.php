@@ -15,13 +15,7 @@ class BookingRecap
         $from = "{$month}-01";
         $to = now()->parse($from)->endOfMonth()->toDateString();
 
-        $events = EventBooking::query()->with('category:id,name')->where('outlet_id', $outletId)->whereBetween('date', [$from, $to])->get()
-            ->map(fn (EventBooking $e) => [
-                'type' => 'event', 'event' => true, 'via' => 'invoice', 'id' => $e->id, 'code' => $e->code, 'title' => $e->title, 'name' => $e->name, 'phone' => $e->phone,
-                'date' => $e->date->format('Y-m-d'), 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'value' => $e->value ?? ($e->total ?: null), 'entered_value' => $e->value, 'total' => $e->total,
-                'lines' => BookingRecap::lines($e->lines ?? []), 'printed' => $e->printed_at !== null,
-                'category_id' => $e->event_category_id, 'category' => $e->category?->name, 'billing' => $e->billing, 'invoice_no' => $e->invoice_no, 'note' => $e->note, 'cancelled' => $e->cancelled_at !== null,
-            ]);
+        $events = collect($this->events($outletId, $from, $to));
         $dineIn = Booking::query()->with(['order:id,status,grand_total', 'eventCategory:id,name'])->where('outlet_id', $outletId)->where('kind', 'dp')->whereBetween('date', [$from, $to])->get()
             ->map(fn (Booking $b) => [
                 'type' => 'dinein', 'event' => $b->title !== null || $b->event_category_id !== null, 'via' => 'kasir', 'id' => $b->id, 'code' => $b->code, 'title' => $b->title, 'name' => $b->name, 'phone' => $b->phone,
@@ -49,5 +43,23 @@ class BookingRecap
                 ...array_map(fn (array $p) => trim($p['name'].($p['modifiers'] ?? [] ? ' ('.implode(', ', $p['modifiers']).')' : '')), $l['row']['bundle_snapshot'] ?? []),
             ]),
         ], $lines);
+    }
+
+    /**
+     * Events from a day on; without an end day only those still standing.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function events(int $outletId, string $from, ?string $to): array
+    {
+        return array_values(EventBooking::query()->with('category:id,name')->where('outlet_id', $outletId)
+            ->whereDate('date', '>=', $from)->when($to, fn ($q) => $q->whereDate('date', '<=', $to))
+            ->when(! $to, fn ($q) => $q->whereNull('cancelled_at'))->orderBy('date')->orderBy('time')->get()
+            ->map(fn (EventBooking $e) => [
+                'type' => 'event', 'event' => true, 'via' => 'invoice', 'id' => $e->id, 'code' => $e->code, 'title' => $e->title, 'name' => $e->name, 'phone' => $e->phone,
+                'date' => $e->date->format('Y-m-d'), 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'value' => $e->value ?? ($e->total ?: null), 'entered_value' => $e->value, 'total' => $e->total,
+                'lines' => BookingRecap::lines($e->lines ?? []), 'printed' => $e->printed_at !== null,
+                'category_id' => $e->event_category_id, 'category' => $e->category?->name, 'billing' => $e->billing, 'invoice_no' => $e->invoice_no, 'note' => $e->note, 'cancelled' => $e->cancelled_at !== null,
+            ])->all());
     }
 }

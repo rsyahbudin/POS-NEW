@@ -23,7 +23,7 @@ it('records an event without touching the till and lists it with the month recap
     $event = EventBooking::query()->firstOrFail();
 
     expect($event->code)->toStartWith('AC-')->and($event->phone)->toBe('6281234567890')->and(JournalEntry::query()->count())->toBe(0);
-    $this->get('/acara')->assertInertia(fn ($p) => $p->component('staffing/events')->has('rows', 1)->where('rows.0.value', 3000000));
+    $this->get('/bookings')->assertInertia(fn ($p) => $p->component('staffing/booking-hub')->has('events', 1)->where('events.0.value', 3000000));
     $this->get('/acara/export')->assertOk()->assertDownload();
 
     $this->put("/acara/{$event->id}", eventData(['billing' => 'paid', 'phone' => null]))->assertSessionHasNoErrors();
@@ -38,7 +38,7 @@ it('shows the event of the day to the floor without its value, and keeps the rec
     $waiter = userWithRole('waiter');
     $this->actingAs($waiter)->get('/booking-list?type=dinein')->assertInertia(fn ($p) => $p->has('events', 1)->where('events.0.title', 'Arisan RT')->missing('events.0.value')
         ->where('days.0.pax', 40));
-    $this->get('/acara')->assertForbidden();
+    $this->get('/bookings')->assertForbidden();
     $this->post('/acara', eventData())->assertForbidden();
 });
 
@@ -48,7 +48,7 @@ it('keeps the event categories and leaves events in place when one is removed', 
     $this->post('/acara', eventData(['event_category_id' => $category->id]))->assertSessionHasNoErrors();
 
     $this->put("/acara-kategori/{$category->id}", ['name' => 'Reuni sekolah'])->assertSessionHasNoErrors();
-    $this->get('/acara')->assertInertia(fn ($p) => $p->where('rows.0.category', 'Reuni sekolah'));
+    $this->get('/bookings')->assertInertia(fn ($p) => $p->where('events.0.category', 'Reuni sekolah'));
     $this->get('/acara/export')->assertOk()->assertDownload();
     $this->post('/acara-kategori', ['name' => 'Reuni sekolah'])->assertSessionHasErrors('name');
     $this->delete("/acara-kategori/{$category->id}")->assertSessionHasNoErrors();
@@ -70,7 +70,7 @@ it('keeps a booking-only package off the till menu and prints an invoiced event 
     $this->actingAs($manager)->post('/acara', eventData(['value' => null, 'items' => [['product_id' => $product->id, 'qty' => 30]]]))->assertSessionHasNoErrors();
     $event = EventBooking::query()->firstOrFail();
     expect($event->total)->toBeGreaterThan(0)->and($event->lines)->toHaveCount(1);
-    $this->get('/acara')->assertInertia(fn ($p) => $p->where('rows.0.value', $event->total)->where('rows.0.lines.0.qty', 30));
+    $this->get('/bookings')->assertInertia(fn ($p) => $p->where('events.0.value', $event->total)->where('events.0.lines.0.qty', 30));
 
     $this->actingAs(userWithRole('waiter'))->post("/acara/{$event->id}/print")->assertSessionHas('success');
     $job = PrintJob::query()->sole();
@@ -86,6 +86,17 @@ it('writes down an event paid at the till as a dine-in booking with its name and
         'title' => 'Arisan bulanan', 'event_category_id' => $category->id,
     ])->assertSessionHasNoErrors();
 
-    $this->actingAs(userWithRole('manager'))->get('/acara')->assertInertia(fn ($p) => $p->where('rows.0.event', true)
-        ->where('rows.0.via', 'kasir')->where('rows.0.category', 'Arisan')->where('rows.0.title', 'Arisan bulanan'));
+    $this->actingAs(userWithRole('manager'))->get('/bookings')->assertInertia(fn ($p) => $p->has('dineIn', 1)
+        ->where('dineIn.0.category', 'Arisan')->where('dineIn.0.title', 'Arisan bulanan'));
+});
+
+it('lists every kind of booking on one page, each kind only for those who may manage it', function () {
+    $manager = userWithRole('manager');
+    $this->actingAs($manager)->post('/acara', eventData(['date' => now()->addDay()->toDateString()]))->assertSessionHasNoErrors();
+    $this->post('/acara', eventData(['title' => 'Lewat', 'date' => now()->subMonth()->toDateString()]))->assertSessionHasNoErrors();
+
+    $this->get('/bookings')->assertInertia(fn ($p) => $p->has('events', 1)->where('events.0.title', 'Arisan RT'));
+    $this->get('/bookings?when='.now()->subMonth()->format('Y-m'))->assertInertia(fn ($p) => $p->has('events', 1)->where('events.0.title', 'Lewat'));
+    $this->actingAs(userWithRole('cashier'))->get('/bookings')->assertInertia(fn ($p) => $p->has('events', 0)->has('ramadan', 0));
+    $this->get('/dp')->assertRedirect('/bookings');
 });

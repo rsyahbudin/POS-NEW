@@ -632,21 +632,24 @@ function MoneyFields({
                     onChange={(amount) => onChange({ ...money, amount })}
                 />
             </Field>
-            <Field label="Cara bayar">
-                <Select
-                    value={money.method}
-                    onChange={(e) =>
-                        onChange({ ...money, method: e.target.value })
-                    }
-                >
-                    {methods.map((m) => (
-                        <option key={m.id} value={m.id}>
-                            {m.name}
-                        </option>
-                    ))}
-                </Select>
-            </Field>
-            {isCash(money, methods) ? (
+            {!!money.amount && (
+                <Field label="Cara bayar">
+                    <Select
+                        value={money.method}
+                        onChange={(e) =>
+                            onChange({ ...money, method: e.target.value })
+                        }
+                    >
+                        {methods.map((m) => (
+                            <option key={m.id} value={m.id}>
+                                {m.name}
+                            </option>
+                        ))}
+                    </Select>
+                </Field>
+            )}
+            {/* without an amount nothing was paid, so there is no method or date to show */}
+            {!money.amount ? null : isCash(money, methods) ? (
                 <p className="text-sm text-muted-foreground">
                     Uang tunai masuk laci kas shift yang sedang buka.
                 </p>

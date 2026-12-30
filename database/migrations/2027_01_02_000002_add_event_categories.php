@@ -21,7 +21,7 @@ return new class extends Migration
 
         $now = now();
         DB::table('event_categories')->insert(array_map(fn (string $name) => ['name' => $name, 'created_at' => $now, 'updated_at' => $now],
-            ['Arisan', 'Buka bersama', 'Gathering', 'Rapat', 'Ulang tahun', 'Lamaran / pernikahan', 'Lainnya']));
+            ['Arisan', 'Gathering', 'Rapat', 'Ulang tahun', 'Lamaran / pernikahan', 'Lainnya']));
     }
 
     public function down(): void

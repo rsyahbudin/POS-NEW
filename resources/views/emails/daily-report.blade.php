@@ -203,11 +203,13 @@
 @endif
 
 @if ($top !== [])
+<div style="page-break-inside:avoid;">
 <h2>Menu terlaris <span class="muted" style="font-weight:normal;">· 5 teratas menurut jumlah terjual</span></h2>
 <table>
     <thead><tr><th style="width:24px;">No</th><th>Menu</th><th style="width:38%;"></th><th class="r">Terjual</th><th class="r">Penjualan</th></tr></thead>
     @foreach ($top as $p)<tr><td>{{ $loop->iteration }}</td><td>{{ $p['name'] }}</td><td style="vertical-align:middle;"><div style="height:8px;border-radius:2px;background:{{ $accent }};width:{{ max(2, (int) round($p['qty'] / max(1, max(array_column($top, 'qty'))) * 100)) }}%;"></div></td><td class="r">{{ $p['qty'] }}</td><td class="r">{{ $m($p['total']) }}</td></tr>@endforeach
 </table>
+</div>
 @endif
 
 @if ($hours !== [])

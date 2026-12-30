@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { OrderLines } from '@/components/pos/booking-seating';
 import { BookingTabs } from '@/components/pos/booking-tabs';
-import { MenuLines, savedItems } from '@/components/pos/menu-lines';
+import { FormBar, FormCard } from '@/components/pos/form-layout';
+import { MenuLines, portions, savedItems } from '@/components/pos/menu-lines';
 import type { SavedLine } from '@/components/pos/menu-lines';
 import { Modal } from '@/components/pos/modal';
 import {
@@ -11,6 +12,7 @@ import {
     MoneyInput,
     PageHeader,
     Select,
+    TextArea,
     Tabs,
 } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
@@ -477,136 +479,153 @@ function EventForm({
                     }
                 />
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <div className="grid content-start gap-3 rounded-2xl border bg-card p-4">
-                        <Field label="Nama acara">
-                            <Input
-                                required
-                                maxLength={120}
-                                className="h-11"
-                                value={form.title}
-                                onChange={set('title')}
-                            />
-                        </Field>
-                        <Field label="Kategori">
-                            <Select
-                                value={form.event_category_id}
-                                onChange={set('event_category_id')}
-                            >
-                                <option value="">Tanpa kategori</option>
-                                {categories.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                        {c.name}
-                                    </option>
-                                ))}
-                            </Select>
-                        </Field>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Nama pemesan">
+                    <div className="grid min-w-0 content-start gap-4">
+                        <FormCard title="Acara">
+                            <Field label="Nama acara" error={errors.title}>
                                 <Input
                                     required
-                                    maxLength={80}
+                                    maxLength={120}
                                     className="h-11"
-                                    value={form.name}
-                                    onChange={set('name')}
-                                />
-                            </Field>
-                            <Field label="Nomor WA (opsional)">
-                                <Input
-                                    inputMode="tel"
-                                    maxLength={20}
-                                    className="h-11"
-                                    value={form.phone}
-                                    onChange={set('phone')}
-                                />
-                            </Field>
-                            <Field label="Tanggal">
-                                <Input
-                                    type="date"
-                                    required
-                                    className="h-11"
-                                    value={form.date}
-                                    onChange={set('date')}
-                                />
-                            </Field>
-                            <Field label="Jam (opsional)">
-                                <Input
-                                    type="time"
-                                    className="h-11"
-                                    value={form.time}
-                                    onChange={set('time')}
-                                />
-                            </Field>
-                            <Field label="Jumlah orang">
-                                <Input
-                                    type="number"
-                                    required
-                                    min={1}
-                                    inputMode="numeric"
-                                    className="h-11"
-                                    value={form.pax}
-                                    onChange={set('pax')}
-                                />
-                            </Field>
-                            <Field label="Tempat (opsional)">
-                                <Input
-                                    maxLength={100}
-                                    className="h-11"
-                                    value={form.place}
-                                    onChange={set('place')}
+                                    value={form.title}
+                                    onChange={set('title')}
                                 />
                             </Field>
                             <Field
-                                label="Nilai acara (opsional)"
+                                label="Kategori"
+                                error={errors.event_category_id}
+                            >
+                                <Select
+                                    value={form.event_category_id}
+                                    onChange={set('event_category_id')}
+                                >
+                                    <option value="">Tanpa kategori</option>
+                                    {categories.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </Field>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field label="Tanggal" error={errors.date}>
+                                    <Input
+                                        type="date"
+                                        required
+                                        className="h-11"
+                                        value={form.date}
+                                        onChange={set('date')}
+                                    />
+                                </Field>
+                                <Field label="Jam" error={errors.time}>
+                                    <Input
+                                        type="time"
+                                        className="h-11"
+                                        value={form.time}
+                                        onChange={set('time')}
+                                    />
+                                </Field>
+                                <Field label="Orang" error={errors.pax}>
+                                    <Input
+                                        type="number"
+                                        required
+                                        min={1}
+                                        inputMode="numeric"
+                                        className="h-11"
+                                        value={form.pax}
+                                        onChange={set('pax')}
+                                    />
+                                </Field>
+                                <Field label="Tempat" error={errors.place}>
+                                    <Input
+                                        maxLength={100}
+                                        className="h-11"
+                                        value={form.place}
+                                        onChange={set('place')}
+                                    />
+                                </Field>
+                            </div>
+                        </FormCard>
+                        <FormCard title="Pemesan">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <Field label="Nama" error={errors.name}>
+                                    <Input
+                                        required
+                                        maxLength={80}
+                                        className="h-11"
+                                        value={form.name}
+                                        onChange={set('name')}
+                                    />
+                                </Field>
+                                <Field label="Nomor WA" error={errors.phone}>
+                                    <Input
+                                        inputMode="tel"
+                                        maxLength={20}
+                                        className="h-11"
+                                        value={form.phone}
+                                        onChange={set('phone')}
+                                    />
+                                </Field>
+                            </div>
+                        </FormCard>
+                        <FormCard title="Invoice">
+                            <Field
+                                label="Nilai acara"
                                 hint="Kosong: pakai harga menu"
+                                error={errors.value}
                             >
                                 <MoneyInput value={value} onChange={setValue} />
                             </Field>
-                            <Field label="Pembayaran">
-                                <Select
-                                    value={form.billing}
-                                    onChange={set('billing')}
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <Field label="Status" error={errors.billing}>
+                                    <Select
+                                        value={form.billing}
+                                        onChange={set('billing')}
+                                    >
+                                        {Object.entries(billing).map(
+                                            ([id, label]) => (
+                                                <option key={id} value={id}>
+                                                    {label}
+                                                </option>
+                                            ),
+                                        )}
+                                    </Select>
+                                </Field>
+                                <Field
+                                    label="Nomor invoice"
+                                    error={errors.invoice_no}
                                 >
-                                    {Object.entries(billing).map(
-                                        ([id, label]) => (
-                                            <option key={id} value={id}>
-                                                {label}
-                                            </option>
-                                        ),
-                                    )}
-                                </Select>
-                            </Field>
-                        </div>
-                        <Field label="Nomor invoice (opsional)">
-                            <Input
-                                maxLength={60}
-                                className="h-11"
-                                value={form.invoice_no}
-                                onChange={set('invoice_no')}
-                            />
-                        </Field>
-                        <Field label="Catatan (opsional)">
-                            <textarea
+                                    <Input
+                                        maxLength={60}
+                                        className="h-11"
+                                        value={form.invoice_no}
+                                        onChange={set('invoice_no')}
+                                    />
+                                </Field>
+                            </div>
+                        </FormCard>
+                    </div>
+                    <div className="grid min-w-0 content-start gap-4">
+                        <MenuLines
+                            menu={menu}
+                            items={items}
+                            setItems={setItems}
+                            error={itemError}
+                        />
+                        <FormCard title="Catatan">
+                            <TextArea
+                                aria-label="Catatan"
                                 maxLength={1000}
-                                className="min-h-24 rounded-xl border border-input bg-card p-3 text-base focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:text-sm"
                                 value={form.note}
                                 onChange={set('note')}
                             />
-                        </Field>
+                        </FormCard>
                     </div>
-                    <MenuLines
-                        menu={menu}
-                        items={items}
-                        setItems={setItems}
-                        error={itemError}
-                    />
                 </div>
-                <Button
-                    type="submit"
-                    className="h-12"
+                <FormBar
+                    summary={portions(items)}
+                    label="Simpan acara"
                     disabled={items.some((i) => !i.request.qty)}
-                >
-                    Simpan
-                </Button>
+                />
             </form>
         </>
     );

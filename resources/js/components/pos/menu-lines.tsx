@@ -1,5 +1,7 @@
+import { Trash2 } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useState } from 'react';
+import { FormCard } from '@/components/pos/form-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rupiah } from '@/lib/format';
@@ -23,6 +25,11 @@ export const savedItems = (lines: SavedLine[]): Item[] =>
         request: l.request,
         name: [l.name, ...l.options].join(' · '),
     }));
+
+export const portions = (items: Item[]) =>
+    items.length
+        ? `${items.reduce((n, i) => n + i.request.qty, 0)} porsi dipesan`
+        : 'Tanpa pesanan';
 
 /** The menu ordered ahead for a booking: what is on the list, and a search to add to it. */
 export function MenuLines({
@@ -73,65 +80,14 @@ export function MenuLines({
     };
 
     return (
-        <div className="grid content-start gap-3 rounded-2xl border bg-card p-4">
-            <p className="font-semibold">Pesanan (boleh kosong)</p>
+        <FormCard title="Pesanan">
             {locked && (
                 <p className="text-sm text-muted-foreground">
                     Sudah masuk tagihan. Ubah lewat kasir.
                 </p>
             )}
-            {items.map((i) => (
-                <div
-                    key={i.key}
-                    className="flex items-center justify-between gap-2 text-sm"
-                >
-                    <span className="flex min-w-0 items-center gap-2">
-                        <Input
-                            aria-label={`Jumlah ${i.name}`}
-                            inputMode="numeric"
-                            className="h-11 w-16 text-center"
-                            disabled={locked}
-                            value={i.request.qty || ''}
-                            onChange={(e) => {
-                                const qty = Math.min(
-                                    999,
-                                    Number(e.target.value.replace(/\D/g, '')),
-                                );
-                                setItems((all) =>
-                                    all.map((x) =>
-                                        x.key === i.key
-                                            ? {
-                                                  ...x,
-                                                  request: {
-                                                      ...x.request,
-                                                      qty,
-                                                  },
-                                              }
-                                            : x,
-                                    ),
-                                );
-                            }}
-                        />
-                        {i.name}
-                    </span>
-                    {!locked && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-11"
-                            onClick={() =>
-                                setItems((all) =>
-                                    all.filter((x) => x.key !== i.key),
-                                )
-                            }
-                        >
-                            Hapus
-                        </Button>
-                    )}
-                </div>
-            ))}
             {!locked && (
-                <>
+                <div className="grid gap-1">
                     <Input
                         aria-label="Cari menu atau paket"
                         placeholder={
@@ -140,26 +96,100 @@ export function MenuLines({
                         className="h-11"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={(e) =>
+                            e.key === 'Enter' && e.preventDefault()
+                        }
                     />
-                    {needle && menu && found.length === 0 && (
-                        <p className="text-sm text-muted-foreground">
-                            Menu tidak ditemukan.
-                        </p>
+                    {needle && menu && (
+                        <div className="max-h-72 divide-y overflow-y-auto rounded-xl border">
+                            {found.length === 0 && (
+                                <p className="p-3 text-sm text-muted-foreground">
+                                    Menu tidak ditemukan.
+                                </p>
+                            )}
+                            {found.map((p) => (
+                                <button
+                                    key={p.id}
+                                    type="button"
+                                    className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                                    onClick={() => setPicking(p)}
+                                >
+                                    <span className="min-w-0">{p.name}</span>
+                                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                                        {rupiah(p.price)}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
                     )}
-                    <div className="flex flex-wrap gap-2">
-                        {found.map((p) => (
-                            <Button
-                                key={p.id}
-                                type="button"
-                                variant="outline"
-                                className="h-11"
-                                onClick={() => setPicking(p)}
-                            >
-                                {p.name} · {rupiah(p.price)}
-                            </Button>
-                        ))}
-                    </div>
-                </>
+                </div>
+            )}
+            {items.length === 0 && (
+                <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+                    Belum ada menu. Boleh dikosongkan.
+                </p>
+            )}
+            {items.length > 0 && (
+                <ul className="divide-y">
+                    {items.map((i) => (
+                        <li
+                            key={i.key}
+                            className="flex items-center gap-3 py-2 text-sm"
+                        >
+                            <Input
+                                aria-label={`Jumlah ${i.name}`}
+                                inputMode="numeric"
+                                className="h-11 w-16 shrink-0 text-center tabular-nums"
+                                disabled={locked}
+                                value={i.request.qty || ''}
+                                onFocus={(e) => e.target.select()}
+                                onKeyDown={(e) =>
+                                    e.key === 'Enter' && e.preventDefault()
+                                }
+                                onChange={(e) => {
+                                    const qty = Math.min(
+                                        999,
+                                        Number(
+                                            e.target.value.replace(/\D/g, ''),
+                                        ),
+                                    );
+                                    setItems((all) =>
+                                        all.map((x) =>
+                                            x.key === i.key
+                                                ? {
+                                                      ...x,
+                                                      request: {
+                                                          ...x.request,
+                                                          qty,
+                                                      },
+                                                  }
+                                                : x,
+                                        ),
+                                    );
+                                }}
+                            />
+                            <span className="min-w-0 flex-1 break-words">
+                                {i.name}
+                            </span>
+                            {!locked && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
+                                    aria-label={`Hapus ${i.name}`}
+                                    onClick={() =>
+                                        setItems((all) =>
+                                            all.filter((x) => x.key !== i.key),
+                                        )
+                                    }
+                                >
+                                    <Trash2 className="size-4" />
+                                </Button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
             {picking && (
@@ -170,6 +200,6 @@ export function MenuLines({
                     onAdd={add}
                 />
             )}
-        </div>
+        </FormCard>
     );
 }

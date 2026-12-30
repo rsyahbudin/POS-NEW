@@ -5,7 +5,8 @@ import { ArrivalModal } from '@/components/pos/arrival-modal';
 import type { FloorTable } from '@/components/pos/arrival-modal';
 import { OrderLines } from '@/components/pos/booking-seating';
 import { BookingTabs } from '@/components/pos/booking-tabs';
-import { MenuLines, savedItems } from '@/components/pos/menu-lines';
+import { FormBar, FormCard } from '@/components/pos/form-layout';
+import { MenuLines, portions, savedItems } from '@/components/pos/menu-lines';
 import type { SavedLine } from '@/components/pos/menu-lines';
 import { Modal } from '@/components/pos/modal';
 import {
@@ -14,6 +15,7 @@ import {
     PageHeader,
     Select,
     Tabs,
+    TextArea,
 } from '@/components/pos/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -505,116 +507,140 @@ function BookingForm({
                     }
                 />
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <div className="grid content-start gap-3 rounded-2xl border bg-card p-4">
-                        <Field label="Nama" error={errors.name}>
-                            <Input
-                                className="h-11"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                            />
-                        </Field>
-                        <Field label="Nomor WA" error={errors.phone}>
-                            <Input
-                                className="h-11"
-                                inputMode="tel"
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
-                            />
-                        </Field>
-                        <div className="grid grid-cols-[1fr_6rem] gap-3">
-                            <Field label="Tanggal datang" error={errors.date}>
-                                <Input
-                                    type="date"
-                                    min={
-                                        booking && booking.date < today
-                                            ? booking.date
-                                            : today
-                                    }
-                                    className="h-11"
-                                    value={date}
-                                    onChange={(e) => setDate(e.target.value)}
-                                />
-                            </Field>
-                            <Field label="Orang" error={errors.pax}>
-                                <Input
-                                    className="h-11"
-                                    inputMode="numeric"
-                                    value={pax}
-                                    onChange={(e) =>
-                                        setPax(
-                                            e.target.value.replace(/\D/g, ''),
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <Field
-                                label="Acara (boleh kosong)"
-                                error={errors.event_category_id}
-                            >
-                                <Select
-                                    value={category}
-                                    onChange={(e) =>
-                                        setCategory(e.target.value)
-                                    }
+                    <div className="grid min-w-0 content-start gap-4">
+                        <FormCard title="Tamu">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <Field label="Nama" error={errors.name}>
+                                    <Input
+                                        className="h-11"
+                                        value={name}
+                                        onChange={(e) =>
+                                            setName(e.target.value)
+                                        }
+                                    />
+                                </Field>
+                                <Field label="Nomor WA" error={errors.phone}>
+                                    <Input
+                                        className="h-11"
+                                        inputMode="tel"
+                                        value={phone}
+                                        onChange={(e) =>
+                                            setPhone(e.target.value)
+                                        }
+                                    />
+                                </Field>
+                            </div>
+                            <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+                                <Field
+                                    label="Tanggal datang"
+                                    error={errors.date}
                                 >
-                                    <option value="">Bukan acara</option>
-                                    {categories.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </Field>
-                            <Field
-                                label="Nama acara (boleh kosong)"
-                                error={errors.title}
-                            >
-                                <Input
-                                    className="h-11"
-                                    maxLength={120}
-                                    value={title}
-                                    onChange={(e) => setTitle(e.target.value)}
-                                />
-                            </Field>
-                        </div>
+                                    <Input
+                                        type="date"
+                                        min={
+                                            booking && booking.date < today
+                                                ? booking.date
+                                                : today
+                                        }
+                                        className="h-11"
+                                        value={date}
+                                        onChange={(e) =>
+                                            setDate(e.target.value)
+                                        }
+                                    />
+                                </Field>
+                                <Field label="Orang" error={errors.pax}>
+                                    <Input
+                                        className="h-11"
+                                        inputMode="numeric"
+                                        value={pax}
+                                        onChange={(e) =>
+                                            setPax(
+                                                e.target.value.replace(
+                                                    /\D/g,
+                                                    '',
+                                                ),
+                                            )
+                                        }
+                                    />
+                                </Field>
+                            </div>
+                        </FormCard>
+                        <FormCard title="Acara (kalau ada)">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <Field
+                                    label="Jenis"
+                                    error={errors.event_category_id}
+                                >
+                                    <Select
+                                        value={category}
+                                        onChange={(e) =>
+                                            setCategory(e.target.value)
+                                        }
+                                    >
+                                        <option value="">Bukan acara</option>
+                                        {categories.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.name}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                                <Field label="Nama acara" error={errors.title}>
+                                    <Input
+                                        className="h-11"
+                                        maxLength={120}
+                                        value={title}
+                                        onChange={(e) =>
+                                            setTitle(e.target.value)
+                                        }
+                                    />
+                                </Field>
+                            </div>
+                        </FormCard>
                         {!booking && (
-                            <MoneyFields
-                                label="DP (boleh kosong)"
-                                money={money}
-                                onChange={setMoney}
-                                methods={methods}
-                                today={today}
-                            />
+                            <FormCard title="DP (boleh kosong)">
+                                <MoneyFields
+                                    label="Jumlah"
+                                    money={money}
+                                    onChange={setMoney}
+                                    methods={methods}
+                                    today={today}
+                                />
+                            </FormCard>
                         )}
-                        <Field label="Catatan (boleh kosong)">
-                            <Input
-                                className="h-11"
+                    </div>
+                    <div className="grid min-w-0 content-start gap-4">
+                        <MenuLines
+                            menu={menu}
+                            items={items}
+                            setItems={setItems}
+                            locked={locked}
+                            error={itemError}
+                        />
+                        <FormCard title="Catatan">
+                            <TextArea
+                                aria-label="Catatan"
+                                maxLength={200}
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                             />
-                        </Field>
+                        </FormCard>
                     </div>
-                    <MenuLines
-                        menu={menu}
-                        items={items}
-                        setItems={setItems}
-                        locked={locked}
-                        error={itemError}
-                    />
                 </div>
-                <Button
-                    type="submit"
-                    className="h-12"
+                <FormBar
+                    summary={
+                        name && phone && date && pax
+                            ? portions(items)
+                            : 'Isi nama, WA, tanggal, orang'
+                    }
+                    label={busy ? 'Menyimpan…' : 'Simpan booking'}
                     disabled={
                         !(name && phone && date && pax) ||
                         items.some((i) => !i.request.qty) ||
                         busy
                     }
-                >
-                    {busy ? 'Menyimpan…' : 'Simpan booking'}
-                </Button>
+                />
             </form>
         </>
     );

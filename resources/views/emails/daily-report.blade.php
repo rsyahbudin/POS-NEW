@@ -90,14 +90,6 @@
 </table>
 @endif
 
-@if ($notes !== [])
-<h2>Catatan station</h2>
-<table>
-    @foreach ($notes as $note)
-        <tr><td style="width:110px;"><strong>{{ $note['station'] }}</strong>@if ($note['by'])<div class="muted">{{ $note['by'] }}</div>@endif</td><td>{!! nl2br(e($note['body'])) !!}</td></tr>
-    @endforeach
-</table>
-@endif
 
 @if ($feedback !== [])
 <h2>Kritik &amp; saran pelanggan</h2>
@@ -146,8 +138,6 @@
         <td class="gap"></td>
         <td style="width:48%;">
             <table>
-                <tr><td>Modal awal</td><td class="r">{{ $m($sh['opening']) }}</td></tr>
-                <tr><td>Kas seharusnya</td><td class="r">{{ $m($sh['expected']) }}</td></tr>
                 <tr><td>Kas dihitung</td><td class="r">{{ $m($sh['counted']) }}</td></tr>
                 <tr class="total"><td>Selisih{{ $sh['reason'] ? ' ('.$sh['reason'].')' : '' }}</td><td class="r" style="color:{{ $sh['difference'] === 0 ? '#047857' : '#b91c1c' }};">{{ $sh['difference'] === 0 ? 'Cocok' : $m($sh['difference']) }}</td></tr>
             </table>

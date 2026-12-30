@@ -6,7 +6,7 @@ use App\Domain\Shift\Models\ShiftNote;
 use App\Domain\Shift\ZReport;
 use App\Domain\Shift\ZReportSummary;
 
-it('saves a note per station, offers the previous one and puts it in the report', function () {
+it('saves a note per station, offers the previous one and puts it in the email body', function () {
     $owner = userWithRole('owner');
     $this->actingAs($owner)->post('/shift/open', ['opening_cash' => 0])->assertSessionHasNoErrors();
     $outlet = app(OutletContext::class)->id();
@@ -19,7 +19,7 @@ it('saves a note per station, offers the previous one and puts it in the report'
     $today = ShiftNote::query()->where('station', 'kitchen')->firstOrFail()->business_date->toDateString();
     $report = app(ReportDelivery::class);
     $summary = ZReportSummary::fromArray(app(ZReport::class)->build($today));
-    expect(view('emails.daily-report', $report->dailyData($today, $summary))->render())->toContain('Catatan station')->toContain('Gas habis');
+    expect(view('emails.daily-report', $report->dailyData($today, $summary))->render())->not->toContain('Catatan station')->not->toContain('Gas habis');
     expect($report->dailyHtml($today, $summary))->toContain('Gas habis')
         ->and($report->dailyTextFor('x', $summary, $today))->toContain('Kitchen: Gas habis');
 

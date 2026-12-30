@@ -35,7 +35,7 @@
         @foreach ($shifts as $sh)
             <li>
                 <strong>{{ $sh['who'] }}</strong> · {{ $sh['opened'] }} – {{ $sh['closed'] }}{{ $sh['closer'] ? ' (ditutup '.$sh['closer'].')' : '' }}<br>
-                Modal awal {{ $m($sh['opening']) }}@foreach ($sh['methods'] as $name => $total) · {{ $name }} {{ $m($total) }}@endforeach · Total penjualan {{ $m($sh['total']) }}<br>
+                Modal awal {{ $m($sh['opening']) }}@if (count($shifts) > 1)@foreach ($sh['methods'] as $name => $total) · {{ $name }} {{ $m($total) }}@endforeach · Total penjualan {{ $m($sh['total']) }}@endif<br>
                 @if ($sh['booking'] !== [])
                     Uang booking (bukan penjualan): @foreach ($sh['booking'] as $b){{ $b['name'] }} {{ $m($b['total']) }}{{ $loop->last ? '' : ', ' }}@endforeach<br>
                 @endif

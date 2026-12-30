@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
+import { CategorySelect } from '@/components/booking/event';
 import { OrderLines } from '@/components/pos/booking-seating';
 import { FormBar, FormCard } from '@/components/pos/form-layout';
 import { MenuLines, portions, savedItems } from '@/components/pos/menu-lines';
@@ -416,24 +417,13 @@ export function DineInForm({
                         </FormCard>
                         <FormCard title="Jenis booking">
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <Field
-                                    label="Jenis"
+                                <CategorySelect
+                                    empty="Dine-in"
+                                    categories={categories}
+                                    value={category}
+                                    onChange={setCategory}
                                     error={errors.event_category_id}
-                                >
-                                    <Select
-                                        value={category}
-                                        onChange={(e) =>
-                                            setCategory(e.target.value)
-                                        }
-                                    >
-                                        <option value="">Dine-in</option>
-                                        {categories.map((c) => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.name}
-                                            </option>
-                                        ))}
-                                    </Select>
-                                </Field>
+                                />
                                 <Field label="Nama acara" error={errors.title}>
                                     <Input
                                         className="h-11"

@@ -397,7 +397,7 @@ export default function BookingHub(props: Props) {
                                 className="h-11"
                                 onClick={() => setManaging(true)}
                             >
-                                Kategori
+                                Jenis acara
                             </Button>
                         </div>
                     )}

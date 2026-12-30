@@ -279,22 +279,18 @@ export function EventForm({
                                     onChange={set('title')}
                                 />
                             </Field>
-                            <Field
-                                label="Kategori"
+                            <CategorySelect
+                                empty="Tanpa jenis"
+                                categories={categories}
+                                value={form.event_category_id}
+                                onChange={(id) =>
+                                    setForm((f) => ({
+                                        ...f,
+                                        event_category_id: id,
+                                    }))
+                                }
                                 error={errors.event_category_id}
-                            >
-                                <Select
-                                    value={form.event_category_id}
-                                    onChange={set('event_category_id')}
-                                >
-                                    <option value="">Tanpa kategori</option>
-                                    {categories.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </Field>
+                            />
                             <div className="grid grid-cols-2 gap-3">
                                 <Field label="Tanggal" error={errors.date}>
                                     <Input
@@ -420,6 +416,70 @@ export function EventForm({
     );
 }
 
+/** The event type field, with adding and editing the list from the dropdown itself. */
+export function CategorySelect({
+    empty,
+    categories,
+    value,
+    onChange,
+    error,
+}: {
+    empty: string;
+    categories: EventCategory[];
+    value: string;
+    onChange: (id: string) => void;
+    error?: string;
+}) {
+    const who = usePage().props.auth.user as unknown as {
+        permissions?: string[];
+        roles?: string[];
+    };
+    const mayManage =
+        !!who.roles?.includes('owner') ||
+        !!who.permissions?.includes('manage-event-bookings');
+    const [managing, setManaging] = useState(false);
+
+    return (
+        <>
+            <Field label="Jenis" error={error}>
+                <Select
+                    value={value}
+                    onChange={(e) =>
+                        e.target.value === 'manage'
+                            ? setManaging(true)
+                            : onChange(e.target.value)
+                    }
+                >
+                    <option value="">{empty}</option>
+                    {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                            {c.name}
+                        </option>
+                    ))}
+                    {mayManage && (
+                        <option value="manage">
+                            + Tambah atau ubah jenis…
+                        </option>
+                    )}
+                </Select>
+            </Field>
+            {managing && (
+                <Categories
+                    categories={categories}
+                    onClose={() => {
+                        setManaging(false);
+
+                        // the chosen one may just have been removed
+                        if (!categories.some((c) => String(c.id) === value)) {
+                            onChange('');
+                        }
+                    }}
+                />
+            )}
+        </>
+    );
+}
+
 export function Categories({
     categories,
     onClose,
@@ -428,13 +488,15 @@ export function Categories({
     onClose: () => void;
 }) {
     const [name, setName] = useState('');
+    // only the list is asked for again, so a form behind this window keeps its menu
+    const only = { ...keep, only: ['categories', 'flash', 'errors'] };
 
     return (
         <Modal
             open
             onClose={onClose}
-            title="Kategori acara"
-            description="Menghapus kategori tidak menghapus acaranya."
+            title="Jenis acara"
+            description="Menghapus jenis tidak menghapus acaranya."
         >
             <div className="grid gap-2">
                 {categories.map((c) => (
@@ -443,19 +505,21 @@ export function Categories({
                         className="flex gap-2"
                         onSubmit={(e) => {
                             e.preventDefault();
+                            // the window sits inside the booking form in React's tree
+                            e.stopPropagation();
                             const next = new FormData(e.currentTarget).get(
                                 'name',
                             );
                             router.put(
                                 `/acara-kategori/${c.id}`,
                                 { name: next as string },
-                                keep,
+                                only,
                             );
                         }}
                     >
                         <Input
                             name="name"
-                            aria-label={`Nama kategori ${c.name}`}
+                            aria-label={`Nama jenis ${c.name}`}
                             required
                             maxLength={60}
                             defaultValue={c.name}
@@ -473,7 +537,7 @@ export function Categories({
                             variant="ghost"
                             className="h-11 text-destructive"
                             onClick={() =>
-                                router.delete(`/acara-kategori/${c.id}`, keep)
+                                router.delete(`/acara-kategori/${c.id}`, only)
                             }
                         >
                             Hapus
@@ -484,16 +548,17 @@ export function Categories({
                     className="flex gap-2 border-t pt-3"
                     onSubmit={(e) => {
                         e.preventDefault();
+                        e.stopPropagation();
                         router.post(
                             '/acara-kategori',
                             { name },
-                            { ...keep, onSuccess: () => setName('') },
+                            { ...only, onSuccess: () => setName('') },
                         );
                     }}
                 >
                     <Input
-                        aria-label="Kategori baru"
-                        placeholder="Kategori baru"
+                        aria-label="Jenis baru"
+                        placeholder="Jenis baru"
                         required
                         maxLength={60}
                         value={name}

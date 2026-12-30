@@ -339,6 +339,9 @@ class ReportDelivery
                     $closer = $sh->closed_by && $sh->closed_by !== $sh->user_id ? ' (ditutup '.($names[$sh->closed_by] ?? '-').')' : '';
                     $diff = $sh->closed_at ? ' · selisih '.$m((int) $sh->difference).($sh->difference_reason ? " ({$sh->difference_reason})" : '') : ' · belum ditutup';
                     $lines[] = '  '.($names[$sh->user_id] ?? '-').' '.$at($sh->opened_at).'-'.($at($sh->closed_at) ?? '...').$closer.$diff;
+                    foreach (app(ShiftCash::class)->bookingMoney($sh) as $b) {
+                        $lines[] = "    Uang booking (bukan penjualan) {$b['name']}: {$m($b['total'])}";
+                    }
                 }
             }
         }
@@ -367,7 +370,7 @@ class ReportDelivery
     /**
      * Every closed shift of a business day, as the daily report shows it: who, when, what came in by method, and the cash count.
      *
-     * @return list<array{who: string|null, closer: string|null, opened: string|null, closed: string|null, opening: int, methods: array<string, int>, total: int, expected: int, counted: int, difference: int, reason: string|null}>
+     * @return list<array{who: string|null, closer: string|null, opened: string|null, closed: string|null, opening: int, methods: array<string, int>, total: int, expected: int, counted: int, difference: int, reason: string|null, booking: list<array{name: string, total: int, count: int}>}>
      */
     public function shiftRows(string $date): array
     {
@@ -377,7 +380,7 @@ class ReportDelivery
         return array_values($shifts->map(fn (Shift $s) => $this->shiftRecap($s))->all());
     }
 
-    /** @return array{who: string|null, closer: string|null, opened: string|null, closed: string|null, opening: int, methods: array<string, int>, total: int, expected: int, counted: int, difference: int, reason: string|null} */
+    /** @return array{who: string|null, closer: string|null, opened: string|null, closed: string|null, opening: int, methods: array<string, int>, total: int, expected: int, counted: int, difference: int, reason: string|null, booking: list<array{name: string, total: int, count: int}>} */
     public function shiftRecap(Shift $shift): array
     {
         $by = Payment::query()->where('payments.shift_id', $shift->id)->join('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
@@ -390,7 +393,7 @@ class ReportDelivery
         return [
             'who' => $who, 'closer' => $closer && $closer !== $who ? $closer : null,
             'opened' => $at($shift->opened_at), 'closed' => $at($shift->closed_at),
-            'opening' => $shift->opening_cash, 'methods' => $by, 'total' => array_sum($by),
+            'opening' => $shift->opening_cash, 'methods' => $by, 'total' => array_sum($by), 'booking' => app(ShiftCash::class)->bookingMoney($shift),
             'expected' => app(ShiftCash::class)->summarize($shift)['expected'], 'counted' => (int) $shift->counted_cash,
             'difference' => (int) $shift->difference, 'reason' => $shift->difference_reason ?: null,
         ];

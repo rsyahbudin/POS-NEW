@@ -41,6 +41,7 @@ type ShiftData = {
     difference_reason: string | null;
     summary: Summary;
     by_method: { name: string; type: string; total: number; count: number }[];
+    booking_money: { name: string; total: number; count: number }[];
     orders: number;
     voids: number;
     discounts: number;
@@ -447,6 +448,28 @@ function SalesBreakdown({ shift }: { shift: ShiftData }) {
                         </tr>
                     </tbody>
                 </table>
+            )}
+            {shift.booking_money.length > 0 && (
+                <>
+                    <h3 className="mt-3 mb-1 border-t pt-3 font-semibold">
+                        {t('Uang booking diterima (bukan penjualan)')}
+                    </h3>
+                    <table className="w-full">
+                        <tbody>
+                            {shift.booking_money.map((m) => (
+                                <tr key={m.name} className="border-t">
+                                    <td className="py-1.5">{m.name}</td>
+                                    <td className="py-1.5 text-right tabular-nums">
+                                        {m.count}
+                                    </td>
+                                    <td className="py-1.5 text-right tabular-nums">
+                                        {rupiah(m.total)}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </>
             )}
             <p className="mt-2 text-xs text-muted-foreground">
                 {shift.orders} order · {shift.voids} void · {t('diskon')}{' '}

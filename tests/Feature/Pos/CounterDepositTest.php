@@ -7,6 +7,7 @@ use App\Domain\Floor\Models\Table;
 use App\Domain\Notification\DailyReportDetails;
 use App\Domain\Notification\ReportDelivery;
 use App\Domain\Ordering\Models\Order;
+use App\Domain\Shift\ShiftCash;
 use App\Domain\Shift\ZReport;
 use App\Domain\Shift\ZReportSummary;
 use App\Support\BusinessDate;
@@ -165,4 +166,18 @@ it('lets a waiter seat arrived guests, which sends their menu to their table', f
     $order = Order::query()->findOrFail($dp->refresh()->order_id);
     expect($order->table_id)->toBe($table->id)->and((int) $order->items()->sum('qty'))->toBe(4)->and($dp->sent_at)->not->toBeNull();
     $this->actingAs($waiter)->post($url, ['table_ids' => [$table->id]])->assertSessionHas('error');
+});
+
+it('lists non-cash booking money on the shift it came in, apart from sales', function () {
+    $cashier = userWithRole('cashier');
+    $shift = openShiftFor($cashier, 100000);
+    $book = fn (string $type, int $amount, ?string $paidOn = null) => $this->actingAs($cashier)->post('/dp', recordDp($amount, $type, $paidOn))->assertSessionHas('success');
+
+    $book('card', 200000);
+    $book('transfer', 50000, now()->subDay()->toDateString());
+    $book('cash', 25000);
+
+    $cash = app(ShiftCash::class);
+    expect(array_column($cash->bookingMoney($shift->refresh()), 'total'))->toBe([200000])
+        ->and($cash->summarize($shift)['expected'])->toBe(125000);
 });

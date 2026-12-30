@@ -201,6 +201,7 @@ class ShiftController extends Controller
             'cash_left' => $shift->cash_left, 'cash_deposited' => $shift->cash_deposited, 'difference_reason' => $shift->difference_reason,
             'summary' => $summary,
             'by_method' => $byMethod->map(fn ($r) => ['name' => $r->name, 'type' => $r->type, 'total' => (int) $r->total, 'count' => (int) $r->count])->all(),
+            'booking_money' => $cash->bookingMoney($shift),
             'orders' => $orders, 'voids' => $voids, 'discounts' => $discounts, 'comps' => $comps,
             'opened_by' => $shift->user?->name, 'closed_by' => $shift->closer?->name,
             'movements' => $shift->movements()->with('creator:id,name')->latest()->get()->map(fn ($m) => ['direction' => $m->direction, 'amount' => $m->amount, 'reason' => $m->reason, 'created_at' => $m->created_at, 'by' => $m->creator?->name, 'receipt' => $m->receipt_path ? MediaUrl::public($m->receipt_path) : null])->all(),

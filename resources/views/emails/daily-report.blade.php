@@ -130,6 +130,10 @@
     <table>
         @foreach ($sh['methods'] as $name => $total)<tr><td>{{ $name }}</td><td class="r">{{ $m($total) }}</td></tr>@endforeach
         <tr class="total"><td>Total penjualan</td><td class="r">{{ $m($sh['total']) }}</td></tr>
+        @if ($sh['booking'] !== [])
+            <tr><td colspan="2" class="muted">Uang booking diterima (bukan penjualan)</td></tr>
+            @foreach ($sh['booking'] as $b)<tr><td>{{ $b['name'] }}</td><td class="r">{{ $m($b['total']) }}</td></tr>@endforeach
+        @endif
     </table>
 </div>
 @endforeach

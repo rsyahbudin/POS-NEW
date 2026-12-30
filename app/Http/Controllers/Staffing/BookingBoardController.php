@@ -39,8 +39,8 @@ class BookingBoardController extends Controller
         $events = EventBooking::query()->where('outlet_id', $id)->whereNull('cancelled_at');
 
         return Inertia::render('staffing/bookings', [
-            'events' => $kind === 'dp' ? (clone $events)->whereDate('date', $date)->orderBy('time')->get()
-                ->map(fn (EventBooking $e) => ['id' => $e->id, 'title' => $e->title, 'name' => $e->name, 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'note' => $e->note]) : [],
+            'events' => $kind === 'dp' ? (clone $events)->whereDate('date', $date)->with('category:id,name')->orderBy('time')->get()
+                ->map(fn (EventBooking $e) => ['id' => $e->id, 'title' => $e->title, 'category' => $e->category?->name, 'name' => $e->name, 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'note' => $e->note]) : [],
             'date' => $date,
             'type' => $type,
             'ramadan' => $ramadan,

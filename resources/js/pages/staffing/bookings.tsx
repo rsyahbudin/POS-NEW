@@ -48,6 +48,7 @@ type Props = {
     events: {
         id: number;
         title: string;
+        category: string | null;
         name: string;
         time: string | null;
         pax: number;
@@ -210,6 +211,7 @@ export default function BookingBoard({
                     >
                         <p className="font-semibold">Acara: {e.title}</p>
                         <p className="text-sm text-muted-foreground tabular-nums">
+                            {e.category ? `${e.category} · ` : ''}
                             {e.time ? `${e.time} · ` : ''}
                             {e.pax} orang · {e.name}
                             {e.place ? ` · ${e.place}` : ''}

@@ -2,6 +2,7 @@
 
 use App\Domain\Accounting\Models\JournalEntry;
 use App\Domain\Booking\Models\EventBooking;
+use App\Domain\Booking\Models\EventCategory;
 
 function eventData(array $extra = []): array
 {
@@ -34,4 +35,19 @@ it('shows the event of the day to the floor without its value, and keeps the rec
         ->where('days.0.pax', 40));
     $this->get('/acara')->assertForbidden();
     $this->post('/acara', eventData())->assertForbidden();
+});
+
+it('keeps the event categories and leaves events in place when one is removed', function () {
+    $this->actingAs(userWithRole('manager'))->post('/acara-kategori', ['name' => 'Reuni'])->assertSessionHasNoErrors();
+    $category = EventCategory::query()->where('name', 'Reuni')->firstOrFail();
+    $this->post('/acara', eventData(['event_category_id' => $category->id]))->assertSessionHasNoErrors();
+
+    $this->put("/acara-kategori/{$category->id}", ['name' => 'Reuni sekolah'])->assertSessionHasNoErrors();
+    $this->get('/acara')->assertInertia(fn ($p) => $p->where('rows.0.category', 'Reuni sekolah'));
+    $this->get('/acara/export')->assertOk()->assertDownload();
+    $this->post('/acara-kategori', ['name' => 'Reuni sekolah'])->assertSessionHasErrors('name');
+    $this->delete("/acara-kategori/{$category->id}")->assertSessionHasNoErrors();
+    expect(EventBooking::query()->firstOrFail()->event_category_id)->toBeNull();
+
+    $this->actingAs(userWithRole('waiter'))->post('/acara-kategori', ['name' => 'X'])->assertForbidden();
 });

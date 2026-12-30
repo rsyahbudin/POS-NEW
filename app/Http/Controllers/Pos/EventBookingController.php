@@ -6,6 +6,7 @@ use App\Domain\Booking\BookingConfig;
 use App\Domain\Booking\BookingRecap;
 use App\Domain\Booking\BookingService;
 use App\Domain\Booking\Models\EventBooking;
+use App\Domain\Booking\Models\EventCategory;
 use App\Domain\Ordering\DailyCounter;
 use App\Domain\Settings\OutletContext;
 use App\Exports\ReportSheet;
@@ -35,6 +36,7 @@ class EventBookingController extends Controller
             'ramadan' => $config->inSeason($this->outlet->id()),
             'rows' => $this->recap->month($this->outlet->id(), $month),
             'billing' => EventBooking::BILLING,
+            'categories' => EventCategory::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -45,11 +47,12 @@ class EventBookingController extends Controller
         Audit::log('booking.exported', null, ['month' => $month], $request->user());
 
         return ReportFile::download('xlsx', "Rekap booking {$month}", [
-            new ReportSheet('Booking', "Bulan {$month}", ['Tanggal', 'Jam', 'Jenis', 'Kode', 'Acara', 'Nama', 'Nomor HP', 'Orang', 'Tempat', 'Nilai (Rp)', 'Pembayaran', 'No. invoice', 'Status', 'Catatan'],
+            new ReportSheet('Booking', "Bulan {$month}", ['Tanggal', 'Jam', 'Jenis', 'Kode', 'Kategori', 'Acara', 'Nama', 'Nomor HP', 'Orang', 'Tempat', 'Nilai (Rp)', 'Pembayaran', 'No. invoice', 'Status', 'Catatan'],
                 array_map(fn (array $r) => [
-                    $r['date'], $r['time'], $r['type'] === 'event' ? 'Acara' : 'Dine-in', $r['code'], $r['title'], $r['name'], $r['phone'], $r['pax'], $r['place'], $r['value'],
+                    $r['date'], $r['time'], $r['type'] === 'event' ? 'Acara' : 'Dine-in', $r['code'], $r['category'], $r['title'], $r['name'], $r['phone'], $r['pax'], $r['place'], $r['value'],
                     EventBooking::BILLING[$r['billing'] ?? ''] ?? '', $r['invoice_no'], $r['cancelled'] ? 'Batal' : 'Jalan', $r['note'],
                 ], $rows)),
+            new ReportSheet('Per kategori', "Bulan {$month} (tanpa yang batal)", ['Kategori', 'Booking', 'Orang', 'Nilai (Rp)'], $this->byCategory($rows)),
         ], 'Rekap Booking');
     }
 
@@ -86,6 +89,27 @@ class EventBookingController extends Controller
         return back()->with('success', 'Acara dibatalkan.');
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{string, int, int, int}>
+     */
+    private function byCategory(array $rows): array
+    {
+        $totals = [];
+        foreach ($rows as $r) {
+            if ($r['cancelled']) {
+                continue;
+            }
+            $name = $r['type'] === 'dinein' ? 'Dine-in' : (string) ($r['category'] ?? 'Tanpa kategori');
+            $totals[$name] ??= [$name, 0, 0, 0];
+            $totals[$name][1]++;
+            $totals[$name][2] += (int) $r['pax'];
+            $totals[$name][3] += (int) $r['value'];
+        }
+
+        return array_values($totals);
+    }
+
     /** @return array<string, mixed> */
     private function details(Request $request): array
     {
@@ -93,7 +117,8 @@ class EventBookingController extends Controller
             'title' => ['required', 'string', 'max:120'], 'name' => ['required', 'string', 'max:80'], 'phone' => ['nullable', 'string', 'max:20'],
             'date' => ['required', 'date_format:Y-m-d'], 'time' => ['nullable', 'date_format:H:i'], 'pax' => ['required', 'integer', 'min:1', 'max:5000'],
             'place' => ['nullable', 'string', 'max:100'], 'value' => ['nullable', 'integer', 'min:0'], 'billing' => ['required', Rule::in(array_keys(EventBooking::BILLING))],
-            'invoice_no' => ['nullable', 'string', 'max:60'], 'note' => ['nullable', 'string', 'max:1000'],
+            'invoice_no' => ['nullable', 'string', 'max:60'],
+            'event_category_id' => ['nullable', 'integer', Rule::exists('event_categories', 'id')], 'note' => ['nullable', 'string', 'max:1000'],
         ]);
         if (filled($data['phone'] ?? null)) {
             $data['phone'] = BookingService::whatsapp($data['phone']);

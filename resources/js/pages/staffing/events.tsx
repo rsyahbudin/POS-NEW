@@ -27,17 +27,21 @@ type Row = {
     pax: number;
     place: string | null;
     value: number | null;
+    category_id: number | null;
+    category: string | null;
     billing: string | null;
     invoice_no: string | null;
     note: string | null;
     cancelled: boolean;
 };
+type Category = { id: number; name: string };
 type Props = {
     month: string;
     today: string;
     ramadan: boolean;
     rows: Row[];
     billing: Record<string, string>;
+    categories: Category[];
 };
 
 const keep = { preserveScroll: true, preserveState: true };
@@ -48,13 +52,22 @@ export default function Events({
     ramadan,
     rows,
     billing,
+    categories,
 }: Props) {
+    const [managing, setManaging] = useState(false);
     const [show, setShow] = useState<'all' | 'event' | 'dinein'>('all');
     const [editing, setEditing] = useState<Row | 'new' | null>(null);
     const [cancelling, setCancelling] = useState<Row | null>(null);
     const list = rows.filter((r) => show === 'all' || r.type === show);
     const coming = list.filter((r) => !r.cancelled);
     const sum = (of: Row[]) => of.reduce((all, r) => all + (r.value ?? 0), 0);
+    const kindOf = (r: Row) =>
+        r.type === 'dinein' ? 'Dine-in' : (r.category ?? 'Tanpa kategori');
+    const byCategory = [...new Set(coming.map(kindOf))].map((name) => {
+        const same = coming.filter((r) => kindOf(r) === name);
+
+        return { name, count: same.length, value: sum(same) };
+    });
 
     return (
         <>
@@ -91,6 +104,13 @@ export default function Events({
                     <Button asChild variant="outline" className="h-11">
                         <a href={`/acara/export?month=${month}`}>Unduh Excel</a>
                     </Button>
+                    <Button
+                        variant="ghost"
+                        className="h-11"
+                        onClick={() => setManaging(true)}
+                    >
+                        Kelola kategori
+                    </Button>
                 </div>
                 <Tabs
                     value={show}
@@ -114,12 +134,30 @@ export default function Events({
                             <dt className="text-sm text-muted-foreground">
                                 {label}
                             </dt>
-                            <dd className="font-semibold">
-                                {value}
-                            </dd>
+                            <dd className="font-semibold">{value}</dd>
                         </div>
                     ))}
                 </dl>
+                {byCategory.length > 1 && (
+                    <ul
+                        aria-label="Per kategori"
+                        className="divide-y rounded-xl border bg-card text-sm tabular-nums"
+                    >
+                        {byCategory.map((c) => (
+                            <li
+                                key={c.name}
+                                className="flex justify-between gap-3 px-4 py-2.5"
+                            >
+                                <span>
+                                    {c.name} · {c.count} booking
+                                </span>
+                                <span className="font-medium">
+                                    {rupiah(c.value)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 {list.length === 0 ? (
                     <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
                         Belum ada booking di bulan ini.
@@ -137,7 +175,7 @@ export default function Events({
                                             {r.title ?? r.name}
                                             <Badge variant="outline">
                                                 {r.type === 'event'
-                                                    ? 'Acara'
+                                                    ? (r.category ?? 'Acara')
                                                     : 'Dine-in'}
                                             </Badge>
                                             {r.cancelled && (
@@ -220,7 +258,14 @@ export default function Events({
                     event={editing === 'new' ? null : editing}
                     today={today}
                     billing={billing}
+                    categories={categories}
                     onClose={() => setEditing(null)}
+                />
+            )}
+            {managing && (
+                <Categories
+                    categories={categories}
+                    onClose={() => setManaging(false)}
                 />
             )}
             {cancelling && (
@@ -256,11 +301,13 @@ function EventForm({
     event,
     today,
     billing,
+    categories,
     onClose,
 }: {
     event: Row | null;
     today: string;
     billing: Record<string, string>;
+    categories: Category[];
     onClose: () => void;
 }) {
     const [form, setForm] = useState({
@@ -274,6 +321,7 @@ function EventForm({
         billing: event?.billing ?? 'unpaid',
         invoice_no: event?.invoice_no ?? '',
         note: event?.note ?? '',
+        event_category_id: String(event?.category_id ?? ''),
     });
     const [value, setValue] = useState<number | ''>(event?.value ?? '');
     const set =
@@ -315,6 +363,19 @@ function EventForm({
                         value={form.title}
                         onChange={set('title')}
                     />
+                </Field>
+                <Field label="Kategori">
+                    <Select
+                        value={form.event_category_id}
+                        onChange={set('event_category_id')}
+                    >
+                        <option value="">Tanpa kategori</option>
+                        {categories.map((c) => (
+                            <option key={c.id} value={c.id}>
+                                {c.name}
+                            </option>
+                        ))}
+                    </Select>
                 </Field>
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Nama pemesan">
@@ -404,6 +465,95 @@ function EventForm({
                     Simpan
                 </Button>
             </form>
+        </Modal>
+    );
+}
+
+function Categories({
+    categories,
+    onClose,
+}: {
+    categories: Category[];
+    onClose: () => void;
+}) {
+    const [name, setName] = useState('');
+
+    return (
+        <Modal
+            open
+            onClose={onClose}
+            title="Kategori acara"
+            description="Menghapus kategori tidak menghapus acaranya."
+        >
+            <div className="grid gap-2">
+                {categories.map((c) => (
+                    <form
+                        key={c.id}
+                        className="flex gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const next = new FormData(e.currentTarget).get(
+                                'name',
+                            );
+                            router.put(
+                                `/acara-kategori/${c.id}`,
+                                { name: next as string },
+                                keep,
+                            );
+                        }}
+                    >
+                        <Input
+                            name="name"
+                            aria-label={`Nama kategori ${c.name}`}
+                            required
+                            maxLength={60}
+                            defaultValue={c.name}
+                            className="h-11 min-w-0"
+                        />
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            className="h-11"
+                        >
+                            Simpan
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-11 text-destructive"
+                            onClick={() =>
+                                router.delete(`/acara-kategori/${c.id}`, keep)
+                            }
+                        >
+                            Hapus
+                        </Button>
+                    </form>
+                ))}
+                <form
+                    className="flex gap-2 border-t pt-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        router.post(
+                            '/acara-kategori',
+                            { name },
+                            { ...keep, onSuccess: () => setName('') },
+                        );
+                    }}
+                >
+                    <Input
+                        aria-label="Kategori baru"
+                        placeholder="Kategori baru"
+                        required
+                        maxLength={60}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="h-11 min-w-0"
+                    />
+                    <Button type="submit" className="h-11">
+                        Tambah
+                    </Button>
+                </form>
+            </div>
         </Modal>
     );
 }

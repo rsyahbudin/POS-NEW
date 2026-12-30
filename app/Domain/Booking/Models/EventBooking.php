@@ -3,6 +3,7 @@
 namespace App\Domain\Booking\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -22,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property string $billing
  * @property string|null $invoice_no
  * @property string|null $note
+ * @property int|null $event_category_id
+ * @property-read EventCategory|null $category
  * @property Carbon|null $cancelled_at
  */
 class EventBooking extends Model
@@ -29,6 +32,12 @@ class EventBooking extends Model
     public const BILLING = ['unpaid' => 'Belum bayar', 'dp' => 'DP', 'paid' => 'Lunas'];
 
     protected $guarded = [];
+
+    /** @return BelongsTo<EventCategory, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(EventCategory::class, 'event_category_id');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

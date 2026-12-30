@@ -412,7 +412,7 @@ export function DineInForm({
                                 </Field>
                             </div>
                         </FormCard>
-                        <FormCard title="Acara (kalau ada)">
+                        <FormCard title="Jenis booking">
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <Field
                                     label="Jenis"
@@ -424,7 +424,7 @@ export function DineInForm({
                                             setCategory(e.target.value)
                                         }
                                     >
-                                        <option value="">Bukan acara</option>
+                                        <option value="">Dine-in</option>
                                         {categories.map((c) => (
                                             <option key={c.id} value={c.id}>
                                                 {c.name}

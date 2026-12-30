@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Staffing;
 use App\Domain\Booking\BookingConfig;
 use App\Domain\Booking\BookingSeating;
 use App\Domain\Booking\Models\Booking;
+use App\Domain\Booking\Models\EventBooking;
 use App\Domain\Floor\Models\Area;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Reporting\BookingReports;
 use App\Domain\Settings\OutletContext;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,15 +35,18 @@ class BookingBoardController extends Controller
         $kind = $type === 'ramadan' ? 'ramadan' : 'dp';
         $areas = Area::query()->where('outlet_id', $id)->pluck('name', 'id');
 
+        // events are shown beside the dine-in guests, without their money
+        $events = EventBooking::query()->where('outlet_id', $id)->whereNull('cancelled_at');
+
         return Inertia::render('staffing/bookings', [
+            'events' => $kind === 'dp' ? (clone $events)->whereDate('date', $date)->orderBy('time')->get()
+                ->map(fn (EventBooking $e) => ['id' => $e->id, 'title' => $e->title, 'name' => $e->name, 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'note' => $e->note]) : [],
             'date' => $date,
             'type' => $type,
             'ramadan' => $ramadan,
             'today' => now()->toDateString(),
             // the next days that have anybody coming, so there is no guessing which date to open
-            'days' => Booking::query()->where('outlet_id', $id)->where('kind', $kind)->where('status', '!=', 'cancelled')->whereDate('date', '>=', now()->toDateString())
-                ->selectRaw('date, count(*) as bookings, sum(pax) as pax')->groupBy('date')->orderBy('date')->limit(30)->toBase()->get()
-                ->map(fn (object $d) => ['date' => substr((string) $d->date, 0, 10), 'bookings' => (int) $d->bookings, 'pax' => (int) $d->pax]),
+            'days' => $this->days($id, $kind),
             'menu' => array_map(fn (array $m) => ['name' => $m['name'], 'options' => $m['options'], 'qty' => $m['qty']], $reports->build($id, $date, $date, $kind)['menu']),
             // dine-in guests are seated on the day by the till, so there is no table plan for them
             'seating' => $kind === 'ramadan' ? $seating->board($id, $date) : [],
@@ -63,5 +68,19 @@ class BookingBoardController extends Controller
                     ], $b->lines),
                 ]),
         ]);
+    }
+
+    /** @return list<array{date: string, bookings: int, pax: int}> the coming days that have anybody, events included on dine-in */
+    private function days(int $outletId, string $kind): array
+    {
+        $rows = Booking::query()->where('outlet_id', $outletId)->where('kind', $kind)->where('status', '!=', 'cancelled')->whereDate('date', '>=', now()->toDateString())
+            ->selectRaw('date, count(*) as bookings, sum(pax) as pax')->groupBy('date')->toBase()->get();
+        if ($kind === 'dp') {
+            $rows = $rows->concat(EventBooking::query()->where('outlet_id', $outletId)->whereNull('cancelled_at')->whereDate('date', '>=', now()->toDateString())
+                ->selectRaw('date, count(*) as bookings, sum(pax) as pax')->groupBy('date')->toBase()->get());
+        }
+
+        return array_values($rows->groupBy(fn (object $d) => substr((string) $d->date, 0, 10))->sortKeys()->take(30)
+            ->map(fn (Collection $same, string $date) => ['date' => $date, 'bookings' => (int) $same->sum('bookings'), 'pax' => (int) $same->sum('pax')])->all());
     }
 }

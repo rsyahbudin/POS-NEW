@@ -1,11 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
 
-/** Switches between dine-in and Ramadan bookings. Out of season there is only dine-in, so nothing shows. */
+/** Switches between the kinds of booking. With only one kind to show, nothing shows. */
 export function BookingTabs({
     current,
     ramadan,
 }: {
-    current: 'dinein' | 'ramadan';
+    current: 'dinein' | 'event' | 'ramadan';
     ramadan: boolean;
 }) {
     const who = usePage().props.auth.user as unknown as {
@@ -13,26 +13,26 @@ export function BookingTabs({
         roles?: string[];
     };
 
-    if (!ramadan) {
-        return null;
-    }
-
-    const manages =
+    const can = (permission: string) =>
         !!who.roles?.includes('owner') ||
-        !!who.permissions?.includes('record-dp');
-    const sees =
-        !!who.roles?.includes('owner') ||
-        !!who.permissions?.includes('view-bookings');
+        !!who.permissions?.includes(permission);
     const tabs = [
         {
             id: 'dinein',
             label: 'Dine-in',
-            href: manages ? '/dp' : '/booking-list?type=dinein',
+            href: can('record-dp') ? '/dp' : '/booking-list?type=dinein',
         },
-        ...(sees
+        ...(can('manage-event-bookings')
+            ? [{ id: 'event', label: 'Rekap', href: '/acara' }]
+            : []),
+        ...(ramadan && can('view-bookings')
             ? [{ id: 'ramadan', label: 'Ramadhan', href: '/booking-list' }]
             : []),
     ];
+
+    if (tabs.length < 2) {
+        return null;
+    }
 
     return (
         <nav

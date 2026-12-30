@@ -31,7 +31,7 @@ class ResetTransactionData
         'bookings' => [
             'label' => 'Booking',
             'hint' => 'Semua booking beserta pembayaran DP-nya, termasuk yang tanggalnya belum lewat. Ikut terhapus bila penjualan dihapus.',
-            'tables' => ['bookings', 'booking_payments'],
+            'tables' => ['bookings', 'booking_payments', 'event_bookings'],
             'count' => 'bookings',
             'requires' => [],
         ],

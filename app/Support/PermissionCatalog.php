@@ -55,6 +55,7 @@ final class PermissionCatalog
                 'view-members' => ['label' => 'Lihat daftar member', 'hint' => 'Halaman Member: daftar, profil, riwayat poin, jumlah kunjungan dan total belanja. Berisi data pribadi, batasi ke owner dan manager.'],
                 'manage-members' => ['label' => 'Kelola member', 'hint' => 'Mengubah dan menghapus member, menyesuaikan poin, dan mengunduh data member.'],
                 'record-dp' => ['label' => 'Kelola booking dine-in', 'hint' => 'Halaman Booking Dine-in: catat, ubah, batalkan, dan catat DP. Memilih booking di tagihan cukup dengan izin Terima pembayaran.'],
+                'manage-event-bookings' => ['label' => 'Catat booking acara', 'hint' => 'Halaman Acara: catat, ubah, batalkan acara, dan lihat rekap booking per bulan. Tidak menyentuh kasir dan laporan penjualan.'],
                 'view-bookings' => ['label' => 'Lihat booking', 'hint' => 'Halaman Pesanan Booking: jumlah tamu dan menu per tanggal. Hanya lihat, tanpa nomor HP dan uang.'],
                 'seat-bookings' => ['label' => 'Atur meja booking', 'hint' => 'Pilih dan gabung meja untuk tamu booking di halaman Pesanan Booking. Tidak bisa ubah menu atau pembayaran.'],
                 'manage-bookings' => ['label' => 'Kelola booking', 'hint' => 'Halaman Booking: konfirmasi, ubah menu, atur meja, batalkan, input manual, catat DP, dan pengaturan booking.'],
@@ -120,7 +121,7 @@ final class PermissionCatalog
         'view-sales-reports', 'view-accounting', 'manage-accounting', 'view-margin-report', 'view-kitchen-report', 'view-activity-log', 'view-waste-report', 'view-purchase-report',
         'manage-menu', 'manage-bundles', 'manage-inventory', 'manage-pricing', 'manage-discount-presets', 'manage-settings', 'manage-users', 'manage-roles', 'manage-tables',
         'manage-printers', 'manage-online-payments', 'manage-suppliers', 'manage-assets', 'import-data', 'export-receipts',
-        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members', 'manage-bookings', 'view-feedback',
+        'manage-fixed-expenses', 'view-cash-ledger', 'manage-attendance', 'view-members', 'manage-members', 'manage-bookings', 'manage-event-bookings', 'view-feedback',
     ];
 
     /**
@@ -129,7 +130,7 @@ final class PermissionCatalog
      *
      * @var list<string>
      */
-    public const STAFF_DESK = ['manage-attendance', 'view-members', 'manage-members', 'manage-bookings'];
+    public const STAFF_DESK = ['manage-attendance', 'view-members', 'manage-members', 'manage-bookings', 'manage-event-bookings'];
 
     /** The page a person lands on, and returns to with the Layar kerja button. */
     public static function homeFor(?User $user): string
@@ -140,6 +141,7 @@ final class PermissionCatalog
             $user->can('receive-payment') || $user->can('create-order') => '/pos',
             $user->can('update-kitchen-status') && (bool) app(SettingsRepository::class)->get('kitchen.enabled', false) => '/kds',
             $user->can('record-dp') => '/dp',
+            $user->can('manage-event-bookings') => '/acara',
             $user->can('view-stock') => '/stock',
             $user->can('view-own-attendance') && (bool) app(SettingsRepository::class)->get('attendance.enabled', false) => '/attendance/mine',
             default => '/settings/profile',

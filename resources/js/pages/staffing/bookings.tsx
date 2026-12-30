@@ -45,6 +45,15 @@ type Props = {
     ramadan: boolean;
     today: string;
     days: { date: string; bookings: number; pax: number }[];
+    events: {
+        id: number;
+        title: string;
+        name: string;
+        time: string | null;
+        pax: number;
+        place: string | null;
+        note: string | null;
+    }[];
     tables: FloorTable[];
     seating: Seating;
     menu: Menu[];
@@ -81,6 +90,7 @@ export default function BookingBoard({
     ramadan,
     today,
     days,
+    events,
     seating,
     tables: floor,
     menu,
@@ -192,6 +202,25 @@ export default function BookingBoard({
                     </nav>
                 )}
 
+                {events.map((e) => (
+                    <section
+                        key={e.id}
+                        aria-label={`Acara ${e.title}`}
+                        className="rounded-[14px] border bg-card p-4"
+                    >
+                        <p className="font-semibold">Acara: {e.title}</p>
+                        <p className="text-sm text-muted-foreground tabular-nums">
+                            {e.time ? `${e.time} · ` : ''}
+                            {e.pax} orang · {e.name}
+                            {e.place ? ` · ${e.place}` : ''}
+                        </p>
+                        {e.note && (
+                            <p className="text-sm whitespace-pre-line">
+                                {e.note}
+                            </p>
+                        )}
+                    </section>
+                ))}
                 <dl
                     className={`grid gap-2 sm:gap-3 ${dineIn ? 'hidden' : 'grid-cols-3'}`}
                 >
@@ -287,7 +316,9 @@ export default function BookingBoard({
                         {ordered.length === 0 && (
                             <p className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground 2xl:col-span-2">
                                 {bookings.length === 0
-                                    ? 'Belum ada booking di tanggal ini.'
+                                    ? events.length > 0
+                                        ? 'Tidak ada tamu dine-in di tanggal ini.'
+                                        : 'Belum ada booking di tanggal ini.'
                                     : 'Tidak ada yang cocok.'}
                             </p>
                         )}

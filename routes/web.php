@@ -34,6 +34,7 @@ use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Kds\KdsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pos\DepositController;
+use App\Http\Controllers\Pos\EventBookingController;
 use App\Http\Controllers\Pos\MemberController as PosMemberController;
 use App\Http\Controllers\Pos\OfflineSaleController;
 use App\Http\Controllers\Pos\OrderController;
@@ -191,6 +192,13 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::post('dp/{deposit}/settle', [DepositController::class, 'settle'])->name('dp.settle');
     });
 
+    Route::middleware('permission:manage-event-bookings')->group(function () {
+        Route::get('acara', [EventBookingController::class, 'index'])->name('events');
+        Route::get('acara/export', [EventBookingController::class, 'export'])->name('events.export');
+        Route::post('acara', [EventBookingController::class, 'store'])->name('events.store');
+        Route::put('acara/{event}', [EventBookingController::class, 'update'])->name('events.update');
+        Route::post('acara/{event}/cancel', [EventBookingController::class, 'cancel'])->name('events.cancel');
+    });
     Route::post('booking-list/dinein/{deposit}/seat', [DepositController::class, 'seat'])->middleware('permission:seat-bookings|manage-bookings')->name('booking-list.seat');
 
     // Shift

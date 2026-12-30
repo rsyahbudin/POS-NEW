@@ -63,11 +63,12 @@ export const top: Item[] = [
         href: '/dp',
         paths: [
             { href: '/dp', permission: 'record-dp' },
+            { href: '/acara', permission: 'manage-event-bookings' },
             { href: '/booking-list', permission: 'view-bookings' },
         ],
-        match: ['/dp', '/booking-list'],
+        match: ['/dp', '/acara', '/booking-list'],
         icon: CalendarCheck,
-        permission: ['record-dp', 'view-bookings'],
+        permission: ['record-dp', 'manage-event-bookings', 'view-bookings'],
     },
     {
         title: 'Dapur (KDS)',

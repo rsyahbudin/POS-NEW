@@ -42,7 +42,7 @@ class ItemBuilder
             if (! $product->is_active || ! $product->category->is_active || ! $product->isOnSale($today) || ! $product->category->isOnSale($today)) {
                 throw new OrderException("{$product->name} tidak dijual.");
             }
-            if ($fromQr && (! $product->show_in_qr || ! $product->category->show_in_qr)) {
+            if ($fromQr && (! $product->show_in_qr || ! $product->category->show_in_qr || $product->category->booking_only)) {
                 throw new OrderException("{$product->name} tidak dijual lewat QR. Pesan lewat kasir.");
             }
             if (! $advance && ! $product->is_available) {

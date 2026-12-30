@@ -54,6 +54,13 @@ type Props = {
         pax: number;
         place: string | null;
         note: string | null;
+        lines: {
+            name: string;
+            qty: number;
+            note: string | null;
+            options: string[];
+        }[];
+        printed: boolean;
     }[];
     tables: FloorTable[];
     seating: Seating;
@@ -220,6 +227,27 @@ export default function BookingBoard({
                             <p className="text-sm whitespace-pre-line">
                                 {e.note}
                             </p>
+                        )}
+                        {e.lines.length > 0 && (
+                            <div className="mt-2 grid gap-2">
+                                <OrderLines lines={e.lines} />
+                                {maySeat && (
+                                    <Button
+                                        className="h-12 w-full"
+                                        onClick={() =>
+                                            router.post(
+                                                `/acara/${e.id}/print`,
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        {e.printed
+                                            ? 'Cetak ulang pesanan'
+                                            : 'Cetak pesanan'}
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </section>
                 ))}

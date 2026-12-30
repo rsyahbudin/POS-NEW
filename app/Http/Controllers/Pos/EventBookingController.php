@@ -8,9 +8,13 @@ use App\Domain\Booking\BookingService;
 use App\Domain\Booking\Models\EventBooking;
 use App\Domain\Booking\Models\EventCategory;
 use App\Domain\Ordering\DailyCounter;
+use App\Domain\Ordering\Exceptions\OrderException;
+use App\Domain\Printing\PrintDispatcher;
 use App\Domain\Settings\OutletContext;
 use App\Exports\ReportSheet;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\MenuPresenter;
 use App\Support\Audit;
 use App\Support\ReportFile;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response as FileResponse;
 /** Writes events down and lists them with the dine-in bookings of a month. */
 class EventBookingController extends Controller
 {
-    public function __construct(private OutletContext $outlet, private BookingRecap $recap) {}
+    public function __construct(private OutletContext $outlet, private BookingRecap $recap, private BookingService $bookings) {}
 
     public function index(Request $request, BookingConfig $config): Response
     {
@@ -37,6 +41,8 @@ class EventBookingController extends Controller
             'rows' => $this->recap->month($this->outlet->id(), $month),
             'billing' => EventBooking::BILLING,
             'categories' => EventCategory::query()->orderBy('name')->get(['id', 'name']),
+            // loaded only when the form is opened: the whole menu is heavy
+            'menu' => Inertia::optional(fn () => MenuPresenter::categories($this->outlet->id(), withBookingOnly: true)),
         ]);
     }
 
@@ -47,9 +53,9 @@ class EventBookingController extends Controller
         Audit::log('booking.exported', null, ['month' => $month], $request->user());
 
         return ReportFile::download('xlsx', "Rekap booking {$month}", [
-            new ReportSheet('Booking', "Bulan {$month}", ['Tanggal', 'Jam', 'Jenis', 'Kode', 'Kategori', 'Acara', 'Nama', 'Nomor HP', 'Orang', 'Tempat', 'Nilai (Rp)', 'Pembayaran', 'No. invoice', 'Status', 'Catatan'],
+            new ReportSheet('Booking', "Bulan {$month}", ['Tanggal', 'Jam', 'Jenis', 'Bayar', 'Kode', 'Kategori', 'Acara', 'Nama', 'Nomor HP', 'Orang', 'Tempat', 'Nilai (Rp)', 'Pembayaran', 'No. invoice', 'Status', 'Catatan'],
                 array_map(fn (array $r) => [
-                    $r['date'], $r['time'], $r['type'] === 'event' ? 'Acara' : 'Dine-in', $r['code'], $r['category'], $r['title'], $r['name'], $r['phone'], $r['pax'], $r['place'], $r['value'],
+                    $r['date'], $r['time'], $r['event'] ? 'Acara' : 'Dine-in', $r['via'] === 'kasir' ? 'Kasir' : 'Invoice', $r['code'], $r['category'], $r['title'], $r['name'], $r['phone'], $r['pax'], $r['place'], $r['value'],
                     EventBooking::BILLING[$r['billing'] ?? ''] ?? '', $r['invoice_no'], $r['cancelled'] ? 'Batal' : 'Jalan', $r['note'],
                 ], $rows)),
             new ReportSheet('Per kategori', "Bulan {$month} (tanpa yang batal)", ['Kategori', 'Booking', 'Orang', 'Nilai (Rp)'], $this->byCategory($rows)),
@@ -89,6 +95,26 @@ class EventBookingController extends Controller
         return back()->with('success', 'Acara dibatalkan.');
     }
 
+    /** Sends an invoiced event's menu to the bar and kitchen printers. No bill is made. */
+    public function print(Request $request, PrintDispatcher $printers, int $event): RedirectResponse
+    {
+        $booking = $this->find($event);
+        if ($booking->cancelled_at !== null || ($booking->lines ?? []) === []) {
+            throw new OrderException('Acara ini tidak punya pesanan untuk dicetak.');
+        }
+        $sent = $printers->advance($booking->outlet_id, [
+            'label' => $booking->title, 'number' => $booking->code, 'type' => 'ACARA', 'customer' => $booking->name,
+            'by' => $request->user()?->name, 'reprint' => $booking->printed_at !== null,
+        ], array_column($booking->lines ?? [], 'row'));
+        if ($sent === 0) {
+            throw new OrderException('Belum ada printer dapur atau bar yang aktif untuk pesanan ini.');
+        }
+        $booking->update(['printed_at' => now()]);
+        Audit::log('booking.event_printed', $booking, ['code' => $booking->code], $request->user());
+
+        return back()->with('success', 'Pesanan dikirim ke printer.');
+    }
+
     /**
      * @param  list<array<string, mixed>>  $rows
      * @return list<array{string, int, int, int}>
@@ -100,7 +126,7 @@ class EventBookingController extends Controller
             if ($r['cancelled']) {
                 continue;
             }
-            $name = $r['type'] === 'dinein' ? 'Dine-in' : (string) ($r['category'] ?? 'Tanpa kategori');
+            $name = ! $r['event'] ? 'Dine-in' : (string) ($r['category'] ?? 'Tanpa kategori');
             $totals[$name] ??= [$name, 0, 0, 0];
             $totals[$name][1]++;
             $totals[$name][2] += (int) $r['pax'];
@@ -113,7 +139,8 @@ class EventBookingController extends Controller
     /** @return array<string, mixed> */
     private function details(Request $request): array
     {
-        $data = $request->validate([
+        $items = array_filter(BookingController::rules(), fn (string $key) => str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
+        $data = $request->validate(['items' => ['sometimes', 'array', 'max:200']] + $items + [
             'title' => ['required', 'string', 'max:120'], 'name' => ['required', 'string', 'max:80'], 'phone' => ['nullable', 'string', 'max:20'],
             'date' => ['required', 'date_format:Y-m-d'], 'time' => ['nullable', 'date_format:H:i'], 'pax' => ['required', 'integer', 'min:1', 'max:5000'],
             'place' => ['nullable', 'string', 'max:100'], 'value' => ['nullable', 'integer', 'min:0'], 'billing' => ['required', Rule::in(array_keys(EventBooking::BILLING))],
@@ -122,6 +149,14 @@ class EventBookingController extends Controller
         ]);
         if (filled($data['phone'] ?? null)) {
             $data['phone'] = BookingService::whatsapp($data['phone']);
+        }
+
+        if (array_key_exists('items', $data)) {
+            $items = array_values($data['items']);
+            $lines = $items === [] ? [] : $this->bookings->lines($this->outlet->id(), $data['date'], $items, null);
+            $data['lines'] = $lines;
+            $data['total'] = $lines === [] ? 0 : $this->bookings->total($this->outlet->id(), array_column($lines, 'row'));
+            unset($data['items']);
         }
 
         return $data;

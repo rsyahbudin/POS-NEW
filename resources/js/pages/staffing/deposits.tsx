@@ -1,10 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrivalModal } from '@/components/pos/arrival-modal';
 import type { FloorTable } from '@/components/pos/arrival-modal';
 import { OrderLines } from '@/components/pos/booking-seating';
 import { BookingTabs } from '@/components/pos/booking-tabs';
+import { MenuLines, savedItems } from '@/components/pos/menu-lines';
+import type { SavedLine } from '@/components/pos/menu-lines';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -17,9 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
-import { Picker } from '@/pages/qr/menu';
-import type { Line } from '@/pages/qr/menu';
-import type { Category, Product } from '@/types/pos';
+import type { Category } from '@/types/pos';
 
 type Booking = {
     id: number;
@@ -41,14 +41,9 @@ type Booking = {
     total: number;
     menu_sent: boolean;
     lines: SavedLine[];
-};
-type Request = Record<string, unknown> & { qty: number };
-type SavedLine = {
-    request: Request;
-    name: string;
-    qty: number;
-    options: string[];
-    note: string | null;
+    title: string | null;
+    category_id: number | null;
+    category: string | null;
 };
 type Method = { id: number; name: string; type: string };
 type Props = {
@@ -61,6 +56,7 @@ type Props = {
     ramadan: boolean;
     tables: FloorTable[];
     menu?: Category[];
+    categories: { id: number; name: string }[];
 };
 type Money = { amount: number | ''; method: string; paidOn: string };
 
@@ -103,6 +99,7 @@ export default function Deposits({
     ramadan,
     tables,
     menu,
+    categories,
 }: Props) {
     const who = usePage().props.auth.user as unknown as {
         permissions?: string[];
@@ -116,7 +113,17 @@ export default function Deposits({
     const [arriving, setArriving] = useState<Booking | null>(null);
     const [view, setView] = useState<'waiting' | 'done'>('waiting');
     const [query, setQuery] = useState('');
-    const [editing, setEditing] = useState<Booking | 'new' | null>(null);
+    // the recap page sends people here to write down an event paid at the till
+    const fromRecap = usePage().url.includes('new=acara');
+    const [editing, setEditing] = useState<Booking | 'new' | null>(
+        fromRecap ? 'new' : null,
+    );
+
+    useEffect(() => {
+        if (fromRecap) {
+            router.reload({ only: ['menu'] });
+        }
+    }, [fromRecap]);
     const [paying, setPaying] = useState<Booking | null>(null);
     const [ending, setEnding] = useState<Booking | null>(null);
     const needle = query.trim().toLowerCase();
@@ -141,6 +148,7 @@ export default function Deposits({
                 today={today}
                 methods={methods}
                 menu={menu}
+                categories={categories}
                 onClose={() => setEditing(null)}
             />
         );
@@ -226,6 +234,13 @@ export default function Deposits({
                                                         Lewat tanggal
                                                     </Badge>
                                                 )}
+                                            {(b.category || b.title) && (
+                                                <Badge variant="outline">
+                                                    {[b.category, b.title]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                </Badge>
+                                            )}
                                             {b.cancelled && (
                                                 <Badge variant="outline">
                                                     Batal
@@ -410,9 +425,11 @@ function BookingForm({
     today,
     methods,
     menu,
+    categories,
     onClose,
 }: {
     booking: Booking | null;
+    categories: { id: number; name: string }[];
     today: string;
     methods: Method[];
     menu?: Category[];
@@ -424,50 +441,18 @@ function BookingForm({
     const [date, setDate] = useState(booking?.date ?? '');
     const [pax, setPax] = useState(booking ? String(booking.pax) : '');
     const [note, setNote] = useState(booking?.note ?? '');
-    const [items, setItems] = useState(() =>
-        (booking?.lines ?? []).map((l, i) => ({
-            key: `saved-${i}`,
-            request: l.request,
-            name: [l.name, ...l.options].join(' · '),
-        })),
+    const [items, setItems] = useState(() => savedItems(booking?.lines ?? []));
+    const [title, setTitle] = useState(booking?.title ?? '');
+    const [category, setCategory] = useState(
+        String(booking?.category_id ?? ''),
     );
     const [money, setMoney] = useState<Money>({
         amount: '',
         method: firstMethod(methods),
         paidOn: today,
     });
-    const [query, setQuery] = useState('');
-    const [picking, setPicking] = useState<Product | null>(null);
     const [busy, setBusy] = useState(false);
     const locked = !!booking?.menu_sent;
-    const needle = query.trim().toLowerCase();
-    const found = needle
-        ? (menu ?? [])
-              .flatMap((c) => c.products)
-              .filter((p) => p.name.toLowerCase().includes(needle))
-              .slice(0, 12)
-        : [];
-
-    const add = (line: Line) => {
-        setItems((all) => [
-            ...all,
-            {
-                key: line.key,
-                request: {
-                    product_id: line.product.id,
-                    variant_id: line.variantId,
-                    modifier_ids: line.modifierIds,
-                    parts: line.parts,
-                    qty: line.qty,
-                    note: line.note || null,
-                },
-                name: line.label,
-            },
-        ]);
-        setPicking(null);
-        setQuery('');
-    };
-
     const submit = (e: FormEvent) => {
         e.preventDefault();
         const details = {
@@ -476,6 +461,8 @@ function BookingForm({
             date,
             pax,
             note,
+            title,
+            event_category_id: category,
             items: items.map((i) => i.request),
         } as never as Record<string, string>;
 
@@ -561,6 +548,37 @@ function BookingForm({
                                 />
                             </Field>
                         </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Field
+                                label="Acara (boleh kosong)"
+                                error={errors.event_category_id}
+                            >
+                                <Select
+                                    value={category}
+                                    onChange={(e) =>
+                                        setCategory(e.target.value)
+                                    }
+                                >
+                                    <option value="">Bukan acara</option>
+                                    {categories.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </Field>
+                            <Field
+                                label="Nama acara (boleh kosong)"
+                                error={errors.title}
+                            >
+                                <Input
+                                    className="h-11"
+                                    maxLength={120}
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                />
+                            </Field>
+                        </div>
                         {!booking && (
                             <MoneyFields
                                 label="DP (boleh kosong)"
@@ -578,107 +596,13 @@ function BookingForm({
                             />
                         </Field>
                     </div>
-                    <div className="grid content-start gap-3 rounded-2xl border bg-card p-4">
-                        <p className="font-semibold">Pesanan (boleh kosong)</p>
-                        {locked && (
-                            <p className="text-sm text-muted-foreground">
-                                Sudah masuk tagihan. Ubah lewat kasir.
-                            </p>
-                        )}
-                        {items.map((i) => (
-                            <div
-                                key={i.key}
-                                className="flex items-center justify-between gap-2 text-sm"
-                            >
-                                <span className="flex min-w-0 items-center gap-2">
-                                    <Input
-                                        aria-label={`Jumlah ${i.name}`}
-                                        inputMode="numeric"
-                                        className="h-11 w-16 text-center"
-                                        disabled={locked}
-                                        value={i.request.qty || ''}
-                                        onChange={(e) => {
-                                            const qty = Math.min(
-                                                999,
-                                                Number(
-                                                    e.target.value.replace(
-                                                        /\D/g,
-                                                        '',
-                                                    ),
-                                                ),
-                                            );
-                                            setItems((all) =>
-                                                all.map((x) =>
-                                                    x.key === i.key
-                                                        ? {
-                                                              ...x,
-                                                              request: {
-                                                                  ...x.request,
-                                                                  qty,
-                                                              },
-                                                          }
-                                                        : x,
-                                                ),
-                                            );
-                                        }}
-                                    />
-                                    {i.name}
-                                </span>
-                                {!locked && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="h-11"
-                                        onClick={() =>
-                                            setItems((all) =>
-                                                all.filter(
-                                                    (x) => x.key !== i.key,
-                                                ),
-                                            )
-                                        }
-                                    >
-                                        Hapus
-                                    </Button>
-                                )}
-                            </div>
-                        ))}
-                        {!locked && (
-                            <>
-                                <Input
-                                    aria-label="Cari menu"
-                                    placeholder={
-                                        menu ? 'Cari menu' : 'Memuat menu…'
-                                    }
-                                    className="h-11"
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                />
-                                {needle && menu && found.length === 0 && (
-                                    <p className="text-sm text-muted-foreground">
-                                        Menu tidak ditemukan.
-                                    </p>
-                                )}
-                                <div className="flex flex-wrap gap-2">
-                                    {found.map((p) => (
-                                        <Button
-                                            key={p.id}
-                                            type="button"
-                                            variant="outline"
-                                            className="h-11"
-                                            onClick={() => setPicking(p)}
-                                        >
-                                            {p.name} · {rupiah(p.price)}
-                                        </Button>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                        {itemError && (
-                            <p className="text-sm text-destructive">
-                                {itemError}
-                            </p>
-                        )}
-                    </div>
+                    <MenuLines
+                        menu={menu}
+                        items={items}
+                        setItems={setItems}
+                        locked={locked}
+                        error={itemError}
+                    />
                 </div>
                 <Button
                     type="submit"
@@ -692,14 +616,6 @@ function BookingForm({
                     {busy ? 'Menyimpan…' : 'Simpan booking'}
                 </Button>
             </form>
-            {picking && (
-                <Picker
-                    product={picking}
-                    maxQty={999}
-                    onClose={() => setPicking(null)}
-                    onAdd={add}
-                />
-            )}
         </>
     );
 }

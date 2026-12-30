@@ -203,6 +203,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::put('acara-kategori/{category}', [EventCategoryController::class, 'update'])->name('event-categories.update');
         Route::delete('acara-kategori/{category}', [EventCategoryController::class, 'destroy'])->name('event-categories.destroy');
     });
+    Route::post('acara/{event}/print', [EventBookingController::class, 'print'])->middleware('permission:manage-event-bookings|seat-bookings')->name('events.print');
     Route::post('booking-list/dinein/{deposit}/seat', [DepositController::class, 'seat'])->middleware('permission:seat-bookings|manage-bookings')->name('booking-list.seat');
 
     // Shift

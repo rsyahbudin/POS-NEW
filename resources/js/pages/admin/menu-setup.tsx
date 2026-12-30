@@ -16,6 +16,7 @@ export type CategoryRow = {
     station_id: number | null;
     target_margin: number | null;
     show_in_qr: boolean;
+    booking_only: boolean;
     tax_exempt: boolean;
     is_active: boolean;
     sell_from: string | null;
@@ -224,6 +225,11 @@ export function CategoriesTab({
                                         'show_in_qr',
                                         'Tampil di QR meja',
                                         'Matikan agar kategori ini hanya muncul di kasir.',
+                                    ],
+                                    [
+                                        'booking_only',
+                                        'Hanya untuk booking',
+                                        'Untuk paket acara: muncul saat mencatat booking, tidak di kasir dan QR meja.',
                                     ],
                                     [
                                         'tax_exempt',

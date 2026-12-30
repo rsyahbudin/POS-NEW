@@ -23,6 +23,9 @@ use Illuminate\Support\Carbon;
  * @property string $billing
  * @property string|null $invoice_no
  * @property string|null $note
+ * @property list<array{request: array<string, mixed>, row: array<string, mixed>}>|null $lines
+ * @property int $total
+ * @property Carbon|null $printed_at
  * @property int|null $event_category_id
  * @property-read EventCategory|null $category
  * @property Carbon|null $cancelled_at
@@ -42,6 +45,6 @@ class EventBooking extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['date' => 'date', 'cancelled_at' => 'datetime', 'value' => 'integer'];
+        return ['date' => 'date', 'cancelled_at' => 'datetime', 'value' => 'integer', 'lines' => 'array', 'total' => 'integer', 'printed_at' => 'datetime'];
     }
 }

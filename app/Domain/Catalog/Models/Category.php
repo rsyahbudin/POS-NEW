@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property int|null $station_id
  * @property bool $show_in_qr
+ * @property bool $booking_only
  * @property bool $is_active
  * @property bool $tax_exempt
  * @property Carbon|null $sell_from
@@ -30,7 +31,7 @@ class Category extends Model
 
     protected function casts(): array
     {
-        return ['show_in_qr' => 'boolean', 'is_active' => 'boolean', 'tax_exempt' => 'boolean', 'sell_from' => 'date', 'sell_until' => 'date'];
+        return ['show_in_qr' => 'boolean', 'booking_only' => 'boolean', 'is_active' => 'boolean', 'tax_exempt' => 'boolean', 'sell_from' => 'date', 'sell_until' => 'date'];
     }
 
     /**

@@ -17,19 +17,37 @@ class BookingRecap
 
         $events = EventBooking::query()->with('category:id,name')->where('outlet_id', $outletId)->whereBetween('date', [$from, $to])->get()
             ->map(fn (EventBooking $e) => [
-                'type' => 'event', 'id' => $e->id, 'code' => $e->code, 'title' => $e->title, 'name' => $e->name, 'phone' => $e->phone,
-                'date' => $e->date->format('Y-m-d'), 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'value' => $e->value,
+                'type' => 'event', 'event' => true, 'via' => 'invoice', 'id' => $e->id, 'code' => $e->code, 'title' => $e->title, 'name' => $e->name, 'phone' => $e->phone,
+                'date' => $e->date->format('Y-m-d'), 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'value' => $e->value ?? ($e->total ?: null), 'entered_value' => $e->value, 'total' => $e->total,
+                'lines' => BookingRecap::lines($e->lines ?? []), 'printed' => $e->printed_at !== null,
                 'category_id' => $e->event_category_id, 'category' => $e->category?->name, 'billing' => $e->billing, 'invoice_no' => $e->invoice_no, 'note' => $e->note, 'cancelled' => $e->cancelled_at !== null,
             ]);
-        $dineIn = Booking::query()->with('order:id,status,grand_total')->where('outlet_id', $outletId)->where('kind', 'dp')->whereBetween('date', [$from, $to])->get()
+        $dineIn = Booking::query()->with(['order:id,status,grand_total', 'eventCategory:id,name'])->where('outlet_id', $outletId)->where('kind', 'dp')->whereBetween('date', [$from, $to])->get()
             ->map(fn (Booking $b) => [
-                'type' => 'dinein', 'id' => $b->id, 'code' => $b->code, 'title' => null, 'name' => $b->name, 'phone' => $b->phone,
+                'type' => 'dinein', 'event' => $b->title !== null || $b->event_category_id !== null, 'via' => 'kasir', 'id' => $b->id, 'code' => $b->code, 'title' => $b->title, 'name' => $b->name, 'phone' => $b->phone,
                 'date' => $b->date->format('Y-m-d'), 'time' => null, 'pax' => $b->pax, 'place' => null,
                 // what the guests were billed, once they have a bill
                 'value' => $b->order && $b->order->status !== OrderStatus::Cancelled ? $b->order->grand_total : null,
-                'category_id' => null, 'category' => null, 'billing' => null, 'invoice_no' => null, 'note' => $b->note, 'cancelled' => $b->status === 'cancelled',
+                'category_id' => $b->event_category_id, 'category' => $b->eventCategory?->name, 'billing' => null, 'invoice_no' => null, 'note' => $b->note, 'cancelled' => $b->status === 'cancelled',
             ]);
 
         return array_values($events->concat($dineIn)->sortBy(fn (array $r) => $r['date'].' '.($r['time'] ?? '99:99'))->values()->all());
+    }
+
+    /**
+     * What has to be made, without prices.
+     *
+     * @param  list<array{request: array<string, mixed>, row: array<string, mixed>}>  $lines
+     * @return list<array{request: array<string, mixed>, name: string, qty: int, note: string|null, options: list<string>}>
+     */
+    public static function lines(array $lines): array
+    {
+        return array_map(fn (array $l) => [
+            'request' => $l['request'], 'name' => $l['row']['name_snapshot'], 'qty' => $l['row']['qty'], 'note' => $l['row']['note'],
+            'options' => array_values([
+                ...array_column($l['row']['modifiers_snapshot'] ?? [], 'name'),
+                ...array_map(fn (array $p) => trim($p['name'].($p['modifiers'] ?? [] ? ' ('.implode(', ', $p['modifiers']).')' : '')), $l['row']['bundle_snapshot'] ?? []),
+            ]),
+        ], $lines);
     }
 }

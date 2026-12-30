@@ -21,13 +21,14 @@ class MenuPresenter
 {
     /**
      * @param  list<int>|null  $only  limit to these category ids (booking menu)
+     * @param  bool  $withBookingOnly  also the categories kept for bookings, such as event packages
      * @return array<int, mixed>
      */
-    public static function categories(int $outletId, bool $forQr = false, ?string $date = null, ?array $only = null): array
+    public static function categories(int $outletId, bool $forQr = false, ?string $date = null, ?array $only = null, bool $withBookingOnly = false): array
     {
         $today = $date ?? BusinessDate::for();
 
-        return Category::query()->where('outlet_id', $outletId)->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->when($only !== null, fn ($q) => $q->whereIn('id', $only ?? []))->orderBy('sort')->orderBy('id')
+        return Category::query()->where('outlet_id', $outletId)->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->when($only !== null, fn ($q) => $q->whereIn('id', $only ?? []))->when($only === null && ! $withBookingOnly, fn ($q) => $q->where('booking_only', false))->orderBy('sort')->orderBy('id')
             ->with(['products' => fn ($q) => $q->where('is_active', true)->onSale($today)->when($forQr, fn ($q) => $q->where('show_in_qr', true))->orderByDesc('is_favorite')->orderBy('sort')->orderBy('name')->with(['variants', 'modifierGroups.modifiers', 'bundleItems.product.variants', 'bundleItems.product.modifierGroups.modifiers', 'bundleItems.variant', 'bundleItems.category.products' => fn ($pq) => $pq->where('is_active', true)->where('is_bundle', false)->onSale($today)->orderBy('sort')->orderBy('name')->with(['variants', 'modifierGroups.modifiers'])])])
             ->get()
             ->map(fn (Category $c) => [

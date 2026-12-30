@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Staffing;
 
 use App\Domain\Booking\BookingConfig;
+use App\Domain\Booking\BookingRecap;
 use App\Domain\Booking\BookingSeating;
 use App\Domain\Booking\Models\Booking;
 use App\Domain\Booking\Models\EventBooking;
@@ -40,7 +41,8 @@ class BookingBoardController extends Controller
 
         return Inertia::render('staffing/bookings', [
             'events' => $kind === 'dp' ? (clone $events)->whereDate('date', $date)->with('category:id,name')->orderBy('time')->get()
-                ->map(fn (EventBooking $e) => ['id' => $e->id, 'title' => $e->title, 'category' => $e->category?->name, 'name' => $e->name, 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'note' => $e->note]) : [],
+                ->map(fn (EventBooking $e) => ['id' => $e->id, 'title' => $e->title, 'category' => $e->category?->name, 'name' => $e->name, 'time' => $e->time, 'pax' => $e->pax, 'place' => $e->place, 'note' => $e->note,
+                    'lines' => BookingRecap::lines($e->lines ?? []), 'printed' => $e->printed_at !== null]) : [],
             'date' => $date,
             'type' => $type,
             'ramadan' => $ramadan,
@@ -51,9 +53,10 @@ class BookingBoardController extends Controller
             // dine-in guests are seated on the day by the till, so there is no table plan for them
             'seating' => $kind === 'ramadan' ? $seating->board($id, $date) : [],
             'tables' => $kind === 'dp' ? $seating->floor($id) : [],
-            'bookings' => Booking::query()->with('order.table')->where('outlet_id', $id)->where('kind', $kind)->whereDate('date', $date)->where('status', '!=', 'cancelled')
+            'bookings' => Booking::query()->with(['order.table', 'eventCategory:id,name'])->where('outlet_id', $id)->where('kind', $kind)->whereDate('date', $date)->where('status', '!=', 'cancelled')
                 ->orderBy('created_at')->get()->map(fn (Booking $b) => [
                     'id' => $b->id, 'code' => $b->code, 'name' => $b->name, 'pax' => $b->pax, 'status' => $b->status, 'note' => $b->note,
+                    'title' => implode(' · ', array_filter([$b->eventCategory?->name, $b->title])),
                     'table_ids' => $b->table_ids ?? [], 'sent' => $b->sent_at !== null,
                     // a dine-in guest is seated once their booking sits on a bill
                     'table' => $b->order && $b->order->status !== OrderStatus::Cancelled ? $b->order->table?->name : null,

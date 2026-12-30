@@ -49,7 +49,7 @@ class MenuController extends Controller
         $canRecipe = (bool) $user?->can('manage-inventory');
 
         return Inertia::render('admin/menu', [
-            'categories' => Category::query()->where('outlet_id', $id)->with('printers:id')->orderBy('sort')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sort' => $c->sort, 'show_in_qr' => $c->show_in_qr, 'tax_exempt' => $c->tax_exempt, 'is_active' => $c->is_active, 'sell_from' => $c->sell_from?->toDateString(), 'sell_until' => $c->sell_until?->toDateString(), 'station_id' => $c->station_id, 'target_margin' => $c->target_margin, 'printer_ids' => $c->printers->pluck('id')->all()]),
+            'categories' => Category::query()->where('outlet_id', $id)->with('printers:id')->orderBy('sort')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'sort' => $c->sort, 'show_in_qr' => $c->show_in_qr, 'booking_only' => $c->booking_only, 'tax_exempt' => $c->tax_exempt, 'is_active' => $c->is_active, 'sell_from' => $c->sell_from?->toDateString(), 'sell_until' => $c->sell_until?->toDateString(), 'station_id' => $c->station_id, 'target_margin' => $c->target_margin, 'printer_ids' => $c->printers->pluck('id')->all()]),
             'printers' => Printer::query()->where('outlet_id', $id)->forRole('ticket')->orderBy('id')->get(['id', 'name']),
             'stations' => Station::query()->where('outlet_id', $id)->orderBy('sort')->get(['id', 'name', 'is_active']),
             'products' => Product::query()->where('outlet_id', $id)->with(array_filter([
@@ -96,7 +96,7 @@ class MenuController extends Controller
 
     public function saveCategory(Request $request, ?Category $category = null): RedirectResponse
     {
-        $data = $request->validate(['name' => 'required|string|max:60', 'sort' => 'nullable|integer|min:0', 'show_in_qr' => 'sometimes|boolean', 'tax_exempt' => 'sometimes|boolean', 'is_active' => 'sometimes|boolean', 'sell_from' => 'sometimes|nullable|date', 'sell_until' => 'sometimes|nullable|date|after_or_equal:sell_from', 'target_margin' => 'nullable|integer|between:10,90', 'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $this->outlet->id())]]);
+        $data = $request->validate(['name' => 'required|string|max:60', 'sort' => 'nullable|integer|min:0', 'show_in_qr' => 'sometimes|boolean', 'booking_only' => 'sometimes|boolean', 'tax_exempt' => 'sometimes|boolean', 'is_active' => 'sometimes|boolean', 'sell_from' => 'sometimes|nullable|date', 'sell_until' => 'sometimes|nullable|date|after_or_equal:sell_from', 'target_margin' => 'nullable|integer|between:10,90', 'station_id' => ['nullable', Rule::exists('stations', 'id')->where('outlet_id', $this->outlet->id())]]);
         $category ? $category->update($data) : Category::create($data + ['outlet_id' => $this->outlet->id()]);
 
         return back()->with('success', 'Kategori disimpan.');

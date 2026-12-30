@@ -3,6 +3,11 @@
 use App\Domain\Accounting\Models\JournalEntry;
 use App\Domain\Booking\Models\EventBooking;
 use App\Domain\Booking\Models\EventCategory;
+use App\Domain\Catalog\Models\Product;
+use App\Domain\Ordering\Models\Order;
+use App\Domain\Printing\Models\Printer;
+use App\Domain\Printing\Models\PrintJob;
+use App\Http\Presenters\MenuPresenter;
 
 function eventData(array $extra = []): array
 {
@@ -50,4 +55,37 @@ it('keeps the event categories and leaves events in place when one is removed', 
     expect(EventBooking::query()->firstOrFail()->event_category_id)->toBeNull();
 
     $this->actingAs(userWithRole('waiter'))->post('/acara-kategori', ['name' => 'X'])->assertForbidden();
+});
+
+it('keeps a booking-only package off the till menu and prints an invoiced event to the kitchen', function () {
+    $product = Product::query()->where('is_bundle', false)->whereDoesntHave('variants')->whereDoesntHave('modifierGroups')->firstOrFail();
+    $product->category->update(['booking_only' => true]);
+    Printer::create(['outlet_id' => $product->outlet_id, 'name' => 'Dapur', 'kind' => 'ticket', 'paper_width' => 58, 'copies' => 1]);
+    $manager = userWithRole('manager');
+    $names = fn (array $menu) => collect($menu)->flatMap(fn ($c) => $c['products'])->pluck('name')->all();
+    expect($names(MenuPresenter::categories($product->outlet_id)))->not->toContain($product->name)
+        ->and($names(MenuPresenter::categories($product->outlet_id, true)))->not->toContain($product->name)
+        ->and($names(MenuPresenter::categories($product->outlet_id, withBookingOnly: true)))->toContain($product->name);
+
+    $this->actingAs($manager)->post('/acara', eventData(['value' => null, 'items' => [['product_id' => $product->id, 'qty' => 30]]]))->assertSessionHasNoErrors();
+    $event = EventBooking::query()->firstOrFail();
+    expect($event->total)->toBeGreaterThan(0)->and($event->lines)->toHaveCount(1);
+    $this->get('/acara')->assertInertia(fn ($p) => $p->where('rows.0.value', $event->total)->where('rows.0.lines.0.qty', 30));
+
+    $this->actingAs(userWithRole('waiter'))->post("/acara/{$event->id}/print")->assertSessionHas('success');
+    $job = PrintJob::query()->sole();
+    expect($job->payload['type'])->toBe('ACARA')->and($job->payload['items'][0]['qty'])->toBe(30)
+        ->and($event->fresh()?->printed_at)->not->toBeNull()->and(Order::query()->count())->toBe(0);
+});
+
+it('writes down an event paid at the till as a dine-in booking with its name and category', function () {
+    $cashier = userWithRole('cashier');
+    $category = EventCategory::query()->where('name', 'Arisan')->firstOrFail();
+    $this->actingAs($cashier)->post('/dp', [
+        'name' => 'Sari', 'phone' => '081234567890', 'date' => now()->toDateString(), 'pax' => 20,
+        'title' => 'Arisan bulanan', 'event_category_id' => $category->id,
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs(userWithRole('manager'))->get('/acara')->assertInertia(fn ($p) => $p->where('rows.0.event', true)
+        ->where('rows.0.via', 'kasir')->where('rows.0.category', 'Arisan')->where('rows.0.title', 'Arisan bulanan'));
 });

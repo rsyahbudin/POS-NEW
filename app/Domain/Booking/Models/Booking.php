@@ -36,6 +36,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property-read Order|null $order
  * @property-read Collection<int, BookingPayment> $payments
+ * @property string|null $title
+ * @property int|null $event_category_id
+ * @property-read EventCategory|null $eventCategory
  */
 class Booking extends Model
 {
@@ -62,5 +65,11 @@ class Booking extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(BookingPayment::class);
+    }
+
+    /** @return BelongsTo<EventCategory, $this> */
+    public function eventCategory(): BelongsTo
+    {
+        return $this->belongsTo(EventCategory::class, 'event_category_id');
     }
 }

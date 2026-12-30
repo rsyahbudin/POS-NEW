@@ -6,6 +6,7 @@ use App\Domain\Booking\BookingConfig;
 use App\Domain\Booking\BookingSeating;
 use App\Domain\Booking\CounterDeposits;
 use App\Domain\Booking\Models\Booking;
+use App\Domain\Booking\Models\EventCategory;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Payment\Enums\PaymentMethodType;
 use App\Domain\Payment\Models\PaymentMethod;
@@ -19,6 +20,7 @@ use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,7 +43,8 @@ class DepositController extends Controller
             'tables' => app(BookingSeating::class)->floor($id),
             'ramadan' => $this->config->inSeason($id),
             // loaded only when the form is opened: the whole menu is heavy
-            'menu' => Inertia::optional(fn () => MenuPresenter::categories($id)),
+            'menu' => Inertia::optional(fn () => MenuPresenter::categories($id, withBookingOnly: true)),
+            'categories' => EventCategory::query()->orderBy('name')->get(['id', 'name']),
             'waiting' => $all->where('active', true)->values(),
             'done' => $all->where('active', false)->filter(fn (array $d) => str_starts_with($d['date'], $month))->sortByDesc('date')->values(),
             'methods' => PaymentMethod::query()->where('outlet_id', $id)->where('is_active', true)
@@ -85,14 +88,15 @@ class DepositController extends Controller
         return back()->with('success', 'Booking dibatalkan.');
     }
 
-    /** @return array{name: string, phone: string, date: string, pax: int, note?: string|null, items?: list<array<string, mixed>>} */
+    /** @return array{name: string, phone: string, date: string, pax: int, note?: string|null, title?: string|null, event_category_id?: int|null, items?: list<array<string, mixed>>} */
     private function details(Request $request, string $earliest): array
     {
-        /** @var array{name: string, phone: string, date: string, pax: int|string, note?: string|null, items?: list<array<string, mixed>>} $data */
+        /** @var array{name: string, phone: string, date: string, pax: int|string, note?: string|null, title?: string|null, event_category_id?: int|null, items?: list<array<string, mixed>>} $data */
         $data = $request->validate($this->itemRules() + [
             'name' => ['required', 'string', 'max:80'], 'phone' => ['required', 'string', 'max:20'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$earliest],
             'pax' => ['required', 'integer', 'min:1', 'max:2000'], 'note' => ['nullable', 'string', 'max:200'],
+            'title' => ['nullable', 'string', 'max:120'], 'event_category_id' => ['nullable', 'integer', Rule::exists('event_categories', 'id')],
         ]);
 
         return ['pax' => (int) $data['pax']] + $data;

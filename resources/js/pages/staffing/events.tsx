@@ -1,7 +1,10 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { OrderLines } from '@/components/pos/booking-seating';
 import { BookingTabs } from '@/components/pos/booking-tabs';
+import { MenuLines, savedItems } from '@/components/pos/menu-lines';
+import type { SavedLine } from '@/components/pos/menu-lines';
 import { Modal } from '@/components/pos/modal';
 import {
     Field,
@@ -14,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateId, rupiah } from '@/lib/format';
+import type { Category as Menu } from '@/types/pos';
 
 type Row = {
     type: 'event' | 'dinein';
@@ -33,6 +37,12 @@ type Row = {
     invoice_no: string | null;
     note: string | null;
     cancelled: boolean;
+    event: boolean;
+    via: 'kasir' | 'invoice';
+    entered_value?: number | null;
+    total?: number;
+    lines?: SavedLine[];
+    printed?: boolean;
 };
 type Category = { id: number; name: string };
 type Props = {
@@ -42,6 +52,7 @@ type Props = {
     rows: Row[];
     billing: Record<string, string>;
     categories: Category[];
+    menu?: Menu[];
 };
 
 const keep = { preserveScroll: true, preserveState: true };
@@ -53,16 +64,49 @@ export default function Events({
     rows,
     billing,
     categories,
+    menu,
 }: Props) {
+    const who = usePage().props.auth.user as unknown as {
+        permissions?: string[];
+        roles?: string[];
+    };
+    // a booking paid at the till is written on the dine-in page
+    const tillToo =
+        !!who.roles?.includes('owner') ||
+        !!who.permissions?.includes('record-dp');
+    const [choosing, setChoosing] = useState(false);
     const [managing, setManaging] = useState(false);
     const [show, setShow] = useState<'all' | 'event' | 'dinein'>('all');
     const [editing, setEditing] = useState<Row | 'new' | null>(null);
     const [cancelling, setCancelling] = useState<Row | null>(null);
-    const list = rows.filter((r) => show === 'all' || r.type === show);
+    const list = rows.filter(
+        (r) => show === 'all' || r.event === (show === 'event'),
+    );
     const coming = list.filter((r) => !r.cancelled);
     const sum = (of: Row[]) => of.reduce((all, r) => all + (r.value ?? 0), 0);
     const kindOf = (r: Row) =>
-        r.type === 'dinein' ? 'Dine-in' : (r.category ?? 'Tanpa kategori');
+        r.event ? (r.category ?? 'Tanpa kategori') : 'Dine-in';
+
+    const edit = (row: Row | 'new') => {
+        setEditing(row);
+
+        if (!menu) {
+            router.reload({ only: ['menu'] });
+        }
+    };
+
+    if (editing) {
+        return (
+            <EventForm
+                event={editing === 'new' ? null : editing}
+                today={today}
+                billing={billing}
+                categories={categories}
+                menu={menu}
+                onClose={() => setEditing(null)}
+            />
+        );
+    }
     const byCategory = [...new Set(coming.map(kindOf))].map((name) => {
         const same = coming.filter((r) => kindOf(r) === name);
 
@@ -79,7 +123,9 @@ export default function Events({
                     actions={
                         <Button
                             className="h-11"
-                            onClick={() => setEditing('new')}
+                            onClick={() =>
+                                tillToo ? setChoosing(true) : edit('new')
+                            }
                         >
                             Tambah acara
                         </Button>
@@ -174,7 +220,7 @@ export default function Events({
                                         <p className="flex flex-wrap items-center gap-2 font-semibold">
                                             {r.title ?? r.name}
                                             <Badge variant="outline">
-                                                {r.type === 'event'
+                                                {r.event
                                                     ? (r.category ?? 'Acara')
                                                     : 'Dine-in'}
                                             </Badge>
@@ -219,6 +265,11 @@ export default function Events({
                                                 ? '—'
                                                 : rupiah(r.value)}
                                         </p>
+                                        {r.event && r.via === 'kasir' && (
+                                            <p className="text-sm text-muted-foreground">
+                                                Bayar di kasir
+                                            </p>
+                                        )}
                                         {r.billing && (
                                             <p className="text-sm text-muted-foreground">
                                                 {billing[r.billing]}
@@ -229,12 +280,31 @@ export default function Events({
                                         )}
                                     </div>
                                 </div>
+                                {!!r.lines?.length && (
+                                    <OrderLines lines={r.lines} />
+                                )}
                                 {r.type === 'event' && !r.cancelled && (
-                                    <div className="flex justify-end gap-2">
+                                    <div className="flex flex-wrap justify-end gap-2">
+                                        {!!r.lines?.length && (
+                                            <Button
+                                                className="h-11"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `/acara/${r.id}/print`,
+                                                        {},
+                                                        keep,
+                                                    )
+                                                }
+                                            >
+                                                {r.printed
+                                                    ? 'Cetak ulang pesanan'
+                                                    : 'Cetak pesanan'}
+                                            </Button>
+                                        )}
                                         <Button
                                             variant="outline"
                                             className="h-11"
-                                            onClick={() => setEditing(r)}
+                                            onClick={() => edit(r)}
                                         >
                                             Ubah
                                         </Button>
@@ -253,14 +323,41 @@ export default function Events({
                 )}
             </div>
 
-            {editing && (
-                <EventForm
-                    event={editing === 'new' ? null : editing}
-                    today={today}
-                    billing={billing}
-                    categories={categories}
-                    onClose={() => setEditing(null)}
-                />
+            {choosing && (
+                <Modal
+                    open
+                    onClose={() => setChoosing(false)}
+                    title="Acara dibayar lewat apa?"
+                >
+                    <div className="grid gap-2">
+                        <Button asChild className="h-auto py-3">
+                            <Link href="/dp?new=acara">
+                                <span className="grid">
+                                    <span>Kasir (pakai paket)</span>
+                                    <span className="text-xs opacity-80">
+                                        DP dulu, tambahan masuk tagihan yang
+                                        sama
+                                    </span>
+                                </span>
+                            </Link>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="h-auto py-3"
+                            onClick={() => {
+                                setChoosing(false);
+                                edit('new');
+                            }}
+                        >
+                            <span className="grid">
+                                <span>Invoice finance</span>
+                                <span className="text-xs opacity-80">
+                                    Hanya dicatat, tidak masuk kasir
+                                </span>
+                            </span>
+                        </Button>
+                    </div>
+                </Modal>
             )}
             {managing && (
                 <Categories
@@ -302,12 +399,14 @@ function EventForm({
     today,
     billing,
     categories,
+    menu,
     onClose,
 }: {
     event: Row | null;
     today: string;
     billing: Record<string, string>;
     categories: Category[];
+    menu?: Menu[];
     onClose: () => void;
 }) {
     const [form, setForm] = useState({
@@ -323,7 +422,12 @@ function EventForm({
         note: event?.note ?? '',
         event_category_id: String(event?.category_id ?? ''),
     });
-    const [value, setValue] = useState<number | ''>(event?.value ?? '');
+    const [value, setValue] = useState<number | ''>(event?.entered_value ?? '');
+    const [items, setItems] = useState(() => savedItems(event?.lines ?? []));
+    const errors = usePage().props.errors as Record<string, string>;
+    const itemError = Object.entries(errors).find(([key]) =>
+        key.startsWith('items'),
+    )?.[1];
     const set =
         (key: keyof typeof form) => (e: { target: { value: string } }) =>
             setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -332,7 +436,11 @@ function EventForm({
         e.preventDefault();
         router[event ? 'put' : 'post'](
             event ? `/acara/${event.id}` : '/acara',
-            { ...form, value: value === '' ? null : value },
+            {
+                ...form,
+                value: value === '' ? null : value,
+                items: items.map((i) => i.request),
+            } as never as Record<string, string>,
             {
                 ...keep,
                 onSuccess: (page) => {
@@ -348,124 +456,159 @@ function EventForm({
     };
 
     return (
-        <Modal
-            open
-            onClose={onClose}
-            title={event ? 'Ubah acara' : 'Tambah acara'}
-            description="Hanya catatan. Pembayaran lewat invoice finance, tidak masuk kasir."
-        >
-            <form onSubmit={submit} className="grid gap-3">
-                <Field label="Nama acara">
-                    <Input
-                        required
-                        maxLength={120}
-                        className="h-11"
-                        value={form.title}
-                        onChange={set('title')}
+        <>
+            <Head title="Booking" />
+            <form
+                onSubmit={submit}
+                className="mx-auto grid w-full max-w-[1000px] gap-4 p-4 md:p-6"
+            >
+                <PageHeader
+                    title={event ? `Ubah ${event.code}` : 'Acara baru'}
+                    subtitle="Dibayar lewat invoice finance, tidak masuk kasir"
+                    actions={
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-11"
+                            onClick={onClose}
+                        >
+                            Kembali
+                        </Button>
+                    }
+                />
+                <div className="grid items-start gap-4 lg:grid-cols-2">
+                    <div className="grid content-start gap-3 rounded-2xl border bg-card p-4">
+                        <Field label="Nama acara">
+                            <Input
+                                required
+                                maxLength={120}
+                                className="h-11"
+                                value={form.title}
+                                onChange={set('title')}
+                            />
+                        </Field>
+                        <Field label="Kategori">
+                            <Select
+                                value={form.event_category_id}
+                                onChange={set('event_category_id')}
+                            >
+                                <option value="">Tanpa kategori</option>
+                                {categories.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                        {c.name}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Field label="Nama pemesan">
+                                <Input
+                                    required
+                                    maxLength={80}
+                                    className="h-11"
+                                    value={form.name}
+                                    onChange={set('name')}
+                                />
+                            </Field>
+                            <Field label="Nomor WA (opsional)">
+                                <Input
+                                    inputMode="tel"
+                                    maxLength={20}
+                                    className="h-11"
+                                    value={form.phone}
+                                    onChange={set('phone')}
+                                />
+                            </Field>
+                            <Field label="Tanggal">
+                                <Input
+                                    type="date"
+                                    required
+                                    className="h-11"
+                                    value={form.date}
+                                    onChange={set('date')}
+                                />
+                            </Field>
+                            <Field label="Jam (opsional)">
+                                <Input
+                                    type="time"
+                                    className="h-11"
+                                    value={form.time}
+                                    onChange={set('time')}
+                                />
+                            </Field>
+                            <Field label="Jumlah orang">
+                                <Input
+                                    type="number"
+                                    required
+                                    min={1}
+                                    inputMode="numeric"
+                                    className="h-11"
+                                    value={form.pax}
+                                    onChange={set('pax')}
+                                />
+                            </Field>
+                            <Field label="Tempat (opsional)">
+                                <Input
+                                    maxLength={100}
+                                    className="h-11"
+                                    value={form.place}
+                                    onChange={set('place')}
+                                />
+                            </Field>
+                            <Field
+                                label="Nilai acara (opsional)"
+                                hint="Kosong: pakai harga menu"
+                            >
+                                <MoneyInput value={value} onChange={setValue} />
+                            </Field>
+                            <Field label="Pembayaran">
+                                <Select
+                                    value={form.billing}
+                                    onChange={set('billing')}
+                                >
+                                    {Object.entries(billing).map(
+                                        ([id, label]) => (
+                                            <option key={id} value={id}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </Select>
+                            </Field>
+                        </div>
+                        <Field label="Nomor invoice (opsional)">
+                            <Input
+                                maxLength={60}
+                                className="h-11"
+                                value={form.invoice_no}
+                                onChange={set('invoice_no')}
+                            />
+                        </Field>
+                        <Field label="Catatan (opsional)">
+                            <textarea
+                                maxLength={1000}
+                                className="min-h-24 rounded-xl border border-input bg-card p-3 text-base focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:text-sm"
+                                value={form.note}
+                                onChange={set('note')}
+                            />
+                        </Field>
+                    </div>
+                    <MenuLines
+                        menu={menu}
+                        items={items}
+                        setItems={setItems}
+                        error={itemError}
                     />
-                </Field>
-                <Field label="Kategori">
-                    <Select
-                        value={form.event_category_id}
-                        onChange={set('event_category_id')}
-                    >
-                        <option value="">Tanpa kategori</option>
-                        {categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                                {c.name}
-                            </option>
-                        ))}
-                    </Select>
-                </Field>
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Nama pemesan">
-                        <Input
-                            required
-                            maxLength={80}
-                            className="h-11"
-                            value={form.name}
-                            onChange={set('name')}
-                        />
-                    </Field>
-                    <Field label="Nomor WA (opsional)">
-                        <Input
-                            inputMode="tel"
-                            maxLength={20}
-                            className="h-11"
-                            value={form.phone}
-                            onChange={set('phone')}
-                        />
-                    </Field>
-                    <Field label="Tanggal">
-                        <Input
-                            type="date"
-                            required
-                            className="h-11"
-                            value={form.date}
-                            onChange={set('date')}
-                        />
-                    </Field>
-                    <Field label="Jam (opsional)">
-                        <Input
-                            type="time"
-                            className="h-11"
-                            value={form.time}
-                            onChange={set('time')}
-                        />
-                    </Field>
-                    <Field label="Jumlah orang">
-                        <Input
-                            type="number"
-                            required
-                            min={1}
-                            inputMode="numeric"
-                            className="h-11"
-                            value={form.pax}
-                            onChange={set('pax')}
-                        />
-                    </Field>
-                    <Field label="Tempat (opsional)">
-                        <Input
-                            maxLength={100}
-                            className="h-11"
-                            value={form.place}
-                            onChange={set('place')}
-                        />
-                    </Field>
-                    <Field label="Nilai acara (opsional)">
-                        <MoneyInput value={value} onChange={setValue} />
-                    </Field>
-                    <Field label="Pembayaran">
-                        <Select value={form.billing} onChange={set('billing')}>
-                            {Object.entries(billing).map(([id, label]) => (
-                                <option key={id} value={id}>
-                                    {label}
-                                </option>
-                            ))}
-                        </Select>
-                    </Field>
                 </div>
-                <Field label="Nomor invoice (opsional)">
-                    <Input
-                        maxLength={60}
-                        className="h-11"
-                        value={form.invoice_no}
-                        onChange={set('invoice_no')}
-                    />
-                </Field>
-                <Field label="Catatan (opsional)">
-                    <textarea
-                        maxLength={1000}
-                        className="min-h-24 rounded-xl border border-input bg-card p-3 text-base focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:text-sm"
-                        value={form.note}
-                        onChange={set('note')}
-                    />
-                </Field>
-                <Button type="submit" className="h-12">
+                <Button
+                    type="submit"
+                    className="h-12"
+                    disabled={items.some((i) => !i.request.qty)}
+                >
                     Simpan
                 </Button>
             </form>
-        </Modal>
+        </>
     );
 }
 

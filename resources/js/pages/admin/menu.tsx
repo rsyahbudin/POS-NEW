@@ -96,6 +96,7 @@ type Props = {
         station_id: number | null;
         target_margin: number | null;
         show_in_qr: boolean;
+        booking_only: boolean;
         tax_exempt: boolean;
         is_active: boolean;
         sell_from: string | null;

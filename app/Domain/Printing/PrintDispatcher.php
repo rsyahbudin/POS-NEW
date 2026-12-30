@@ -92,10 +92,39 @@ class PrintDispatcher
             return 0;
         }
 
-        $lines = $this->lines($items);
+        return $this->route($order->outlet_id, $order->number, $this->lines($items), $ticketPrinters, fn (array $group) => $this->payload($round, $group, $reprint));
+    }
+
+    /**
+     * Tickets for food that is made without an order, such as an invoiced event.
+     *
+     * @param  array{label: string, number: string, type: string, customer: string, by: string|null, reprint: bool}  $head
+     * @param  list<array<string, mixed>>  $rows  order item rows as the item builder makes them
+     */
+    public function advance(int $outletId, array $head, array $rows): int
+    {
+        $printers = $this->printers($outletId, 'ticket')->keyBy('id');
+        if ($rows === [] || $printers->isEmpty()) {
+            return 0;
+        }
+        $items = collect($rows)->map(fn (array $row) => (new OrderItem)->forceFill($row));
+
+        return $this->route($outletId, $head['number'], $this->lines($items), $printers, fn (array $group) => $head + [
+            'time' => now()->setTimezone('Asia/Jakarta')->format('H:i'), 'source' => 'POS', 'batch' => 1, 'items' => $this->printed($group),
+        ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @param  Collection<int, Printer>  $ticketPrinters  keyed by id
+     * @param  Closure(list<array<string, mixed>>): array<string, mixed>  $payload
+     */
+    private function route(int $outletId, string $reference, array $lines, Collection $ticketPrinters, Closure $payload): int
+    {
         $products = Product::withTrashed()->whereIn('id', array_column($lines, 'product_id'))->with(['printers:id', 'category.printers:id'])->get()->keyBy('id');
         // checker printers get the whole round, whatever the items' own printers say; the others are routed
-        [$checkers, $routed] = $ticketPrinters->partition(fn (Printer $p) => (bool) $p->is_checker);
+        $checkers = $ticketPrinters->filter(fn (Printer $p) => (bool) $p->is_checker);
+        $routed = $ticketPrinters->reject(fn (Printer $p) => (bool) $p->is_checker);
         $byPrinter = [];
         foreach ($lines as $line) {
             $product = $products->get($line['product_id']);
@@ -109,10 +138,10 @@ class PrintDispatcher
 
         $count = 0;
         foreach ($byPrinter as $printerId => $group) {
-            $count += $this->queue($order->outlet_id, 'ticket', $order->number, $this->payload($round, $group, $reprint), $routed->only([$printerId])->values());
+            $count += $this->queue($outletId, 'ticket', $reference, $payload($group), $routed->only([$printerId])->values());
         }
         if ($checkers->isNotEmpty()) {
-            $count += $this->queue($order->outlet_id, 'ticket', $order->number, $this->payload($round, $lines, $reprint) + ['checker' => true], $checkers->values());
+            $count += $this->queue($outletId, 'ticket', $reference, $payload($lines) + ['checker' => true], $checkers->values());
         }
 
         return $count;
@@ -186,10 +215,19 @@ class PrintDispatcher
             'by' => $isQr ? null : $round->creator?->name,
             'batch' => $batch,
             'reprint' => $reprint,
-            'items' => collect($group)->map(fn ($l) => [
-                'qty' => $l['qty'], 'name' => $l['name'], 'note' => $l['note'], 'modifiers' => $l['modifiers'], 'bundle' => $l['bundle'],
-            ])->values()->all(),
+            'items' => $this->printed($group),
         ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $group
+     * @return list<array<string, mixed>>
+     */
+    private function printed(array $group): array
+    {
+        return array_map(fn (array $l) => [
+            'qty' => $l['qty'], 'name' => $l['name'], 'note' => $l['note'], 'modifiers' => $l['modifiers'], 'bundle' => $l['bundle'],
+        ], $group);
     }
 
     /**

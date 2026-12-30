@@ -110,7 +110,6 @@ class ReportDelivery
             'types' => $sales->by('type', $date, $date)->map(fn ($r) => ['name' => $r->display, 'orders' => $r->orders, 'total' => $r->total])->values()->all(),
             'recorders' => $people('cashier'),
             'receivers' => $people('receiver'),
-            'expenses' => $this->expenses($date),
             'shifts' => $this->shiftRows($date),
             'notes' => ShiftNote::forDay((int) app(OutletContext::class)->id(), $date),
             'feedback' => GuestFeedback::query()->where('outlet_id', app(OutletContext::class)->id())->whereDate('business_date', $date)->with('table:id,name')->oldest('id')->get()->map(fn (GuestFeedback $f) => $f->present())->all(),
@@ -327,16 +326,6 @@ class ReportDelivery
             foreach ($c['rows'] as $row) {
                 $value = fn (int $v) => $row['money'] ? $m($v) : (string) $v;
                 $lines[] = "  {$row['name']}: {$value($row['now'])} ({$c['previous']} {$value($row['previous'])})";
-            }
-        }
-        if ($date !== null) {
-            $out = $this->expenses($date);
-            if ($out['items'] !== []) {
-                $lines[] = '';
-                $lines[] = "Pengeluaran kas: {$m($out['total'])}";
-                foreach ($out['items'] as $e) {
-                    $lines[] = "  {$e['label']}: {$m($e['amount'])}".($e['by'] ? " ({$e['by']})" : '');
-                }
             }
         }
         if ($date !== null) {

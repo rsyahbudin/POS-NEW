@@ -16,7 +16,6 @@
     @if ($s->discounts > 0)<li>Diskon: {{ $m($s->discounts) }}</li>@endif
     @if ($s->refunds > 0)<li>Refund: {{ $m($s->refunds) }}</li>@endif
     @if ($s->voidItems > 0)<li>Pembatalan: {{ $s->voidItems }} item ({{ $m($s->voidValue) }})</li>@endif
-    @if (count($expenses['items']) > 0)<li>Pengeluaran kas: {{ $m($expenses['total']) }} ({{ count($expenses['items']) }} catatan)</li>@endif
     <li>Selisih kas: {{ $s->cashDifference === 0 ? 'cocok' : $m($s->cashDifference) }}</li>
 </ul>
 @if ($deposits['received'] !== [] || $deposits['closed'] !== [] || $deposits['used'] > 0)
@@ -58,7 +57,7 @@
         @endforeach
     </ul>
 @endif
-<p style="margin:0 0 14px;">Rincian lengkap (grafik per jam, menu terlaris, staf, dan pengeluaran) ada di PDF terlampir.</p>
+<p style="margin:0 0 14px;">Rincian lengkap (grafik per jam, menu terlaris, dan staf) ada di PDF terlampir.</p>
 <p style="margin:0;">Salam,<br>{{ $outlet }}</p>
 </body>
 </html>

@@ -244,7 +244,7 @@ it('shows two staff lists in the report only when more than one person worked', 
         ->and(app(SalesReports::class)->by('receiver', $date, $date)->first()->label)->toBe($cashier->name);
 });
 
-it('adds the cash that left the business to the report, from the drawer and from booked expenses', function () {
+it('leaves cash spending out of the daily email', function () {
     setUpChannels(false, true, false);
     config(['mail.default' => 'array']);
     $manager = userWithRole('manager');
@@ -265,9 +265,9 @@ it('adds the cash that left the business to the report, from the drawer and from
     $message = app('mailer')->getSymfonyTransport()->messages()[0]->getOriginalMessage();
 
     $full = view('emails.daily-report', $delivery->dailyData($date, $summary))->render();
-    expect($message->getHtmlBody())->toContain('Pengeluaran kas: Rp45.000')
-        ->and($full)->toContain('Pengeluaran kas')->toContain('beli es batu')->toContain('Rp45.000')->toContain('Order dihitung pada jam')
-        ->and($message->getTextBody())->toContain('Pengeluaran kas: Rp45.000')
+    expect($message->getHtmlBody())->not->toContain('Pengeluaran kas')
+        ->and($full)->not->toContain('Pengeluaran kas')->not->toContain('beli es batu')->toContain('Order dihitung pada jam')
+        ->and($message->getTextBody())->not->toContain('Pengeluaran kas')
         ->and(collect($message->getAttachments())->map->getFilename()->all())->toBe(['laporan-harian-'.$date.'.pdf']);
 });
 

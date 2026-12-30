@@ -157,18 +157,6 @@
 @endforeach
 @endif
 
-<h2>Pengeluaran kas</h2>
-@if ($expenses['items'] === [])<p class="empty">Tidak ada pengeluaran kas hari ini.</p>
-@else
-<table>
-    <thead><tr><th>Keterangan</th><th>Sumber</th><th>Oleh</th><th class="r">Jumlah</th></tr></thead>
-    @foreach ($expenses['items'] as $e)
-        <tr><td>{{ $e['label'] }}</td><td class="nowrap">{{ $e['source'] }}</td><td>{{ $e['by'] ?? '-' }}</td><td class="r">{{ $m($e['amount']) }}</td></tr>
-    @endforeach
-    <tr class="total"><td colspan="3">Total pengeluaran</td><td class="r">{{ $m($expenses['total']) }}</td></tr>
-</table>
-@endif
-
 @if ($cashIn !== [])
 <h2>Kas masuk ke laci</h2>
 <table>

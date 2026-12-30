@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * What a station wants the owner and the next day to know.
+ * Today's evaluation in free text. Each person has their own entry, so two devices never overwrite each other.
+ * The `station` column holds the writer's key; rows written before this were per station (bar, kitchen, waiters).
  *
  * @property int $id
  * @property int $outlet_id
@@ -19,9 +20,20 @@ use Illuminate\Support\Carbon;
  */
 class ShiftNote extends Model
 {
-    public const STATIONS = ['bar' => 'Bar', 'kitchen' => 'Kitchen', 'waiters' => 'Waiters'];
+    private const OLD_STATIONS = ['bar' => 'Bar', 'kitchen' => 'Kitchen', 'waiters' => 'Waiters'];
 
     protected $guarded = [];
+
+    public static function keyFor(int $userId): string
+    {
+        return "u:{$userId}";
+    }
+
+    /** Who to show beside the text. */
+    public function writer(): ?string
+    {
+        return self::OLD_STATIONS[$this->station] ?? $this->user?->name;
+    }
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -36,20 +48,13 @@ class ShiftNote extends Model
     }
 
     /**
-     * The notes of one day, in station order; stations without a note are left out.
+     * What was written on one day, oldest first.
      *
-     * @return list<array{station: string, body: string, by: string|null}>
+     * @return list<array{by: string|null, body: string}>
      */
     public static function forDay(int $outletId, string $date): array
     {
-        $rows = self::query()->where('outlet_id', $outletId)->whereDate('business_date', $date)->with('user:id,name')->get()->keyBy('station');
-        $out = [];
-        foreach (self::STATIONS as $key => $label) {
-            if ($note = $rows->get($key)) {
-                $out[] = ['station' => $label, 'body' => $note->body, 'by' => $note->user?->name];
-            }
-        }
-
-        return $out;
+        return array_values(self::query()->where('outlet_id', $outletId)->whereDate('business_date', $date)->with('user:id,name')->orderBy('id')->get()
+            ->map(fn (self $note) => ['by' => $note->writer(), 'body' => $note->body])->all());
     }
 }

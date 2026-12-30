@@ -42,10 +42,10 @@
     </ul>
 @endif
 @if ($notes !== [])
-    <p style="margin:0 0 6px;"><strong>Catatan station</strong></p>
+    <p style="margin:0 0 6px;"><strong>Eval hari ini</strong></p>
     <ul style="margin:0 0 14px;padding-left:20px;">
         @foreach ($notes as $note)
-            <li><strong>{{ $note['station'] }}</strong>@if ($note['by']) ({{ $note['by'] }})@endif<br>{!! nl2br(e($note['body'])) !!}</li>
+            <li>@if ($note['by'])<strong>{{ $note['by'] }}</strong><br>@endif{!! nl2br(e($note['body'])) !!}</li>
         @endforeach
     </ul>
 @endif

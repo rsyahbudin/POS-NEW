@@ -83,13 +83,12 @@ type Props = {
         status: string;
     }[];
     can: { view: boolean; operate: boolean; reopen_id: number | null };
-    notes: StationNote[] | null;
+    notes: Evaluation | null;
 };
 
-type StationNote = {
-    station: string;
-    label: string;
+type Evaluation = {
     body: string;
+    others: { by: string | null; body: string }[];
     previous: { date: string; body: string } | null;
 };
 
@@ -105,10 +104,8 @@ export default function ShiftPage({
     can,
     notes,
 }: Props) {
-    // kept here so a note typed on one tab is still there on the other
-    const [bodies, setBodies] = useState<Record<string, string>>(() =>
-        Object.fromEntries((notes ?? []).map((n) => [n.station, n.body])),
-    );
+    // kept here so text typed on one tab is still there on the other
+    const [body, setBody] = useState(notes?.body ?? '');
     const errors = usePage().props.errors as Record<string, string> | undefined;
     const [tab, setTab] = useState<'summary' | 'cash' | 'close'>('summary');
 
@@ -120,7 +117,7 @@ export default function ShiftPage({
                     title="Shift & Kas"
                     subtitle={
                         !can.view
-                            ? t('Catatan station')
+                            ? t('Eval hari ini')
                             : shift
                               ? `${shift.opened_by ?? '-'} · ${t('dibuka')} ${dateId(shift.opened_at)} ${timeId(shift.opened_at)} · ${openFor(shift.opened_at)}`
                               : t('Belum ada shift terbuka')
@@ -138,12 +135,10 @@ export default function ShiftPage({
                 )}
                 {!can.view ? (
                     notes ? (
-                        <StationNotes
-                            notes={notes}
-                            bodies={bodies}
-                            onChange={(station, body) =>
-                                setBodies((b) => ({ ...b, [station]: body }))
-                            }
+                        <EvaluationBox
+                            evaluation={notes}
+                            body={body}
+                            onChange={setBody}
                         />
                     ) : (
                         <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
@@ -162,15 +157,10 @@ export default function ShiftPage({
                         onTab={setTab}
                         notes={
                             notes && (
-                                <StationNotes
-                                    notes={notes}
-                                    bodies={bodies}
-                                    onChange={(station, body) =>
-                                        setBodies((b) => ({
-                                            ...b,
-                                            [station]: body,
-                                        }))
-                                    }
+                                <EvaluationBox
+                                    evaluation={notes}
+                                    body={body}
+                                    onChange={setBody}
                                 />
                             )
                         }
@@ -566,27 +556,26 @@ function Open({
     );
 }
 
-/** One note per station for today. Saves on leaving the field, so closing the shift never loses one. */
-function StationNotes({
-    notes,
-    bodies,
+/** Today's evaluation, one box per person. Saves on leaving the field, so closing the shift never loses it. */
+function EvaluationBox({
+    evaluation,
+    body,
     onChange,
 }: {
-    notes: StationNote[];
-    bodies: Record<string, string>;
-    onChange: (station: string, body: string) => void;
+    evaluation: Evaluation;
+    body: string;
+    onChange: (body: string) => void;
 }) {
-    const [state, setState] = useState<Record<string, string>>({});
-    const saved = useRef<Record<string, string>>(
-        Object.fromEntries(notes.map((n) => [n.station, n.body])),
-    );
+    const [state, setState] = useState('');
+    const saved = useRef(evaluation.body);
+    const previous = evaluation.previous;
 
-    const save = async (station: string, body: string) => {
-        if (body === saved.current[station]) {
+    const save = async (text: string) => {
+        if (text === saved.current) {
             return;
         }
 
-        setState((s) => ({ ...s, [station]: t('Menyimpan…') }));
+        setState(t('Menyimpan…'));
 
         try {
             const res = await fetch('/shift/notes', {
@@ -598,76 +587,62 @@ function StationNotes({
                         document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '',
                     ),
                 },
-                body: JSON.stringify({ station, body }),
+                body: JSON.stringify({ body: text }),
             });
 
             if (!res.ok) {
                 throw new Error('save failed');
             }
 
-            saved.current[station] = body;
-            setState((s) => ({ ...s, [station]: t('Tersimpan') }));
+            saved.current = text;
+            setState(t('Tersimpan'));
         } catch {
-            setState((s) => ({
-                ...s,
-                [station]: t('Gagal disimpan, ketuk di luar kolom lagi'),
-            }));
+            setState(t('Gagal disimpan, ketuk di luar kolom lagi'));
         }
     };
 
     return (
-        <section
-            aria-label={t('Catatan hari ini')}
-            className="grid gap-3 rounded-[14px] border bg-card p-4"
-        >
-            <h2 className="font-semibold">{t('Catatan hari ini')}</h2>
-            <div className="grid gap-3 md:grid-cols-3">
-                {notes.map((n) => (
-                    <div key={n.station} className="grid content-start gap-1.5">
-                        <label
-                            htmlFor={`note-${n.station}`}
-                            className="text-sm font-medium"
-                        >
-                            {n.label}
-                        </label>
-                        <textarea
-                            id={`note-${n.station}`}
-                            className="min-h-28 rounded-lg border bg-background p-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-sm"
-                            maxLength={1000}
-                            value={bodies[n.station] ?? ''}
-                            onChange={(e) =>
-                                onChange(n.station, e.target.value)
-                            }
-                            onBlur={(e) => save(n.station, e.target.value)}
-                        />
-                        <span
-                            role="status"
-                            className="min-h-4 text-xs text-muted-foreground"
-                        >
-                            {state[n.station]}
-                        </span>
-                        {n.previous && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="h-11 justify-start"
-                                onClick={() => {
-                                    const now = (
-                                        bodies[n.station] ?? ''
-                                    ).trim();
-                                    const body = now
-                                        ? `${now}\n${n.previous!.body}`
-                                        : n.previous!.body;
-                                    onChange(n.station, body);
-                                    void save(n.station, body);
-                                }}
-                            >
-                                {t('Ambil catatan')} {dateId(n.previous.date)}
-                            </Button>
-                        )}
-                    </div>
-                ))}
-            </div>
+        <section className="grid gap-3 rounded-[14px] border bg-card p-4">
+            <label htmlFor="evaluation" className="font-semibold">
+                {t('Eval hari ini')}
+            </label>
+            {evaluation.others.map((other, i) => (
+                <div key={i} className="rounded-lg bg-muted p-3 text-sm">
+                    <p className="font-medium">{other.by}</p>
+                    <p className="whitespace-pre-line">{other.body}</p>
+                </div>
+            ))}
+            <textarea
+                id="evaluation"
+                className="min-h-32 rounded-lg border bg-background p-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-sm"
+                maxLength={2000}
+                placeholder={t('Tulis apa saja tentang hari ini')}
+                value={body}
+                onChange={(e) => onChange(e.target.value)}
+                onBlur={(e) => save(e.target.value)}
+            />
+            <span
+                role="status"
+                className="min-h-4 text-xs text-muted-foreground"
+            >
+                {state}
+            </span>
+            {previous && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 justify-self-start"
+                    onClick={() => {
+                        const text = body.trim()
+                            ? `${body.trim()}\n${previous.body}`
+                            : previous.body;
+                        onChange(text);
+                        void save(text);
+                    }}
+                >
+                    {t('Ambil eval')} {dateId(previous.date)}
+                </Button>
+            )}
         </section>
     );
 }

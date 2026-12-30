@@ -345,9 +345,9 @@ class ReportDelivery
         $notes = $date === null ? [] : ShiftNote::forDay((int) app(OutletContext::class)->id(), $date);
         if ($notes !== []) {
             $lines[] = '';
-            $lines[] = 'Catatan station:';
+            $lines[] = 'Eval hari ini:';
             foreach ($notes as $note) {
-                $lines[] = "  {$note['station']}: {$note['body']}".($note['by'] ? " ({$note['by']})" : '');
+                $lines[] = "  {$note['body']}".($note['by'] ? " ({$note['by']})" : '');
             }
         }
         $hours = $date === null ? [] : $this->hourly(app(SalesReports::class)->by('hour', $date, $date));

@@ -23,7 +23,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -71,39 +70,37 @@ class ShiftController extends Controller
                 'id' => $o->id, 'number' => $o->number, 'where' => $o->table->name ?? $o->call_number ?? $o->platform ?? ucfirst((string) $o->type->value),
                 'total' => $o->grand_total, 'paid' => $o->paid_total, 'status' => $o->status->label(),
             ])->all() : [],
-            'notes' => $current && $user->can('write-shift-notes') ? $this->notes($outletId, $current->business_date->toDateString()) : null,
+            'notes' => $current && $user->can('write-shift-notes') ? $this->evaluation($outletId, $current->business_date->toDateString(), $this->actor($request)->id) : null,
             'can' => ['view' => $viewsShift, 'operate' => $operate, 'reopen_id' => $shift ? null : $this->reopenable($request)],
         ]);
     }
 
-    /** @return list<array{station: string, label: string, body: string, previous: array{date: string, body: string}|null}> */
-    private function notes(int $outletId, string $date): array
+    /** @return array{body: string, others: list<array{by: string|null, body: string}>, previous: array{date: string, body: string}|null} */
+    private function evaluation(int $outletId, string $date, int $userId): array
     {
-        $out = [];
-        foreach (ShiftNote::STATIONS as $station => $label) {
-            $mine = ShiftNote::query()->where('outlet_id', $outletId)->where('station', $station);
-            $previous = (clone $mine)->whereDate('business_date', '<', $date)->latest('business_date')->first();
-            $out[] = [
-                'station' => $station, 'label' => $label,
-                'body' => (string) $mine->whereDate('business_date', $date)->value('body'),
-                'previous' => $previous ? ['date' => $previous->business_date->toDateString(), 'body' => $previous->body] : null,
-            ];
-        }
+        $today = ShiftNote::query()->where('outlet_id', $outletId)->whereDate('business_date', $date)->with('user:id,name')->orderBy('id')->get();
+        $mine = ShiftNote::keyFor($userId);
+        $last = ShiftNote::query()->where('outlet_id', $outletId)->whereDate('business_date', '<', $date)->latest('business_date')->first()?->business_date->toDateString();
 
-        return $out;
+        return [
+            'body' => (string) $today->firstWhere('station', $mine)?->body,
+            'others' => array_values($today->where('station', '!=', $mine)->map(fn (ShiftNote $n) => ['by' => $n->writer(), 'body' => $n->body])->all()),
+            'previous' => $last === null ? null : ['date' => $last, 'body' => implode("\n", array_column(ShiftNote::forDay($outletId, $last), 'body'))],
+        ];
     }
 
     public function saveNote(Request $request): JsonResponse
     {
-        $data = $request->validate(['station' => ['required', Rule::in(array_keys(ShiftNote::STATIONS))], 'body' => 'nullable|string|max:1000']);
+        $data = $request->validate(['body' => 'nullable|string|max:2000']);
         $shift = app(ShiftResolver::class)->current() ?? throw new OrderException('Belum ada shift terbuka.');
-        $key = ['outlet_id' => $this->outlet->id(), 'business_date' => $shift->business_date->toDateString(), 'station' => $data['station']];
+        $userId = $this->actor($request)->id;
+        $key = ['outlet_id' => $this->outlet->id(), 'business_date' => $shift->business_date->toDateString(), 'station' => ShiftNote::keyFor($userId)];
         $body = trim((string) ($data['body'] ?? ''));
         $note = ShiftNote::query()->where('outlet_id', $key['outlet_id'])->whereDate('business_date', $key['business_date'])->where('station', $key['station'])->first();
         if ($body === '') {
             $note?->delete();
         } else {
-            ($note ?? new ShiftNote($key))->fill(['body' => $body, 'user_id' => $this->actor($request)->id])->save();
+            ($note ?? new ShiftNote($key))->fill(['body' => $body, 'user_id' => $userId])->save();
         }
 
         return response()->json(['ok' => true]);

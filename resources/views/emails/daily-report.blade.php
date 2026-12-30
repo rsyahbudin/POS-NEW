@@ -76,7 +76,6 @@
 <table>
     <tr><td>Pembatalan</td><td class="r">{{ $s->voidItems }} item · {{ $m($s->voidValue) }}</td></tr>
     @if ($s->compItems > 0)<tr><td>Komplimen</td><td class="r">{{ $s->compItems }} item · {{ $m($s->compValue) }}</td></tr>@endif
-    <tr><td>Selisih kas</td><td class="r" style="color:{{ $s->cashDifference === 0 ? '#047857' : '#b91c1c' }};">{{ $s->cashDifference === 0 ? 'Cocok' : $m($s->cashDifference) }}</td></tr>
 </table>
 
 @if ($deposits['received'] !== [] || $deposits['closed'] !== [] || $deposits['used'] > 0)
@@ -128,21 +127,10 @@
 @foreach ($shifts as $sh)
 <div style="page-break-inside:avoid;">
     <h3>{{ $sh['who'] }} <span class="muted">· {{ $sh['opened'] }} – {{ $sh['closed'] }}{{ $sh['closer'] ? ' (ditutup '.$sh['closer'].')' : '' }}</span></h3>
-    <table class="two"><tr>
-        <td style="width:48%;">
-            <table>
-                @foreach ($sh['methods'] as $name => $total)<tr><td>{{ $name }}</td><td class="r">{{ $m($total) }}</td></tr>@endforeach
-                <tr class="total"><td>Total penjualan</td><td class="r">{{ $m($sh['total']) }}</td></tr>
-            </table>
-        </td>
-        <td class="gap"></td>
-        <td style="width:48%;">
-            <table>
-                <tr><td>Kas dihitung</td><td class="r">{{ $m($sh['counted']) }}</td></tr>
-                <tr class="total"><td>Selisih{{ $sh['reason'] ? ' ('.$sh['reason'].')' : '' }}</td><td class="r" style="color:{{ $sh['difference'] === 0 ? '#047857' : '#b91c1c' }};">{{ $sh['difference'] === 0 ? 'Cocok' : $m($sh['difference']) }}</td></tr>
-            </table>
-        </td>
-    </tr></table>
+    <table>
+        @foreach ($sh['methods'] as $name => $total)<tr><td>{{ $name }}</td><td class="r">{{ $m($total) }}</td></tr>@endforeach
+        <tr class="total"><td>Total penjualan</td><td class="r">{{ $m($sh['total']) }}</td></tr>
+    </table>
 </div>
 @endforeach
 @endif

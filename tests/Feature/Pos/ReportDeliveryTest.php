@@ -295,7 +295,7 @@ it('lists every shift of the day in the daily report', function () {
     Http::assertSent(fn ($r) => isset($r['text']) && str_contains($r['text'], 'Laporan harian') && str_contains($r['text'], 'Shift:') && str_contains($r['text'], $cashier->name));
 });
 
-it('puts a recap of every closed shift in the daily report note and in its PDF layout', function () {
+it('puts a recap of every closed shift in the daily report note and email body', function () {
     $cashier = userWithRole('cashier');
     $shift = openShiftFor($cashier, 100000);
     pay(placeOrder());
@@ -308,9 +308,10 @@ it('puts a recap of every closed shift in the daily report note and in its PDF l
     expect($rows)->toHaveCount(1)->and($rows[0]['who'])->toBe($cashier->name)->and($rows[0]['total'])->toBe(44000)
         ->and($rows[0]['difference'])->toBe(-4000)->and($rows[0]['reason'])->toBe('uang kembalian kurang');
 
-    foreach ([$delivery->dailyHtml($date, $summary), view('emails.daily-report', $delivery->dailyData($date, $summary))->render()] as $html) {
-        expect($html)->toContain('Rekap per shift')->toContain($cashier->name)->toContain('uang kembalian kurang');
-    }
+    expect($delivery->dailyHtml($date, $summary))->toContain('Rekap per shift')->toContain($cashier->name)->toContain('uang kembalian kurang');
+    // the PDF keeps the sales per shift and leaves the drawer count to the email body
+    expect(view('emails.daily-report', $delivery->dailyData($date, $summary))->render())->toContain('Rekap per shift')->toContain($cashier->name)
+        ->not->toContain('uang kembalian kurang')->not->toContain('Kas dihitung')->not->toContain('Selisih kas');
 });
 
 it('lists cancelled orders, voided items and the cash that moved in the daily PDF', function () {

@@ -309,8 +309,8 @@ it('puts a recap of every closed shift in the daily report note and email body',
         ->and($rows[0]['difference'])->toBe(-4000)->and($rows[0]['reason'])->toBe('uang kembalian kurang');
 
     expect($delivery->dailyHtml($date, $summary))->toContain('Rekap per shift')->toContain($cashier->name)->toContain('uang kembalian kurang');
-    // the PDF names the single shift without repeating the methods, and leaves the drawer count to the email body
-    expect(view('emails.daily-report', $delivery->dailyData($date, $summary))->render())->toContain('<h2>Shift</h2>')->not->toContain('Total penjualan')->toContain($cashier->name)
+    // the PDF names the single shift under the date without repeating the methods, and leaves the drawer count to the email body
+    expect(view('emails.daily-report', $delivery->dailyData($date, $summary))->render())->toContain('Shift '.$cashier->name)->not->toContain('Rekap per shift')->not->toContain('Total penjualan')->toContain($cashier->name)
         ->not->toContain('uang kembalian kurang')->not->toContain('Kas dihitung')->not->toContain('Selisih kas');
 });
 

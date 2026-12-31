@@ -44,6 +44,10 @@
 <div class="head">
     <div class="muted">{{ $outlet }}</div>
     <h1>Laporan harian · {{ $dateLabel }}</h1>
+    {{-- with one shift a day, who worked and when belongs to the day itself --}}
+    @if (count($shifts) === 1)
+        <div class="muted" style="margin-top:2px;">Shift {{ $shifts[0]['who'] }} · {{ $shifts[0]['opened'] }} – {{ $shifts[0]['closed'] }}{{ $shifts[0]['closer'] ? ' (ditutup '.$shifts[0]['closer'].')' : '' }}</div>
+    @endif
 </div>
 
 <table class="two" style="margin-top:14px;"><tr>
@@ -114,6 +118,14 @@
 </table>
 @endif
 </div>
+@if (count($shifts) === 1 && $shifts[0]['booking'] !== [])
+<div style="page-break-inside:avoid;">
+<h3>Uang booking diterima (bukan penjualan)</h3>
+<table>
+    @foreach ($shifts[0]['booking'] as $b)<tr><td>{{ $b['name'] }}</td><td class="r">{{ $m($b['total']) }}</td></tr>@endforeach
+</table>
+</div>
+@endif
 <div style="page-break-inside:avoid;">
 <h2>Per tipe order</h2>
 @if ($types === [])<p class="empty">Belum ada order.</p>
@@ -126,17 +138,14 @@
 @endif
 </div>
 
-@if ($shifts !== [])
-{{-- one shift a day would only repeat the payment methods above, so just who worked and when --}}
-<h2>{{ count($shifts) === 1 ? 'Shift' : 'Rekap per shift' }}</h2>
+@if (count($shifts) > 1)
+<h2>Rekap per shift</h2>
 @foreach ($shifts as $sh)
 <div style="page-break-inside:avoid;">
     <h3>{{ $sh['who'] }} <span class="muted">· {{ $sh['opened'] }} – {{ $sh['closed'] }}{{ $sh['closer'] ? ' (ditutup '.$sh['closer'].')' : '' }}</span></h3>
     <table>
-        @if (count($shifts) > 1)
-            @foreach ($sh['methods'] as $name => $total)<tr><td>{{ $name }}</td><td class="r">{{ $m($total) }}</td></tr>@endforeach
-            <tr class="total"><td>Total penjualan</td><td class="r">{{ $m($sh['total']) }}</td></tr>
-        @endif
+        @foreach ($sh['methods'] as $name => $total)<tr><td>{{ $name }}</td><td class="r">{{ $m($total) }}</td></tr>@endforeach
+        <tr class="total"><td>Total penjualan</td><td class="r">{{ $m($sh['total']) }}</td></tr>
         @if ($sh['booking'] !== [])
             <tr><td colspan="2" class="muted">Uang booking diterima (bukan penjualan)</td></tr>
             @foreach ($sh['booking'] as $b)<tr><td>{{ $b['name'] }}</td><td class="r">{{ $m($b['total']) }}</td></tr>@endforeach

@@ -228,6 +228,14 @@ export default function PosPage(props: Props) {
     const alerted = useRef<Record<number, number>>({});
     const alertCount = useRef<Record<number, number>>({});
     const pendingCount = state.pending_qr.length;
+    // A device with its own printer (a waiter's Bluetooth one) prints the pre-bill there, never on the bar's bill printer.
+    const device = getPrinterPrefs();
+    const offerBillPrinter =
+        dialog?.kind === 'receipt' &&
+        !!dialog.prebillOrderId &&
+        routing.bill &&
+        device.method === 'qz' &&
+        !device.enabled;
 
     // One notification per QR round, whichever arrives first: WebSocket event or the polled state.
     const seenQr = useRef(
@@ -1944,7 +1952,7 @@ export default function PosPage(props: Props) {
                         <ReceiptView r={dialog.receipt} />
                     </div>
                     <div
-                        className={`grid gap-2 ${settings.receipt_whatsapp || (dialog.prebillOrderId && routing.bill) ? 'grid-cols-2' : 'grid-cols-1'}`}
+                        className={`grid gap-2 ${settings.receipt_whatsapp || offerBillPrinter ? 'grid-cols-2' : 'grid-cols-1'}`}
                     >
                         <Button
                             type="button"
@@ -1976,11 +1984,11 @@ export default function PosPage(props: Props) {
                                       )
                             }
                         >
-                            {dialog.prebillOrderId && routing.bill
+                            {offerBillPrinter
                                 ? t('Cetak di perangkat ini')
                                 : t('Cetak')}
                         </Button>
-                        {dialog.prebillOrderId && routing.bill && (
+                        {offerBillPrinter && (
                             <Button
                                 type="button"
                                 className="h-12"
